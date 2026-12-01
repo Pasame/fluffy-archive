@@ -578,7 +578,7 @@ for (const profile of profiles) {
   }
 }
 const plans = require('./site/party-costs.json');
-const { characterCost, coneCost, twoEidolonGoalCost, investmentLadder } = require('./site/party-costs.cjs');
+const { characterCost, coneCost, twoEidolonGoalCost, investmentLadder, resolvePartyInvestments } = require('./site/party-costs.cjs');
 assert.deepEqual(Object.keys(plans.parties).sort(), parties.map(p => p.id).sort());
 for (const profile of profiles) {
   const isFiveStar = releasedRoster.characters.find(character => character.id === profile.characterId)?.rarity === 5;
@@ -608,6 +608,7 @@ assert.throws(() => investmentLadder(exampleMembers, [stepTo(2)]), /eidolon/);
 assert.throws(() => investmentLadder(exampleMembers, [stepTo(1), stepTo(1)]), /eidolon/);
 assert.throws(() => investmentLadder(exampleMembers, [{member:'1505', cone:'23065'}]), /signature/);
 assert.throws(() => investmentLadder(exampleMembers, [{member:'1006', eidolon:1}]), /outside/);
+const renderedTotals = html => [...html.matchAll(/class="cost-total">(\d+)코</g)].map(match => Number(match[1]));
 for (const doc of parties) {
   const plan = plans.parties[doc.id];
   const base = doc.party.members.reduce((sum, member) => sum + characterCost(member.id), 0);
@@ -617,13 +618,62 @@ for (const doc of parties) {
   assert.ok(html.includes(`data-cost-goal>${goal}</strong>`));
   assert.ok(plan.steps.length > 0, doc.id);
   const ladder = investmentLadder(doc.party.members, plan.steps);
-  assert.deepEqual([...html.matchAll(/class="cost-total">(\d+)코</g)].map(match => Number(match[1])), ladder.map(step => step.total), doc.id);
+  const templatePattern = /<template data-cost-variant-key="([^"]+)">([\s\S]*?)<\/template>/g;
+  const defaultHtml = html.replace(templatePattern, '');
+  assert.deepEqual(renderedTotals(defaultHtml), ladder.map(step => step.total), doc.id);
   for (const step of ladder) {
     assert.ok(step.reason.trim() && new URL(step.source).protocol === 'https:');
-    assert.ok(html.includes(step.reason) && html.includes(step.source));
+    assert.ok(defaultHtml.includes(step.reason) && defaultHtml.includes(step.source));
     if (step.cone) assert.equal(coneLabels[step.cone].owner, profiles.find(p => p.characterId === step.member).name);
   }
+  const templates = new Map([...html.matchAll(templatePattern)].map(([, key, fragment]) => [key, fragment]));
+  const { variants } = resolvePartyInvestments(doc.party, plan);
+  assert.equal(templates.size, (plan.variants || []).length, doc.id);
+  for (const [index, variant] of variants.entries()) {
+    const definition = plan.variants[index];
+    const ids = doc.party.members.map(m => definition.replacements[m.id] || m.id);
+    assert.deepEqual(variant.members.map(m => m.id), ids);
+    const fragment = templates.get(ids.join(','));
+    assert.ok(fragment && fragment.includes(variant.note), `${doc.id} has its own note for ${ids}`);
+    for (const url of variant.sources) assert.ok(fragment.includes(url));
+    let total = ids.reduce((sum, id) => sum + characterCost(id), 0);
+    const previous = new Map();
+    const expected = variant.ladder.map(step => {
+      assert.ok(ids.includes(step.member) && step.reason.trim() && new URL(step.source).protocol === 'https:');
+      assert.ok(fragment.includes(step.reason) && fragment.includes(step.source));
+      if (step.cone) {
+        assert.equal(coneLabels[step.cone].owner, profiles.find(p => p.characterId === step.member).name);
+        total += coneCost(step.cone);
+      } else {
+        total += characterCost(step.member, step.eidolon) - characterCost(step.member, previous.get(step.member) || 0);
+        previous.set(step.member, step.eidolon);
+      }
+      return total;
+    });
+    assert.deepEqual(renderedTotals(fragment), expected, `${doc.id}/${variant.key}`);
+  }
 }
+const evaParty = parties.find(p => p.id === 'hsr-evanescia-elation').party;
+const evaPlan = plans.parties['hsr-evanescia-elation'];
+const documented = { replacements: {1502: '8010'}, steps: ['1505:E1'], note: '테스트', sources: ['https://example.com'] };
+const withVariants = (variants, party = evaParty) => resolvePartyInvestments(party, {...evaPlan, variants});
+assert.deepEqual(withVariants([documented]).variants[0].ladder.map(step => step.total), [4], 'calculate from three limited starting characters');
+assert.throws(() => withVariants([documented, documented]), /duplicate/i);
+assert.throws(() => withVariants([{...documented, replacements: {1505: '8010'}}]), /core/i);
+assert.throws(() => withVariants([{...documented, replacements: {1503: '8010'}}]), /replacement/i);
+assert.throws(() => withVariants([{...documented, replacements: {1502: '8010', 1511: '8010'}}]), /duplicate/i);
+const twoPaths = {...evaParty, alternatives: [...evaParty.alternatives, {replaces: '1511', id: '8008'}]};
+assert.throws(() => withVariants([{...documented, replacements: {1502: '8010', 1511: '8008'}}], twoPaths), /trailblazer/i);
+assert.throws(() => withVariants([{...documented, steps: ['1502:E1']}]), /outside/i, 'a removed character cannot inherit its base investment');
+assert.throws(() => withVariants([{...documented, steps: ['8010:S1']}]), /unknown/i);
+assert.throws(() => withVariants([{...documented, steps: ['1505:E2']}]), /eidolon/i);
+assert.throws(() => withVariants([{...documented, sources: []}]), /evidence/i);
+assert.throws(() => withVariants([{...documented, steps: [{member:'8010', eidolon:1, reason:'테스트'}]}]), /evidence/i);
+const trailStep = {...documented, steps: ['@8010:E1']};
+assert.equal(withVariants([trailStep]).variants[0].ladder[0].total, 3, 'shared Trailblazer E1 adds zero copies at this base cost');
+assert.throws(() => withVariants([{...documented, steps: ['@1505:S1']}]), /unknown/i, 'shared and base step keys are distinct');
+assert.throws(() => resolvePartyInvestments(evaParty, {...evaPlan, variants:[trailStep]},
+  {'8010:E1': {...plans.sharedSteps['8010:E1'], member:'1505'}}), /shared/i);
 const evaSteps = investmentLadder(exampleMembers, plans.parties['hsr-evanescia-elation'].steps);
 assert.deepEqual(evaSteps.slice(0, 3).map(step => [step.member, step.eidolon || step.cone, step.total]), [['1505',1,5],['1505','23058',6],['1505',2,7]]);
 assert.equal(evaSteps.at(-1).total, 16);

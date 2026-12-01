@@ -249,7 +249,7 @@ partyQuery.events.input();
 assert.equal(partyTiles[1].getAttribute('href'), '/party?party=sparxie', 'matching grouped dealer opens directly');
 console.log('PASS party search restores its URL and combines member names with category without changing sort order');
 
-function previewFixture(data, costs, goals) {
+function previewFixture(data, costs, goals, variantKeys = []) {
   const buttons = [];
   const slots = data.members.map(member => {
     const candidates = data.alternatives.filter(item => item.replaces === member.id);
@@ -273,10 +273,18 @@ function previewFixture(data, costs, goals) {
     return slot;
   });
   const operations = { children: [], replaceChildren() { this.children = []; }, append(child) { this.children.push(child); } };
+  const variantTemplates = new Map(variantKeys.map(key => [
+    `[data-cost-variant-key="${key}"]`,
+    { content: { cloneNode() { return { key, querySelector: () => ({key}) }; } } },
+  ]));
+  const variantChoices = variantKeys.map(key => control({costVariantChoice: key}));
+  const region = () => ({hidden: true, children: [], replaceChildren(...children) { this.children = children; }});
   const fields = {
     '[data-preview-data]': { textContent: JSON.stringify(data) },
     '[data-party-costs]': costs && control({ partyCosts: JSON.stringify(costs), partyGoals: JSON.stringify(goals) }),
     '[data-cost-base]': {}, '[data-cost-breakdown]': {}, '[data-cost-plan]': {}, '[data-cost-variant]': {},
+    '[data-cost-default]': {}, '[data-cost-default-references]': {},
+    '[data-cost-selected]': region(), '[data-cost-selected-references]': region(),
     '[data-cost-goal]': {}, '[data-cost-goal-breakdown]': {},
     '[data-preview-status]': control(), '[data-party-reset]': control(),
     '[data-preview-operation]': { querySelector: () => operations },
@@ -285,9 +293,9 @@ function previewFixture(data, costs, goals) {
     '.roster-member:not([hidden]) a': control(),
   };
   return {
-    fields, slots, buttons, operations,
-    querySelector(selector) { return fields[selector]; },
-    querySelectorAll(selector) { return selector === '[data-member-id]' ? slots : buttons; },
+    fields, slots, buttons, operations, variantChoices,
+    querySelector(selector) { return variantTemplates.get(selector) || fields[selector] || null; },
+    querySelectorAll(selector) { return ({'[data-member-id]': slots, '[data-party-option]': buttons, '[data-cost-variant-choice]': variantChoices})[selector] || []; },
     pick(slot, id, badge = false) {
       buttons.find(button => button.dataset.slot === slot && button.dataset.partyOption === id && Boolean(button.dataset.badge) === badge).events.click();
     },
@@ -348,22 +356,47 @@ assert.equal(yaoGuangSlot.selection.hidden, true, 'restoring the base roster cle
 assert.equal(preview.fields['[data-base-operation]'].hidden, false);
 assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
 
-const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0, '1217': 0 },
-  { '1505': 4, '1502': 4, '1511': 4, '1503': 4, '8010': 0, '1217': 0 });
+const replacesYao = '1505,8010,1511,1503';
+const replacesAha = '1505,1502,8010,1503';
+const replacesYaoAndPearl = '1505,8010,1511,1217';
+const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0, '1217': 0, '1415': 1 },
+  { '1505': 4, '1502': 4, '1511': 4, '1503': 4, '8010': 0, '1217': 0, '1415': 4 },
+  [replacesYao, replacesAha, replacesYaoAndPearl]);
 runPage({ query: '', previews: [costPreview] });
+const currentPlan = costPreview.fields['[data-cost-selected]'];
+const currentSources = costPreview.fields['[data-cost-selected-references]'];
 costPreview.pick('1502', '8010');
 assert.equal(costPreview.fields['[data-cost-base]'].textContent, 3);
-assert.equal(costPreview.fields['[data-cost-plan]'].hidden, true);
+assert.equal(costPreview.fields['[data-cost-default]'].hidden, true);
+assert.equal(costPreview.fields['[data-cost-plan]'].hidden, false);
+assert.equal(currentPlan.children[0].key, replacesYao);
 assert.equal(costPreview.fields['[data-cost-goal]'].textContent, 12);
 costPreview.pick('1503', '1217');
 assert.equal(costPreview.fields['[data-cost-base]'].textContent, 2);
 assert.equal(costPreview.fields['[data-cost-goal]'].textContent, 8);
+assert.equal(currentPlan.children[0].key, replacesYaoAndPearl);
+assert.equal(currentSources.children[0].key, replacesYaoAndPearl);
+assert.match(costPreview.fields['[data-preview-scope]'].textContent, /자리별 교체 효과/);
+costPreview.pick('1503', '1415');
+assert.equal(costPreview.fields['[data-cost-base]'].textContent, 3);
+assert.equal(costPreview.fields['[data-cost-goal]'].textContent, 12);
+assert.equal(costPreview.fields['[data-cost-plan]'].hidden, true);
 assert.equal(costPreview.fields['[data-cost-variant]'].hidden, false);
+assert.equal(currentPlan.children.length, 0, 'a partial match must not retain the previous steps or references');
+assert.equal(currentSources.children.length, 0);
+costPreview.variantChoices[1].events.click();
+assert.equal(costPreview.selected().join(','), replacesAha, 'move the same Trailblazer from one slot directly to another');
+assert.equal(currentPlan.children[0].key, replacesAha);
+assert.deepEqual(costPreview.variantChoices.map(c => c.getAttribute('aria-pressed')), ['false', 'true', 'false']);
 costPreview.fields['[data-party-reset]'].events.click();
 assert.equal(costPreview.fields['[data-cost-base]'].textContent, 4);
 assert.equal(costPreview.fields['[data-cost-plan]'].hidden, false);
 assert.equal(costPreview.fields['[data-cost-goal]'].textContent, 16);
 assert.equal(costPreview.fields['[data-cost-variant]'].hidden, true);
+assert.equal(costPreview.fields['[data-cost-default]'].hidden, false);
+assert.equal(costPreview.fields['[data-cost-default-references]'].hidden, false);
+assert.equal(currentPlan.children.length, 0);
+assert.equal(currentSources.children.length, 0);
 
 const trailblazerData = structuredClone(partyData);
 trailblazerData.alternatives.push({ id: '8008', replaces: '1511', name: '개척자(기억)', reason: '테스트용 다른 운명' });

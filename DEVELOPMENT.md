@@ -26,7 +26,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
 | 캐릭터·파티·육성 기준 | [본문과 파티](site/content.json), [세팅별 장비와 스탯](site/profiles.json), [파티 그룹](site/party-groups.json), [출시 캐릭터](site/hsr-roster.json), [출시 순서](site/hsr-release-order.json) | 관련 가이드 ID, 대체 가능 슬롯, 세팅·조건·각주를 확인합니다. 자체 산정한 스탯은 [site.stat-calculations.test.cjs](site.stat-calculations.test.cjs)로 검산합니다. |
 | 정련된 새 빛(AS)·기연 성혼 | [캐릭터 ID별 강화 전후 자료와 출처](site/character-upgrades.json), [기연 성혼 본문](site/content.json), [성혼 목록](site/profiles.json) | [가이드 검증](site.test.cjs). 대상 캐릭터의 적용 스위치를 전환해 효과와 일반 성혼 설명을 확인합니다. |
-| 파티 코스트 | [상점·픽뚫 목록과 파티별 투자 순서](site/party-costs.json), [사본과 누적 합계](site/party-costs.cjs), [전광 소유자](site/cone-labels.json) | [가격·추천 단계 검증](site.test.cjs), [교체 동작](site.interaction.test.cjs). 명함과 전원 2돌·전광 1재 비용은 현재 네 명 기준입니다. 추천 순서는 해당 기본 편성에서만 표시합니다. |
+| 파티 코스트 | [상점·픽뚫 목록과 파티별 투자 순서](site/party-costs.json), [사본과 누적 합계](site/party-costs.cjs), [전광 소유자](site/cone-labels.json) | [가격·추천 단계 검증](site.test.cjs), [교체 동작](site.interaction.test.cjs). 두 비용 합계는 현재 네 명을 기준으로 계산합니다. 추천 단계와 근거는 선택한 슬롯이 등록된 편성과 모두 일치할 때 표시합니다. |
 | 게임 일정·픽업·보상 | [일정 데이터 규칙](site/calendar.README.md), [일정](site/calendar.json), [픽업](site/calendar-pickups.json), [빌드](site/calendar.cjs), [표시·필터](site/calendar.js) | [site.calendar.test.cjs](site.calendar.test.cjs)에서 한국 날짜 경계, 그룹과 필터, 에셋을 확인합니다. |
 | 장비 역검색 | [장비 색인·화면](site/equipment.cjs), [검색·선택](site/equipment.js), [스타일](site/equipment.css) | [site.equipment.test.cjs](site.equipment.test.cjs). 장비 ID·세트 수와 링크된 가이드의 실제 선택을 대조합니다. |
 | 엔드게임 파티 편성 | [추천 편성과 출시 캐릭터 목록](site/team-planner.cjs), [검색·교체·중복 판정](site/team-planner.js), [스타일](site/team-planner.css) | [site.team-planner.test.cjs](site.team-planner.test.cjs). 자유 슬롯, 추천 외 교체, 운명의 길 중복과 저장값 복구를 확인합니다. [브라우저 검증](ui.qa.test.cjs)은 2·3파티 전환과 초기화 후 새로고침을 확인합니다. |
@@ -36,6 +36,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 ## 기능을 연결하는 기준
 
+- 대체 편성의 추천 순서는 `site/party-costs.json`의 `parties[가이드 ID].variants`에 추가합니다. `replacements`는 기본 슬롯 ID와 대체 캐릭터 ID의 대응입니다. 여러 자리를 동시에 바꾸는 조합은 한 항목에 함께 적습니다. `steps`의 `1505:E1`·`1505:S1`은 이 가이드의 기본 단계와 설명을, `@8010:E1`은 최상위 `sharedSteps`의 공통 효과를 참조합니다. 조건이나 설명이 바뀌면 `member`, `eidolon` 또는 `cone`, `reason`, `source`를 직접 적습니다. `note`에는 해당 조합의 판단 조건을, `sources`에는 편성 근거를 남깁니다.
 - 장비 추천은 캐릭터 가이드와 역검색이 같은 원본을 사용합니다. 유물은 각 `targetBuilds`의 `relicBuild` 또는 `relicBuildId`가 가리키는 세팅을 읽습니다. 결과의 `?build=<세팅 ID>#relics` 또는 `?cone=<광추 ID>#cones` 링크는 가이드에서 해당 항목을 엽니다. 구형 가이드는 `relicBuilds`에서 `?relic=<세팅 ID>#relics`로 연결합니다. 광추 소유자·재련 표기는 [공통 표시 함수](site/cone-labels.cjs)를 사용합니다.
 - 파티 도구는 출시 캐릭터의 프로필로 공용 선택 목록을 만듭니다. 추천 편성의 시작 멤버는 `party.members`, 자리별 대체 추천은 `alternatives[].replaces`를 사용합니다. 도구에서는 메인 딜러를 포함해 네 자리를 모두 바꿀 수 있습니다. 파티 가이드의 `coreMemberIds`는 기존 고정 딜러를 지정합니다.
 - 중복 판정은 화면에 표시한 파티의 캐릭터 ID를 사용하며, 개척자와 Mar. 7th의 운명의 길 전환은 캐릭터별로 묶습니다. 2파티로 바꾸면 세 번째 편성은 페이지 안에서 유지하고, 3파티로 돌아올 때 다시 판정합니다.
