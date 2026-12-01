@@ -17,7 +17,7 @@
 
 ## 검토 중 · 홈 리딤코드
 
-게임 자료실 아래에서 공용 코드를 펼쳐 복사할 수 있습니다. 공지된 기한이 지나면 자동으로 숨기고, 날짜만 알려진 코드에는 시간을 표시하지 않습니다. [PR](https://github.com/Pasame/fluffy-archive/pulls?q=is%3Apr+head%3Acodex%2Fhome-redeem-codes)
+게임 자료실 아래에서 공용 코드를 펼쳐 복사할 수 있습니다. 공지된 기한이 지나면 자동으로 숨기고, 날짜만 알려진 코드에는 시간을 표시하지 않습니다. [#51](https://github.com/Pasame/fluffy-archive/pull/51)
 
 ## 2026년 11월 28일 · 다섯 게임 일정표와 사이트 공통 기능
 
