@@ -5,6 +5,7 @@
     options: Array.from(section.querySelectorAll('[data-profile-option]')),
     panels: section.querySelectorAll('[data-profile-panel]'),
   }));
+  const statPanels = document.querySelectorAll('[data-profile-stat-panel]');
 
   function select(group, requested) {
     const option = group.options.find(button => button.dataset.profileOption === requested) || group.options[0];
@@ -12,6 +13,9 @@
     const id = option.dataset.profileOption;
     for (const button of group.options) button.setAttribute('aria-pressed', String(button === option));
     for (const panel of group.panels) panel.hidden = panel.dataset.profilePanel !== id;
+    if (group.name === 'disc') {
+      for (const panel of statPanels) panel.hidden = panel.dataset.profileStatPanel !== id;
+    }
     group.controls.hidden = false;
   }
 

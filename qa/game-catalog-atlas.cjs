@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const gameImages = require('../site/game-images.json');
-const { rotations } = require('../site/zzz-boss-teams.json');
+const { bosses, rotations } = require('../site/zzz-boss-teams.json');
 const roster = require('../site/zzz-agents.json');
 const { loadAgentProfiles } = require('../site/zzz-agent-profile-data.cjs');
 const { loadCatalogAssets } = require('../site/zzz-catalog-icons.cjs');
@@ -16,6 +16,48 @@ async function loadImages(images) {
     }));
     return nodes.map(img => img.src);
   });
+}
+
+async function verifyFacets(page, panel, width) {
+  const groups = page.locator(panel + ' fieldset');
+  assert.equal(await groups.count(), 3);
+  for (const group of await groups.all()) {
+    const choices = group.getByRole('button');
+    assert.ok(await choices.first().isVisible(), '세 필터는 목록 진입 즉시 사용할 수 있다');
+    assert.equal(await group.evaluate(node => Boolean(node.closest('details:not([open])'))), false);
+    if (width === 320) {
+      await choices.first().focus();
+      const count = await choices.count();
+      for (let i = 1; i < count; i++) await page.keyboard.press('Tab');
+      assert.ok(await choices.last().evaluate(node => node === document.activeElement));
+      assert.ok(await choices.last().evaluate(node => {
+        const row = node.parentElement.getBoundingClientRect();
+        const chip = node.getBoundingClientRect();
+        return chip.left >= row.left - 1 && chip.right <= row.right + 1;
+      }), '마지막 필터도 잘리지 않고 키보드로 고를 수 있다');
+    }
+  }
+  if (width === 320) {
+    const original = page.url();
+    const shared = new URL(original);
+    for (const key of ['element', 'path']) {
+      const last = page.locator(panel + ' [data-character-' + key + ']').last();
+      shared.searchParams.set(key, await last.getAttribute('data-character-' + key));
+    }
+    await page.goto(shared.href);
+    for (const key of ['element', 'path']) {
+      const row = page.locator(panel + ' [data-character-filter-row="' + key + '"]');
+      const selected = row.locator('[aria-pressed="true"]');
+      assert.equal(await selected.getAttribute('data-character-' + key), shared.searchParams.get(key));
+      assert.ok(await selected.evaluate(button => {
+        const bounds = button.parentElement.getBoundingClientRect();
+        const chip = button.getBoundingClientRect();
+        return chip.left >= bounds.left - 1 && chip.right <= bounds.right + 1;
+      }), '공유 주소에서 선택한 필터가 해당 줄 안에 보인다');
+    }
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    await page.goto(original);
+  }
 }
 
 async function verifyEquipment(page, address, activate, profiles) {
@@ -57,7 +99,7 @@ async function verifyEquipment(page, address, activate, profiles) {
     const cinema = page.locator('#mindscape .zzz-profile-cinema');
     assert.equal(await cinema.getAttribute('open'), null);
     await activate(cinema.locator(':scope > summary'));
-    for (const level of profile.cinema) assert.ok((await cinema.locator('[data-mindscape="' + level.level + '"]').innerText()).includes(level.effect));
+    for (const level of profile.cinema) assert.ok((await cinema.locator('[data-mindscape="' + level.level + '"]').innerText()).includes(level.effect || '미공개'));
   }
   return true;
 }
@@ -111,6 +153,7 @@ async function verifyGameAtlas(browser, home) {
               assert.ok(name.y >= 0 && name.y + name.height <= height, '스타레일 첫 화면의 이름');
             }
             await screenshot('star-rail');
+            await verifyFacets(page, '#catalog-character', width);
           }
         }
         await page.goto(address('search/index.html'));
@@ -145,13 +188,21 @@ async function verifyGameAtlas(browser, home) {
         if (artwork.ranks && width === 320 && colorScheme === 'light') {
           const icons = page.locator('[data-agent] .zzz-meta-icons img');
           assert.equal((await loadImages(icons)).length, roster.agents.length * 3);
-          assert.equal((await loadImages(page.locator('.zzz-filters button img'))).length, await page.locator('.zzz-filters button').count());
+          assert.equal((await loadImages(page.locator('#catalog-agents fieldset button img'))).length, await page.locator('#catalog-agents fieldset button').count());
         }
         await screenshot('agent-list');
+        await verifyFacets(page, '#catalog-agents', width);
         await page.locator('[data-character-query]').fill('ㅋㄹㄹ');
         await page.locator('[data-character-sort]').selectOption('name-asc');
         const catalogUrl = page.url();
         const tile = page.locator('[data-agent="1611"]');
+        const filterOffsets = () => page.locator('#catalog-agents [data-character-filter-row]').evaluateAll(rows => rows.map(row => row.scrollLeft));
+        if (width === 320) {
+          await page.locator('#catalog-agents [data-character-filter-row]').evaluateAll(rows => {
+            for (const row of rows) row.scrollLeft = row.scrollWidth / 2;
+          });
+        }
+        const beforeFilters = await filterOffsets();
         await activate(tile);
         await page.locator('[data-zzz-agent-profile="1611"]').waitFor();
         const group = page.locator('#recommended-teams [data-zzz-team="claret-sharp"]').first();
@@ -178,11 +229,19 @@ async function verifyGameAtlas(browser, home) {
         await page.waitForFunction(() => document.activeElement?.dataset.agent === '1611');
         assert.equal(await page.locator('[data-character-query]').inputValue(), 'ㅋㄹㄹ');
         assert.equal(await page.locator('[data-character-sort]').inputValue(), 'name-asc');
+        assert.deepEqual(await filterOffsets(), beforeFilters, '도감에서 보던 각 필터의 가로 위치');
 
-        await activate(page.locator('[data-zzz-catalog-tab="bosses"]'));
+        await Promise.all([
+          page.waitForURL(address('games/zzz/bosses/index.html')),
+          activate(page.locator('[data-zzz-catalog-tab="bosses"]')),
+        ]);
         if (artwork.bosses && width === 320 && colorScheme === 'light') {
           const portraits = page.locator('[data-zzz-boss-card] img');
-          assert.equal((await loadImages(portraits)).length, await page.locator('[data-zzz-boss-card]').count());
+          const shown = await loadImages(portraits);
+          assert.deepEqual(shown.sort(), Object.values(artwork.bosses).map(asset => address(asset.path)).sort());
+          const missing = await page.locator('[data-zzz-boss-card] a:not(:has(img))').evaluateAll(links => links.map(link => link.hash.slice(1)));
+          const pending = new Set(artwork.pending.filter(asset => asset.kind === 'bosses').map(asset => asset.gameId));
+          assert.deepEqual(missing.sort(), bosses.filter(boss => pending.has(boss.gameId)).map(boss => boss.id).sort());
           const attributes = page.locator('.zzz-affinity-attribute');
           assert.equal((await loadImages(attributes.locator('img'))).length, await attributes.count());
         }

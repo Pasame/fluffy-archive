@@ -33,29 +33,44 @@ function choiceSection(group, label, options, context, render) {
   return `<div data-profile-choice="${group}">
     <div class="zzz-profile-options" role="group" aria-label="${label}" data-profile-options hidden>
       ${options.map(option => `<button type="button" data-profile-option="${escape(option.id)}" aria-controls="${group}-${escape(option.id)}" aria-pressed="false">
-        ${itemImage(option, prefix, escape, 36)}<span>${escape(option.name)}</span>
+        ${itemImage(option, prefix, escape, 36)}<span>${escape(option.name)}${option.kind ? `<small>${escape(option.kind)}</small>` : ''}</span>
       </button>`).join('')}
     </div>
     ${options.map(option => `<article class="zzz-profile-panel" id="${group}-${escape(option.id)}" data-profile-panel="${escape(option.id)}">
-      <h3>${escape(option.name)}</h3>
+      <h3>${escape(option.name)}${option.kind ? `<small>${escape(option.kind)}</small>` : ''}</h3>
       ${render(option, context)}
       ${sourceLinks(option.sources, escape)}
     </article>`).join('')}
   </div>`;
 }
 
-function setup(profile, escape) {
-  const stats = profile?.stats || [];
-  const tips = profile?.guideTips || [];
-  if (!profile?.summary && !stats.length && !tips.length) return '<p class="zzz-profile-empty">확인된 자료가 없습니다.</p>';
-  return `${profile?.summary ? `<p>${escape(profile.summary)}</p>` : ''}
-    ${tips.length ? `<ul class="zzz-profile-tips">${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>` : ''}
-    ${stats.length ? `<div class="zzz-profile-stats">
+function statTable(stats, escape) {
+  if (!stats.length) return '<p class="zzz-profile-empty">이 세팅의 목표 스탯 자료가 없습니다.</p>';
+  return `<div class="zzz-profile-stats">
       <table><thead><tr><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody>${stats.map(stat => `<tr><th scope="row">${escape(stat.name)}${stat.condition ? `<small>${escape(stat.condition)}</small>` : ''}${sourceLinks(stat.sources, escape)}</th>
           <td>${escape(stat.recommended || '—')}</td><td>${escape(stat.nearFinal || '—')}</td><td>${escape(stat.final || '—')}</td></tr>`).join('')}</tbody>
       </table>
-    </div>` : ''}
+    </div>`;
+}
+
+function setup(profile, escape) {
+  const stats = profile?.stats || [];
+  const tips = profile?.guideTips || [];
+  if (!profile?.role && !profile?.skills?.length && !profile?.summary && !stats.length && !tips.length) {
+    return '<p class="zzz-profile-empty">확인된 자료가 없습니다.</p>';
+  }
+  const builds = profile?.discBuilds || [];
+  const targets = builds.length > 1 && stats.some(stat => stat.profileId)
+    ? builds.map(build => `<div data-profile-stat-panel="${escape(build.id)}">
+        <h3>${escape(build.name)} 목표 스탯</h3>
+        ${statTable(stats.filter(stat => !stat.profileId || stat.profileId === build.id), escape)}
+      </div>`).join('') : stats.length ? statTable(stats, escape) : '';
+  return `${profile.role ? `<p><strong>역할</strong> ${escape(profile.role)}</p>` : ''}
+    ${profile.skills?.length ? `<p><strong>스킬 우선순위</strong> ${profile.skills.map(escape).join(' → ')}</p>` : ''}
+    ${profile.summary ? `<p>${escape(profile.summary)}</p>` : ''}
+    ${tips.length ? `<ul class="zzz-profile-tips">${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>` : ''}
+    ${targets}
     ${sourceLinks(profile.sources, escape)}`;
 }
 
@@ -64,7 +79,7 @@ function weapon(option, { prefix, escape }) {
     ${itemImage(option, prefix, escape, 60)}
     <div>
       <p>${escape(option.reason)}</p>
-      ${option.condition ? `<p class="zzz-profile-condition">${escape(option.condition)}</p>` : ''}
+      ${option.condition && option.condition !== option.kind ? `<p class="zzz-profile-condition">${escape(option.condition)}</p>` : ''}
       ${option.refinement ? `<p class="zzz-profile-condition">${escape(option.refinement)}</p>` : ''}
       ${option.detail ? `<p>${escape(option.detail)}</p>` : ''}
     </div>
@@ -75,7 +90,9 @@ function discs(build, { prefix, escape }) {
   const slots = new Map(build.slots.map(slot => [slot.slot, slot]));
   return `<p>${escape(build.reason)}</p>
     ${build.condition ? `<p class="zzz-profile-condition">${escape(build.condition)}</p>` : ''}
-    ${build.sets.length ? `<p class="zzz-profile-disc-sets">${build.sets.map(escape).join(' + ')}</p>` : ''}
+    ${build.setItems?.length ? `<ul class="zzz-profile-disc-sets">${build.setItems.map(set => `<li data-disc-set="${escape(set.id)}">
+      ${itemImage(set, prefix, escape, 44)}<div><strong>${escape(set.name)} ${set.pieces}세트</strong>${set.effect ? `<p>${escape(set.effect)}</p>` : ''}</div>
+    </li>`).join('')}</ul>` : build.sets.length ? `<p>${build.sets.map(escape).join(' + ')}</p>` : ''}
     <ol class="zzz-profile-discs">${Array.from({ length: 6 }, (_, index) => {
       const number = index + 1;
       const slot = slots.get(number);
@@ -91,18 +108,21 @@ function discs(build, { prefix, escape }) {
     ${build.substats.length ? `<p class="zzz-profile-condition">부 옵션 우선순위 ${build.substats.map(escape).join(' → ')}</p>` : ''}`;
 }
 
-function mindscape(levels, escape) {
+function mindscape(levels, note, escape) {
   if (!levels?.length) return '<p class="zzz-profile-empty">확인된 자료가 없습니다.</p>';
   const byLevel = new Map(levels.map(item => [item.level, item]));
-  const recommended = levels.filter(item => item.recommended);
-  return `${recommended.length ? `<ul class="zzz-profile-tips">${recommended.map(item => `<li><strong>추천 M${item.level}</strong> · ${escape(item.reason)}</li>`).join('')}</ul>` : ''}
+  const recommended = levels.filter(item => item.recommended && item.effect);
+  return `${recommended.length ? `<ul class="zzz-profile-tips">${recommended.map(item => `<li><strong>추천 M${item.level}</strong> · ${escape(item.effect)}${item.reason && item.reason !== item.effect
+    ? `<small class="zzz-profile-condition zzz-profile-cinema-reason">${escape(item.reason)}</small>` : ''}</li>`).join('')}</ul>` : ''}
+    ${note ? `<p class="zzz-profile-condition">${escape(note)}</p>` : ''}
     <details class="zzz-profile-cinema">
       <summary>M1–M6 효과 보기</summary>
       <ol>${Array.from({ length: 6 }, (_, i) => {
         const level = i + 1;
         const item = byLevel.get(level);
+        const effect = item?.effect || (item ? '미공개' : '미확인');
         return `<li data-mindscape="${level}"><strong>M${level}${item ? ` · ${escape(item.name)}` : ''}</strong>
-          <p>${item ? escape(item.effect) : '—'}</p>
+          <p>${escape(effect)}</p>
           ${item ? sourceLinks(item.sources, escape) : ''}
         </li>`;
       }).join('')}</ol>
@@ -116,7 +136,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
     setup(profile, escape),
     choiceSection('w-engine', 'W-엔진 선택', profile?.weaponOptions, context, weapon),
     choiceSection('disc', '드라이브 디스크 세팅 선택', profile?.discBuilds, context, discs),
-    mindscape(profile?.cinema, escape),
+    mindscape(profile?.cinema, profile?.cinemaNote, escape),
     teamHtml || '<p class="zzz-profile-empty">확인된 편성이 없습니다.</p>',
   ];
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">

@@ -79,8 +79,8 @@ function buildArchive(root, art) {
   const scriptVersion = assetVersion('app.js');
   const docs = JSON.parse(fs.readFileSync(path.join(root, 'site/content.json'), 'utf8'));
   const recommendations = loadRecommendations({ root, docs, roster: zzzRoster });
-  const agentProfiles = loadAgentProfiles({ root, docs, roster: zzzRoster });
   const zzzAssets = loadCatalogAssets(root);
+  const agentProfiles = loadAgentProfiles({ root, docs, roster: zzzRoster, catalogAssets: zzzAssets });
   const zzzSchedules = calendar.events.filter(event => event.game === 'zzz' && event.type === 'endgame');
   const zzzPartyStyles = fs.readFileSync(path.join(root, 'site/zzz-recommendations.css'), 'utf8');
   const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
@@ -507,7 +507,7 @@ ${toolAssets}  </head>
   for (const agent of zzzRoster.agents) {
     const prefix = '../../../../';
     const destination = agentProfilePath(agent.id);
-    const teamHtml = agentRecommendationContent({ agent, recommendations, agents: zzzRoster.agents, prefix, escape });
+    const teamHtml = agentRecommendationContent({ agent, recommendations, agents: zzzRoster.agents, prefix, escape, catalogAssets: zzzAssets });
     write(destination, layout({
       title: `${agent.name} 육성`, description: `${agent.name}의 세팅과 추천 편성`,
       prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',

@@ -434,8 +434,6 @@ async function verifyArchiveTools(browser) {
       assert.ok(track.width > track.height && (await upcoming.locator('..').boundingBox()).height >= 44);
       await upcoming.press('Space');
       assert.equal(await page.locator('[data-character][data-upcoming]:visible').count(), 0);
-      const filters = page.locator('[data-hsr-filters]');
-      if (!(await filters.evaluate(panel => panel.open))) await filters.locator('summary').press('Enter');
       const rarity = page.getByRole('button', {name: '4성', exact: true});
       assert.equal(await rarity.innerText(), '★★★★');
       await rarity.click();

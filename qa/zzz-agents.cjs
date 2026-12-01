@@ -49,7 +49,7 @@ async function verifyZzzAgents(page, width, home) {
     `});
     assert.ok(await page.locator('.game-title h1').evaluate(title => title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight)));
     await verifyFirstCard();
-    for (const target of await page.locator('.catalog-tabs button, .catalog-tabs a, .character-search input, .zzz-filters summary, .character-sort select').all()) {
+    for (const target of await page.locator('.catalog-tabs button, .catalog-tabs a, .character-search input, #catalog-agents fieldset button, .character-sort select').all()) {
       assert.ok((await target.boundingBox()).height >= 44, '320px 조작 영역은 44px 이상');
     }
     await twoLineHeader.evaluate(style => style.remove());
@@ -112,8 +112,7 @@ async function verifyZzzAgents(page, width, home) {
     assert.deepEqual((await visibleNames()).sort(), expected.sort(), query);
   }
   await activate(clear);
-  await activate(page.locator('.zzz-filters summary'));
-  const facet = name => page.locator('.zzz-filters').getByRole('button', { name, exact: true });
+  const facet = name => page.locator('#catalog-agents fieldset').getByRole('button', { name, exact: true });
   await activate(facet('전기'));
   await activate(facet('격파'));
   assert.deepEqual((await visibleNames()).sort(), ['엔비 데마라', '청의', '「트리거」'].sort());

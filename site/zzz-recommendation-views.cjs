@@ -43,7 +43,7 @@ function hasBossRecommendations(recommendations) {
 
 const evidenceLabels = { clear: '실전 클리어 기록', guide: '전투 공략', interaction: '상성·스킬 대조' };
 
-function teamViews({ agents, prefix, escape }) {
+function teamViews({ agents, prefix, escape, catalogAssets }) {
   const roster = new Map(agents.map(agent => [agent.id, agent]));
   const name = id => escape(roster.get(id).name);
 
@@ -75,6 +75,7 @@ function teamViews({ agents, prefix, escape }) {
   return (team, { reason, sources = [], evidence, viewedAgent, primary } = {}) => {
     const variants = team.variants || [];
     const bangboo = team.bangboo;
+    const bangbooImage = bangboo?.gameId && catalogAssetPath(catalogAssets, 'bangboos', bangboo.gameId);
     return `<article class="zzz-team" data-zzz-team="${escape(team.id)}">
       <h4>${escape(team.name)}${team.scope === 'rotation' ? '<span class="zzz-team-scope">회차 한정</span>' : ''}</h4>
       ${viewedAgent && !primary ? '<p class="zzz-team-context">대체 멤버로 참여할 수 있습니다.</p>' : ''}
@@ -87,7 +88,7 @@ function teamViews({ agents, prefix, escape }) {
           <p>${escape(variant.condition)}</p>${sourceDisclosure(variant.sources, escape)}
         </li>`).join('')}</ul>
       </details>` : ''}
-      ${bangboo ? `<details class="zzz-team-bangboo"><summary>방부 · ${escape(bangboo.name)}</summary><p>${escape(bangboo.condition)}</p>${sourceLinks(bangboo.sources, escape)}</details>` : ''}
+      ${bangboo ? `<details class="zzz-team-bangboo"><summary>${bangbooImage ? `<img class="zzz-bangboo-icon" src="${prefix}${escape(bangbooImage)}" alt="" width="24" height="24" loading="lazy" decoding="async">` : ''}방부 · ${escape(bangboo.name)}</summary><p>${escape(bangboo.condition)}</p>${sourceLinks(bangboo.sources, escape)}</details>` : ''}
       ${sourceDisclosure(sources.length ? sources : team.sources, escape, evidenceLabels[evidence])}
     </article>`;
   };
@@ -107,9 +108,9 @@ function sourceDisclosure(sources, escape, kind) {
     : '';
 }
 
-function agentRecommendationContent({ agent, recommendations, agents, prefix, escape }) {
+function agentRecommendationContent({ agent, recommendations, agents, prefix, escape, catalogAssets }) {
   const { teams, encounters, bosses, stages } = bossRecommendations(recommendations);
-  const teamCard = teamViews({ agents, prefix, escape });
+  const teamCard = teamViews({ agents, prefix, escape, catalogAssets });
   const generalTeams = [...teams.values()].filter(team => team.scope !== 'rotation');
   const related = relatedTeams(generalTeams, agent.id);
   if (!related.length) return '';
@@ -152,6 +153,32 @@ function affinity(rows, iconOptions) {
       `<span class="zzz-affinity-attribute"><span aria-hidden="true">${zzzIcon('elements', value, { ...iconOptions, fallback: false })}</span>${escape(value)}</span>`
     ).join('') : '없음'}</dd></div>`
   ).join('')}</dl>`;
+}
+
+function bossIntel(boss, baseVariant, variantLabel, storyRule, icons) {
+  const { escape } = icons;
+  const original = baseVariant
+    ? `<a class="text-link" href="#${escape(baseVariant.id)}">${escape(baseVariant.name)}${variantLabel(baseVariant) ? ` · ${escape(variantLabel(baseVariant))}` : ''}</a>`
+    : boss.baseEnemy && escape(boss.baseEnemy.name);
+  const contents = boss.contents?.length ? boss.contents.map(escape).join(' · ') : '미확인';
+  const story = storyRule && boss.contents?.includes('스토리');
+  return `${affinity([['고정 약점', boss.weaknesses], ['고정 저항', boss.resistances]], icons)}
+      ${boss.affinityNote ? `<p class="zzz-boss-affinity-note">${escape(boss.affinityNote)}</p>` : ''}
+      <dl class="zzz-boss-traits zzz-boss-intel">
+        <div><dt>출현 콘텐츠</dt><dd>${contents}</dd></div>
+        ${original ? `<div><dt>원형</dt><dd>${original}</dd></div>` : ''}
+      </dl>
+      ${boss.contentNote ? `<p class="zzz-boss-affinity-note">${escape(boss.contentNote)}</p>` : ''}
+      ${story ? `<details class="zzz-boss-story"><summary>${escape(storyRule.content)} 상성 · ${escape(storyRule.fromVersion)}부터</summary>
+        ${affinity([['약점', storyRule.weaknesses], ['저항', storyRule.resistances]], icons)}
+        <p>${escape(storyRule.note)}</p>${sourceLinks(storyRule.sources, escape)}
+      </details>` : ''}
+      ${boss.tips?.length ? `<div class="zzz-boss-counter"><h3>대응</h3><ul class="zzz-boss-tips">${boss.tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul></div>` : ''}
+      ${sourceDisclosure([
+        ...(boss.sources || []),
+        ...(boss.intelSource ? [{ label: '고정 전투 개체 데이터', url: boss.intelSource }] : []),
+        ...(boss.baseEnemy?.source ? [{ label: '원형 전투 개체 데이터', url: boss.baseEnemy.source }] : []),
+      ], escape)}`;
 }
 
 function encounterView({ rotation, encounter, available }, teamCard, teams, iconOptions, boss) {
@@ -217,41 +244,50 @@ function bossPage({ recommendations, agents, prefix, escape, schedules = [], cat
       }).join('')}</ul>` : '<p class="empty-state">확인된 보스 정보와 일정이 없습니다.</p>'}
     </div>`;
   }
-  const teamCard = teamViews({ agents, prefix, escape });
+  const teamCard = teamViews({ agents, prefix, escape, catalogAssets });
+  const byId = new Map(bosses.map(boss => [boss.id, boss]));
+  const names = new Map();
+  for (const boss of bosses) names.set(boss.name, (names.get(boss.name) || 0) + 1);
+  const variantLabel = boss => boss.variant && boss.variant !== '기본' && boss.variant !== boss.name
+    ? boss.variant : names.get(boss.name) > 1 ? '기본 개체' : '';
+  const pendingFaces = new Set((catalogAssets?.pending || []).filter(asset => asset.kind === 'bosses').map(asset => asset.gameId));
   function face(boss, size) {
     const path = catalogAssetPath(catalogAssets, 'bosses', boss.id) || boss.image;
-    return path ? `<img src="${prefix}${escape(path)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">` : '';
+    if (path) return `<img src="${prefix}${escape(path)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">`;
+    return pendingFaces.has(boss.gameId) ? '<span class="zzz-boss-face-pending">초상 미확보</span>' : '';
   }
+  const codexTime = recommendations.bossCodex?.verifiedAt ?? recommendations.verifiedAt;
 
   return `<div class="zzz-boss-page">
     ${heading('보스 도감')}
     ${tabs}
-    ${recommendations.verifiedAt ? `<p class="zzz-boss-cutoff">확인 기준 ${dateLabel(recommendations.verifiedAt, escape)} KST</p>` : ''}
+    ${codexTime ? `<p class="zzz-boss-cutoff">확인 기준 ${dateLabel(codexTime, escape)} KST</p>` : ''}
     <nav class="zzz-boss-index" id="zzz-boss-list" aria-label="보스와 지점 선택">
+      ${positions.length ? `<details class="zzz-stage-index"><summary>시유 방어전 지점별 보기</summary><ul>${positions.map(({ encounter }) =>
+        `<li><a href="#${escape(encounter.id)}">${escape(encounter.label)}${encounter.recommendedAttributes?.length ? ` <span class="zzz-stage-attributes">${encounter.recommendedAttributes.map(escape).join(' · ')}</span>` : ''}</a></li>`
+      ).join('')}</ul></details>` : ''}
       ${bosses.length ? `<label class="search-box character-search zzz-boss-search">
         <span class="sr-only">보스 이름 또는 초성 검색</span><span aria-hidden="true">⌕</span>
         <input type="search" maxlength="80" placeholder="이름 또는 초성 검색" data-zzz-boss-search>
       </label>
       <p class="result-count" role="status" data-zzz-boss-count>${bosses.length}종</p>
-      <ul class="zzz-boss-grid">${bosses.map(boss =>
-        `<li data-zzz-boss-card data-search="${escape([boss.name, ...(boss.aliases || [])].join('|'))}">
-          <a class="zzz-boss-tile" href="#${escape(boss.id)}">${face(boss, 64)}<span class="zzz-boss-name">${escape(boss.name)}</span></a>
-        </li>`
-      ).join('')}</ul>
+      <ul class="zzz-boss-grid">${bosses.map(boss => {
+        const variant = variantLabel(boss);
+        const search = [boss.name, ...(boss.aliases || [])];
+        return `<li data-zzz-boss-card data-search="${escape(search.join('|'))}">
+          <a class="zzz-boss-tile" href="#${escape(boss.id)}">${face(boss, 64)}<span class="zzz-boss-name">${escape(boss.name)}</span>${variant ? `<span class="zzz-boss-variant">${escape(variant)}</span>` : ''}</a>
+        </li>`;
+      }).join('')}</ul>
       <p class="empty-state" data-zzz-boss-empty hidden>이 조건에 맞는 보스가 없습니다.</p>` : ''}
-      ${positions.length ? `<details class="zzz-stage-index"><summary>시유 방어전 지점별 보기</summary><ul>${positions.map(({ encounter }) =>
-        `<li><a href="#${escape(encounter.id)}">${escape(encounter.label)}${encounter.recommendedAttributes?.length ? ` <span class="zzz-stage-attributes">${encounter.recommendedAttributes.map(escape).join(' · ')}</span>` : ''}</a></li>`
-      ).join('')}</ul></details>` : ''}
     </nav>
     ${bosses.map(boss => `<section class="zzz-boss" id="${escape(boss.id)}" tabindex="-1" aria-labelledby="zzz-boss-${escape(boss.id)}">
       <div class="zzz-boss-title">
         ${face(boss, 72)}
-        <h2 id="zzz-boss-${escape(boss.id)}">${escape(boss.name)}</h2>
+        <div><h2 id="zzz-boss-${escape(boss.id)}">${escape(boss.name)}</h2>
+          ${variantLabel(boss) ? `<p class="zzz-boss-variant">${escape(variantLabel(boss))}</p>` : ''}
+        </div>
       </div>
-      ${affinity([['고정 약점', boss.weaknesses], ['고정 저항', boss.resistances]], icons)}
-      ${boss.affinityNote ? `<p class="zzz-boss-affinity-note">${escape(boss.affinityNote)}</p>` : ''}
-      ${boss.tips?.length ? `<ul class="zzz-boss-tips">${boss.tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>` : ''}
-      ${sourceDisclosure(boss.sources, escape)}
+      ${bossIntel(boss, byId.get(boss.variantOf), variantLabel, recommendations.bossCodex?.storyRule, icons)}
       ${(encounters.get(boss.id) || []).map(record => encounterView(record, teamCard, teams, icons, boss)).join('')}
       <a class="text-link zzz-boss-list-link" href="#zzz-boss-list">보스 목록으로 ↑</a>
     </section>`).join('')}

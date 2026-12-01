@@ -16,8 +16,7 @@
     try { history.replaceState({ ...history.state, ...values }, ''); }
     catch { /* Static files can restrict history APIs. */ }
   }
-  const filters = document.querySelector('.zzz-filters');
-  if (filters && ['element', 'path', 'rarity'].some(key => here.searchParams.has(key))) filters.open = true;
+  const filterRows = [...document.querySelectorAll('[data-character-filter-row]')];
 
   // Each history entry keeps its own focus, expanded sections and page position.
   const transferKey = 'fluffy-archive:zzz:next-page';
@@ -81,6 +80,7 @@
     writeState({ zzzReturn: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      filterScroll: filterRows.map(row => row.scrollLeft),
     } });
     try { sessionStorage.setItem(transferKey, JSON.stringify({ to: path(dest), from: location.href })); }
     catch { /* The browser's own Back action remains available. */ }
@@ -94,6 +94,10 @@
     writeState({ zzzReturn: null });
     if (!link) return;
     document.querySelectorAll('details').forEach((detail, i) => { detail.open = Boolean(saved.open[i]); });
+    filterRows.forEach((row, i) => {
+      const x = saved.filterScroll?.[i];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+    });
     link.focus({ preventScroll: true });
     window.scrollTo({ top: saved.scroll, behavior: 'instant' });
   });

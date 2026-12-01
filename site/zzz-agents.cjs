@@ -25,7 +25,7 @@ function agentCatalog({ docs, card, escape, prefix, scriptVersion, catalogAssets
   }
 
   function facet(label, values, key, iconKind) {
-    return `<fieldset class="character-facet"><legend>${label}</legend><div class="facet-options">
+    return `<fieldset class="character-facet"><legend>${label}</legend><div class="facet-options" data-character-filter-row="${key}">
       ${values.map(value => {
         const text = iconKind === 'ranks' ? rankLabels[value] : value;
         return `<button type="button" data-character-${key}="${escape(value)}" aria-pressed="false"><span aria-hidden="true">${zzzIcon(iconKind, value, { ...iconOptions, fallback: false })}</span><span>${escape(text)}</span></button>`;
@@ -37,18 +37,17 @@ function agentCatalog({ docs, card, escape, prefix, scriptVersion, catalogAssets
     ${zzzCatalogTabs({ active: 'agents', prefix, interactive: true })}
     <div id="catalog-guide" data-view-panel="guide"><div class="doc-grid">${docs.map(doc => card(doc, prefix)).join('')}</div></div>
     <div id="catalog-agents" data-view-panel="agents">
-      <label class="search-box character-search"><span class="sr-only">에이전트 이름 또는 초성 검색</span>
-        <span aria-hidden="true">⌕</span><input type="search" data-character-query maxlength="80" placeholder="이름 또는 초성 검색"></label>
-      <details class="zzz-filters"><summary>등급·속성·특성 필터</summary>
-        <div class="character-filters">${facet('등급', ['S', 'A', '∞'], 'rarity', 'ranks')}${facet('속성', elements, 'element', 'elements')}${facet('특성', specialties, 'path', 'specialties')}</div>
-      </details>
+      <div class="search-box character-search"><label class="sr-only" for="zzz-character-query">에이전트 이름 또는 초성 검색</label>
+        <span aria-hidden="true">⌕</span><input id="zzz-character-query" type="search" data-character-query maxlength="80" placeholder="이름 또는 초성 검색"><button type="button" data-character-clear hidden>조건 초기화</button></div>
+      <div class="character-filters zzz-filters" role="group" aria-label="에이전트 필터">
+        ${facet('등급', ['S', 'A', '∞'], 'rarity', 'ranks')}${facet('속성', elements, 'element', 'elements')}${facet('특성', specialties, 'path', 'specialties')}
+      </div>
       <div class="character-results">
         <p class="result-count" role="status" data-character-count>${agents.length}명</p>
         <label class="character-sort"><span>정렬</span><select data-character-sort>
-          <option value="release-desc">출시순 (최신 먼저)</option><option value="release-asc">출시순 (오래된 먼저)</option>
-          <option value="name-asc">가나다순 (오름차순)</option><option value="name-desc">가나다순 (내림차순)</option>
+          <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
+          <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
         </select></label>
-        <button type="button" data-character-clear hidden>조건 초기화</button>
       </div>
       <div class="character-grid" data-character-grid>${agents.map(tile).join('\n')}</div>
       <p class="empty-state" data-character-empty hidden>이 조건에 맞는 에이전트가 없습니다.</p>

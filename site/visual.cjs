@@ -174,28 +174,25 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
             return (releaseDates[b.characterId] || '').localeCompare(releaseDates[a.characterId] || '') || byName(a.name, b.name);
           });
           const filters = characterFilters[entries[0].game];
-          const filterControls = filters ? `<details class="hsr-character-filters" data-hsr-filters>
-            <summary>성급·속성·운명의 길 필터</summary>
-            <div class="character-filters">
-              <fieldset class="character-facet"><legend>속성</legend><div class="facet-options">
+          const filterControls = filters ? `<div class="character-filters hsr-character-filters" data-hsr-filters role="group" aria-label="캐릭터 필터">
+              <fieldset class="character-facet"><legend>속성</legend><div class="facet-options" data-character-filter-row="element">
                 ${Object.entries(filters.elements).map(([key, name]) => `<button type="button" data-character-element="${key}" aria-pressed="false">${image('filters', 'element-' + key, prefix)}<span>${name}</span></button>`).join('')}
               </div></fieldset>
-              <fieldset class="character-facet"><legend>운명의 길</legend><div class="facet-options">
+              <fieldset class="character-facet"><legend>운명의 길</legend><div class="facet-options" data-character-filter-row="path">
                 ${Object.entries(filters.paths).map(([key, name]) => `<button type="button" data-character-path="${key}" aria-pressed="false">${image('filters', 'path-' + key, prefix)}<span>${name}</span></button>`).join('')}
               </div></fieldset>
-              <fieldset class="character-facet"><legend>성급</legend><div class="facet-options">
-                ${[5, 4].map(rarity => `<button type="button" data-character-rarity="${rarity}" aria-pressed="false" aria-label="${rarity}성">${characterRarityStars(rarity)}</button>`).join('')}
+              <fieldset class="character-facet"><legend>성급</legend><div class="facet-options" data-character-filter-row="rarity">
+                ${[5, 4].map(rarity => `<button type="button" data-character-rarity="${rarity}" aria-pressed="false"><span aria-hidden="true">${characterRarityStars(rarity)}</span><span>${rarity}성</span></button>`).join('')}
               </div></fieldset>
-            </div>
-          </details>` : '';
-          content = `<div class="search-box character-search"><label class="sr-only" for="character-query">캐릭터 검색</label><span aria-hidden="true">⌕</span><input id="character-query" type="search" placeholder="캐릭터 이름 검색" maxlength="80" data-character-query></div>
+          </div>` : '';
+          content = `<div class="search-box character-search"><label class="sr-only" for="character-query">캐릭터 검색</label><span aria-hidden="true">⌕</span><input id="character-query" type="search" placeholder="캐릭터 이름 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
             ${filterControls}
             <div class="character-results"><p class="result-count" role="status" data-character-count>${entries.length}명</p>
               ${entries.some(doc => doc.upcoming) ? '<label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>' : ''}
               <label class="character-sort"><span>정렬</span><select data-character-sort>
-                <option value="release-desc">출시순 (최신 먼저)</option><option value="release-asc">출시순 (오래된 먼저)</option>
-                <option value="name-asc">가나다순 (오름차순)</option><option value="name-desc">가나다순 (내림차순)</option>
-              </select></label><button type="button" data-character-clear hidden>조건 초기화</button></div>
+                <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
+                <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
+              </select></label></div>
             <div class="character-grid" data-character-grid>${entries.map(doc => characterTile(doc, prefix)).join('')}</div>
             <p class="empty-state" data-character-empty hidden>이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.</p>`;
         } else if (kind === 'party') {

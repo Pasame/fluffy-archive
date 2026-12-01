@@ -179,6 +179,7 @@ test('실제 Cloud 원본의 편성·방부·전투·상성과 근거를 화면 
     assert.equal(view.scope, team.scope);
     assert.equal(view.rotationId, team.rotationId);
     assert.deepEqual(view.members.map(({ agentId, role }) => ({ agentId, role })), team.members);
+    assert.equal(view.bangboo?.gameId, team.bangboo?.gameId);
     assert.equal(view.bangboo?.condition, team.bangboo?.condition);
     assert.deepEqual(view.sources.map(source => source.id), team.sources);
 
@@ -188,6 +189,14 @@ test('실제 Cloud 원본의 편성·방부·전투·상성과 근거를 화면 
       assert.equal(option.condition, team.alternatives.find(link => link.teamId === option.teamId).condition);
     }
   }
+  for (const [i, boss] of cloud.bosses.entries()) {
+    const view = actual.bosses[i];
+    for (const key of ['gameId', 'variant', 'variantOf', 'aliases', 'weaknesses', 'resistances', 'contents', 'contentNote', 'intelSource']) {
+      assert.deepEqual(view[key], boss[key], `${boss.id}/${key}`);
+    }
+    assert.deepEqual(view.tips, boss.counter === undefined ? [] : [boss.counter]);
+  }
+  assert.equal(actual.bossCodex?.verifiedAt, cloud.bossCodex?.verifiedAt);
   assert.deepEqual(actual.rotations.map(rotation => rotation.id), cloud.rotations.map(rotation => rotation.id));
   for (const [i, rotation] of cloud.rotations.entries()) {
     const view = actual.rotations[i];
@@ -241,9 +250,12 @@ test('보스 이름 카드와 시유 지점은 정적 해시로 접근할 수 �
   assert.match(html, /data-zzz-boss-search/);
   const cards = [...html.matchAll(/<li data-zzz-boss-card[^>]*>[\s\S]*?<\/li>/g)].map(match => match[0]);
   assert.equal(cards.length, recommendations.bosses.length);
+  const pending = new Set((catalogAssets.pending || []).filter(asset => asset.kind === 'bosses').map(asset => asset.gameId));
   for (const [index, boss] of recommendations.bosses.entries()) {
     assert.ok(cards[index].includes(`href="#${boss.id}"`) && cards[index].includes(`class="zzz-boss-name">${escape(boss.name)}</span>`));
     assert.ok(html.includes(`id="${boss.id}"`));
+    const searchNames = cards[index].match(/data-search="([^"]+)"/)[1].split('|');
+    for (const alias of boss.aliases || []) assert.ok(searchNames.includes(escape(alias)), `${boss.id}/${alias}`);
     const entry = catalogAssets.bosses?.[boss.id];
     const portrait = (typeof entry === 'string' ? entry : entry?.path) || boss.image;
     if (portrait) {
@@ -251,6 +263,7 @@ test('보스 이름 카드와 시유 지점은 정적 해시로 접근할 수 �
     } else {
       assert.doesNotMatch(cards[index], /<img\b/, `${boss.name} uses a text card while no verified portrait is available`);
     }
+    assert.equal(cards[index].includes('초상 미확보'), pending.has(boss.gameId), boss.id);
   }
   for (const encounter of recommendations.rotations.filter(rotation => rotation.mode === 'shiyu-defense').flatMap(rotation => rotation.encounters)) {
     assert.ok(html.includes(`href="#${encounter.id}"`) && html.includes(`id="${encounter.id}"`), encounter.id);
@@ -268,4 +281,57 @@ test('회차가 없는 보스도 이름·별칭 검색과 직접 해시를 지�
   const detail = html.match(/<section class="zzz-boss" id="unlinked-boss"[\s\S]*?<\/section>/)?.[0];
   assert.match(detail, /<h2[^>]*>회차 없는 보스<\/h2>/);
   assert.doesNotMatch(detail, /class="zzz-encounter"|data-zzz-team=/);
+});
+
+test('동명 개체의 원형과 고정·회차·메인 스토리 상성을 각 범위로 표시한다', () => {
+  const data = fixture();
+  const basic = data.bosses[0];
+  Object.assign(basic, {
+    contents: ['스토리', '위험한 강습전'], gameId: '9000', variant: '기본',
+    intelSource: 'https://example.com/base-record', counter: '회피로 대응한다.',
+  });
+  data.bosses.push({
+    id: 'fixture-boss-variant', name: basic.name, gameId: '9001', variantOf: basic.id,
+    variant: '에테르 변형', weaknesses: null, resistances: ['에테르'],
+  });
+  data.bossCodex = { verifiedAt: '2026-12-02T02:23:30+09:00', version: '3.3', storyRule: {
+    fromVersion: '2.8', content: '메인 스토리', weaknesses: [], resistances: [],
+    note: '메인 스토리에서 약점·저항을 적용하지 않는다.', sources: ['battle-source'],
+  } };
+  data.rotations[0].battles[0].affinity = { weaknesses: ['바람'], resistances: [] };
+  const catalogAssets = {
+    bosses: { [basic.id]: { path: 'site/assets/zzz/bosses/9000.webp' } },
+    pending: [{ kind: 'bosses', gameId: '9001' }],
+  };
+  const html = bossPage({ recommendations: load(data), agents: roster.agents, prefix: '../../../', escape, catalogAssets });
+  const [primary, variant] = [...html.matchAll(/<li data-zzz-boss-card[^>]*>[\s\S]*?<\/li>/g)].map(match => match[0]);
+  assert.match(primary, /href="#fixture-boss"[\s\S]*9000\.webp[\s\S]*zzz-boss-variant">기본 개체/);
+  assert.match(variant, /href="#fixture-boss-variant"[\s\S]*초상 미확보[\s\S]*zzz-boss-variant">에테르 변형/);
+  assert.doesNotMatch(variant, /<img\b/);
+  assert.match(html, /확인 기준 <time datetime="2026-12-02T02:23:30\+09:00">/);
+  assert.match(html, /고정 약점<\/dt><dd>.*?불<\/span><\/dd>/);
+  assert.match(html, /메인 스토리 상성 · 2\.8부터<\/summary>\s*<dl[\s\S]*?약점<\/dt><dd>없음<\/dd>[\s\S]*?저항<\/dt><dd>없음<\/dd>/);
+  assert.match(html, /회차 보스 약점<\/dt><dd>.*?바람<\/span><\/dd>/);
+  assert.match(html, /대응<\/h3>.*?회피로 대응한다./);
+  assert.match(html, /href="https:\/\/example\.com\/base-record"/);
+  const variantSection = html.match(/<section class="zzz-boss" id="fixture-boss-variant"[\s\S]*?<\/section>/)?.[0];
+  assert.match(variantSection, /고정 약점<\/dt><dd>미확인<\/dd>/);
+  assert.match(variantSection, /출현 콘텐츠<\/dt><dd>미확인<\/dd>/);
+  assert.match(variantSection, /원형<\/dt><dd><a[^>]* href="#fixture-boss">보스 검증 자료 · 기본 개체<\/a>/);
+  assert.doesNotMatch(variantSection, /zzz-boss-story|zzz-encounter/);
+});
+
+test('검증된 방부 초상은 회차 추천과 개인 육성에서 같은 게임 ID를 사용한다', () => {
+  const data = fixture();
+  data.teams[0].bangboo = { gameId: '54010', name: '팬팬', condition: '조건을 충족할 때 사용한다.' };
+  const recommendations = load(data);
+  const args = {
+    recommendations, agents: roster.agents, prefix: '../../../', escape,
+    catalogAssets: { bangboos: { 54010: { path: 'site/assets/zzz/bangboos/54010.webp' } } },
+  };
+  for (const html of [bossPage(args), agentRecommendationContent({ ...args, agent: roster.agents.find(agent => agent.id === '1081') })]) {
+    assert.match(html, /class="zzz-team-bangboo"><summary><img class="zzz-bangboo-icon" src="\.\.\/\.\.\/\.\.\/site\/assets\/zzz\/bangboos\/54010\.webp" alt=""[^>]+>방부 · 팬팬<\/summary>/);
+    assert.match(html, /조건을 충족할 때 사용한다\./);
+  }
+  assert.match(bossPage({ ...args, catalogAssets: {} }), /<summary>방부 · 팬팬<\/summary>/);
 });

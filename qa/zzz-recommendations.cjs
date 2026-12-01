@@ -34,13 +34,15 @@ function buildPages(variant) {
   const site = path.join(work, 'site');
   try {
     fs.mkdirSync(site);
-    const assets = path.join(root, 'site/assets/zzz');
-    for (const item of fs.readdirSync(assets, { recursive: true, withFileTypes: true })) {
-      if (!item.isFile()) continue;
-      const source = path.join(item.parentPath, item.name);
-      const destination = path.join(site, 'assets/zzz', path.relative(assets, source));
+    const catalog = require('../site/zzz-catalog-assets.json');
+    // Five equipment images are shared with the calendar. Mirror every real catalog path.
+    const files = new Set(['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks']
+      .flatMap(kind => Object.values(catalog[kind]).map(asset => asset.path)));
+    for (const relative of files) {
+      assert.ok(relative.startsWith('site/assets/') && !relative.includes('\\') && path.posix.normalize(relative) === relative);
+      const destination = path.join(work, relative);
       fs.mkdirSync(path.dirname(destination), { recursive: true });
-      fs.copyFileSync(source, destination);
+      fs.copyFileSync(path.join(root, relative), destination);
     }
     for (const file of fs.readdirSync(path.join(root, 'site'), { withFileTypes: true })) {
       if (file.isFile() && /\.(css|js|json)$/.test(file.name) && (file.name !== 'zzz-boss-teams.json' || variant === 'recommendations')) {
@@ -93,6 +95,7 @@ async function verifyZzzRecommendations(browser) {
       }
       await servePages(context, pages);
       const page = await context.newPage();
+      page.setDefaultNavigationTimeout(20000);
       const activate = control => touch ? control.tap() : control.click();
       const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
       const pageErrors = [];
@@ -104,7 +107,6 @@ async function verifyZzzRecommendations(browser) {
       const sort = page.locator('[data-character-sort]');
       await search.fill('ㅅㅂ');
       await sort.selectOption('name-desc');
-      await activate(page.locator('.zzz-filters summary'));
       const wind = page.locator('[data-character-element="바람"]');
       await activate(wind);
       const tile = page.locator('[data-agent="1631"]');
@@ -123,8 +125,9 @@ async function verifyZzzRecommendations(browser) {
       const current = starter.locator('.zzz-team-person.zzz-team-current strong');
       assert.equal(await current.evaluate(el => el.firstChild.textContent), agent('1631').name);
       assert.match(await current.textContent(), /현재 보고 있는 에이전트/);
+      await starter.scrollIntoViewIfNeeded();
       assert.ok(await starter.locator('.zzz-team-members > li > div img').evaluateAll(async images => {
-        await Promise.all(images.map(image => image.decode()));
+        await Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }));
         return images.every(image => image.naturalWidth > 0 && new URL(image.src).pathname.startsWith('/fluffy-archive/site/assets/'));
       }));
       const more = recommendations.locator('.zzz-other-teams');

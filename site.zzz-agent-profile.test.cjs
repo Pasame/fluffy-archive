@@ -86,7 +86,7 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   assert.match(html, /data-profile-panel="speed"[\s\S]*옵션 A[\s\S]*부 옵션 A/);
   assert.match(html, /data-profile-panel="damage"[\s\S]*옵션 B[\s\S]*부 옵션 B/);
   for (let i = 1; i <= 6; i++) assert.equal(html.split(`data-disc-slot="${i}"`).length, 3);
-  assert.match(html, /추천 M2/);
+  assert.match(html, /추천 M2<\/strong> · 효과 설명<small class="zzz-profile-condition zzz-profile-cinema-reason">추천 이유<\/small><\/li><\/ul>[\s\S]*<details class="zzz-profile-cinema">/);
   assert.match(html, /M1–M6 효과 보기/);
   assert.doesNotMatch(html, /미확인 엔진|비공개 엔진/);
 });
@@ -145,6 +145,7 @@ test('장비 선택은 두 그룹을 독립 복원하고 공유 주소의 다른
   };
   const weapons = group('w-engine', ['a', 'b']);
   const discs = group('disc', ['standard', 'alternate']);
+  const stats = ['standard', 'alternate'].map(id => ({ dataset: { profileStatPanel: id }, hidden: false }));
   const window = {
     location: new URL('https://example.com/games/zzz/agents/1011/?w-engine=b&disc=unknown&return=1#drive-discs'),
     history: {
@@ -153,15 +154,17 @@ test('장비 선택은 두 그룹을 독립 복원하고 공유 주소의 다른
     },
     addEventListener(name, handler) { this[name] = handler; },
   };
-  const document = { querySelectorAll: () => [weapons.section, discs.section] };
+  const document = { querySelectorAll: selector => selector === '[data-profile-stat-panel]' ? stats : [weapons.section, discs.section] };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'site/zzz-agent-profile.js'), 'utf8'),
     { document, window, URL, URLSearchParams });
   assert.deepEqual(weapons.panels.map(panel => panel.hidden), [true, false]);
   assert.deepEqual(discs.panels.map(panel => panel.hidden), [false, true]);
+  assert.deepEqual(stats.map(panel => panel.hidden), [false, true]);
   discs.options[1].click();
   assert.equal(discs.controls.hidden, false);
   assert.equal(discs.options[1]['aria-pressed'], 'true');
   assert.deepEqual(discs.panels.map(panel => panel.hidden), [true, false]);
+  assert.deepEqual(stats.map(panel => panel.hidden), [true, false]);
   assert.equal(window.location.searchParams.get('w-engine'), 'b');
   assert.equal(window.location.searchParams.get('disc'), 'alternate');
   assert.equal(window.location.searchParams.get('return'), '1');
@@ -169,4 +172,37 @@ test('장비 선택은 두 그룹을 독립 복원하고 공유 주소의 다른
   window.location.searchParams.set('w-engine', 'a');
   window.popstate();
   assert.deepEqual(weapons.panels.map(panel => panel.hidden), [false, true]);
+});
+
+const realRoot = path.resolve(process.env.ZZZ_PROFILE_DATA_ROOT || __dirname);
+const realProfileFile = path.join(realRoot, 'site/zzz-agent-profiles.json');
+test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이미지 경로를 보존한다', { skip: !fs.existsSync(realProfileFile) }, () => {
+  const raw = JSON.parse(fs.readFileSync(realProfileFile, 'utf8'));
+  const manifests = JSON.parse(fs.readFileSync(path.join(realRoot, 'site/zzz-catalog-assets.json'), 'utf8'));
+  const profiles = loadAgentProfiles({ root: realRoot, roster, docs, catalogAssets: manifests });
+  assert.deepEqual([...profiles.keys()].sort(), roster.agents.map(agent => agent.id).sort());
+  for (const record of raw.profiles) {
+    const profile = profiles.get(record.agentId);
+    assert.equal(profile.role, record.role);
+    assert.deepEqual(profile.skills, record.skills);
+    assert.deepEqual(profile.weaponOptions.map(({ id, kind, image }) => [id, kind, image]),
+      record.weaponOptions.map(({ id, kind, image }) => [id, kind, image]));
+    for (const build of profile.discBuilds) {
+      const expected = record.discBuilds.find(item => item.id === build.id);
+      assert.deepEqual(build.slots, expected.slots);
+      assert.deepEqual(build.setItems.map(({ id, pieces, image }) => [id, pieces, image]),
+        [[expected.fourPiece, 4, manifests.discs[expected.fourPiece].path], [expected.twoPiece, 2, manifests.discs[expected.twoPiece].path]]);
+    }
+    assert.equal(profile.discBuilds.length, record.discBuilds.length);
+    assert.deepEqual(profile.stats.map(({ profileId, name }) => [profileId, name]), record.stats.map(({ profileId, name }) => [profileId, name]));
+    assert.deepEqual(profile.cinema.map(({ name, level, effect, recommended }) => [name, level, effect, recommended]),
+      record.cinema.map(({ name, level, effect, recommended }) => [name, level, effect, Boolean(recommended)]));
+  }
+
+  const pyrois = roster.agents.find(agent => agent.id === '1551');
+  const html = agentProfilePage({ agent: pyrois, profile: profiles.get(pyrois.id), prefix: '../../../../', escape });
+  assert.match(html, /M6 · 여명의 샛별<\/strong>\s*<p>미공개<\/p>/);
+  const ben = roster.agents.find(agent => agent.name === '벤 비거');
+  const benHtml = agentProfilePage({ agent: ben, profile: profiles.get(ben.id), prefix: '../../../../', escape });
+  assert.match(benHtml, /data-profile-stat-panel="counter"[\s\S]*반격 피해 목표 스탯/);
 });

@@ -303,8 +303,7 @@
     const sort = gameCatalog.querySelector('[data-character-sort]');
     const elementButtons = [...gameCatalog.querySelectorAll('[data-character-element]')];
     const rarityButtons = [...gameCatalog.querySelectorAll('[data-character-rarity]')];
-    const hsrFilters = gameCatalog.querySelector('[data-hsr-filters]');
-    if (hsrFilters && !window.matchMedia('(max-width: 600px)').matches) hsrFilters.open = true;
+    const filterRows = gameCatalog.querySelectorAll('[data-character-filter-row]');
     const upcomingSwitch = gameCatalog.querySelector('[data-show-upcoming]');
     const pathButtons = [...gameCatalog.querySelectorAll('[data-character-path]')];
     const clear = gameCatalog.querySelector('[data-character-clear]');
@@ -395,7 +394,23 @@
       }
     }
 
+    function revealFilter(row, button) {
+      if (!button || !row.clientWidth || row.scrollWidth <= row.clientWidth) return;
+      const bounds = row.getBoundingClientRect();
+      const chip = button.getBoundingClientRect();
+      if (chip.left < bounds.left) row.scrollLeft += chip.left - bounds.left;
+      else if (chip.right > bounds.right) row.scrollLeft += chip.right - bounds.right;
+    }
+
+    function revealSelectedFilters() {
+      for (const row of filterRows) revealFilter(row, row.querySelector('button[aria-pressed="true"]'));
+    }
+    for (const row of filterRows) {
+      row.addEventListener('focusin', event => revealFilter(row, event.target.closest('button')));
+    }
+
     function readCatalogLocation() {
+      const previous = [view, selectedElement, selectedPath, selectedRarity];
       const params = new URLSearchParams(location.search);
       view = views.some(button => button.dataset.view === params.get('view')) ? params.get('view') : gameCatalog.dataset.defaultKind;
       category = categories.some(button => button.dataset.category === params.get('category')) ? params.get('category') : categories[0]?.dataset.category;
@@ -404,13 +419,17 @@
       selectedElement = elementButtons.some(button => button.dataset.characterElement === params.get('element')) ? params.get('element') : '';
       selectedPath = pathButtons.some(button => button.dataset.characterPath === params.get('path')) ? params.get('path') : '';
       selectedRarity = rarityButtons.some(button => button.dataset.characterRarity === params.get('rarity')) ? params.get('rarity') : '';
-      if (hsrFilters && (selectedElement || selectedPath || selectedRarity)) hsrFilters.open = true;
       if (upcomingSwitch) upcomingSwitch.checked = params.get('upcoming') !== '0';
       const requestedSort = params.get('sort');
       selectedSort = Object.hasOwn(characterOrders, requestedSort) ? requestedSort : defaultSort;
       renderCatalog();
+      if ([view, selectedElement, selectedPath, selectedRarity].some((value, index) => value !== previous[index])) revealSelectedFilters();
     }
-    for (const button of views) button.addEventListener('click', () => { view = button.dataset.view; renderCatalog(true); });
+    for (const button of views) button.addEventListener('click', () => {
+      view = button.dataset.view;
+      renderCatalog(true);
+      revealSelectedFilters();
+    });
     for (const button of categories) button.addEventListener('click', () => { category = button.dataset.category; renderCatalog(true); });
     search?.addEventListener('input', () => renderCatalog(true));
     partySearch?.addEventListener('input', () => renderCatalog(true));

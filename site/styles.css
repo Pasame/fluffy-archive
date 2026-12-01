@@ -303,9 +303,8 @@ main { max-width: 1160px; margin: auto; padding: 36px 32px 64px; }
 .catalog-tabs { margin-bottom: 22px; }
 .character-search { max-width: 520px; gap: 12px; }
 .character-search>span { font-size: 1.5rem; }
+.character-search [data-character-clear] { min-height: 44px; padding: 0 8px; border-radius: 12px; background: var(--soft); color: var(--text); font-size: .875rem; white-space: nowrap; }
 .character-filters { display: grid; gap: 14px; margin-top: 18px; }
-.hsr-character-filters > summary { width: fit-content; min-height: 44px; padding: 9px 4px; cursor: pointer; font-weight: 650; }
-.hsr-character-filters .character-filters { margin: 4px 0 10px; }
 .character-facet { padding: 0; border: 0; margin: 0; min-width: 0; }
 .character-facet legend { padding: 0; margin-bottom: 8px; color: var(--muted); font-size: .875rem; }
 .facet-options { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -506,20 +505,49 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   .cone-choice img { height: 130px; }
 }
 @media (max-width: 600px) {
-  body:has(.hsr-page-heading) .header-inner { padding-block: 6px; row-gap: 4px; }
-  main:has(.hsr-page-heading) { padding-top: 4px; }
-  .hsr-page-heading { padding-bottom: 8px; }
-  .hsr-page-heading .back-link { margin-bottom: 0; }
-  .hsr-page-heading .game-title { gap: 12px; }
-  .hsr-page-heading .game-title .eyebrow { display: none; }
-  .hsr-page-heading .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
-  .hsr-page-heading + .game-page .catalog-tabs { margin-bottom: 6px; }
-  .hsr-page-heading + .game-page .catalog-tabs button { min-height: 44px; }
-  #catalog-character .character-search { min-height: 44px; padding-block: 0; }
-  #catalog-character .character-search input { min-height: 44px; }
-  #catalog-character .character-results { min-height: 44px; row-gap: 0; padding-block: 2px; }
-  #catalog-character .character-sort select,
-  #catalog-character .character-results button { min-height: 44px; font-size: .875rem; }
+  body:has(.hsr-page-heading, .zzz-catalog) .header-inner { padding-block: 6px; row-gap: 4px; }
+  main:has(.hsr-page-heading, .zzz-catalog) { padding-top: 4px; }
+  :is(.hsr-page-heading, .page-heading:has(+ .game-page .zzz-catalog)) {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+  :is(.hsr-page-heading, .page-heading:has(+ .game-page .zzz-catalog)) .back-link { flex-shrink: 0; margin-bottom: 0; }
+  :is(.hsr-page-heading, .page-heading:has(+ .game-page .zzz-catalog)) .game-title { gap: 6px; min-width: 0; }
+  :is(.hsr-page-heading, .page-heading:has(+ .game-page .zzz-catalog)) .game-title h1 { font-size: clamp(1.25rem, 5.6vw, 1.6rem); }
+  :is(.hsr-page-heading, .page-heading:has(+ .game-page .zzz-catalog)) .game-title .eyebrow { display: none; }
+  :is(.hsr-page-heading, .page-heading:has(+ .game-page .zzz-catalog)) .game-symbol { width: 32px; height: 32px; flex-basis: 32px; border-radius: 9px; }
+  .hsr-page-heading + .game-page .catalog-tabs { margin-bottom: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .hsr-page-heading + .game-page .catalog-tabs button { flex: 1 0 auto; min-height: 44px; padding-inline: 5px; white-space: nowrap; }
+  :is(#catalog-character, #catalog-agents) .character-search { min-height: 44px; gap: 6px; padding-block: 0; }
+  :is(#catalog-character, #catalog-agents) .character-search input { min-height: 44px; }
+  :is(#catalog-character, #catalog-agents) .character-filters { gap: 2px; margin: 4px 0 2px; }
+  :is(#catalog-character, #catalog-agents) .character-facet { position: relative; padding-inline-start: 4.3rem; }
+  :is(#catalog-character, #catalog-agents) .character-facet legend { position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; margin: 0; }
+  :is(#catalog-character, #catalog-agents) .facet-options {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  :is(#catalog-character, #catalog-agents) .facet-options button { flex: 0 0 auto; min-height: 44px; padding-inline: 7px; font-size: .875rem; white-space: nowrap; }
+  :is(#catalog-character, #catalog-agents) .facet-options button:focus-visible,
+  .hsr-page-heading + .game-page .catalog-tabs button:focus-visible { outline-offset: -3px; }
+  :is(#catalog-character, #catalog-agents) .character-results { min-height: 44px; gap: 0 6px; padding-block: 0; }
+  :is(#catalog-character, #catalog-agents) .character-sort { min-width: 0; }
+  :is(#catalog-character, #catalog-agents) .character-sort > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(#catalog-character, #catalog-agents) .character-sort select { min-width: 0; min-height: 44px; padding-inline: 6px; font-size: .875rem; }
+  #catalog-character .upcoming-switch { gap: 4px; font-size: .875rem; white-space: nowrap; }
+  #catalog-character .character-results:has(.upcoming-switch) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  #catalog-character .character-results:has(.upcoming-switch) .character-sort select { width: 100%; }
   #catalog-character .character-tile { padding-block: 8px; gap: 6px; }
   #catalog-character .character-tile > img { width: 76px; height: 76px; }
   .party-lead-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -566,6 +594,7 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
 @media (max-width: 360px) {
   .party-lead-choice { flex-direction: column; text-align: center; }
   .character-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#catalog-character, #catalog-agents) .character-tile > img { width: 72px; height: 72px; }
   .cone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .target-grid { grid-template-columns: minmax(0, 1fr); }
 }

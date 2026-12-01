@@ -93,11 +93,16 @@ function textList(values, at) {
   return items;
 }
 
+function httpsUrl(value, at) {
+  if (typeof value !== 'string' || !/^https:\/\//i.test(value) || !URL.canParse(value)) {
+    invalid(at, 'HTTPS 출처 주소가 필요합니다.');
+  }
+  return value;
+}
+
 function resolveSources(data) {
   const all = new Map(records(data.sources, 'sources').map(source => {
-    if (typeof source.url !== 'string' || !/^https:\/\//i.test(source.url) || !URL.canParse(source.url)) {
-      invalid(`sources.${source.id}.url`, 'HTTPS 출처 주소가 필요합니다.');
-    }
+    httpsUrl(source.url, `sources.${source.id}.url`);
     return [source.id, { ...source, label: string(source.label, `sources.${source.id}.label`) }];
   }));
   return (row, at) => {
@@ -113,16 +118,41 @@ function resolveSources(data) {
 
 function selectBoss(boss, sources) {
   const at = `bosses.${boss.id}`;
-  const { id, name, variant, counter, affinityNote, image, weaknesses, resistances } = boss;
+  const { gameId, name, variant, variantOf, baseEnemy, counter, affinityNote, image, weaknesses, resistances, contents, contentNote, intelSource } = boss;
   if (image !== undefined && (typeof image !== 'string' || !assetPath.test(image))) {
     invalid(`${at}.image`, '로컬 사이트 이미지 경로가 필요합니다.');
   }
   return {
-    id, name: string(name, `${at}.name`), aliases: textList(boss.aliases, `${at}.aliases`), variant, affinityNote, image,
+    id: boss.id, gameId: gameId === undefined ? undefined : id(gameId, `${at}.gameId`),
+    name: string(name, `${at}.name`), aliases: textList(boss.aliases, `${at}.aliases`), variant, affinityNote, image,
+    variantOf: variantOf === undefined ? undefined : id(variantOf, `${at}.variantOf`),
+    baseEnemy: baseEnemy === undefined ? undefined : {
+      name: string(baseEnemy?.name, `${at}.baseEnemy.name`),
+      source: baseEnemy?.source === undefined ? undefined : httpsUrl(baseEnemy.source, `${at}.baseEnemy.source`),
+    },
     weaknesses: textList(weaknesses, `${at}.weaknesses`), resistances: textList(resistances, `${at}.resistances`),
+    contents: textList(contents, `${at}.contents`), contentNote,
+    intelSource: intelSource === undefined ? undefined : httpsUrl(intelSource, `${at}.intelSource`),
     tips: counter === undefined ? [] : [string(counter, `${at}.counter`)],
     sources: sources(boss, at),
   };
+}
+
+function selectBossCodex(value, sources) {
+  const at = 'bossCodex';
+  const { version, verifiedAt, storyRule } = object(value, at);
+  timestamp(verifiedAt, `${at}.verifiedAt`);
+  const result = { version: string(version, `${at}.version`), verifiedAt };
+  if (storyRule !== undefined) {
+    const where = `${at}.storyRule`;
+    const { fromVersion, content, weaknesses, resistances, note } = object(storyRule, where);
+    result.storyRule = {
+      fromVersion: string(fromVersion, `${where}.fromVersion`), content: string(content, `${where}.content`),
+      weaknesses: textList(weaknesses, `${where}.weaknesses`), resistances: textList(resistances, `${where}.resistances`),
+      note: string(note, `${where}.note`), sources: sources(storyRule, where),
+    };
+  }
+  return result;
 }
 
 function selectTeam(team, data, lookups, agents, rotations, sources) {
@@ -165,6 +195,7 @@ function selectTeam(team, data, lookups, agents, rotations, sources) {
     id: teamId, name: string(team.name, `${at}.name`), scope, rotationId, reason: string(team.rationale, `${at}.rationale`),
     members, ...(variants.length ? { variants } : {}),
     ...(bangboo === undefined ? {} : { bangboo: {
+      gameId: bangboo?.gameId === undefined ? undefined : id(bangboo.gameId, `${at}.bangboo.gameId`),
       name: string(bangboo?.name, `${at}.bangboo.name`),
       condition: string(bangboo?.condition, `${at}.bangboo.condition`), sources: sources(bangboo, `${at}.bangboo`),
     } }),
@@ -284,6 +315,7 @@ function loadRecommendations({
     result.teams = raw.teams.map(team => selectTeam(team, raw, lookups, available, rotationIds, sources));
     requireUnique(result.teams.map(composition), 'teams.members');
     result.bosses = raw.bosses.map(boss => selectBoss(boss, sources));
+    if (data.bossCodex !== undefined) result.bossCodex = selectBossCodex(data.bossCodex, sources);
     result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources));
     result.verifiedAt = verifiedAt;
   }

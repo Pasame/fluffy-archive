@@ -23,7 +23,7 @@ function loadCatalogAssets(root) {
     }
     return fs.statSync(dir).isFile();
   }
-  for (const kind of ['ranks', 'elements', 'specialties', 'bosses']) {
+  for (const kind of ['ranks', 'elements', 'specialties', 'bosses', 'agents', 'engines', 'discs', 'bangboos']) {
     for (const value of Object.keys(catalog[kind] || {})) {
       const relative = catalogAssetPath(catalog, kind, value);
       if (typeof relative !== 'string' || !existsWithCase(relative)) {
