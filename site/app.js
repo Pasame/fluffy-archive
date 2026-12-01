@@ -170,6 +170,13 @@
         if (blocked) button.setAttribute('title', blocked);
         else button.removeAttribute('title');
       }
+      if (data.costs) {
+        const roster = data.members.map(member => selected.get(member.id) === member.id ? member :
+          data.alternatives.find(candidate => candidate.id === selected.get(member.id) && candidate.replaces === member.id));
+        preview.querySelector('[data-cost-base]').textContent = roster.reduce((sum, member) => sum + data.costs[member.id], 0);
+        preview.querySelector('[data-cost-breakdown]').textContent = roster.map(member => member.name + ' ' + data.costs[member.id]).join(' + ');
+        preview.querySelector('[data-cost-plan]').hidden = changes.length > 0;
+      }
       reset.hidden = !changes.length;
       preview.querySelector('[data-base-summary]').hidden = Boolean(changes.length);
       preview.querySelector('[data-base-note]').hidden = Boolean(changes.length);

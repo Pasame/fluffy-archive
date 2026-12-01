@@ -1,3 +1,6 @@
+const upgrades = require('./character-upgrades.json');
+const partyCosts = require('./party-costs.json');
+const zeroCost = new Set(partyCosts.zeroCostCharacters);
 const characterFilters = require('./character-filters.json');
 const releaseDates = require('./hsr-release-order.json').dates;
 const buildConditions = require('./build-conditions.json');
@@ -230,8 +233,61 @@ ${build.summary ? `      <p class="build-summary">${escape(build.summary)}</p>` 
 ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol>${statNotes.map(note => `<li id="${idPrefix}stat-note-${note.number}" tabindex="-1"><strong>${escape(note.label)}</strong> ${escape(note.text)} <a href="#${note.target}" aria-label="${escape(note.label)} 스탯으로 돌아가기">↑</a></li>`).join('')}</ol></div>` : ''}`;
   }
 
+  function upgradeComparison(profile, doc) {
+    const data = upgrades.characters[profile.characterId];
+    if (!data) return '';
+    const affinitive = data.kind === 'affinitive';
+    const section = affinitive && doc.sections.find(section => section.title.includes('기연 성혼'));
+    const changes = affinitive ? [{
+      label: section.title,
+      before: '미개방 · 일반 성혼 단계에 따른 효과만 적용됩니다.',
+      after: [...section.paragraphs, ...section.bullets].join(' '),
+    }] : data.changes;
+    const label = affinitive ? '기연 성혼' : '정련된 새 빛 (AS)';
+    const states = (before, after) => `<span class="upgrade-before">${escape(before)}</span><span class="upgrade-after">${escape(after)}</span>`;
+    return `<section class="upgrade-comparison visual-section" aria-label="${label} 전후 비교">
+      <div class="section-heading"><h2>${label}</h2>
+        <label class="upgrade-switch"><input type="checkbox" role="switch" checked aria-controls="upgrade-effects"> ${label} 적용</label></div>
+      <div id="upgrade-effects"><p class="eyebrow">${escape(data.version)} 버전 · ${states('적용 전', '적용 후')}</p>
+        <p>${states(data.before, data.after)}</p>
+        <details class="equipment-reason"><summary>변경 효과 자세히</summary>
+${affinitive ? '' : '<p>일반 공격 Lv.6 · 전투 스킬·필살기·특성 Lv.10 기준</p>'}
+          <dl>${changes.map(change => `<dt>${escape(change.label)}</dt><dd>${states(change.before, change.after)}</dd>`).join('')}</dl>
+          <a href="${escape(upgrades.sources[data.version])}">공식 업데이트 안내 ↗</a>
+${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr">4.7 한국어 스킬·행적·성혼 원본 ↗</a>'}
+        </details>
+      </div><p class="upgrade-before eyebrow">아래 육성 세팅과 추천 파티는 ${label} 적용 후 기준입니다.</p>
+    </section>`;
+  }
+
+  function partyCostGuide(doc, prefix) {
+    const plan = partyCosts.parties[doc.id];
+    if (!plan) throw new Error(`Missing party cost recommendation: ${doc.id}`);
+    const members = doc.party.members;
+    const base = members.filter(member => !zeroCost.has(member.id)).length;
+    const target = members.find(member => member.id === (plan.member || doc.party.coreMemberIds[0]));
+    if (!target) throw new Error(`Invalid cost target: ${doc.id}`);
+    const profile = profiles.find(profile => profile.characterId === target.id);
+    const cone = plan.cone && profile.cones.find(cone => cone.id === plan.cone);
+    if (plan.cone && !cone) throw new Error(`Missing recommended cone: ${doc.id}`);
+    const extra = cone ? 1 : plan.eidolon || 0;
+    const investment = cone ? `${target.name} · ${cone.name} 1중첩` : extra ? `${target.name} ${extra}돌` : '추가 한정 투자 없이 운용';
+    const source = profile.sources.find(source => source.url.includes('prydwen.gg/star-rail/characters/'));
+    return `<section class="visual-section party-cost"><h2>추천 코스트</h2>
+      <p>선택 편성 명함 · <strong data-cost-base>${base}</strong>코스트</p>
+      <p class="eyebrow" data-cost-breakdown>${members.map(m => escape(m.name) + ' ' + Number(!zeroCost.has(m.id))).join(' + ')}</p>
+      <div data-cost-plan><h3>기본 편성 추천 · ${base + extra}코스트</h3><p><strong>${escape(investment)}</strong> · 추가 ${extra}코스트</p>
+        <p>${escape(plan.reason)}</p>
+        <p><a href="${prefix}guides/${profile.id}/index.html">캐릭터 육성 근거</a>${source ? ` · <a href="${escape(source.url)}">캐릭터 분석 ↗</a>` : ''}${plan.reference ? ` · <a href="${escape(plan.reference)}">투자 순서 분석 ↗</a>` : ''}</p></div>
+      <details class="equipment-reason"><summary>코스트 계산 기준</summary>
+        <p>한정 5성 명함·추가 1돌·한정 광추 1장은 각각 1코스트입니다. 4성, 개척자, 초기 상시 5성 7명은 0으로 계산합니다. 기간 한정으로 배포·교환한 캐릭터도 원래 한정이면 1로 셉니다. 기연 성혼은 일반 돌파와 별개로 계산에서 제외합니다.</p>
+        <p>4.7 기준(2026년 12월 1일). 명함 합계에는 한정 광추를 넣지 않습니다. 추천 합계는 기본 네 명을 보유한 상태에서 본문에 적힌 추가 투자까지 합한 자료실 권장안입니다. <a href="https://www.reddit.com/r/SaberMainsHSR/comments/1nnhjoh/">커뮤니티 계산 용례 ↗</a></p></details></section>`;
+  }
+
   function characterDetail(doc, prefix) {
     const profile = profiles.find(item => item.id === doc.id);
+    const upgrade = upgrades.characters[profile.characterId];
+    const operations = detailedSections(doc.sections);
     const builds = profile.targetBuilds;
     if (builds && (!builds.length || new Set(builds.map(build => build.id)).size !== builds.length || builds.some(build => !/^[a-z0-9-]+$/.test(build.id)))) {
       throw new Error(`Invalid target builds: ${doc.id}`);
@@ -276,6 +332,7 @@ ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각
     const relatedParties = docs.filter(item => item.party && (profile.related.includes(item.id) || item.party.members.some(member => member.guideId === doc.id))).sort(newestPartyFirst);
     return `<a class="back-link" href="${prefix}games/hsr/index.html?view=character">← 캐릭터 육성</a>
       <header class="profile-header">${image('characters', profile.characterId, prefix, 'profile-portrait')}<div><p class="eyebrow">캐릭터 육성</p><h1>${escape(profile.name)}</h1><p>${escape(profile.role)}</p></div></header>
+${upgradeComparison(profile, doc)}
       <nav class="profile-nav" aria-label="육성 항목"><a href="#cones">광추</a><a href="#relics">유물</a><a href="#targets">이잘키</a><a href="#eidolons">성혼</a><a href="#parties">추천 파티</a></nav>
       <article class="visual-article">
         <section class="visual-section" id="cones" data-choice-group>
@@ -289,11 +346,14 @@ ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각
           <p class="eyebrow">선택한 세팅 기준 · —는 확인된 수치 없음</p>
 ${targetPanels}
         </section>
-        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">${escape(profile.eidolonAdvice)}</p><div class="eidolon-list">${profile.eidolons.map(eidolon => `<details><summary><span class="eidolon-number">${eidolon.level}</span><span>${escape(eidolon.short)}</span>${eidolon.recommended ? '<span class="recommend-tag">추천</span>' : ''}</summary><p>${escape(eidolon.detail)}</p></details>`).join('')}</div></section>
+        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">${escape(profile.eidolonAdvice)}</p><div class="eidolon-list">${profile.eidolons.map(eidolon => {
+          const changed = upgrade?.changes?.find(change => change.rank === eidolon.level);
+          return `<details><summary><span class="eidolon-number">${eidolon.level}</span>${changed ? `<span class="rank-before">${escape(changed.originalName)}</span>` : ''}<span${changed ? ' class="rank-after"' : ''}>${escape(eidolon.short)}</span>${eidolon.recommended ? '<span class="recommend-tag">추천</span>' : ''}</summary>${changed ? `<p class="rank-before">${escape(changed.before)}</p>` : ''}<p${changed ? ' class="rank-after"' : ''}>${escape(eidolon.detail)}</p></details>`;
+        }).join('')}</div></section>
         <section class="visual-section" id="parties"><h2>추천 파티</h2><div class="party-grid">${relatedParties.map(party => partyTile(party, prefix)).join('')}</div></section>
         <details class="article-sources">
           <summary>기본 운영과 행적</summary>
-          ${detailedSections(doc.sections)}
+          ${upgrade ? `<div class="operation-after">${operations}</div><p class="operation-before">${escape(upgrade.before)} <a href="#upgrade-effects">효과 비교 보기 ↑</a></p>` : operations}
           <a class="text-link" href="${prefix}tools/aha/index.html">아하 속도 계산기 →</a>
         </details>
         ${sources(doc, profile)}
@@ -356,7 +416,8 @@ ${targetPanels}
         </div>` : '';
       return `<div class="roster-slot" data-member-id="${member.id}">${card}${previewCards}${alternativesHtml}</div>`;
     }).join('');
-    const previewData = JSON.stringify({ members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds }).replace(/</g, '\\u003c');
+    const costs = Object.fromEntries([...party.members, ...(party.alternatives || [])].map(member => [member.id, Number(!zeroCost.has(member.id))]));
+    const previewData = JSON.stringify({ costs, members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds }).replace(/</g, '\\u003c');
     const calculatorHash = calculatorShareForParty(party);
     const calculatorCta = calculatorHash
       ? `<div class="party-calc-cta"><p>아하 속도 계산기에서 이 기본 편성의 속도와 행동 순서를 확인해 보세요.</p><a class="button primary" href="${prefix}tools/aha/index.html?preview=guide#aha=${calculatorHash}" data-calculator-link="${doc.id}">기본 편성으로 열기 <span aria-hidden="true">↗</span></a></div>`
@@ -373,6 +434,7 @@ ${targetPanels}
           <div class="roster-grid">${roster}</div>
           <p class="party-note" data-base-note>${escape(party.note)}</p>${calculatorCta}
         </section>
+        ${partyCostGuide(doc, prefix)}
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
