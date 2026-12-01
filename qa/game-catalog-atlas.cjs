@@ -46,12 +46,8 @@ async function verifyEquipment(page, address, activate, profiles) {
   }
   // Follow the shareable address in a fresh document, including when the site is opened as a local file.
   const url = new URL(page.url());
-  if (url.protocol !== 'file:') {
-    assert.equal(url.searchParams.get('disc'), profile.discBuilds[1].id);
-    assert.equal(url.searchParams.get('w-engine'), profile.weaponOptions[1].id);
-  }
-  url.searchParams.set('disc', profile.discBuilds[1].id);
-  url.searchParams.set('w-engine', profile.weaponOptions[1].id);
+  assert.equal(url.searchParams.get('disc'), profile.discBuilds[1].id);
+  assert.equal(url.searchParams.get('w-engine'), profile.weaponOptions[1].id);
   await page.goto(url.href);
   for (const group of ['w-engine', 'disc']) {
     assert.equal(await page.locator('[data-profile-choice="' + group + '"] [aria-pressed="true"]').getAttribute('data-profile-option'),
