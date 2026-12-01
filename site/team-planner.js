@@ -36,17 +36,16 @@
       const saved = readSetting(view, draftKey + ':' + half, legacy?.teams?.[half]);
       if (saved === null) return null; // Explicit “선택 없음”.
       const team = createTeam(parties.get(saved?.party));
-      if (Array.isArray(saved?.slots)) {
-        const deployed = new Set();
-        team.selected = team.selected.map((_, index) => {
-          const member = characters.get(saved.slots[index]);
-          if (!member) return null;
-          const key = deploymentKey(member.id);
-          if (deployed.has(key)) return null;
-          deployed.add(key);
-          return member;
-        });
-      }
+      team.revision = saved?.revision || 'original';
+      const deployed = new Set();
+      team.selected = team.selected.map((original, index) => {
+        const base = Array.isArray(saved?.slots) ? saved.slots[index] : original?.id;
+        const slot = readSetting(view, slotKey(half, team.revision, index), base);
+        const member = characters.get(slot);
+        if (!member || deployed.has(deploymentKey(member.id))) return null;
+        deployed.add(deploymentKey(member.id));
+        return member;
+      });
       return team;
     });
     return { activeCount: count === 3 ? 3 : 2, teams };
@@ -59,10 +58,31 @@
   }
 
   function saveTeam(view, half, team) {
-    saveSetting(view, half, team && {
-      party: team.party?.id || null,
-      slots: team.selected.map(member => member?.id || null),
-    });
+    const baseKey = draftKey + ':' + half;
+    try {
+      const previous = readSetting(view, baseKey, null)?.revision || 'original';
+      if (team) team.revision = [...crypto.getRandomValues(new Uint32Array(4))].join('-');
+      view.localStorage.setItem(baseKey, JSON.stringify(team && {
+        revision: team.revision,
+        party: team.party?.id || null,
+        slots: team.selected.map(member => member?.id || null),
+      }));
+      // Switching or resetting the whole party invalidates edits from its old open pickers.
+      for (let index = 0; index < 4; index++) view.localStorage.removeItem(slotKey(half, previous, index));
+    } catch { /* Editing still works when local storage is unavailable. */ }
+  }
+
+  function slotKey(half, revision, index) {
+    return draftKey + ':' + half + ':' + revision + ':' + index;
+  }
+
+  function saveSlot(view, half, team, index) {
+    const revision = team.revision || 'original';
+    const base = readSetting(view, draftKey + ':' + half, undefined);
+    if (base === null || (base?.revision || 'original') !== revision) return;
+    try {
+      view.localStorage.setItem(slotKey(half, revision, index), JSON.stringify(team.selected[index]?.id || null));
+    } catch { /* Editing still works when local storage is unavailable. */ }
   }
 
   function findConflicts(teams, activeCount = teams.length) {
@@ -297,9 +317,32 @@
       render();
     }
 
+    let pendingSync = false;
+
+    function syncDraft(latest) {
+      pendingSync = false;
+      latest.teams.forEach((team, half) => {
+        teams[half] = team;
+        renderParty(half);
+      });
+      updateMode(latest.activeCount);
+      render();
+    }
+
     function choose(id) {
       const { half, index } = currentPicker;
-      if (selectReplacement(teams, half, index, id, characters, activeCount)) commitParty(half);
+      if (pendingSync) {
+        const revision = teams[half].revision;
+        syncDraft(readDraft(doc.defaultView, parties, characters));
+        if (teams[half]?.revision !== revision) {
+          dialog.close();
+          return;
+        }
+      }
+      if (selectReplacement(teams, half, index, id, characters, activeCount)) {
+        saveSlot(doc.defaultView, half, teams[half], index);
+        render();
+      }
       dialog.close();
     }
 
@@ -385,6 +428,7 @@
       if (dialog.open || !currentPicker) return;
       const { half, index } = currentPicker;
       currentPicker = null;
+      if (pendingSync) syncDraft(readDraft(doc.defaultView, parties, characters));
       choiceList.replaceChildren();
       panels[half].slots[index]?.edit.focus();
     });
@@ -416,13 +460,17 @@
       if (event.storageArea !== doc.defaultView.localStorage ||
           (event.key !== null && event.key !== draftKey && !event.key.startsWith(draftKey + ':'))) return;
       const latest = readDraft(doc.defaultView, parties, characters);
-      if (dialog.open) dialog.close();
-      latest.teams.forEach((team, half) => {
-        teams[half] = team;
-        renderParty(half);
-      });
-      updateMode(latest.activeCount);
-      render();
+      if (dialog.open) {
+        const { half } = currentPicker;
+        if (half < latest.activeCount && latest.teams[half] &&
+            latest.teams[half].revision === teams[half]?.revision) {
+          // Keep the button under the pointer or keyboard while another slot changes.
+          pendingSync = true;
+          return;
+        }
+        dialog.close();
+      }
+      syncDraft(latest);
     });
     get('board').hidden = false;
     get('toolbar').hidden = false;
@@ -432,7 +480,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { readDraft, saveTeam, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices };
+    module.exports = { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices };
   }
   if (typeof document !== 'undefined') document.querySelectorAll('[data-team-planner]').forEach(mount);
 })();

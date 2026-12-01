@@ -118,7 +118,6 @@ async function verifyThirdParty(page) {
   await page.locator('[data-team-count="2"][aria-pressed="true"]').waitFor();
   await page.reload();
   assert.equal((await members(front))[0], '1204', 'a mode click in another tab preserves the reset');
-  await otherTab.close();
   await page.locator('[data-team-count="3"]').click();
   await third.locator('[data-team-reset]').click();
   await back.locator('[data-team-select]').selectOption('');
@@ -129,6 +128,22 @@ async function verifyThirdParty(page) {
   assert.equal(await back.locator('[data-team-select]').inputValue(), '');
   assert.ok(await back.locator('[data-team-empty]').isVisible());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await front.locator('[data-team-select]').selectOption('free');
+  await otherTab.reload();
+  await front.locator('[data-team-edit="0"]').click();
+  await page.locator('[data-team-query]').fill('카프카');
+  await otherFront.locator('[data-team-edit="1"]').click();
+  await otherTab.locator('[data-team-query]').fill('제레');
+  await Promise.all([
+    page.locator('[data-team-choice="1005"]').click(),
+    otherTab.locator('[data-team-choice="1102"]').click(),
+  ]);
+  for (const tab of [page, otherTab]) {
+    await tab.reload();
+    assert.deepEqual(await members(tab.locator('[data-team-half="0"]')), ['1005', '1102', '', '']);
+  }
+  await otherTab.close();
 }
 
 async function verifySubstituteInvestments(page, width) {
