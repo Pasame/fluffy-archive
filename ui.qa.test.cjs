@@ -177,6 +177,44 @@ async function verifySubstituteInvestments(page, width) {
   assert.equal(await party.locator('[data-cost-base]').innerText(), '4');
 }
 
+async function verifyExpiredCodeFeedback(page) {
+  await page.setContent(`<details class="home-codes" open>
+    <summary>리딤코드 <small></small></summary>
+    <ul><li><code>SAMPLE</code><button>복사</button></li></ul>
+    <p data-empty hidden></p><p role="status"></p></details>`);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    configurable: true, value: { writeText: () => Promise.resolve() },
+  }));
+  await page.addScriptTag({ path: path.join(__dirname, 'site/redeem-codes.js') });
+  const button = page.getByRole('button', {name: '복사'});
+  const status = page.getByRole('status');
+  await button.press('Enter');
+  assert.equal(await status.textContent(), 'SAMPLE 복사됨');
+  await page.evaluate(() => {
+    document.querySelector('.home-codes li').dataset.end = '1';
+    window.dispatchEvent(new Event('pageshow'));
+  });
+  assert.equal(await status.textContent(), '');
+  assert.ok(await page.locator('summary').evaluate(el => el === document.activeElement));
+  await page.evaluate(() => {
+    delete document.querySelector('.home-codes li').dataset.end;
+    window.dispatchEvent(new Event('pageshow'));
+  });
+  // Simulate a second clipboard request that completes after its row expires.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => new Promise(resolve => { window.finishCopy = resolve; });
+  });
+  await button.press('Enter');
+  await page.evaluate(() => {
+    document.querySelector('.home-codes li').dataset.end = '1';
+    window.dispatchEvent(new Event('pageshow'));
+    window.finishCopy();
+  });
+  assert.equal(await button.isVisible(), false);
+  assert.equal(await status.textContent(), '');
+  assert.ok(await page.locator('summary').evaluate(el => el === document.activeElement));
+}
+
 async function verifyArchiveTools(browser) {
   const home = pathToFileURL(path.join(__dirname, 'index.html')).href;
   const catalog = pathToFileURL(path.join(__dirname, 'games/hsr/index.html')).href;
@@ -190,6 +228,7 @@ async function verifyArchiveTools(browser) {
         if (/^https?:/.test(request.url())) errors.push(request.url());
       });
 
+      await verifyExpiredCodeFeedback(page);
       await verifyCalendarHover(page, home);
       await verifySubstituteInvestments(page, width);
       await page.goto(catalog);
