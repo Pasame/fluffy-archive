@@ -3,7 +3,13 @@
   if (!panel) return;
   const rows = [...panel.querySelectorAll('li')];
   const status = panel.querySelector('[role=status]');
-  let timer;
+  const summary = panel.querySelector('summary');
+  let timer, feedback;
+
+  function clearFeedback() {
+    feedback = null;
+    status.textContent = '';
+  }
 
   function refresh() {
     clearTimeout(timer);
@@ -12,7 +18,10 @@
     let count = 0;
     for (const row of rows) {
       const end = row.dataset.end ? Number(row.dataset.end) : Infinity;
-      row.hidden = now >= end;
+      const expired = now >= end;
+      if (expired && row.contains(document.activeElement)) summary.focus();
+      if (expired && feedback?.row === row) clearFeedback();
+      row.hidden = expired;
       if (!row.hidden) {
         count++;
         next = Math.min(next, end);
@@ -30,10 +39,19 @@
     refresh();
     if (row.hidden) return;
     const code = row.querySelector('code');
+    clearFeedback();
+    const request = { row };
+    feedback = request;
+    let copied = false;
     try {
       await navigator.clipboard.writeText(code.textContent);
+      copied = true;
+    } catch { /* Select the code for manual copying if clipboard access is unavailable. */ }
+    refresh();
+    if (feedback !== request || !panel.open) return;
+    if (copied) {
       status.textContent = code.textContent + ' 복사됨';
-    } catch {
+    } else {
       const range = document.createRange();
       range.selectNodeContents(code);
       const selection = window.getSelection();
@@ -44,7 +62,7 @@
   });
   panel.addEventListener('toggle', () => {
     refresh();
-    status.textContent = '';
+    if (!panel.open) clearFeedback();
   });
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', refresh);
