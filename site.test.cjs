@@ -200,13 +200,26 @@ assert.ok(evaAlternatives.some(item => item.id === '8010' && item.replaces === '
 assert.ok(evaAlternatives.some(item => item.id === '1415' && item.replaces === '1503' && item.reason.includes('생존')), 'Cyrene replacement states the sustain tradeoff');
 assert.ok(!/>전체<\/button>/.test(hsr));
 assert.ok(hsr.includes('data-character-query'));
-assert.equal((hsr.match(/data-character data-search/g) || []).length, profiles.length);
+const previews = docs.filter(doc => doc.upcoming);
+assert.equal((hsr.match(/data-character data-search/g) || []).length, profiles.length + previews.length);
+assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌 조']);
+for (const doc of previews) {
+  const tile = hsr.match(new RegExp(`<a class="character-tile" href="[^"]*/${doc.id}/index.html"[^>]*>[\\s\\S]*?</a>`))[0];
+  const portrait = assets.characters[doc.upcoming.characterId];
+  assert.ok(tile.includes(portrait.path) && doc.sources.some(source => source.url === portrait.officialSource));
+  assert.ok(tile.includes('data-upcoming') && tile.includes(`${doc.upcoming.version} 미출시`));
+  const page = fs.readFileSync(path.join(root, `guides/${doc.id}/index.html`), 'utf8');
+  assert.ok(page.includes(`<dd>${doc.upcoming.rarity}성</dd>`) && page.includes('버전 미출시'));
+}
 const searchPage = fs.readFileSync(path.join(root, 'search/index.html'), 'utf8');
 const gallagherSearch = searchPage.match(/<a class="doc-card"[^>]+href="[^\"]*hsr-gallagher[^>]+>/)[0];
 assert.ok(gallagherSearch.includes('알맞은 타이밍'));
 assert.ok(gallagherSearch.includes('태양과 번개의 여전사'));
 for (const profile of profiles) {
   const page = fs.readFileSync(path.join(root, `guides/${profile.id}/index.html`), 'utf8');
+  const rarity = releasedRoster.characters.find(character => character.id === profile.characterId).rarity;
+  assert.ok([4, 5].includes(rarity));
+  assert.ok(page.includes(`캐릭터 육성 · ${rarity}성`));
   assert.ok(page.includes('기본 운영과 행적'));
   assert.ok(page.includes('tools/aha/index.html'));
   assert.ok(!page.includes('undefined'));

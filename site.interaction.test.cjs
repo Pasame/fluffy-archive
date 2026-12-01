@@ -88,7 +88,7 @@ const fixtures = [
   ['1003', '히메코', 'fire', 'erudition'],
 ];
 const tiles = fixtures.map(([id, name, element, path]) => (
-  control({name, search: name, element, path, releaseDate: dates[id]})
+  control({name, search: name, element, path, rarity: String(characters.find(character => character.id === id).rarity), releaseDate: dates[id]})
 ));
 const sort = control();
 const search = control();
@@ -443,3 +443,44 @@ globalQuery.value = 'ㅇㅇㅈㅇㅎ';
 globalQuery.events.input();
 assert.equal(chosungConversions, afterAllItemsCached, 'repeat Chosung queries reuse per-item cache with 0 recomputations');
 console.log('PASS Korean Chosung search works lazily with caching across character, same-formation party, and global search');
+
+const upcomingTile = control({ name: '엘렌 조', search: '엘렌 조', element: 'ice', path: 'destruction', rarity: '5', upcoming: '', releaseDate: '' });
+const rarityChoices = ['4', '5'].map(characterRarity => control({characterRarity}));
+const showUpcoming = control();
+const previewPage = runPage({catalog: {
+  ...catalog,
+  querySelector(selector) { return selector === '[data-show-upcoming]' ? showUpcoming : catalog.querySelector(selector); },
+  querySelectorAll(selector) {
+    if (selector === '[data-character]') return [upcomingTile, ...tiles];
+    if (selector === '[data-character-rarity]') return rarityChoices;
+    return catalog.querySelectorAll(selector);
+  },
+}, query: '?rarity=4&element=fire&path=abundance&upcoming=0'});
+assert.equal(showUpcoming.checked, false);
+assert.equal(rarityChoices[0].attributes['aria-pressed'], 'true');
+assert.equal(resultCount.textContent, '1명');
+assert.equal(tiles.find(tile => tile.dataset.name === '갤러거').hidden, false);
+previewPage.navigate('?rarity=5&q=엘렌&upcoming=0');
+assert.equal(empty.hidden, false);
+showUpcoming.checked = true;
+showUpcoming.events.change();
+assert.equal(upcomingTile.hidden, false);
+assert.equal(resultCount.textContent, '1명');
+assert.equal(previewPage.url().searchParams.has('upcoming'), false);
+rarityChoices[0].events.click();
+assert.equal(previewPage.url().searchParams.get('rarity'), '4');
+assert.equal(upcomingTile.hidden, true);
+clear.events.click();
+assert.equal(resultCount.textContent, `${tiles.length + 1}명`);
+selectSort('release-asc');
+assert.equal(order.at(-1), upcomingTile);
+selectSort('release-desc');
+assert.equal(order[0], upcomingTile);
+showUpcoming.checked = false;
+showUpcoming.events.change();
+assert.equal(previewPage.url().searchParams.get('upcoming'), '0');
+assert.equal(resultCount.textContent, `${tiles.length}명`);
+clear.events.click();
+assert.equal(showUpcoming.checked, true);
+assert.equal(upcomingTile.hidden, false);
+console.log('PASS upcoming visibility, rarity, combined filters, URL restoration and release sorting');

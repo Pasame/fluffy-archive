@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const characterFilters = require('./character-filters.json');
 const { createVisuals } = require('./visual.cjs');
 const { calendarSection } = require('./calendar.cjs');
 const { equipmentPage } = require('./equipment.cjs');
@@ -486,11 +487,18 @@ ${toolAssets}  </head>
           ${bullets}
         </section>`;
     }).join('');
-    const quickFacts = doc.quickFacts?.length ? `
+    const preview = doc.upcoming;
+    const facts = preview ? [
+      ['출시 상태', `${preview.version} 버전 미출시`],
+      ['성급', `${preview.rarity}성`],
+      ['속성', characterFilters[doc.game].elements[preview.element]],
+      ['운명의 길', characterFilters[doc.game].paths[preview.path]],
+    ] : doc.quickFacts;
+    const quickFacts = facts?.length ? `
       <section class="quick-facts" aria-label="핵심 요약">
         <h2>먼저 확인하세요</h2>
         <dl>
-          ${doc.quickFacts.map(([label, value]) => `
+          ${facts.map(([label, value]) => `
             <div>
               <dt>${escape(label)}</dt>
               <dd>${escape(value)}</dd>
