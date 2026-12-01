@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { teamPlannerPage } = require('./site/team-planner.cjs');
-const { deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices } = require('./site/team-planner.js');
+const { readDraft, saveDraft, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices } = require('./site/team-planner.js');
 const profiles = require('./site/profiles.json');
 const docs = require('./site/content.json');
 const assets = require('./site/assets-manifest.json');
@@ -99,3 +99,34 @@ assert.equal(selectReplacement(free, 0, 0, '', characters), true, 'clearing the 
 assert.deepEqual(findConflicts(free, 3), []);
 assert.deepEqual(memberIds(free[2]), [null, null, null, '8008']);
 console.log('PASS free and preset editing, context-safe recommendations, three-team duplicates, hidden draft preservation and restore');
+
+const stored = new Map();
+const view = { localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) } };
+const partial = createTeam(front);
+partial.selected[1] = null;
+const hidden = createTeam();
+hidden.selected[3] = characters.get('1102');
+saveDraft(view, 2, [partial, null, hidden]);
+const restored = readDraft(view, byId, characters);
+assert.equal(restored.activeCount, 2);
+assert.equal(restored.teams[0].party, front);
+assert.deepEqual(memberIds(restored.teams[0]), memberIds(partial));
+assert.equal(restored.teams[1], null);
+assert.deepEqual(memberIds(restored.teams[2]), [null, null, null, '1102']);
+
+const smallerRoster = new Map(characters);
+smallerRoster.delete(front.slots[0].member.id);
+const retiredPreset = readDraft(view, new Map(), smallerRoster);
+assert.equal(retiredPreset.teams[0].party, undefined);
+assert.deepEqual(memberIds(retiredPreset.teams[0]), [null, null, ...memberIds(partial).slice(2)]);
+const [key] = stored.keys();
+for (const invalid of ['{', 'null', '{"activeCount":4,"teams":{}}']) {
+  stored.set(key, invalid);
+  const fallback = readDraft(view, byId, characters);
+  assert.equal(fallback.activeCount, 2);
+  assert.deepEqual(fallback.teams.map(memberIds), Array(3).fill([null, null, null, null]));
+}
+const blocked = { get localStorage() { throw Error('storage blocked'); } };
+assert.equal(readDraft(blocked, byId, characters).activeCount, 2);
+assert.doesNotThrow(() => saveDraft(blocked, 3, restored.teams));
+console.log('PASS draft persistence, empty slots, hidden teams, retired IDs and inaccessible storage');

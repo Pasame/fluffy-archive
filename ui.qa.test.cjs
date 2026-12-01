@@ -65,6 +65,18 @@ async function verifyThirdParty(page) {
   await picker.waitFor({state: 'hidden'});
   assert.equal(await third.locator('[data-team-member="1005"]').count(), 1);
 
+  const members = panel => panel.locator('[data-team-slot]').evaluateAll(slots => slots.map(slot => slot.dataset.teamMember));
+  const back = page.locator('[data-team-half="1"]');
+  const backBefore = await members(back);
+  await third.locator('[data-team-edit="3"]').click();
+  await query.fill('아스타');
+  await picker.locator('[data-team-choice="1009"]').click();
+  await back.locator('[data-team-edit="1"]').click();
+  await picker.locator('[data-team-remove]').click();
+  await third.locator('[data-team-edit="3"]').click();
+  await query.fill('제레');
+  await picker.locator('[data-team-choice="1102"]').click();
+
   const mainSlot = front.locator('[data-team-edit="0"]');
   await mainSlot.click();
   await query.fill('카프카');
@@ -73,18 +85,38 @@ async function verifyThirdParty(page) {
   await picker.waitFor({state: 'hidden'});
   assert.ok(await mainSlot.evaluate(el => el === document.activeElement), 'closing even a populated search restores the slot focus');
   await page.locator('[data-team-count="2"]').click();
+  const frontBefore = await members(front);
+  await page.reload();
+  assert.equal(await page.locator('[data-team-count="2"]').getAttribute('aria-pressed'), 'true');
   assert.ok(await third.isHidden());
+  assert.deepEqual(await members(front), frontBefore);
+  assert.equal(frontBefore[2], '1202', 'recommended alternative survives reload');
+  assert.deepEqual(await members(back), backBefore.map((id, index) => index === 1 ? '' : id));
   await mainSlot.click();
   await query.fill('카프카');
   await kafka.click();
   await picker.waitFor({state: 'hidden'});
   assert.equal(await front.locator('[data-team-member="1005"]').count(), 1, 'a preset leader can be freely replaced');
   await page.locator('[data-team-count="3"]').click();
+  await page.reload();
+  assert.equal(await page.locator('[data-team-count="3"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await front.locator('[data-team-select]').inputValue(), 'hsr-jing-yuan-team');
+  assert.equal(await front.locator('[data-team-member="1005"]').count(), 1);
+  assert.deepEqual(await members(third), ['1005', '', '', '1102']);
   assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 2, 'restoring the third party restores its draft and recomputes duplicates');
   await third.locator('[data-team-edit="0"]').click();
   await picker.locator('[data-team-remove]').click();
   await picker.waitFor({state: 'hidden'});
   assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 0);
+  await front.locator('[data-team-reset]').click();
+  await third.locator('[data-team-reset]').click();
+  await back.locator('[data-team-select]').selectOption('');
+  await page.reload();
+  assert.deepEqual(await members(front), ['1204', '1313', '1512', frontBefore[3]]);
+  assert.ok(await front.locator('[data-team-reset]').isDisabled());
+  assert.deepEqual(await members(third), ['', '', '', '']);
+  assert.equal(await back.locator('[data-team-select]').inputValue(), '');
+  assert.ok(await back.locator('[data-team-empty]').isVisible());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 

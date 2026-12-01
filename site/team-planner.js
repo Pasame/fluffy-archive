@@ -10,6 +10,7 @@
   const exampleParties = ['hsr-jing-yuan-team', 'hsr-imbibitor-lunae-skill-points'];
   const blockedMessages = { same: '이 파티에서 출전 중', other: '다른 파티에서 출전 중' };
   const pageSize = 24;
+  const draftKey = 'fluffy-team-planner-draft-v1';
 
   function deploymentKey(id) {
     return pathFamilies.get(id) || id;
@@ -17,6 +18,36 @@
 
   function createTeam(party) {
     return { party, selected: party ? party.slots.map(slot => slot.member) : Array(4).fill(null) };
+  }
+
+  function readDraft(view, parties, characters) {
+    let draft;
+    try {
+      draft = JSON.parse(view.localStorage.getItem(draftKey));
+    } catch { /* Storage may be unavailable or contain invalid JSON. */ }
+    const teams = Array.from({ length: 3 }, (_, half) => {
+      const saved = Array.isArray(draft?.teams) ? draft.teams[half] : undefined;
+      if (saved === null) return null; // Explicit “선택 없음”.
+      const team = createTeam(parties.get(saved?.party));
+      if (Array.isArray(saved?.slots)) {
+        team.selected = team.selected.map((_, index) => characters.get(saved.slots[index]) || null);
+      }
+      return team;
+    });
+    return { activeCount: draft?.activeCount === 3 ? 3 : 2, teams };
+  }
+
+  function saveDraft(view, activeCount, teams) {
+    const draft = {
+      activeCount,
+      teams: teams.map(team => team && ({
+        party: team.party?.id || null,
+        slots: team.selected.map(member => member?.id || null),
+      })),
+    };
+    try {
+      view.localStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch { /* Editing still works when local storage is unavailable. */ }
   }
 
   function findConflicts(teams, activeCount = teams.length) {
@@ -78,7 +109,8 @@
     const parties = new Map(JSON.parse(get('data').textContent).map(party => [party.id, party]));
     const characters = new Map(JSON.parse(get('characters').textContent).map(character => [character.id, character]));
     const nameTerms = new Map([...characters].map(([id, character]) => [id, [character.name, character.search].map(normalizeName)]));
-    const teams = [null, null, null];
+    const draft = readDraft(doc.defaultView, parties, characters);
+    const teams = draft.teams;
     const halves = get('halves');
     const panels = [...halves.querySelectorAll('[data-team-half]')].map(panel => ({
       panel,
@@ -105,7 +137,7 @@
     const pickerResults = get('picker-results');
     const more = get('more');
     const pickerActions = get('picker-actions');
-    let activeCount = 2, currentPicker, options = [], rendered = 0;
+    let activeCount = draft.activeCount, currentPicker, options = [], rendered = 0;
 
     const halfLabel = index => activeCount === 2 ? ['전반 파티', '후반 파티'][index] || '3파티' : (index + 1) + '파티';
 
@@ -147,11 +179,17 @@
       return { card, edit, image, name, role, condition, conflict, guide };
     }
 
-    function refreshParty(half) {
+    function resetParty(half) {
+      const value = panels[half].select.value;
+      teams[half] = value ? createTeam(parties.get(value)) : null;
+      renderParty(half);
+    }
+
+    function renderParty(half) {
       const panel = panels[half];
-      const party = parties.get(panel.select.value);
-      const team = panel.select.value === 'free' || party ? createTeam(party) : null;
-      teams[half] = team;
+      const team = teams[half];
+      const party = team?.party;
+      panel.select.value = team ? party?.id || 'free' : '';
       panel.empty.hidden = Boolean(team);
       panel.selected.hidden = !team;
       panel.slots = team ? team.selected.map((_, index) => slotView(half, index)) : [];
@@ -166,7 +204,7 @@
       return [...new Set(entries.map(entry => entry.member.name))].join(' / ');
     }
 
-    function update() {
+    function render() {
       const conflicts = findConflicts(teams, activeCount);
       let activeMembers = 0;
       const conflictingSlots = new Set(conflicts.flatMap(entries => entries.map(entry => entry.half + ':' + entry.slot)));
@@ -237,12 +275,16 @@
         panel.context.textContent = halfLabel(index) + ' ';
       });
       for (const button of countButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.teamCount) === count));
-      update();
+    }
+
+    function commit() {
+      saveDraft(doc.defaultView, activeCount, teams);
+      render();
     }
 
     function choose(id) {
       const { half, index } = currentPicker;
-      if (selectReplacement(teams, half, index, id, characters, activeCount)) update();
+      if (selectReplacement(teams, half, index, id, characters, activeCount)) commit();
       dialog.close();
     }
 
@@ -299,7 +341,10 @@
       else query.focus();
     }
 
-    for (const button of countButtons) button.addEventListener('click', () => updateMode(Number(button.dataset.teamCount)));
+    for (const button of countButtons) button.addEventListener('click', () => {
+      updateMode(Number(button.dataset.teamCount));
+      commit();
+    });
     get('search').addEventListener('submit', event => {
       event.preventDefault();
       choiceList.querySelector('button:not(:disabled)')?.focus();
@@ -328,34 +373,35 @@
 
     panels.forEach((panel, half) => {
       panel.select.addEventListener('change', () => {
-        refreshParty(half);
-        update();
+        resetParty(half);
+        commit();
       });
       panel.reset.addEventListener('click', () => {
-        refreshParty(half);
-        update();
+        resetParty(half);
+        commit();
         panel.select.focus();
       });
-      refreshParty(half);
+      renderParty(half);
     });
     if (exampleParties.every(id => parties.has(id))) {
       example.hidden = false;
       example.addEventListener('click', () => {
         exampleParties.forEach((id, half) => {
           panels[half].select.value = id;
-          refreshParty(half);
+          resetParty(half);
         });
-        update();
+        commit();
       });
     }
     get('board').hidden = false;
     get('toolbar').hidden = false;
     halves.hidden = false;
     updateMode(activeCount);
+    render();
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices };
+    module.exports = { readDraft, saveDraft, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices };
   }
   if (typeof document !== 'undefined') document.querySelectorAll('[data-team-planner]').forEach(mount);
 })();
