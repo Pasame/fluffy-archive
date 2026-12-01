@@ -71,6 +71,10 @@
   margin: 0;
 }
 
+.planner-half {
+  container-type: inline-size;
+}
+
 .planner-half-heading {
   display: flex;
   align-items: baseline;
@@ -155,6 +159,10 @@
   list-style: none;
 }
 
+.planner-slots {
+  align-items: stretch;
+}
+
 .planner-conflicts {
   display: grid;
   gap: 6px;
@@ -173,8 +181,10 @@
 }
 
 .planner-slot {
+  display: flex;
+  flex-direction: column;
   padding: 10px;
-  border: 2px solid var(--line);
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--bg);
 }
@@ -242,6 +252,8 @@
 }
 
 .planner-member-guide {
+  align-self: flex-start;
+  margin-top: auto;
   padding: 0 6px;
   font-size: .8125rem;
 }
@@ -343,9 +355,28 @@
   .planner-choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@container (max-width: 26rem) {
+  .planner-slot {
+    padding: 6px;
+  }
   .planner-edit {
     flex-direction: column;
+    align-items: center;
+    text-align: center;
+    word-break: keep-all;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .planner-edit:hover {
+    background: var(--surface);
+    border-color: var(--accent);
+  }
+
+  .planner-member-guide {
+    align-self: center;
   }
 
   .planner-edit > .planner-portrait {
