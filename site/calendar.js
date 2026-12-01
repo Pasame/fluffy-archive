@@ -34,8 +34,12 @@
     return { start: today - DAY, today, end: today + 6 * WEEK, now };
   }
 
+  function matchesFilters(event, selectedGames, selectedTypes) {
+    return selectedTypes.has(event.type) && (event.type === 'offline' || selectedGames.has(event.game));
+  }
+
   function visible(event, window, selectedGames, selectedTypes) {
-    if (!selectedTypes.has(event.type) || (event.type !== 'offline' && !selectedGames.has(event.game))) return false;
+    if (!matchesFilters(event, selectedGames, selectedTypes)) return false;
     const start = stamp(event.start);
     if (start >= window.end) return false;
     if (event.instant) return start >= (event.start.length === 10 ? window.today : window.now);
@@ -133,22 +137,81 @@
     return shortDate(time) + (value.length === 10 ? '' : ' ' + clock);
   }
 
+  function endText(event) {
+    const display = event.endDisplay || (event.end ? dateText(event.end, true) : '종료 미공개');
+    return event.endEstimated && !display.includes('예상') ? display + ' (예상)' : display;
+  }
+
   function period(event) {
     if (event.instant) return dateText(event.start);
-    if (event.differentStarts) return (event.endDisplay || dateText(event.end, true)) + ' 종료';
-    return dateText(event.start) + ' → ' + (event.endDisplay || (event.end ? dateText(event.end, true) : '종료 미공개'));
+    if (event.differentStarts) return endText(event) + ' 종료';
+    return dateText(event.start) + ' → ' + endText(event);
+  }
+
+  function endAction(event) {
+    if (event.type === 'update') return { kind: null, label: '버전 종료' };
+    if (event.type === 'claim') return { kind: 'claim', label: '보상 수령 마감' };
+    return { kind: 'participate', label: '참여 마감' };
+  }
+
+  function deadlinesWithin72h(events, now, games, types) {
+    const deadlines = [];
+    function add(event, kind, value, label, display) {
+      const time = stamp(value);
+      if (time > now && time <= now + 3 * DAY) deadlines.push({ event, kind, time, label, display });
+    }
+    for (const event of events) {
+      if (!matchesFilters(event, games, types)) continue;
+      if (event.end && !event.instant && !event.endUnknown) {
+        const { kind, label } = endAction(event);
+        add(event, kind, event.end, label, endText(event));
+      }
+      if (event.redemptionEnd) {
+        add(event, 'claim', event.redemptionEnd, '코드 입력·보상 수령 마감', redemptionText(event.redemptionEnd));
+      }
+    }
+    return deadlines.sort((a, b) => a.time - b.time || a.event.id.localeCompare(b.event.id));
+  }
+
+  function redemptionText(value) {
+    return value.length === 10 ? dateText(value, true) : dateText(value) + ' 전';
+  }
+
+  function checkControl(event, kind) {
+    if (!kind) return '';
+    const label = kind === 'claim' ? '수령 완료' : '참여 완료';
+    return '<label class="calendar-check"><input type="checkbox" data-check-event="' + esc(event.id) +
+      '" data-check-kind="' + kind + '" aria-label="' + esc(event.title) + ' ' + label + '"> ' + label + '</label>';
+  }
+
+  function eventChecks(event) {
+    const { kind } = endAction(event);
+    let controls = checkControl(event, kind);
+    if (kind !== 'claim' && (event.redemptionEnd || (kind === 'participate' && event.rewards?.length))) {
+      controls += checkControl(event, 'claim');
+    }
+    return controls ? '<div class="calendar-checks">' + controls + '</div>' : '';
+  }
+
+  function renderDeadlines(entries, games) {
+    if (!entries.length) return '<p>선택한 조건에서 72시간 안에 마감되는 일정이 없습니다.</p>';
+    return '<ol>' + entries.map(({ event, kind, label, display }) => {
+      const game = games.find(game => game.id === event.game);
+      return '<li><div><small>' + esc(game.name) + ' · ' + esc(label) + '</small><strong>' + esc(event.title) +
+        '</strong><span>' + esc(display) + '</span></div>' + checkControl(event, kind) + '</li>';
+    }).join('') + '</ol>';
   }
 
   function todayLine(header = false) {
     return '<span class="calendar-today" aria-hidden="true">' + (header ? '<span class="calendar-today-label">오늘</span>' : '') + '</span>';
   }
 
-  function versionInWeek(timeline, sunday, now) {
+  function versionInWeek(timeline, sunday) {
     const before = timeline.findLast(entry => entry.time < sunday);
     const transitions = timeline.filter(entry => entry.time >= sunday && entry.time < sunday + WEEK);
     if (transitions.length) return [before, ...transitions].filter(Boolean).map(entry => entry.version).join(' → ');
     if (!before) return '';
-    return before.unknown ? '미정' : before.version + (before.estimated || before.time > now ? ' (예상)' : '');
+    return before.unknown ? '미정' : before.version + (before.estimated ? ' (예상)' : '');
   }
 
   function versionStamp(value) {
@@ -157,7 +220,7 @@
     return stamp(kst);
   }
 
-  function renderWeeks(weeks, games = [], versionTimeline = {}, now = Date.now()) {
+  function renderWeeks(weeks, games = [], versionTimeline = {}) {
     const timelines = games.map(game => {
       const entries = (versionTimeline[game.id] || []).map(entry => ({ ...entry, time: versionStamp(entry.start) }))
         .filter(entry => entry.version && Number.isFinite(entry.time)).sort((a, b) => a.time - b.time);
@@ -169,7 +232,7 @@
     return weeks.map(week => {
       const label = week.year + '년 W' + week.number;
       const versionLines = timelines.flatMap(({ name, entries }) => {
-        const version = versionInWeek(entries, week.sunday, now);
+        const version = versionInWeek(entries, week.sunday);
         return version ? [name + ' : ' + version] : [];
       });
       const versions = versionLines.length
@@ -287,21 +350,21 @@
       '<div><small>' + esc(game.name) + ' · ' + TYPES[event.type] + '</small><strong>' + esc(event.title) + '</strong></div></div>' +
       '<p class="calendar-tooltip-period">' + badge + esc(period(event)) + '</p>';
     const pickups = event.pickups?.length ? '<div class="calendar-tooltip-pickups"><strong>픽업 대상</strong><div>' + pickupItems(event, true) + '</div></div>' : '';
-    if (!event.members) return header + pickups + locationAndRewards(event);
-    const entries = event.members.filter(member => event.differentStarts || member.rewards?.length || member.location || !member.pickups?.length);
+    if (!event.members) return header + pickups + locationAndRewards(event) + eventChecks(event);
     return '<div class="calendar-tooltip-group">' + header + (event.differentStarts ? '' : pickups) +
-      entries.map(member => '<article class="calendar-tooltip-entry" data-kind="' + esc(member.type) + '"><strong>' +
+      event.members.map(member => '<article class="calendar-tooltip-entry" data-kind="' + esc(member.type) + '"><strong>' +
         esc(member.title) + '</strong>' +
         (event.differentStarts ? '<p class="calendar-tooltip-period">' + esc(period(member)) + '</p>' : '') +
         (event.differentStarts && member.pickups?.length ? '<div class="calendar-tooltip-pickups"><div>' + pickupItems(member, true) + '</div></div>' : '') +
-        locationAndRewards(member) + '</article>').join('') + '</div>';
+        locationAndRewards(member) + eventChecks(member) + '</article>').join('') + '</div>';
   }
 
   function locationAndRewards(event) {
     const location = event.location ? '<p>' + esc(event.location) + '</p>' : '';
     const purchase = event.purchaseEnd ? '<p>구매 마감 ' + esc(dateText(event.purchaseEnd, true)) +
       (event.webPurchaseEnd ? ' · 웹 구매 ' + esc(dateText(event.webPurchaseEnd, true)) : '') + '</p>' : '';
-    return location + purchase + (event.rewards?.length
+    const redemption = event.redemptionEnd ? '<p>코드 입력·보상 수령 마감 ' + esc(redemptionText(event.redemptionEnd)) + '</p>' : '';
+    return location + purchase + redemption + (event.rewards?.length
       ? '<div class="calendar-tooltip-rewards"><strong>보상</strong><div class="calendar-rewards">' + rewardItems(event) + '</div></div>'
       : event.type === 'endgame' ? '<p class="calendar-tooltip-period">보상 미확인</p>' : '');
   }
@@ -315,6 +378,45 @@
     const scroll = section.querySelector('.calendar-scroll');
     const tooltip = section.querySelector('[data-calendar-tooltip]');
     const storage = 'storage' in options ? options.storage : (() => { try { return root.localStorage; } catch { return null; } })();
+    const deadlinePanel = section.querySelector('[data-calendar-deadlines]');
+    const deadlineList = section.querySelector('[data-calendar-deadline-list]');
+    const localChecks = new Map();
+    let deadlineMarkup;
+    let refreshTimer;
+    const checkKey = input => 'fluffy-calendar-done-v1:' + input.dataset.checkEvent + ':' + input.dataset.checkKind;
+    function restoreChecks(container) {
+      for (const input of container.querySelectorAll('[data-check-event]')) {
+        const key = checkKey(input);
+        let checked = localChecks.get(key);
+        if (checked === undefined) {
+          try { checked = storage?.getItem(key) === '1'; } catch { /* Storage may be unavailable. */ }
+        }
+        input.checked = Boolean(checked);
+      }
+    }
+    function changeCheck({ target }) {
+      if (!target.matches('input[data-check-event]')) return;
+      const key = checkKey(target);
+      localChecks.set(key, target.checked);
+      try {
+        if (storage) {
+          if (target.checked) storage.setItem(key, '1');
+          else storage.removeItem(key);
+          localChecks.delete(key);
+        }
+      } catch { /* Keep in-memory state when storage is unavailable. */ }
+      restoreChecks(tooltip);
+      if (deadlineList) restoreChecks(deadlineList);
+    }
+    tooltip.addEventListener('change', changeCheck);
+    deadlineList?.addEventListener('change', changeCheck);
+    deadlinePanel?.addEventListener('toggle', () => {
+      root.clearInterval(refreshTimer);
+      if (deadlinePanel.open) {
+        render();
+        refreshTimer = root.setInterval(render, 60000);
+      }
+    });
     const validGames = new Set(games.map(button => button.dataset.calendarGame));
     const validTypes = new Set(types.map(button => button.dataset.calendarType));
     const selected = (buttons, key) => new Set(buttons.filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.dataset[key]));
@@ -408,6 +510,7 @@
         activeTrigger = trigger;
         trigger.setAttribute('aria-expanded', 'true');
         tooltip.innerHTML = renderDetails(rowById.get(trigger.dataset.calendarEvent), data.games, currentWindow);
+        restoreChecks(tooltip);
         tooltip.scrollTop = 0;
       }
       sticky = pin;
@@ -427,6 +530,20 @@
       currentWindow = window;
       const gameFilter = selected(games, 'calendarGame');
       const typeFilter = selected(types, 'calendarType');
+      if (deadlinePanel?.open) {
+        const entries = deadlinesWithin72h(data.events, window.now, gameFilter, typeFilter);
+        const markup = renderDeadlines(entries, data.games);
+        if (markup !== deadlineMarkup) {
+          const focused = root.document.activeElement;
+          deadlineList.innerHTML = markup;
+          if (focused?.dataset.checkEvent && !focused.isConnected) {
+            const replacement = [...deadlineList.querySelectorAll('[data-check-event]')].find(input => checkKey(input) === checkKey(focused));
+            (replacement || deadlinePanel.querySelector('summary')).focus({ preventScroll: true });
+          }
+          deadlineMarkup = markup;
+        }
+        restoreChecks(deadlineList);
+      }
       if (resetButton) resetButton.hidden = isDefaultFilters(gameFilter, typeFilter);
       const events = data.events.filter(event => visible(event, window, gameFilter, typeFilter));
       const items = groupEvents(events, window.today).sort((a, b) => compareRows(a, b, window));
@@ -441,7 +558,7 @@
         scroll.style.setProperty('--today', pct(window.today, window) + '%');
         scroll.style.setProperty('--calendar-grid', grid);
       }
-      const nextAxisMarkup = renderWeeks(weeks, data.games.filter(game => gameFilter.has(game.id)), data.versionTimeline, window.now);
+      const nextAxisMarkup = renderWeeks(weeks, data.games.filter(game => gameFilter.has(game.id)), data.versionTimeline);
       if (axisMarkup !== nextAxisMarkup) {
         const focusedWeek = root.document?.activeElement?.dataset.calendarWeek;
         axis.innerHTML = nextAxisMarkup;
@@ -571,7 +688,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount };
+    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount };
   } else {
     const section = document.querySelector('[data-game-calendar]');
     if (section) mount(section, JSON.parse(document.getElementById('game-calendar-data').textContent));
