@@ -38,6 +38,33 @@ for (const page of pages) {
 console.log('PASS generated pages have valid links and assets under a Pages project path');
 
 const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const redeemCodes = require('./site/redeem-codes.json');
+const renderedCodes = [...home.matchAll(/<li data-end="([^"]*)"><div><small>([^<]*)<\/small>(?:<a [^>]*>)?<code>([^<]*)<\/code>/g)];
+assert.equal(renderedCodes.length, redeemCodes.codes.length);
+const seenCodes = new Set();
+for (const {game, code, sources, validThrough, redeemUrl} of redeemCodes.codes) {
+  assert.ok(games.some(entry => entry.id === game));
+  assert.ok(code && !seenCodes.has(game + ':' + code));
+  seenCodes.add(game + ':' + code);
+  assert.ok(sources.length && sources.every(url => new URL(url).protocol === 'https:'));
+  if (redeemUrl) assert.equal(new URL(redeemUrl).searchParams.get('code'), code);
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(validThrough);
+  let end = '';
+  if (validThrough) {
+    if (dateOnly) end = Date.parse(validThrough + 'T15:00:00Z');
+    else {
+      assert.match(validThrough, /T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/);
+      end = Date.parse(validThrough) + 1000;
+    }
+    assert.ok(Number.isFinite(end));
+  }
+  const name = games.find(entry => entry.id === game).name;
+  assert.ok(renderedCodes.some(([, cutoff, label, value]) =>
+    value === code && label.startsWith(name + ' · ') && cutoff === String(end)
+  ), code + ' has its own expiry in the home panel');
+}
+console.log('PASS home redeem codes have unique game/code pairs, sources and correct KST cutoffs');
+
 const redirect = home.match(/<script>\s*(function forwardCalculatorShare[\s\S]*?)<\/script>/)[1];
 for (const base of ['https://pasame.github.io/fluffy-archive/', 'https://pasame.github.io/fluffy-archive/index.html']) {
   let destination;

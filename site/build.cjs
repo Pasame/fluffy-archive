@@ -361,13 +361,30 @@ ${toolAssets}  </head>
     <img class="hero-raccoon" src="site/raccoon.png" alt="카메라를 든 너구리" width="493" height="645">
     <img class="evanescia-sticker" src="${art['char-eva']}" alt="에바네시아" width="80" height="80">`;
 
+  const redeemCodes = JSON.parse(fs.readFileSync(path.join(root, 'site/redeem-codes.json'), 'utf8'));
+  const codeRows = redeemCodes.codes.map(({ game, code, validThrough, redeemUrl }) => {
+    const name = games.find(entry => entry.id === game).name;
+    let end = '', deadline = '기한 미공개';
+    if (validThrough?.length === 10) {
+      end = Date.parse(validThrough + 'T00:00:00+09:00') + 86400000;
+      deadline = validThrough.slice(5).replace('-', '/') + '까지';
+    } else if (validThrough) {
+      end = Date.parse(validThrough) + 1000;
+      const kst = new Date(end - 1000 + 9 * 3600000).toISOString();
+      deadline = kst.slice(5, 10).replace('-', '/') + ' ' + kst.slice(11, 16) + ' KST까지';
+    }
+    const value = `<code>${escape(code)}</code>`;
+    const link = redeemUrl ? `<a href="${escape(redeemUrl)}" aria-label="${escape(name + ' ' + code + ' 공식 교환 페이지')}">${value}</a>` : value;
+    return `<li data-end="${end}"><div><small>${escape(name)} · ${escape(deadline)}</small>${link}</div><button type="button" aria-label="${escape(code)} 복사">복사</button></li>`;
+  }).join('');
+
   write('index.html', layout({
     title: '복슬복슬호 자료실',
     description: '다섯 게임의 육성 가이드, 파티 구성과 아하 속도 계산기를 한곳에서 만나보세요.',
     canonicalPath: '',
     ogImage: 'site/raccoon.png',
     legacy: true,
-    pageStyles: fs.readFileSync(path.join(root, 'site/calendar-deadlines.css'), 'utf8'),
+    pageStyles: ['calendar-deadlines.css', 'redeem-codes.css'].map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n'),
     body: `
       <section class="home-hero">
         <div class="hero-copy">
@@ -395,6 +412,14 @@ ${toolAssets}  </head>
           <h2>게임 자료실</h2>
         </div>
         <div class="game-grid">${gameCards}</div>
+        <details class="home-codes" hidden>
+          <summary>리딤코드 <small></small></summary>
+          <ul>${codeRows}</ul>
+          <p data-empty hidden>현재 안내할 코드가 없습니다.</p>
+          <footer>${escape(redeemCodes.checkedAt)} 확인</footer>
+          <p role="status"></p>
+        </details>
+        <script defer src="site/redeem-codes.js?v=${assetVersion('redeem-codes.js')}"></script>
       </section>
       ${calendarSection(calendar, games, escape, calendarVersion)}
       <section id="tools" class="home-section">
