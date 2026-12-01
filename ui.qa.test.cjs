@@ -67,6 +67,71 @@ async function verifyCalendarHover(page, home) {
   await summary.click();
 }
 
+async function verifyDraftRecovery(page, peer) {
+  const select = page.locator('[data-team-select="0"]');
+  const slots = target => target.locator('[data-team-half="0"] [data-team-slot]').evaluateAll(nodes => nodes.map(n => n.dataset.teamMember));
+  const edit = (target, index) => target.locator('[data-team-half="0"] [data-team-edit]').nth(index).click();
+  const choose = (target, id) => target.locator('[data-team-choice="' + id + '"]').click();
+  const prepare = async (target, index, term) => {
+    await edit(target, index);
+    await target.locator('[data-team-query]').fill(term);
+  };
+  const clearAndReload = async () => {
+    const values = await slots(page);
+    assert.equal(values.filter(Boolean).length, 1);
+    await edit(page, values.findIndex(Boolean));
+    await page.locator('[data-team-remove]').click();
+    await page.reload();
+    assert.deepEqual(await slots(page), ['', '', '', '']);
+  };
+  // Hold cross-tab notifications until both user inputs have committed.
+  for (const tab of [page, peer]) await tab.addInitScript(() =>
+    window.addEventListener('storage', event => event.stopImmediatePropagation()));
+  for (const [first, second, term] of [['1005', '1005', '카프카'], ['8006', '8008', '개척자']]) {
+    await select.selectOption('free');
+    await Promise.all([page.reload(), peer.reload()]);
+    await prepare(page, 0, term);
+    await prepare(peer, 1, term);
+    await Promise.all([choose(page, first), choose(peer, second)]);
+    await page.reload();
+    await clearAndReload();
+  }
+  // The same slot keeps the last accepted edit even with delayed notifications.
+  await peer.reload();
+  await prepare(page, 0, '카프카');
+  await prepare(peer, 0, '제레');
+  await choose(page, '1005');
+  await choose(peer, '1102');
+  await page.reload();
+  assert.deepEqual(await slots(page), ['1102', '', '', '']);
+
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('fluffy-team-planner-draft-v1')) localStorage.removeItem(key);
+    localStorage.setItem('fluffy-team-planner-draft-v1', JSON.stringify({teams: [{slots:['8006','8008',null,null]}]}));
+  });
+  await page.reload();
+  await clearAndReload();
+
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'fluffy-team-planner-draft-v1:0') {
+        Storage.prototype.setItem = original;
+        throw new DOMException('one failed write', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  });
+  const preset = 'hsr-jing-yuan-team';
+  await select.selectOption(preset);
+  await prepare(page, 0, '카프카');
+  await choose(page, '1005');
+  const current = await slots(page);
+  await page.reload();
+  assert.equal(await select.inputValue(), preset);
+  assert.deepEqual(await slots(page), current);
+}
+
 async function verifyThirdParty(page) {
   const front = page.locator('[data-team-half="0"]');
   const third = page.locator('[data-team-half="2"]');
@@ -81,6 +146,18 @@ async function verifyThirdParty(page) {
   await picker.waitFor({state: 'hidden'});
   assert.equal(await third.locator('[data-team-member="1005"]').count(), 1);
 
+  const members = panel => panel.locator('[data-team-slot]').evaluateAll(slots => slots.map(slot => slot.dataset.teamMember));
+  const back = page.locator('[data-team-half="1"]');
+  const backBefore = await members(back);
+  await third.locator('[data-team-edit="3"]').click();
+  await query.fill('아스타');
+  await picker.locator('[data-team-choice="1009"]').click();
+  await back.locator('[data-team-edit="1"]').click();
+  await picker.locator('[data-team-remove]').click();
+  await third.locator('[data-team-edit="3"]').click();
+  await query.fill('제레');
+  await picker.locator('[data-team-choice="1102"]').click();
+
   const mainSlot = front.locator('[data-team-edit="0"]');
   await mainSlot.click();
   await query.fill('카프카');
@@ -89,19 +166,66 @@ async function verifyThirdParty(page) {
   await picker.waitFor({state: 'hidden'});
   assert.ok(await mainSlot.evaluate(el => el === document.activeElement), 'closing even a populated search restores the slot focus');
   await page.locator('[data-team-count="2"]').click();
+  const frontBefore = await members(front);
+  await page.reload();
+  assert.equal(await page.locator('[data-team-count="2"]').getAttribute('aria-pressed'), 'true');
   assert.ok(await third.isHidden());
+  assert.deepEqual(await members(front), frontBefore);
+  assert.equal(frontBefore[2], '1202', 'recommended alternative survives reload');
+  assert.deepEqual(await members(back), backBefore.map((id, index) => index === 1 ? '' : id));
   await mainSlot.click();
   await query.fill('카프카');
   await kafka.click();
   await picker.waitFor({state: 'hidden'});
   assert.equal(await front.locator('[data-team-member="1005"]').count(), 1, 'a preset leader can be freely replaced');
   await page.locator('[data-team-count="3"]').click();
+  await page.reload();
+  assert.equal(await page.locator('[data-team-count="3"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await front.locator('[data-team-select]').inputValue(), 'hsr-jing-yuan-team');
+  assert.equal(await front.locator('[data-team-member="1005"]').count(), 1);
+  assert.deepEqual(await members(third), ['1005', '', '', '1102']);
   assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 2, 'restoring the third party restores its draft and recomputes duplicates');
   await third.locator('[data-team-edit="0"]').click();
   await picker.locator('[data-team-remove]').click();
   await picker.waitFor({state: 'hidden'});
   assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 0);
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(page.url());
+  const otherFront = otherTab.locator('[data-team-half="0"]');
+  assert.deepEqual(await members(otherFront), await members(front));
+  await front.locator('[data-team-reset]').click();
+  await otherTab.locator('[data-team-count="3"]').click();
+  await otherTab.locator('[data-team-count="2"]').click();
+  await page.locator('[data-team-count="2"][aria-pressed="true"]').waitFor();
+  await page.reload();
+  assert.equal((await members(front))[0], '1204', 'a mode click in another tab preserves the reset');
+  await page.locator('[data-team-count="3"]').click();
+  await third.locator('[data-team-reset]').click();
+  await back.locator('[data-team-select]').selectOption('');
+  await page.reload();
+  assert.deepEqual(await members(front), ['1204', '1313', '1512', frontBefore[3]]);
+  assert.ok(await front.locator('[data-team-reset]').isDisabled());
+  assert.deepEqual(await members(third), ['', '', '', '']);
+  assert.equal(await back.locator('[data-team-select]').inputValue(), '');
+  assert.ok(await back.locator('[data-team-empty]').isVisible());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await front.locator('[data-team-select]').selectOption('free');
+  await otherTab.reload();
+  await front.locator('[data-team-edit="0"]').click();
+  await page.locator('[data-team-query]').fill('카프카');
+  await otherFront.locator('[data-team-edit="1"]').click();
+  await otherTab.locator('[data-team-query]').fill('제레');
+  await Promise.all([
+    page.locator('[data-team-choice="1005"]').click(),
+    otherTab.locator('[data-team-choice="1102"]').click(),
+  ]);
+  for (const tab of [page, otherTab]) {
+    await tab.reload();
+    assert.deepEqual(await members(tab.locator('[data-team-half="0"]')), ['1005', '1102', '', '']);
+  }
+  await verifyDraftRecovery(page, otherTab);
+  await otherTab.close();
 }
 
 async function verifySubstituteInvestments(page, width) {
