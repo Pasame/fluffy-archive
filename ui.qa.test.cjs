@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const { verifyZzzAgents } = require('./qa/zzz-agents.cjs');
 const engine = require('./engine.js');
 const state = require('./state.js');
 // Run with an existing Playwright installation; no production dependency is needed.
@@ -365,6 +366,7 @@ async function verifyArchiveTools(browser) {
         if (externalRequest(request.url())) errors.push(request.url());
       });
 
+      await verifyZzzAgents(page, width, home);
       await verifyExpiredCodeFeedback(page);
       await verifyCalendarHover(page, home);
       await verifyDecemberCalendar(page, home);

@@ -1,0 +1,141 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { agents } = require('../site/zzz-agents.json');
+const { releases } = require('../site/zzz-agent-releases.json');
+
+async function verifyZzzAgents(page, width, home) {
+  const originalViewport = page.viewportSize();
+  if (width === 320) await page.setViewportSize({ width, height: 568 });
+  const touch = width < 768;
+  const activate = control => touch ? control.tap() : control.click();
+  const follow = (link, pathname) => Promise.all([
+    page.waitForURL(url => url.pathname.endsWith(pathname)),
+    activate(link),
+  ]);
+  const maybeCapture = async name => {
+    if (process.env.QA_SCREENSHOTS_DIR) {
+      await page.screenshot({ path: path.join(process.env.QA_SCREENSHOTS_DIR, `zzz-${name}-${width}.png`) });
+    }
+  };
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  await page.goto(home);
+  await follow(page.locator('.game-card[href*="/zzz/"]'), '/games/zzz/index.html');
+  const cards = page.locator('[data-agent]');
+  const visible = page.locator('[data-agent]:visible');
+  const visibleNames = () => visible.locator('.zzz-agent-name').allTextContents();
+  const photos = await cards.locator('img').evaluateAll(async images => Promise.all(images.map(async image => {
+    await image.decode();
+    return image.naturalWidth > 0 && image.naturalHeight > 0;
+  })));
+  assert.equal(photos.length, agents.length);
+  assert.ok(photos.every(Boolean));
+  const releaseNames = releases.flatMap(release => [...release.S, ...(release.A || [])]);
+  assert.deepEqual((await visibleNames()).sort(), releaseNames.sort());
+  assert.ok(await fits());
+  const first = await cards.first().boundingBox();
+  assert.ok(first.y + first.height <= page.viewportSize().height, '첫 화면에서 얼굴과 이름 선택');
+  await maybeCapture('catalog');
+
+  const dialog = page.getByRole('dialog');
+  for (const agent of agents) {
+    const tile = page.locator(`[data-agent="${agent.id}"]`);
+    if (touch) await tile.tap();
+    else await tile.press('Enter');
+    assert.equal(await dialog.getByRole('heading').innerText(), agent.name);
+    const fields = await dialog.locator('dl div').evaluateAll(rows =>
+      Object.fromEntries(rows.map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent])));
+    assert.deepEqual(fields, {
+      등급: agent.rank + '급', 속성: agent.element, 특성: agent.specialty, 소속: agent.faction, '한국 출시일': agent.released,
+    }, agent.name);
+    const image = dialog.locator('img');
+    assert.ok(await image.evaluate(async img => {
+      await img.decode();
+      return img.naturalWidth > 0 && img.naturalHeight > 0;
+    }));
+    assert.equal(new URL(await image.getAttribute('src'), page.url()).pathname.endsWith('/' + (agent.detailPortrait || agent.portrait)), true);
+    const guide = dialog.getByRole('link');
+    assert.equal(await guide.count(), Number(Boolean(agent.guide)));
+    assert.equal(await dialog.locator('[data-agent-rank-note]').isVisible(), Boolean(agent.rankNote));
+    assert.ok(await fits());
+    if (agent.id === '1011') await maybeCapture('detail');
+    if (agent.guide) {
+      await follow(guide, '/guides/' + agent.guide + '/index.html');
+      assert.equal(await page.locator('h1').innerText(), '교활한 토끼굴로 배우는 첫 편성과 W-엔진');
+      await page.goBack();
+      // Some browsers restore an open dialog from the back/forward cache.
+      if (await dialog.isVisible()) await page.keyboard.press('Escape');
+    } else {
+      const close = dialog.getByRole('button', { name: '닫기' });
+      if (touch) await close.tap();
+      else await close.press('Escape');
+      assert.equal(await tile.evaluate(el => el === document.activeElement), true);
+    }
+  }
+
+  const search = page.getByRole('searchbox', { name: '에이전트 이름 또는 초성 검색' });
+  const clear = page.getByRole('button', { name: '조건 초기화' });
+  const sort = page.getByRole('combobox', { name: '정렬' });
+  const collator = new Intl.Collator('ko');
+  const byName = (a, b) => collator.compare(a.name.replace(/[「」]/g, ''), b.name.replace(/[「」]/g, ''));
+  for (const [value, order] of [
+    ['release-desc', (a, b) => b.released.localeCompare(a.released) || byName(a, b)],
+    ['release-asc', (a, b) => a.released.localeCompare(b.released) || byName(a, b)],
+    ['name-desc', (a, b) => byName(b, a)],
+    ['name-asc', byName],
+  ]) {
+    if (value !== 'release-desc') await sort.selectOption(value);
+    assert.equal(await sort.inputValue(), value);
+    assert.deepEqual(await visibleNames(), [...agents].sort(order).map(agent => agent.name));
+  }
+  for (const [query, expected] of [
+    ['ㅅㅂㄹㅇ', ['세베리안 로웰', '이블린 슈발리에']], ['네코마타', ['네코미야 마나']],
+    ['ㅅㅂㄹㅇㄹㅇ', ['세베리안 로웰']],
+    ['엔비', ['엔비 데마라', '0호·엔비']],
+  ]) {
+    await search.fill(query);
+    assert.deepEqual((await visibleNames()).sort(), expected.sort(), query);
+  }
+  await activate(clear);
+  await activate(page.locator('.zzz-filters summary'));
+  const facet = name => page.locator('.zzz-filters').getByRole('button', { name, exact: true });
+  await activate(facet('전기'));
+  await activate(facet('격파'));
+  assert.deepEqual((await visibleNames()).sort(), ['엔비 데마라', '청의', '「트리거」'].sort());
+  await page.reload();
+  assert.equal(await facet('전기').getAttribute('aria-pressed'), 'true');
+  assert.equal(await facet('격파').getAttribute('aria-pressed'), 'true');
+  await activate(facet('바람'));
+  await activate(facet('지원'));
+  assert.equal(await visible.count(), 0);
+  assert.ok(await page.getByText('이 조건에 맞는 에이전트가 없습니다.').isVisible());
+  await activate(clear);
+  assert.equal(await visible.count(), agents.length);
+  assert.equal(await sort.inputValue(), 'name-asc');
+  assert.equal(await search.evaluate(el => el === document.activeElement), true);
+  for (const [element, name] of [['서리', '호시미 미야비'], ['현묵', '의현'], ['서슬', '엽빛나']]) {
+    await activate(facet(element));
+    assert.deepEqual(await visibleNames(), [name]);
+  }
+  await activate(clear);
+  // Exercise native keyboard entry and both ways back at every width.
+  const firstCard = visible.first();
+  await firstCard.press('Enter');
+  const close = dialog.getByRole('button', { name: '닫기' });
+  assert.ok(await close.evaluate(el => el === document.activeElement));
+  await close.press('Escape');
+  assert.ok(await firstCard.evaluate(el => el === document.activeElement));
+  await firstCard.press('Space');
+  await close.press('Enter');
+  assert.ok(await firstCard.evaluate(el => el === document.activeElement));
+  await activate(page.getByRole('button', { name: '입문 가이드' }));
+  await follow(page.locator('#catalog-guide .doc-card'), '/guides/zzz-first-squad/index.html');
+  assert.equal(await page.locator('h1').innerText(), '교활한 토끼굴로 배우는 첫 편성과 W-엔진');
+  await page.goto(home);
+  await follow(page.locator('.game-card[href*="/hsr/"]'), '/games/hsr/index.html');
+  assert.equal(await page.locator('h1').innerText(), '붕괴: 스타레일');
+  assert.ok(await page.getByRole('button', { name: '캐릭터 육성' }).isVisible());
+  assert.ok(await fits());
+  if (width === 320) await page.setViewportSize(originalViewport);
+}
+
+module.exports = { verifyZzzAgents };

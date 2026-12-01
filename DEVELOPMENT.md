@@ -23,6 +23,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 | 작업 | 먼저 볼 원본 | 대표 검증 |
 | --- | --- | --- |
+| 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
 | 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [노출·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs) |
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
 | 캐릭터·파티·육성 기준 | [본문과 파티](site/content.json), [세팅별 장비와 스탯](site/profiles.json), [파티 그룹](site/party-groups.json), [출시 캐릭터](site/hsr-roster.json), [출시 순서](site/hsr-release-order.json) | 관련 가이드 ID, 대체 가능 슬롯, 세팅·조건·각주를 확인합니다. 자체 산정한 스탯은 [site.stat-calculations.test.cjs](site.stat-calculations.test.cjs)로 검산합니다. |
@@ -34,6 +35,13 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 아하 속도 계산기·파티 미리보기 | [공식·역산·행동 순서](engine.js), [설정 검증·저장·공유](state.js), [화면](app.html), [동작](app.js), [이미지](art.json) | [engine.test.js](engine.test.js), [state.test.cjs](state.test.cjs), [ui.qa.test.cjs](ui.qa.test.cjs). 가이드에서 네 슬롯과 순서, 적용·닫기 후 저장 상태를 확인합니다. |
 
 캐릭터 속성·운명의 길은 [character-filters.json](site/character-filters.json), 세팅 조건은 [build-conditions.json](site/build-conditions.json), 전광 소유자와 성급은 [cone-labels.json](site/cone-labels.json), 실제 이미지 경로와 출처는 [assets-manifest.json](site/assets-manifest.json)에서 대조할 수 있습니다.
+
+## 젠레스 에이전트 추가
+
+1. 공식 한국어 소개에서 이름·소속을, 업데이트와 상·하반기 채널 또는 무료 지급 공지에서 등급·속성·특성과 한국 첫 획득일을 대조합니다. 업데이트 당일에는 점검 종료와 실제 개방을 확인한 뒤 기준 시각을 KST로 기록합니다. 같은 인물의 별도 편성 버전에는 각각의 게임 ID를 사용합니다. [공식 에이전트 소개](https://zenless.hoyoverse.com/ko-kr/main?page=character)
+2. 공식 공지에서 독립적으로 정리한 첫 획득 날짜별 명단과 출처를 `site/zzz-agent-releases.json`의 `releases`에 추가합니다. `S`·`A`에는 소개 이름을 적고, 이미 개방한 에이전트는 복각 때 다시 추가하지 않습니다. 다음 업데이트의 예고 명단과 확인 시각도 함께 갱신합니다.
+3. `site/zzz-agents.json`의 `agents`에 게임 ID, 한국어 프로필, 첫 획득일, 로컬 초상과 출처 URL을 추가합니다. `aliases`에는 인게임 약칭이나 공식 풀네임을, `guide`에는 해당 버전을 실제로 다루는 가이드 ID를 적습니다. 새 초상은 `site/assets/zzz/agents/<ID>.webp`에 보관합니다. 정확히 일치하는 기존 그림은 같은 경로를 참조합니다. 새 속성·특성이 생기면 `site/zzz-agents.cjs`의 필터에도 추가합니다.
+4. `npm run build && npm test`로 공지 명단·등급별 인원·ID·생성 카드·초상·가이드 경로를 대조합니다. 아래 브라우저 검증으로 세 너비에서 카드 전체를 열어 상세·이미지 디코딩·초점 복귀를 검사합니다. 별도 편성 버전은 게임의 편성 초상과 도감 얼굴을 나란히 놓고 대조합니다.
 
 ## 기능을 연결하는 기준
 
