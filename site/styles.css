@@ -371,6 +371,23 @@ main { max-width: 1160px; margin: auto; padding: 36px 32px 64px; }
 .profile-header { display: flex; gap: 24px; align-items: center; margin: 20px 0 24px; }
 .profile-portrait { width: 136px; height: 136px; flex: 0 0 136px; border-radius: 40px; background: var(--pink); object-fit: contain; }
 .profile-header p:last-child { color: var(--muted); max-width: 600px; margin-top: 8px; }
+.upgrade-comparison { margin-bottom: 1rem; }
+.upgrade-comparison .section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.upgrade-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.upgrade-switch input { appearance: none; width: 2.5rem; height: 1.5rem; padding: 2px; border: 1px solid var(--muted); border-radius: 1rem; color: var(--muted); background: var(--surface); cursor: pointer; }
+.upgrade-switch input::before { content: ""; display: block; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: currentColor; }
+.upgrade-switch input:checked { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.upgrade-switch input:checked::before { margin-left: auto; }
+@media (forced-colors: active) { .upgrade-switch input { appearance: auto; } .upgrade-switch input::before { display: none; } }
+.rank-before, .operation-before, main:has(.upgrade-switch input:not(:checked)) :is(.rank-after, .operation-after, #eidolons .investment-note, #eidolons .recommend-tag, .profile-header h1 + p) { display: none; }
+main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-before) { display: block; }
+.upgrade-comparison .upgrade-before,
+.upgrade-comparison:has(input:not(:checked)) .upgrade-after { display: none; }
+.upgrade-comparison:has(input:not(:checked)) .upgrade-before { display: inline; }
+.upgrade-comparison:has(input:not(:checked)) p.upgrade-before { display: block; }
+.upgrade-comparison dt { font-weight: 700; margin-top: 1rem; }
+.upgrade-comparison dd { margin: .25rem 0 .75rem; white-space: pre-line; }
+.party-cost [data-cost-plan] { margin: 1rem 0; }
 .profile-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
 .profile-nav a { display: flex; align-items: center; padding: 8px 16px; min-height: 44px; border: 1px solid var(--line); border-radius: 30px; background: var(--surface); }
 .profile-nav a:hover { color: var(--accent); border-color: var(--accent); }

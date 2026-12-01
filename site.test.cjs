@@ -544,3 +544,32 @@ if (fs.existsSync(canvasFile)) {
   assert.ok(canvasSource.includes('--canvas-path-bg:${pathBadgeBackground};'), 'Canvas injects the resolved path badge color');
 }
 console.log('PASS calculator CSS consolidated and HEX/@supports light-dark/Canvas themes isolated cleanly');
+
+const upgrades = require('./site/character-upgrades.json').characters;
+const novaIds = ['1004','1005','1006','1102','1205','1212','1217','1306','1307','1310'];
+const exIds = ['1204','1213','1308'];
+assert.deepEqual(Object.keys(upgrades).sort(), [...novaIds, ...exIds].sort());
+for (const profile of profiles) {
+  const page = fs.readFileSync(path.join(root, 'guides', profile.id, 'index.html'), 'utf8');
+  const comparison = upgrades[profile.characterId];
+  assert.equal(page.includes('class="upgrade-switch"'), Boolean(comparison));
+  if (!comparison) continue;
+  assert.match(page, /type="checkbox" role="switch" checked/);
+  assert.ok(page.includes(comparison.before) && page.includes(comparison.after));
+  for (const effect of comparison.changes || []) {
+    assert.ok(effect.before && effect.after && effect.before !== effect.after);
+    assert.doesNotMatch(effect.before + effect.after, /#\d+\[/);
+  }
+}
+const plans = require('./site/party-costs.json');
+assert.deepEqual(Object.keys(plans.parties).sort(), parties.map(p => p.id).sort());
+for (const doc of parties) {
+  const plan = plans.parties[doc.id];
+  const base = doc.party.members.filter(m => !plans.zeroCostCharacters.includes(m.id)).length;
+  const html = createVisuals({profiles, assets, docs, escape: String}).partyDetail(doc, '../../');
+  assert.ok(html.includes(`data-cost-base>${base}</strong>`));
+  assert.ok(html.includes(`기본 편성 추천 · ${base + (plan.eidolon || Number(Boolean(plan.cone)))}코스트`));
+  if (plan.member) assert.ok(doc.party.members.some(m => m.id === plan.member));
+  if (plan.cone) assert.equal(coneLabels[plan.cone].owner, profiles.find(p => p.characterId === plan.member).name);
+}
+console.log('PASS character-specific before/after effects and every party investment plan');

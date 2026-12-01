@@ -142,6 +142,8 @@
   for (const preview of document.querySelectorAll('[data-party-preview]')) {
     const data = JSON.parse(preview.querySelector('[data-preview-data]').textContent);
     const selected = new Map(data.members.map(member => [member.id, member.id]));
+    const costPanel = preview.querySelector('[data-party-costs]');
+    const costs = costPanel && JSON.parse(costPanel.dataset.partyCosts);
     const slots = [...preview.querySelectorAll('[data-member-id]')];
     const buttons = [...preview.querySelectorAll('[data-party-option]')];
     const status = preview.querySelector('[data-preview-status]');
@@ -184,6 +186,13 @@
         button.setAttribute('aria-disabled', String(Boolean(blocked)));
         if (blocked) button.setAttribute('title', blocked);
         else button.removeAttribute('title');
+      }
+      if (costs) {
+        const roster = data.members.map(member => selected.get(member.id) === member.id ? member :
+          data.alternatives.find(candidate => candidate.id === selected.get(member.id) && candidate.replaces === member.id));
+        preview.querySelector('[data-cost-base]').textContent = roster.reduce((sum, member) => sum + costs[member.id], 0);
+        preview.querySelector('[data-cost-breakdown]').textContent = roster.map(member => member.name + ' ' + costs[member.id]).join(' + ');
+        preview.querySelector('[data-cost-plan]').hidden = changes.length > 0;
       }
       reset.hidden = !changes.length;
       preview.querySelector('[data-base-summary]').hidden = Boolean(changes.length);

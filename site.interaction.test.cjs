@@ -249,7 +249,7 @@ partyQuery.events.input();
 assert.equal(partyTiles[1].getAttribute('href'), '/party?party=sparxie', 'matching grouped dealer opens directly');
 console.log('PASS party search restores its URL and combines member names with category without changing sort order');
 
-function previewFixture(data) {
+function previewFixture(data, costs) {
   const buttons = [];
   const slots = data.members.map(member => {
     const candidates = data.alternatives.filter(item => item.replaces === member.id);
@@ -260,6 +260,8 @@ function previewFixture(data) {
   const operations = { children: [], replaceChildren() { this.children = []; }, append(child) { this.children.push(child); } };
   const fields = {
     '[data-preview-data]': { textContent: JSON.stringify(data) },
+    '[data-party-costs]': costs && control({ partyCosts: JSON.stringify(costs) }),
+    '[data-cost-base]': {}, '[data-cost-breakdown]': {}, '[data-cost-plan]': {},
     '[data-preview-status]': control(), '[data-party-reset]': control(),
     '[data-preview-operation]': { querySelector: () => operations },
     '[data-base-note]': {}, '[data-base-operation]': {}, '[data-operation-heading]': {}, '[data-base-summary]': {}, '[data-preview-scope]': {},
@@ -318,6 +320,15 @@ preview.fields['[data-party-reset]'].events.click();
 assert.deepEqual(preview.selected(), partyData.members.map(member => member.id));
 assert.equal(preview.fields['[data-base-operation]'].hidden, false);
 assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
+
+const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0 });
+runPage({ query: '', previews: [costPreview] });
+costPreview.pick('1502', '8010');
+assert.equal(costPreview.fields['[data-cost-base]'].textContent, 3);
+assert.equal(costPreview.fields['[data-cost-plan]'].hidden, true);
+costPreview.fields['[data-party-reset]'].events.click();
+assert.equal(costPreview.fields['[data-cost-base]'].textContent, 4);
+assert.equal(costPreview.fields['[data-cost-plan]'].hidden, false);
 
 const trailblazerData = structuredClone(partyData);
 trailblazerData.alternatives.push({ id: '8008', replaces: '1511', name: '개척자(기억)', reason: '테스트용 다른 운명' });
