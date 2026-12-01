@@ -254,7 +254,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style></head><body><main tabindex="-1">
-<header><div class="masthead"><a class="archive-back" href="../../index.html">← Fluffy Archive</a><br><span class="eyebrow">붕괴: 스타레일 / 4.7</span><h1>아하 속도 계산기</h1></div><div class="page-tools row"><button id="themeToggle" class="secondary" type="button" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button><button id="toggleAdvanced" aria-expanded="false" aria-controls="advanced">고급 계산</button><button id="reset" class="secondary">초기화</button></div></header><p id="sessionNotice" class="help" role="status" hidden></p><div id="previewBanner" class="preview-banner" role="region" aria-label="가이드 편성 미리보기" hidden><p>가이드의 기본 편성을 미리 보고 있어요. 적용하기 전까지 기존 저장 설정은 유지됩니다.</p><div class="row"><button id="applyPreview" type="button">이 편성 적용하고 저장</button><button id="discardPreview" type="button" class="secondary">기존 저장 편성으로 돌아가기</button></div></div>
+<header><div class="masthead"><a class="archive-back" href="../../index.html">← Fluffy Archive</a><br><span class="eyebrow">붕괴: 스타레일 / 4.7</span><h1>아하 속도 계산기</h1></div><div class="page-tools row"><button id="themeToggle" class="secondary" type="button" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button><button id="toggleAdvanced" aria-expanded="false" aria-controls="advanced">고급 계산</button><button id="reset" class="secondary">초기화</button></div></header><p id="sessionNotice" class="help" role="status" hidden></p><div id="previewBanner" class="preview-banner" role="region" aria-label="가이드 편성 미리보기" hidden><p>가이드에서 선택한 편성을 미리 보고 있어요. 적용하기 전까지 기존 저장 설정은 유지됩니다.</p><div class="row"><button id="applyPreview" type="button">이 편성 적용하고 저장</button><button id="discardPreview" type="button" class="secondary">기존 저장 편성으로 돌아가기</button></div></div>
 <div id="calculator"><div id="errors" class="errors" role="alert" hidden></div>
 <div class="layout"><div class="calculator-main"><section><h2 class="step-heading">파티 설정</h2><p class="help party-help">마을 속도를 입력하면 결과가 바로 바뀌어요.</p><div class="row aha-options"><div id="ahaOwnedControl" class="ownership" role="group" aria-label="미편성 아하 보유 상태"><span>아하</span><button data-owned="0" aria-pressed="false">미보유</button><button data-owned="1" aria-pressed="true">보유</button></div><p id="ahaOwnedStatus" class="help" role="status"></p><div id="waveAscensionControl" hidden><label class="check"><input type="checkbox" id="waveAscension"><span>아하·웨이브 승격 중</span></label></div></div><div id="party"></div></section>
 
@@ -774,9 +774,43 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
   }
   let initial=readSavedConfig()||defaultConfig();
   let previewing=false;
-  function readShare(preview=false){const shared=S.decode(location.hash.slice(5));try{const clean=new URL(location.href);clean.hash='';if(preview)clean.searchParams.delete('preview');history.replaceState(null,'',clean.href);}catch(error){/* Some file hosts restrict history. */}if(preview){previewing=true;notice('');}else{previewing=false;notice('공유된 파티를 불러왔어요.');}return shared.config;}
-  const isGuidePreview=()=>new URLSearchParams(location.search).get('preview')==='guide';
-  if(location.hash.startsWith('#aha='))try{initial=readShare(isGuidePreview());}catch(error){notice('이 공유 링크를 열 수 없어요.');}
+  const guidePartyPrefix='#guide-party=';
+  function readGuideParty(payload){
+    if(payload.length>128)throw new Error('Invalid guide party length');
+    const tokens=payload.split(',');
+    if(tokens.length!==4)throw new Error('Invalid guide party size');
+    const config=defaultConfig();
+    config.slots=tokens.map(token=>{
+      const match=/^([a-z]+)\.([1-9]\d{0,2})$/.exec(token);
+      if(!match||!Object.hasOwn(E.CHARACTERS,match[1])||['empty','custom','other'].includes(match[1])){
+        throw new Error('Invalid guide party slot');
+      }
+      return E.slot(match[1],Number(match[2]));
+    });
+    config.solveSlot=config.slots.findIndex(slot=>E.CHARACTERS[slot.id].elation);
+    return S.normalize(config);
+  }
+  function readLinkedConfig(){
+    const hash=location.hash;
+    const isGuideParty=hash.startsWith(guidePartyPrefix);
+    if(!isGuideParty&&!hash.startsWith('#aha='))return null;
+    const config=isGuideParty ? readGuideParty(hash.slice(guidePartyPrefix.length)) : S.decode(hash.slice(5)).config;
+    const preview=isGuideParty||new URLSearchParams(location.search).get('preview')==='guide';
+    try{
+      const clean=new URL(location.href);
+      clean.hash='';
+      if(preview)clean.searchParams.delete('preview');
+      history.replaceState(null,'',clean.href);
+    }catch{ /* Some file hosts restrict history. */ }
+    previewing=preview;
+    notice(preview?'':'공유된 파티를 불러왔어요.');
+    return config;
+  }
+  let saveOnStart=true;
+  try{initial=readLinkedConfig()||initial;}catch{
+    saveOnStart=false;
+    notice('이 공유 링크를 열 수 없어요.');
+  }
   function syncPreviewBanner(){if($('previewBanner'))$('previewBanner').hidden=!previewing;}
   function saveConfig(config){
     let packed;
@@ -1105,10 +1139,20 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
   $('waveAscension').addEventListener('change',e=>{cfg.waveAscension=e.target.checked;renderSelects();updateResults();});
   window.AhaApp={getConfig:()=>structuredClone(cfg),setConfig:value=>{cfg=S.normalize(value);expanded=new Set();solved=null;renderAll();}};
   syncPreviewBanner();
-  renderAll();
+  renderAll(saveOnStart);
   const fullHeight=window.innerHeight;const keyboard=()=>document.documentElement.classList.toggle('keyboard-open',!!window.visualViewport&&window.visualViewport.height<fullHeight-150&&document.activeElement?.matches('input,select,textarea'));
   window.visualViewport?.addEventListener('resize',keyboard);document.addEventListener('focusout',()=>requestAnimationFrame(keyboard));
-  window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#aha='))return;try{cfg=readShare(isGuidePreview());syncPreviewBanner();expanded=new Set();solved=null;renderAll();}catch(error){notice('이 공유 링크를 열 수 없어요.');}});
+  window.addEventListener('hashchange',()=>{
+    try{
+      const linked=readLinkedConfig();
+      if(!linked)return;
+      cfg=linked;
+      syncPreviewBanner();
+      expanded=new Set();
+      solved=null;
+      renderAll();
+    }catch{notice('이 공유 링크를 열 수 없어요.');}
+  });
   const scroller=document.querySelector('main');let previousHeight=scroller.clientHeight;
   new ResizeObserver(()=>{const height=scroller.clientHeight;if(height<previousHeight&&Math.abs(scroller.scrollHeight-scroller.scrollTop-previousHeight)<32)scroller.scrollTop=scroller.scrollHeight;previousHeight=height;}).observe(scroller);
 })();

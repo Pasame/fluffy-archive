@@ -2,10 +2,12 @@ const characterFilters = require('./character-filters.json');
 const rarityById = new Map(require('./hsr-roster.json').characters.map(character => [character.id, character.rarity]));
 const releaseDates = require('./hsr-release-order.json').dates;
 const buildConditions = require('./build-conditions.json');
-const coneLabels = require('./cone-labels.json').cones;
+const { coneDisplay } = require('./cone-labels.cjs');
 const AhaEngine = require('../engine.js');
-const AhaState = require('../state.js');
 const CALCULATOR_SLOTS = {
+  '1217': { id: 'huohuo', speed: 160 },
+  '1306': { id: 'sparkle', speed: 160 },
+  '1409': { id: 'hyacine', speed: 160 },
   '1501': { id: 'sparxie', speed: 134 },
   '1502': { id: 'yao', speed: 200 },
   '1503': { id: 'pearl', speed: 160 },
@@ -16,14 +18,16 @@ const CALCULATOR_SLOTS = {
   '8010': { id: 'trail', speed: 160 },
 };
 
-function calculatorShareForParty(party) {
-  if (party?.category !== 'elation' || party.members?.length !== 4) return '';
-  const mapped = party.members.map(member => CALCULATOR_SLOTS[member.id]);
-  if (mapped.some(slot => !slot || !AhaEngine.CHARACTERS[slot.id])) return '';
-  const cfg = AhaEngine.defaults();
-  cfg.slots = mapped.map(({ id, speed }) => AhaEngine.slot(id, speed));
-  cfg.solveSlot = 0;
-  return AhaState.encode(cfg);
+function calculatorForParty(party, prefix) {
+  if (party.category !== 'elation' || party.members.length !== 4) return null;
+  const slots = {};
+  for (const member of [...party.members, ...(party.alternatives || [])]) {
+    const slot = CALCULATOR_SLOTS[member.id];
+    if (slot && Object.hasOwn(AhaEngine.CHARACTERS, slot.id)) {
+      slots[member.id] = `${slot.id}.${slot.speed}`;
+    }
+  }
+  return { href: `${prefix}tools/aha/index.html?preview=guide#guide-party=`, slots };
 }
 const categories = {
   dot: '지속 피해',
@@ -247,15 +251,10 @@ ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각
     }
     const buildChoices = section => builds.length > 1 ? `<div class="filter-chips build-choices" role="group" aria-label="${section === 'relic' ? '유물' : '스탯'} 육성 세팅">${builds.map((build, index) => `<button type="button" data-build-choice="${build.id}" aria-controls="build-relic-${build.id} build-target-${build.id}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>` : '';
     const coneButtons = profile.cones.map((cone, index) => {
-      const metadata = coneLabels[cone.id];
-      if (![3, 4, 5].includes(metadata?.rarity)) throw new Error(`Missing cone rarity: ${cone.id}`);
-      const owner = metadata.owner;
-      const label = owner ? `${owner === profile.name ? '(전광)' : '(대체)'} ${owner} 광추` : '';
-      const refinement = cone.tag.match(/([1-5])\s*(?:중첩|재)/)?.[1];
-      const refinementLabel = refinement && !(metadata.rarity === 5 && refinement === '1') ? `${refinement}재` : '';
-      return `<button class="cone-choice" type="button" data-choice="cone-${index}" aria-controls="cone-${index}" aria-pressed="${index === 0}">
-        ${image('cones', cone.id, prefix)}<span>${escape(cone.name)}</span>${label ? `<small class="cone-owner">${escape(label)}</small>` : ''}
-        <small class="cone-rating"><span class="cone-stars" role="img" aria-label="${metadata.rarity}성">${'★'.repeat(metadata.rarity)}</span>${refinementLabel ? ` · ${refinementLabel}` : ''}</small></button>`;
+      const { rarity, ownership, refinementLabel } = coneDisplay(cone, profile.name);
+      return `<button class="cone-choice" type="button" data-choice="cone-${index}" data-cone-id="${escape(cone.id)}" aria-controls="cone-${index}" aria-pressed="${index === 0}">
+        ${image('cones', cone.id, prefix)}<span>${escape(cone.name)}</span>${ownership ? `<small class="cone-owner">${escape(ownership)}</small>` : ''}
+        <small class="cone-rating"><span class="cone-stars" role="img" aria-label="${rarity}성">${'★'.repeat(rarity)}</span>${refinementLabel ? ` · ${refinementLabel}` : ''}</small></button>`;
     }).join('');
     const conePanels = profile.cones.map((cone, index) => `<div class="equipment-description" id="cone-${index}" data-choice-panel${index ? ' hidden' : ''}>
       <h3>${escape(cone.name)}</h3><p>${escape(cone.short)}</p><details><summary>효과 자세히</summary><p>${escape(cone.detail)}</p></details></div>`).join('');
@@ -278,7 +277,7 @@ ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각
         if (!relic) throw new Error(`Missing build equipment: ${doc.id}/${build.id}`);
         return `<div id="build-relic-${build.id}" data-build-panel="${build.id}"${index ? ' hidden' : ''}>${relicContents(relic)}</div>`;
       }).join('')}</section>`
-      : `<section class="visual-section" id="relics" data-choice-group><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 세팅">${profile.relicBuilds.map((build, index) => `<button type="button" data-choice="relic-${index}" aria-controls="relic-${index}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>${profile.relicBuilds.map((build, index) => `<div id="relic-${index}" data-choice-panel${index ? ' hidden' : ''}>${relicContents(build)}</div>`).join('')}</section>`;
+      : `<section class="visual-section" id="relics" data-choice-group data-relic-group><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 세팅">${profile.relicBuilds.map((build, index) => `<button type="button" data-choice="relic-${index}" data-relic-id="${escape(build.id)}" aria-controls="relic-${index}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>${profile.relicBuilds.map((build, index) => `<div id="relic-${index}" data-choice-panel${index ? ' hidden' : ''}>${relicContents(build)}</div>`).join('')}</section>`;
     const targetPanels = builds
       ? `${buildChoices('target')}${builds.map((build, index) => `<div id="build-target-${build.id}" data-build-panel="${build.id}"${index ? ' hidden' : ''}>${statTable(profile, build, `build-${build.id}-`)}</div>`).join('')}`
       : statTable(profile, profile);
@@ -287,7 +286,7 @@ ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각
       <header class="profile-header">${image('characters', profile.characterId, prefix, 'profile-portrait')}<div><p class="eyebrow">캐릭터 육성 · ${rarityById.get(profile.characterId)}성</p><h1>${escape(profile.name)}</h1><p>${escape(profile.role)}</p></div></header>
       <nav class="profile-nav" aria-label="육성 항목"><a href="#cones">광추</a><a href="#relics">유물</a><a href="#targets">이잘키</a><a href="#eidolons">성혼</a><a href="#parties">추천 파티</a></nav>
       <article class="visual-article">
-        <section class="visual-section" id="cones" data-choice-group>
+        <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
           <div class="cone-grid" style="--cone-columns:${profile.cones.length}">${coneButtons}</div>
           ${conePanels}
@@ -365,11 +364,14 @@ ${targetPanels}
         </div>` : '';
       return `<div class="roster-slot" data-member-id="${member.id}">${card}${previewCards}${alternativesHtml}</div>`;
     }).join('');
-    const previewData = JSON.stringify({ members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds }).replace(/</g, '\\u003c');
-    const calculatorHash = calculatorShareForParty(party);
-    const calculatorCta = calculatorHash
-      ? `<div class="party-calc-cta"><p>아하 속도 계산기에서 이 기본 편성의 속도와 행동 순서를 확인해 보세요.</p><a class="button primary" href="${prefix}tools/aha/index.html?preview=guide#aha=${calculatorHash}" data-calculator-link="${doc.id}">기본 편성으로 열기 <span aria-hidden="true">↗</span></a></div>`
-      : '';
+    const calculator = calculatorForParty(party, prefix);
+    const previewData = JSON.stringify({ members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds, ...(calculator && { calculator }) }).replace(/</g, '\\u003c');
+    const unsupported = calculator ? party.members.filter(member => !calculator.slots[member.id]) : [];
+    const calculatorCta = calculator ? `<div class="party-calc-cta">
+      <p>아하 속도 계산기에서 현재 편성의 행동 순서를 확인해 보세요. 마을 속도는 예시값입니다.</p>
+      <a class="button primary"${unsupported.length ? ' hidden' : ` href="${calculator.href}${party.members.map(member => calculator.slots[member.id]).join(',')}"`} data-calculator-link="${doc.id}">현재 편성으로 열기 <span aria-hidden="true">↗</span></a>
+      <p role="status" data-calculator-unavailable${unsupported.length ? '' : ' hidden'}>${unsupported.length ? `계산기 미지원 캐릭터 · ${escape(unsupported.map(member => member.name).join(', '))}` : ''}</p>
+    </div>` : '';
     const grouped = groupForParty.has(doc.id);
     const heading = grouped ? `<h2>${escape(party.lead)}</h2>` : `<h1>${escape(party.lead)}</h1>`;
     return `${grouped ? '' : `<a class="back-link" href="${prefix}games/hsr/index.html?view=party&category=${party.category}">← ${categories[party.category]} 파티</a>`}

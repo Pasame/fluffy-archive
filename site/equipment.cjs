@@ -1,0 +1,108 @@
+const { coneDisplay } = require('./cone-labels.cjs');
+const categories = { cone: '광추', cavern: '동굴 유물', planar: '차원 장신구' };
+const aliases = {
+  'cone-21018': ['댄댄댄', 'DDD'],
+  'cavern-110': ['매 세트', '매셋'],
+  'planar-308': ['바커공'],
+};
+const byName = (a, b) => a.name.localeCompare(b.name, 'ko') || a.id.localeCompare(b.id);
+
+function equipmentIndex({ profiles, assets, docs, prefix }) {
+  const guideIds = new Set(docs.filter(doc => doc.game === 'hsr' && doc.kind === 'character').map(doc => doc.id));
+  const characters = {};
+  const byId = new Map();
+
+  function add(profile, kind, assetId, recommendation) {
+    const id = `${kind}-${assetId}`;
+    let item = byId.get(id);
+    if (!item) {
+      const asset = kind === 'cone' ? assets.cones[assetId] : assets.relicSets[assetId];
+      const image = kind === 'cone' ? asset?.path : asset?.pieces?.[kind === 'cavern' ? 'head' : 'sphere'];
+      if (!asset?.name || !image) throw new Error(`Missing equipment asset: ${id}`);
+      item = { id, kind, name: asset.name, image: prefix + image, aliases: aliases[id], matches: new Map() };
+      byId.set(id, item);
+    }
+    if (!item.matches.has(profile.id)) item.matches.set(profile.id, []);
+    item.matches.get(profile.id).push(recommendation);
+  }
+
+  for (const profile of profiles) {
+    if (!guideIds.has(profile.id)) continue;
+    const image = assets.characters[profile.characterId]?.path;
+    if (!image) throw new Error(`Missing equipment result portrait: ${profile.id}`);
+    const href = `${prefix}guides/${profile.id}/index.html`;
+    characters[profile.id] = { id: profile.id, name: profile.name, image: prefix + image, href };
+
+    for (const cone of profile.cones) {
+      const { ownership, refinementLabel } = coneDisplay(cone, profile.name);
+      const detail = [ownership, refinementLabel].filter(Boolean).join(' · ');
+      add(profile, 'cone', cone.id, { name: cone.short, detail, suffix: `?cone=${encodeURIComponent(cone.id)}#cones` });
+    }
+
+    const buildParameter = profile.targetBuilds ? 'build' : 'relic';
+    const builds = profile.targetBuilds || profile.relicBuilds.map(relicBuild => ({ id: relicBuild.id, name: relicBuild.name, relicBuild }));
+    for (const build of builds) {
+      const relic = build.relicBuild || profile.relicBuilds.find(item => item.id === build.relicBuildId);
+      if (!relic) throw new Error(`Missing build equipment: ${profile.id}/${build.id}`);
+      const suffix = build.id ? `?${buildParameter}=${encodeURIComponent(build.id)}#relics` : '#relics';
+      for (const set of relic.cavernSets) {
+        add(profile, 'cavern', set.id, { name: build.name, detail: `${set.pieces}세트`, suffix });
+      }
+      add(profile, 'planar', relic.planarSet, { name: build.name, detail: '2세트', suffix });
+    }
+  }
+
+  const items = [...byId.values()].sort(byName).map(item => ({
+    ...item,
+    matches: [...item.matches].sort(([a], [b]) => byName(characters[a], characters[b]))
+      .map(([character, recommendations]) => ({ character, recommendations })),
+  }));
+  return { categories, characters, items };
+}
+
+function equipmentPage({ profiles, assets, docs, escape, prefix }) {
+  const data = equipmentIndex({ profiles, assets, docs, prefix });
+  const filterButtons = Object.entries(categories).map(([kind, label]) =>
+    `<button type="button" data-equipment-filter="${kind}" aria-pressed="false">${label}</button>`).join('');
+  const options = data.items.map(item => `
+    <li><button type="button" data-equipment-item="${escape(item.id)}" aria-pressed="false">
+      <img src="${escape(item.image)}" width="44" height="44" alt="" loading="lazy">
+      <span>${escape(item.name)}<small>${categories[item.kind]}</small></span>
+    </button></li>`).join('');
+
+  return `<div class="equipment-page" data-equipment-tool>
+    <header class="page-heading">
+      <a class="back-link" href="${escape(prefix + 'games/hsr/index.html')}">← 스타레일 자료실</a>
+      <h1>장비 역검색</h1>
+      <p>붕괴: 스타레일 장비를 골라 추천 캐릭터와 육성 세팅을 찾아보세요.</p>
+    </header>
+    <div class="equipment-layout">
+      <section class="equipment-picker" aria-labelledby="equipment-picker-title">
+        <h2 id="equipment-picker-title">장비 선택</h2>
+        <form class="search-box" role="search" data-equipment-search>
+          <label class="sr-only" for="equipment-query">장비 이름 또는 별칭</label>
+          <input type="search" id="equipment-query" data-equipment-query placeholder="장비 이름 또는 별칭" maxlength="80" autocomplete="off">
+          <button type="submit">검색</button>
+        </form>
+        <div class="filter-chips" role="group" aria-label="장비 분류">${filterButtons}</div>
+        <div class="equipment-picker-meta">
+          <p role="status" data-equipment-count>장비 ${data.items.length}개</p>
+          <button type="button" data-equipment-reset hidden>조건 지우기</button>
+        </div>
+        <p class="equipment-empty" data-equipment-empty hidden>장비를 찾지 못했어요. 이름을 짧게 입력하거나 분류를 바꿔 보세요.</p>
+        <ul class="equipment-options" data-equipment-options>${options}</ul>
+      </section>
+      <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
+        <div class="equipment-results-header">
+          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
+        </div>
+        <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>
+        <ul class="equipment-matches" data-equipment-matches></ul>
+      </section>
+    </div>
+    <script type="application/json" data-equipment-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+  </div>`;
+}
+
+module.exports = { equipmentPage };
