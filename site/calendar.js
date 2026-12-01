@@ -166,6 +166,12 @@
         const { kind, label } = endAction(event);
         add(event, kind, event.end, label, endText(event));
       }
+      if (event.purchaseEnd) {
+        add(event, null, event.purchaseEnd, '구매 마감', dateText(event.purchaseEnd, true));
+      }
+      if (event.webPurchaseEnd) {
+        add(event, null, event.webPurchaseEnd, '웹 구매 마감', dateText(event.webPurchaseEnd, true));
+      }
       if (event.redemptionEnd) {
         add(event, 'claim', event.redemptionEnd, '코드 입력·보상 수령 마감', redemptionText(event.redemptionEnd));
       }
@@ -206,7 +212,7 @@
     return groups.map(({ display, entries }) => '<section class="calendar-deadline-group"><h3>' + esc(display) + '</h3><ul role="list">' +
       entries.map(({ event, kind, label }) => {
         const game = games.find(game => game.id === event.game);
-        const type = kind === 'participate' ? TYPES[event.type] : label.replace(/ 마감$/, '');
+        const type = kind === 'participate' ? TYPES[event.type] : kind === 'claim' ? label.replace(/ 마감$/, '') : label;
         return '<li class="calendar-deadline-item">' + image(game.image, 26) + '<div><strong>' + esc(event.title) + '</strong><small>' +
           esc(game.name) + ' · ' + esc(type) + '</small></div>' + checkControl(event, kind, true) + '</li>';
       }).join('') + '</ul></section>').join('');
