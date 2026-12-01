@@ -28,6 +28,8 @@
 
 `zzz-catalog-assets.json`에서 등급·속성·특성은 도감 표시 값, 보스는 사이트 ID, 에이전트·W-엔진·디스크·방부는 게임 ID로 조회한다. 각 자산의 `gameId`, `path`, `source`, `sha256`를 기록한다. 보스는 공식 스프라이트 이름, 특수 속성과 ∞ 등급은 소유 에이전트와의 대응도 보관한다. S와 ∞의 내부 등급 4가 겹치고 서리·현묵·서슬은 기본 속성과 게임 ID가 겹치므로, 아이콘을 고를 때는 표시 값까지 확인한다. 에이전트 초상과 일정의 장비 그림이 맞으면 기존 경로를 재사용한다. 예를 들어 쿠사리쿠의 초상은 `site/assets/zzz/bosses/40010.webp`에 있다. 그림이 없는 항목은 `pending[]`에 근거와 사유를 적고 검증된 로컬 파일을 받은 뒤 옮긴다. [이미지·출처 목록](zzz-catalog-assets.json)
 
+이미지 목록 288개 중 보스 초상은 99개다. 우리딤(30053)과 자율 전술 유닛·「아레스」(30054)는 공식 도감 CDN의 그림을 사용한다. 융합·새크리파이스·사악한 어릿광대(40016)와 융합·헤이토(40017)는 각각의 스프라이트 경로를 확인했으며, 아래 전투 공략의 그림은 기본형 초상의 일부여서 보류 목록에 기록했다. [우리딤 도감 그림](https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/08/11/2ed36408d21774d6c9171262fc062278_3450268005353624458.png) · [아레스 도감 그림](https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/10/26/588e29241668bac71a5020e82fbe1ec7_8632261755051475957.png) · [공략의 어릿광대 그림](https://img.game8.co/4218612/32161adb0520a8e34274715a02c87fc9.png/show) · [공략의 헤이토 그림](https://img.game8.co/4305101/b544fdf9095f5f03f4f104a2d2d6691e.png/show)
+
 ```sh
 npm run build && npm test
 npm run test:zzz-library

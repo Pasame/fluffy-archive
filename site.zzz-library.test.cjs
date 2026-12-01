@@ -245,6 +245,7 @@ test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고�
   for (const asset of art.values()) {
     assert.match(asset.path, /^site\/assets\/(?:[\w-]+\/)+[\w-]+\.(?:webp|png|jpe?g)$/)
     source(asset.source)
+    if (asset.identitySource) source(asset.identitySource)
     assert.match(asset.gameId, /^\d+$/)
     const binary = fs.readFileSync(path.join(__dirname, asset.path))
     assert.equal(createHash('sha256').update(binary).digest('hex'), asset.sha256, asset.name)
