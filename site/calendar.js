@@ -148,6 +148,12 @@
     return dateText(event.start) + ' → ' + endText(event);
   }
 
+  function endAction(event) {
+    if (event.type === 'update') return { kind: null, label: '버전 종료' };
+    if (event.type === 'claim') return { kind: 'claim', label: '보상 수령 마감' };
+    return { kind: 'participate', label: '참여 마감' };
+  }
+
   function deadlinesWithin72h(events, now, games, types) {
     const deadlines = [];
     function add(event, kind, value, label, display) {
@@ -157,8 +163,8 @@
     for (const event of events) {
       if (!matchesFilters(event, games, types)) continue;
       if (event.end && !event.instant && !event.endUnknown) {
-        const claim = event.type === 'claim';
-        add(event, claim ? 'claim' : 'participate', event.end, claim ? '보상 수령 마감' : '참여 마감', endText(event));
+        const { kind, label } = endAction(event);
+        add(event, kind, event.end, label, endText(event));
       }
       if (event.redemptionEnd) {
         add(event, 'claim', event.redemptionEnd, '코드 입력·보상 수령 마감', redemptionText(event.redemptionEnd));
@@ -172,15 +178,19 @@
   }
 
   function checkControl(event, kind) {
+    if (!kind) return '';
     const label = kind === 'claim' ? '수령 완료' : '참여 완료';
     return '<label class="calendar-check"><input type="checkbox" data-check-event="' + esc(event.id) +
       '" data-check-kind="' + kind + '" aria-label="' + esc(event.title) + ' ' + label + '"> ' + label + '</label>';
   }
 
   function eventChecks(event) {
-    const participation = event.type === 'claim' ? '' : checkControl(event, 'participate');
-    const claim = event.type === 'claim' || event.redemptionEnd || event.rewards?.length ? checkControl(event, 'claim') : '';
-    return '<div class="calendar-checks">' + participation + claim + '</div>';
+    const { kind } = endAction(event);
+    let controls = checkControl(event, kind);
+    if (kind !== 'claim' && (event.redemptionEnd || (kind === 'participate' && event.rewards?.length))) {
+      controls += checkControl(event, 'claim');
+    }
+    return controls ? '<div class="calendar-checks">' + controls + '</div>' : '';
   }
 
   function renderDeadlines(entries, games) {
