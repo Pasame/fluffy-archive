@@ -303,6 +303,8 @@
     const sort = gameCatalog.querySelector('[data-character-sort]');
     const elementButtons = [...gameCatalog.querySelectorAll('[data-character-element]')];
     const rarityButtons = [...gameCatalog.querySelectorAll('[data-character-rarity]')];
+    const hsrFilters = gameCatalog.querySelector('[data-hsr-filters]');
+    if (hsrFilters && !window.matchMedia('(max-width: 600px)').matches) hsrFilters.open = true;
     const upcomingSwitch = gameCatalog.querySelector('[data-show-upcoming]');
     const pathButtons = [...gameCatalog.querySelectorAll('[data-character-path]')];
     const clear = gameCatalog.querySelector('[data-character-clear]');
@@ -402,6 +404,7 @@
       selectedElement = elementButtons.some(button => button.dataset.characterElement === params.get('element')) ? params.get('element') : '';
       selectedPath = pathButtons.some(button => button.dataset.characterPath === params.get('path')) ? params.get('path') : '';
       selectedRarity = rarityButtons.some(button => button.dataset.characterRarity === params.get('rarity')) ? params.get('rarity') : '';
+      if (hsrFilters && (selectedElement || selectedPath || selectedRarity)) hsrFilters.open = true;
       if (upcomingSwitch) upcomingSwitch.checked = params.get('upcoming') !== '0';
       const requestedSort = params.get('sort');
       selectedSort = Object.hasOwn(characterOrders, requestedSort) ? requestedSort : defaultSort;

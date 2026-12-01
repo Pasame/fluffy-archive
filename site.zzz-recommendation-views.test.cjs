@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
+const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
@@ -7,6 +8,11 @@ const docs = require('./site/content.json');
 const roster = require('./site/zzz-agents.json');
 const cloud = require('./site/zzz-boss-teams.json');
 const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs');
+const { agentRecommendationContent, bossPage } = require('./site/zzz-recommendation-views.cjs');
+
+const escape = value => String(value).replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[character]);
 
 function fixture() {
   const member = (agentId, role) => ({ agentId, role });
@@ -202,4 +208,64 @@ test('실제 Cloud 원본의 편성·방부·전투·상성과 근거를 화면 
         (boss ? { weaknesses: boss.weaknesses, resistances: boss.resistances } : null));
     }
   }
+});
+
+test('개인 정적 추천은 범용 참여 편성과 대체를 정확히 표시한다', () => {
+  const recommendations = loadRecommendations();
+  const options = { recommendations, agents: roster.agents, prefix: '../../../../', escape };
+  for (const agent of roster.agents) {
+    const html = agentRecommendationContent({ ...options, agent });
+    const primary = recommendations.teams.filter(team => team.scope === 'general' && team.members.some(member => member.agentId === agent.id));
+    const alternative = recommendations.teams.filter(team => team.scope === 'general' && !primary.includes(team)
+      && (team.members.some(member => member.alternatives.some(choice => choice.agentId === agent.id))
+        || team.variants?.some(variant => variant.changes.some(change => change.toAgentId === agent.id))));
+    const cards = [...html.matchAll(/<article class="zzz-team" data-zzz-team="([^"]+)">[\s\S]*?<\/article>/g)];
+    assert.deepEqual(cards.map(match => match[1]), [...primary, ...alternative].map(team => team.id), agent.name);
+    for (const [card, teamId] of cards) {
+      assert.equal([...card.matchAll(/<li class="zzz-team-member">/g)].length, 3, `${agent.name}/${teamId}`);
+      assert.match(card, /현재 보고 있는 에이전트/, `${agent.name}/${teamId}`);
+      assert.equal(card.includes('대체 멤버로 참여할 수 있습니다.'), alternative.some(team => team.id === teamId));
+    }
+    assert.equal(html.includes('class="zzz-other-teams"'), cards.length > 2);
+    assert.doesNotMatch(html, /<template\b|data-zzz-team-ref=/);
+  }
+});
+
+test('보스 이름 카드와 시유 지점은 정적 해시로 접근할 수 있다', () => {
+  const recommendations = loadRecommendations();
+  const iconFile = path.join(__dirname, 'site/zzz-catalog-assets.json');
+  const catalogAssets = fs.existsSync(iconFile) ? JSON.parse(fs.readFileSync(iconFile, 'utf8')) : {};
+  const html = bossPage({ recommendations, agents: roster.agents, prefix: '../../../', escape, catalogAssets });
+  assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'guide']);
+  assert.equal([...html.matchAll(/data-zzz-catalog-return/g)].length, 1);
+  assert.match(html, /data-zzz-boss-search/);
+  const cards = [...html.matchAll(/<li data-zzz-boss-card[^>]*>[\s\S]*?<\/li>/g)].map(match => match[0]);
+  assert.equal(cards.length, recommendations.bosses.length);
+  for (const [index, boss] of recommendations.bosses.entries()) {
+    assert.ok(cards[index].includes(`href="#${boss.id}"`) && cards[index].includes(`class="zzz-boss-name">${escape(boss.name)}</span>`));
+    assert.ok(html.includes(`id="${boss.id}"`));
+    const entry = catalogAssets.bosses?.[boss.id];
+    const portrait = (typeof entry === 'string' ? entry : entry?.path) || boss.image;
+    if (portrait) {
+      assert.ok(cards[index].includes(`src="../../../${escape(portrait)}"`) && fs.statSync(path.join(__dirname, portrait)).size > 0, boss.name);
+    } else {
+      assert.doesNotMatch(cards[index], /<img\b/, `${boss.name} uses a text card while no verified portrait is available`);
+    }
+  }
+  for (const encounter of recommendations.rotations.filter(rotation => rotation.mode === 'shiyu-defense').flatMap(rotation => rotation.encounters)) {
+    assert.ok(html.includes(`href="#${encounter.id}"`) && html.includes(`id="${encounter.id}"`), encounter.id);
+  }
+});
+
+test('회차가 없는 보스도 이름·별칭 검색과 직접 해시를 지원한다', () => {
+  const data = fixture();
+  data.bosses.push({ id: 'unlinked-boss', name: '회차 없는 보스', aliases: ['별칭 보스'] });
+  const recommendations = load(data);
+  assert.deepEqual(recommendations.bosses.find(boss => boss.id === 'unlinked-boss').aliases, ['별칭 보스']);
+  const html = bossPage({ recommendations, agents: roster.agents, prefix: '../../../', escape });
+  const card = html.match(/<li data-zzz-boss-card data-search="회차 없는 보스\|별칭 보스">[\s\S]*?<\/li>/)?.[0];
+  assert.match(card, /href="#unlinked-boss"[\s\S]*?class="zzz-boss-name">회차 없는 보스<\/span>/);
+  const detail = html.match(/<section class="zzz-boss" id="unlinked-boss"[\s\S]*?<\/section>/)?.[0];
+  assert.match(detail, /<h2[^>]*>회차 없는 보스<\/h2>/);
+  assert.doesNotMatch(detail, /class="zzz-encounter"|data-zzz-team=/);
 });

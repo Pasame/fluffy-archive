@@ -24,6 +24,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 작업 | 먼저 볼 원본 | 대표 검증 |
 | --- | --- | --- |
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
+| 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js), [도감 사이의 복귀](site/zzz-agents.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
 | 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [두 화면의 공용 편성 카드](site/zzz-recommendation-views.cjs) | [참조·중복·기간 검증](site.zzz-recommendation-views.test.cjs) · [브라우저에서 보스 선택과 도감 복귀](qa/zzz-recommendations.cjs) |
 | 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [노출·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs) |
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
@@ -52,6 +53,10 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 2. 공식 공지에서 독립적으로 정리한 첫 획득 날짜별 명단과 출처를 `site/zzz-agent-releases.json`의 `releases`에 추가합니다. 화면 등급별 `S`·`A`·`special`에 이름을 적고, 이미 개방한 에이전트는 복각 때 다시 추가하지 않습니다. 다음 업데이트의 예고 명단과 확인 시각도 함께 갱신합니다.
 3. `site/zzz-agents.json`의 `agents`에 게임 ID, 한국어 프로필, 첫 획득일, 로컬 초상과 출처 URL을 추가합니다. `aliases`에는 인게임 약칭이나 공식 풀네임을, `guide`에는 해당 버전을 실제로 다루는 가이드 ID를 적습니다. 목록과 상세는 `site/assets/zzz/agents/<ID>.webp`의 같은 초상을 사용합니다. 피로이스는 공식 전용 기호(∞ 형태)를 등급으로 표시하고, 게임 데이터의 내부 S 분류는 `internalRank`와 상세 설명에 기록합니다. 새 속성·특성이 생기면 `site/zzz-agents.cjs`의 필터에도 추가합니다. [피로이스 공식 소개 카드](https://zenless.hoyoverse.com/en-us/news/164674)
 4. `npm run build && npm test`로 공지 명단·등급별 인원·ID·생성 카드·초상·가이드 경로를 대조합니다. 아래 브라우저 검증으로 세 너비에서 카드 전체를 열어 상세·이미지 디코딩·초점 복귀를 검사합니다. 320×568에서는 상단이 두 줄로 배치되는 조건의 첫 카드와 스크립트 없이 열리는 기존 입문 가이드 링크도 확인합니다. 별도 편성 버전은 게임의 편성 초상과 도감 얼굴을 나란히 놓고 대조합니다.
+
+개별 페이지 주소는 `games/zzz/agents/<게임 ID>/index.html`입니다. `?w-engine=`와 `?disc=`에 선택한 장비 ID를 담을 수 있습니다. 도감 링크는 프로젝트 하위 경로와 로컬 파일에서 모두 열리도록 상대 경로를 씁니다. 에이전트에서 보스를 열고 돌아오면 브라우저 기록을 사용해 열린 상세, 스크롤, 초점을 복원합니다.
+
+홈·자료실의 대표 아이콘은 [게임별 이미지](site/game-images.json)의 `local`로 정합니다. 검색은 캐릭터 초상, 편성의 대표 멤버, 공통 가이드의 게임 아이콘을 사용합니다. `node qa/game-catalog-atlas.cjs`는 로컬 파일에서, `node qa/game-catalog-atlas.cjs https://pasame.github.io/fluffy-archive/`는 공개 사이트에서 미출시 캐릭터 검색, 클라렛→쿠사리쿠 왕복, 시유 11개 전투를 검사합니다. 두 명령 모두 전체 브라우저 QA와 같은 Playwright 환경을 사용합니다.
 
 ## 기능을 연결하는 기준
 

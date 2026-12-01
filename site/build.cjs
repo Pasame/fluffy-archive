@@ -2,11 +2,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const characterFilters = require('./character-filters.json');
+const gameImages = require('./game-images.json');
 const { createVisuals, characterRarityStars } = require('./visual.cjs');
 const { agentCatalog, agentSourceBoard } = require('./zzz-agents.cjs');
 const zzzRoster = require('./zzz-agents.json');
 const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
-const { bossPage, bossPath, hasBossRecommendations } = require('./zzz-recommendation-views.cjs');
+const { agentRecommendationContent, bossPage, bossPath } = require('./zzz-recommendation-views.cjs');
+const { loadAgentProfiles, agentProfilePage, agentProfilePath } = require('./zzz-agent-profile.cjs');
+const { loadCatalogAssets } = require('./zzz-catalog-icons.cjs');
 const { calendarSection } = require('./calendar.cjs');
 const { equipmentPage } = require('./equipment.cjs');
 const { teamPlannerPage } = require('./team-planner.cjs');
@@ -18,7 +21,6 @@ const games = [
     short: 'HSR',
     subtitle: '별을 잇는 여행',
     color: 'violet',
-    icon: '✦',
     official: 'https://hsr.hoyoverse.com/ko-kr/',
   },
   {
@@ -27,7 +29,6 @@ const games = [
     short: 'ZZZ',
     subtitle: '뉴에리두의 일상',
     color: 'orange',
-    icon: 'Z',
     official: 'https://zenless.hoyoverse.com/ko-kr/main',
   },
   {
@@ -36,7 +37,6 @@ const games = [
     short: 'GENSHIN',
     subtitle: '티바트의 모험',
     color: 'blue',
-    icon: '✧',
     official: 'https://genshin.hoyoverse.com/kr/home',
   },
   {
@@ -45,7 +45,6 @@ const games = [
     short: 'NTE',
     subtitle: '도시에서 만나는 이상',
     color: 'pink',
-    icon: 'N',
     official: 'https://nte.perfectworld.com/kr/',
   },
   {
@@ -54,10 +53,9 @@ const games = [
     short: 'WUWA',
     subtitle: '파도를 넘어서는 여정',
     color: 'green',
-    icon: '≈',
     official: 'https://wutheringwaves.kurogames.com/kr/main',
   },
-];
+].map(game => ({ ...game, image: gameImages[game.id].local }));
 const SITE_ORIGIN = 'https://pasame.github.io/fluffy-archive/';
 const kinds = {
   character: '캐릭터 육성',
@@ -81,8 +79,14 @@ function buildArchive(root, art) {
   const scriptVersion = assetVersion('app.js');
   const docs = JSON.parse(fs.readFileSync(path.join(root, 'site/content.json'), 'utf8'));
   const recommendations = loadRecommendations({ root, docs, roster: zzzRoster });
+  const agentProfiles = loadAgentProfiles({ root, docs, roster: zzzRoster });
+  const zzzAssets = loadCatalogAssets(root);
   const zzzSchedules = calendar.events.filter(event => event.game === 'zzz' && event.type === 'endgame');
   const zzzPartyStyles = fs.readFileSync(path.join(root, 'site/zzz-recommendations.css'), 'utf8');
+  const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
+  const zzzProfileStyles = fs.readFileSync(path.join(root, 'site/zzz-agent-profile.css'), 'utf8');
+  const zzzNavigationVersion = assetVersion('zzz-agents.js');
+  const zzzProfileVersion = assetVersion('zzz-agent-profile.js');
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
   const partyGroups = JSON.parse(fs.readFileSync(path.join(root, 'site/party-groups.json'), 'utf8'));
@@ -173,24 +177,27 @@ function buildArchive(root, art) {
   ].map(tool => ({ ...tool, kind: 'tool', game: 'hsr', href: `tools/${tool.id}/index.html` }));
   const entries = [...docs.filter(doc => !groupedParties.has(doc.id)), ...groupDocs, ...archiveTools];
   const hrefFor = doc => doc.href || `guides/${doc.id}/index.html`;
-  const badge = game => `<span class="game-symbol ${game.color}" aria-hidden="true">${game.icon}</span>`;
+  const gameImage = id => games.find(game => game.id === id).image;
+  const badge = game => `<img class="game-symbol" src="../../${escape(game.image)}" alt="" width="64" height="64">`;
+  function representativeImage(doc, share = false) {
+    const profile = doc.upcoming || profiles.find(item => item.id === doc.id);
+    const party = doc.partyGroup ? docs.find(item => item.id === doc.partyGroup.variants[0]) : doc;
+    const artwork = art[party?.art];
+    return doc.images?.[0]
+      || doc.portrait
+      || assets.characters[profile?.characterId]?.path
+      || (artwork && (!share || !artwork.startsWith('data:')) ? artwork : null)
+      || assets.characters[party?.party?.coreMemberIds?.[0]]?.path
+      || gameImage(doc.game);
+  }
+
   const imageFor = (doc, prefix) => {
     if (doc.kind === 'tool' && doc.images) {
       return `<span class="tool-faces" aria-hidden="true">${doc.images.map(src => `<img class="doc-avatar" src="${prefix}${escape(src)}" alt="" width="52" height="52" loading="lazy">`).join('')}</span>`;
     }
-    const profile = profiles.find(item => item.id === doc.id);
-    if (profile) {
-      const portrait = assets.characters[profile.characterId];
-      return `<img class="doc-avatar" src="${prefix}${portrait.path}" alt="" width="64" height="64" loading="lazy">`;
-    }
-    const key = doc.art || ({
-      'huohuo': 'char-huohuo',
-      'ruan-mei': 'char-ruan',
-      'hyacine': 'char-hyacine',
-    })[doc.id];
-    return key && art[key]
-      ? `<img class="doc-avatar" src="${art[key]}" alt="" width="64" height="64" loading="lazy">`
-      : '';
+    const image = representativeImage(doc);
+    const src = image.startsWith('data:') ? image : prefix + image;
+    return `<img class="doc-avatar" src="${escape(src)}" alt="" width="52" height="52" loading="lazy">`;
   };
 
   const dedupeSearchText = parts => {
@@ -342,10 +349,7 @@ ${toolAssets}  </head>
   function writeRedirect(id, destination, doc) {
     const resolved = new URL(destination, `${SITE_ORIGIN}guides/${id}/`).href;
     const canonicalPath = resolved.startsWith(SITE_ORIGIN) ? resolved.slice(SITE_ORIGIN.length) : destination;
-    const profile = profiles.find(item => item.id === doc.id);
-    const ogImage = profile
-      ? assets.characters[profile.characterId]?.path
-      : assets.characters[doc.party?.coreMemberIds?.[0]]?.path || `site/assets/games/${doc.game}.jpg`;
+    const ogImage = representativeImage(doc, true);
     const html = layout({
       title: doc.title,
       description: doc.summary,
@@ -360,7 +364,7 @@ ${toolAssets}  </head>
 
   const gameCards = games.map(game => `
     <a class="game-card ${game.color}" href="games/${game.id}/index.html">
-      <img class="game-cover" src="site/assets/games/${game.id}.jpg" alt="" width="64" height="64">
+      <img class="game-cover" src="${escape(game.image)}" alt="" width="54" height="54">
       <span><strong>${game.name}</strong><small>${game.short}</small></span>
       <span class="arrow" aria-hidden="true">↗</span>
     </a>`).join('');
@@ -448,17 +452,18 @@ ${toolAssets}  </head>
   for (const game of games) {
     const ownDocs = entries.filter(doc => doc.game === game.id);
     const hasAgents = game.id === 'zzz';
+    const isStarRail = game.id === 'hsr';
 
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
-      description: hasAgents ? '젠레스 존 제로 한국 서버 출시 에이전트 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
-      pageStyles: hasAgents ? fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8') + '\n' + zzzPartyStyles : '',
+      description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
+      pageStyles: hasAgents ? zzzCatalogStyles : '',
       canonicalPath: `games/${game.id}/index.html`,
-      ogImage: `site/assets/games/${game.id}.jpg`,
+      ogImage: game.image,
       prefix: '../../',
       active: 'games',
       body: `
-        <div class="page-heading">
+        <div class="page-heading${isStarRail ? ' hsr-page-heading' : ''}">
           <a class="back-link" href="../../index.html#games">← 모든 게임</a>
           <div class="game-title">
             ${badge(game)}
@@ -466,13 +471,13 @@ ${toolAssets}  </head>
               <p class="eyebrow">${game.short}</p>
               <h1>${game.name}</h1>
             </div>
-          </div>${hasAgents ? '' : '\n          <p>육성과 파티, 필요한 도구를 함께 확인하세요.</p>'}
+          </div>${hasAgents || isStarRail ? '' : '\n          <p>육성과 파티, 필요한 도구를 함께 확인하세요.</p>'}
         </div>
         <div class="game-page">
           ${hasAgents
-            ? agentCatalog({ docs: ownDocs, card, escape, hrefFor, prefix: '../../', scriptVersion: assetVersion('zzz-agents.js'), recommendations })
+            ? agentCatalog({ docs: ownDocs, card, escape, prefix: '../../', scriptVersion: zzzNavigationVersion, catalogAssets: zzzAssets })
             : visual.gameCatalog(ownDocs, '../../', kinds, card)}
-          <aside class="info-board">${hasAgents ? agentSourceBoard({ recommendations, schedules: zzzSchedules, prefix: '../../' }) : `
+          <aside class="info-board">${hasAgents ? agentSourceBoard() : `
             <p class="eyebrow">정보판</p>
             <h2>공식 소식 확인하기</h2>
             <p>업데이트와 이벤트 일정은 공식 홈페이지에서 확인하실 수 있어요.</p>
@@ -487,16 +492,31 @@ ${toolAssets}  </head>
   }
 
   write(bossPath, layout({
-    title: hasBossRecommendations(recommendations) ? '젠레스 존 제로 보스 공략' : '젠레스 존 제로 강습전·시유 방어전',
+    title: '젠레스 존 제로 보스 도감',
     description: '젠레스 존 제로의 강습전과 시유 방어전 회차, 보스별 조건과 추천 편성',
     prefix: '../../../',
     active: 'games',
     canonicalPath: bossPath,
-    ogImage: 'site/assets/games/zzz.jpg',
-    pageStyles: zzzPartyStyles,
-    body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', escape }).replace(/^[ \t]+$/gm, '')
+    ogImage: gameImage('zzz'),
+    pageStyles: zzzCatalogStyles + '\n' + zzzPartyStyles,
+    body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', catalogAssets: zzzAssets, escape }).replace(/^[ \t]+$/gm, '')
+      + `\n<script src="../../../site/zzz-agents.js?v=${zzzNavigationVersion}" defer></script>`
       + `\n<script src="../../../site/zzz-bosses.js?v=${assetVersion('zzz-bosses.js')}" defer></script>`,
   }));
+
+  for (const agent of zzzRoster.agents) {
+    const prefix = '../../../../';
+    const destination = agentProfilePath(agent.id);
+    const teamHtml = agentRecommendationContent({ agent, recommendations, agents: zzzRoster.agents, prefix, escape });
+    write(destination, layout({
+      title: `${agent.name} 육성`, description: `${agent.name}의 세팅과 추천 편성`,
+      prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',
+      pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles].join('\n'),
+      body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor,
+        prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, '')
+        + `\n<script src="${prefix}site/zzz-agents.js?v=${zzzNavigationVersion}" defer></script>`,
+    }));
+  }
 
   for (const doc of docs) {
     const group = groupedParties.get(doc.id);
@@ -506,14 +526,11 @@ ${toolAssets}  </head>
     }
     const profile = profiles.find(item => item.id === doc.id);
     if (profile || doc.party) {
-      const ogImage = profile
-        ? assets.characters[profile.characterId]?.path
-        : assets.characters[doc.party.coreMemberIds?.[0]]?.path;
       write(`guides/${doc.id}/index.html`, layout({
         title: doc.title,
         description: doc.summary,
         canonicalPath: `guides/${doc.id}/index.html`,
-        ogImage: ogImage || `site/assets/games/${doc.game}.jpg`,
+        ogImage: representativeImage(doc, true),
         ogType: 'article',
         prefix: '../../',
         body: doc.party ? visual.partyDetail(doc, '../../') : visual.characterDetail(doc, '../../'),
@@ -570,14 +587,14 @@ ${toolAssets}  </head>
       title: doc.title,
       description: doc.summary,
       canonicalPath: `guides/${doc.id}/index.html`,
-      ogImage: `site/assets/games/${doc.game}.jpg`,
+      ogImage: representativeImage(doc, true),
       ogType: 'article',
       prefix: '../../',
       body: `
         <div class="article-header">
           <a class="back-link" href="../../games/${doc.game}/index.html">← ${game.name}</a>
-          <p class="eyebrow">${kinds[doc.kind]}</p>
-          <h1>${escape(doc.title)}</h1>
+          ${preview ? visual.characterPreviewHeading(doc, '../../') : `<p class="eyebrow">${kinds[doc.kind]}</p>
+          <h1>${escape(doc.title)}</h1>`}
           <p class="article-summary">${escape(doc.summary)}</p>
           <div class="article-meta">
             <span>확인 ${escape(doc.updated)}</span>
@@ -611,17 +628,15 @@ ${toolAssets}  </head>
     }
   }
 
-  for (const group of partyGroups) {
-    const firstVariant = docs.find(item => item.id === group.variants[0]);
-    const ogImage = assets.characters[firstVariant?.party?.coreMemberIds?.[0]]?.path || 'site/assets/games/hsr.jpg';
+  for (const group of groupDocs) {
     write(`guides/${group.id}/index.html`, layout({
       title: group.title,
       description: '메인 딜러별 운영법과 지원 캐릭터의 대체 후보를 확인하세요.',
       canonicalPath: `guides/${group.id}/index.html`,
-      ogImage,
+      ogImage: representativeImage(group, true),
       ogType: 'article',
       prefix: '../../',
-      body: visual.partyGroupDetail(group, '../../'),
+      body: visual.partyGroupDetail(group.partyGroup, '../../'),
     }));
   }
 
@@ -629,6 +644,11 @@ ${toolAssets}  </head>
     <option value="${game.id}">${game.name}</option>`).join('');
   const kindOptions = Object.entries(kinds).map(([key, value]) => `
     <option value="${key}">${value}</option>`).join('');
+  const searchEntries = [...entries, ...zzzRoster.agents.map(agent => ({
+    id: `zzz-agent-${agent.id}`, game: 'zzz', kind: 'character', title: agent.name, href: agentProfilePath(agent.id),
+    portrait: agent.portrait, summary: `${agent.element} · ${agent.specialty} · ${agent.faction}`,
+    tags: [...(agent.aliases || []), agent.rank],
+  }))];
 
   write('search/index.html', layout({
     title: '자료 검색',
@@ -657,8 +677,8 @@ ${toolAssets}  </head>
               <option value="">모든 자료</option>${kindOptions}
             </select></label>
         </div>
-        <p class="result-count" data-count role="status">자료 ${entries.length}개</p>
-        <div class="doc-grid">${entries.map(doc => card(doc, '../', true)).join('')}</div>
+        <p class="result-count" data-count role="status">자료 ${searchEntries.length}개</p>
+        <div class="doc-grid">${searchEntries.map(doc => card(doc, '../', true)).join('')}</div>
         <div class="empty-state" data-empty hidden>
           <h2>검색 결과가 없어요</h2>
           <p>캐릭터 이름을 짧게 입력하거나 다른 게임·종류를 선택해 주세요.</p>
@@ -681,6 +701,7 @@ ${toolAssets}  </head>
     ...archiveTools.map(tool => tool.href),
     ...games.map(game => `games/${game.id}/index.html`),
     bossPath,
+    ...zzzRoster.agents.map(agent => agentProfilePath(agent.id)),
     ...docs.filter(doc => !groupedParties.has(doc.id)).map(doc => `guides/${doc.id}/index.html`),
     ...partyGroups.map(group => `guides/${group.id}/index.html`),
   ];

@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const { verifyZzzAgents } = require('./qa/zzz-agents.cjs');
 const { verifyZzzRecommendations } = require('./qa/zzz-recommendations.cjs');
+const { verifyGameAtlas } = require('./qa/game-catalog-atlas.cjs');
 const engine = require('./engine.js');
 const state = require('./state.js');
 // Run with an existing Playwright installation; no production dependency is needed.
@@ -433,6 +434,8 @@ async function verifyArchiveTools(browser) {
       assert.ok(track.width > track.height && (await upcoming.locator('..').boundingBox()).height >= 44);
       await upcoming.press('Space');
       assert.equal(await page.locator('[data-character][data-upcoming]:visible').count(), 0);
+      const filters = page.locator('[data-hsr-filters]');
+      if (!(await filters.evaluate(panel => panel.open))) await filters.locator('summary').press('Enter');
       const rarity = page.getByRole('button', {name: '4성', exact: true});
       assert.equal(await rarity.innerText(), '★★★★');
       await rarity.click();
@@ -658,6 +661,7 @@ async function verifyGuidePreview(browser) {
   await verifyArchiveTools(browser);
   console.log('PASS offline archive tool entry points, exact gear links, keyboard replacements and three viewports');
   await verifyZzzRecommendations(browser);
+  await verifyGameAtlas(browser, testUrl('index.html'));
   console.log('PASS ZZZ party slots, boss matchups, mobile return state and schedule-only entry');
   await verifyGuidePreview(browser);
   console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');

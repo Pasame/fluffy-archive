@@ -118,7 +118,7 @@ function selectBoss(boss, sources) {
     invalid(`${at}.image`, '로컬 사이트 이미지 경로가 필요합니다.');
   }
   return {
-    id, name: string(name, `${at}.name`), variant, affinityNote, image,
+    id, name: string(name, `${at}.name`), aliases: textList(boss.aliases, `${at}.aliases`), variant, affinityNote, image,
     weaknesses: textList(weaknesses, `${at}.weaknesses`), resistances: textList(resistances, `${at}.resistances`),
     tips: counter === undefined ? [] : [string(counter, `${at}.counter`)],
     sources: sources(boss, at),
