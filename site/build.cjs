@@ -3,6 +3,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const characterFilters = require('./character-filters.json');
 const { createVisuals, characterRarityStars } = require('./visual.cjs');
+const { agentCatalog, agentSourceBoard } = require('./zzz-agents.cjs');
 const { calendarSection } = require('./calendar.cjs');
 const { equipmentPage } = require('./equipment.cjs');
 const { teamPlannerPage } = require('./team-planner.cjs');
@@ -440,10 +441,12 @@ ${toolAssets}  </head>
 
   for (const game of games) {
     const ownDocs = entries.filter(doc => doc.game === game.id);
+    const hasAgents = game.id === 'zzz';
 
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
-      description: `${game.name} 육성과 파티 가이드`,
+      description: hasAgents ? '젠레스 존 제로 한국 서버 출시 에이전트 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
+      pageStyles: hasAgents ? fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8') : '',
       canonicalPath: `games/${game.id}/index.html`,
       ogImage: `site/assets/games/${game.id}.jpg`,
       prefix: '../../',
@@ -457,12 +460,13 @@ ${toolAssets}  </head>
               <p class="eyebrow">${game.short}</p>
               <h1>${game.name}</h1>
             </div>
-          </div>
-          <p>육성과 파티, 필요한 도구를 함께 확인하세요.</p>
+          </div>${hasAgents ? '' : '\n          <p>육성과 파티, 필요한 도구를 함께 확인하세요.</p>'}
         </div>
         <div class="game-page">
-          ${visual.gameCatalog(ownDocs, '../../', kinds, card)}
-          <aside class="info-board">
+          ${hasAgents
+            ? agentCatalog({ docs: ownDocs, card, escape, hrefFor, prefix: '../../', scriptVersion: assetVersion('zzz-agents.js') })
+            : visual.gameCatalog(ownDocs, '../../', kinds, card)}
+          <aside class="info-board">${hasAgents ? agentSourceBoard() : `
             <p class="eyebrow">정보판</p>
             <h2>공식 소식 확인하기</h2>
             <p>업데이트와 이벤트 일정은 공식 홈페이지에서 확인하실 수 있어요.</p>
@@ -470,7 +474,7 @@ ${toolAssets}  </head>
             <div class="board-note">
               <strong>가이드의 기준을 확인해 주세요</strong>
               <p>각 문서에서 확인일과 추천 조건을 볼 수 있어요. 파티와 장비에 따라 필요한 세팅은 달라질 수 있습니다.</p>
-            </div>
+            </div>`}
           </aside>
         </div>`,
     }));
