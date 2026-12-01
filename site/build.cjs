@@ -1,8 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const characterFilters = require('./character-filters.json');
 const { createVisuals } = require('./visual.cjs');
 const { calendarSection } = require('./calendar.cjs');
+const { equipmentPage } = require('./equipment.cjs');
+const { teamPlannerPage } = require('./team-planner.cjs');
 
 const games = [
   {
@@ -68,9 +71,10 @@ const escape = value => String(value).replace(/[&<>"']/g, character => ({
 
 function buildArchive(root, art) {
   const calendar = JSON.parse(fs.readFileSync(path.join(root, 'site/calendar.json'), 'utf8'));
-  const calendarVersion = createHash('sha256').update(fs.readFileSync(path.join(root, 'site/calendar.js'))).digest('hex').slice(0, 12);
-  const styleVersion = createHash('sha256').update(fs.readFileSync(path.join(root, 'site/styles.css'))).digest('hex').slice(0, 12);
-  const scriptVersion = createHash('sha256').update(fs.readFileSync(path.join(root, 'site/app.js'))).digest('hex').slice(0, 12);
+  const assetVersion = file => createHash('sha256').update(fs.readFileSync(path.join(root, 'site', file))).digest('hex').slice(0, 12);
+  const calendarVersion = assetVersion('calendar.js');
+  const styleVersion = assetVersion('styles.css');
+  const scriptVersion = assetVersion('app.js');
   const docs = JSON.parse(fs.readFileSync(path.join(root, 'site/content.json'), 'utf8'));
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
@@ -140,20 +144,33 @@ function buildArchive(root, art) {
     };
   });
 
-  const calculator = {
-    id: 'aha',
-    game: 'hsr',
-    kind: 'tool',
-    title: '아하 속도 계산기',
-    summary: '파티의 속도와 행동 순서를 확인하고, 목표에 필요한 속도를 찾아보세요.',
-    tags: ['아하', '속도', 'SPD', '행동 순서', '계산기'],
-    href: 'tools/aha/index.html',
-    art: 'char-aeon',
-  };
-  const entries = [...docs.filter(doc => !groupedParties.has(doc.id)), ...groupDocs, calculator];
+  const archiveTools = [
+    {
+      id: 'aha', title: '아하 속도 계산기',
+      summary: '파티의 전투 속도와 아하 타임 행동 순서를 계산합니다.',
+      tags: ['아하', '속도', 'SPD', '행동 순서', '계산기'],
+      images: [assets.characters['1511'].path],
+    },
+    {
+      id: 'hsr-equipment', title: '장비 역검색',
+      summary: '광추나 유물을 고르면 추천 캐릭터와 육성 세팅을 볼 수 있습니다.',
+      tags: ['광추', '유물', '장신구', '세트', '장비 검색', '장비 역검색'],
+      images: [assets.relicSets['308'].pieces.sphere], module: 'equipment', render: equipmentPage,
+    },
+    {
+      id: 'hsr-teams', title: '엔드게임 두 파티 편성',
+      summary: '전반과 후반에 겹치는 캐릭터를 찾고 대체 멤버를 골라 보세요.',
+      tags: ['엔드게임', '두 파티', '전반', '후반', '중복', '대체', '편성'],
+      images: [assets.characters['1204'].path, assets.characters['1213'].path], module: 'team-planner', render: teamPlannerPage,
+    },
+  ].map(tool => ({ ...tool, kind: 'tool', game: 'hsr', href: `tools/${tool.id}/index.html` }));
+  const entries = [...docs.filter(doc => !groupedParties.has(doc.id)), ...groupDocs, ...archiveTools];
   const hrefFor = doc => doc.href || `guides/${doc.id}/index.html`;
   const badge = game => `<span class="game-symbol ${game.color}" aria-hidden="true">${game.icon}</span>`;
   const imageFor = (doc, prefix) => {
+    if (doc.kind === 'tool' && doc.images) {
+      return `<span class="tool-faces" aria-hidden="true">${doc.images.map(src => `<img class="doc-avatar" src="${prefix}${escape(src)}" alt="" width="52" height="52" loading="lazy">`).join('')}</span>`;
+    }
     const profile = profiles.find(item => item.id === doc.id);
     if (profile) {
       const portrait = assets.characters[profile.characterId];
@@ -220,7 +237,7 @@ function buildArchive(root, art) {
     const searchAttributes = searchable
       ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search="${escape(searchableText)}"`
       : '';
-    const actionLabel = doc.kind === 'tool' ? '계산기 열기' : '읽어보기';
+    const actionLabel = doc.kind === 'tool' ? '도구 열기' : '읽어보기';
     return `
       <a class="doc-card" href="${prefix}${hrefFor(doc)}"${searchAttributes}>
         <div class="doc-top">
@@ -250,6 +267,10 @@ function buildArchive(root, art) {
     const pageTitle = `${title} · Fluffy Archive`;
     const shareUrl = new URL(canonicalPath, SITE_ORIGIN).href;
     const shareImage = new URL(ogImage, SITE_ORIGIN).href;
+    const toolModule = archiveTools.find(tool => tool.href === canonicalPath)?.module;
+    const toolAssets = toolModule
+      ? `    <link rel="stylesheet" href="${prefix}site/${toolModule}.css?v=${assetVersion(toolModule + '.css')}">\n    <script src="${prefix}site/${toolModule}.js?v=${assetVersion(toolModule + '.js')}" defer></script>\n`
+      : '';
 
     return `<!doctype html>
 <html lang="ko">
@@ -273,7 +294,7 @@ function buildArchive(root, art) {
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
     <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${legacyScript}
     <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>
-  </head>
+${toolAssets}  </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
     <header class="site-header">
@@ -374,14 +395,9 @@ function buildArchive(root, art) {
         <div class="game-grid">${gameCards}</div>
       </section>
       ${calendarSection(calendar, games, escape, calendarVersion)}
-      <section id="tools" class="tool-banner">
-        <div class="tool-icon" aria-hidden="true">✦</div>
-        <div>
-          <p class="eyebrow">붕괴: 스타레일 · 도구</p>
-          <h2>아하 타임, 얼마나 빨라질까요?</h2>
-          <p>파티를 고르고 속도를 입력하면 바로 확인할 수 있어요.</p>
-        </div>
-        <a class="button primary" href="tools/aha/index.html">속도 계산기 열기 <span aria-hidden="true">↗</span></a>
+      <section id="tools" class="home-section">
+        <div class="section-heading"><h2>스타레일 도구</h2></div>
+        <div class="doc-grid">${archiveTools.map(tool => card(tool, '')).join('')}</div>
       </section>
       <section class="home-section">
         <div class="section-heading horizontal">
@@ -471,11 +487,18 @@ function buildArchive(root, art) {
           ${bullets}
         </section>`;
     }).join('');
-    const quickFacts = doc.quickFacts?.length ? `
+    const preview = doc.upcoming;
+    const facts = preview ? [
+      ['출시 상태', `${preview.version} 버전 미출시`],
+      ['성급', `${preview.rarity}성`],
+      ['속성', characterFilters[doc.game].elements[preview.element]],
+      ['운명의 길', characterFilters[doc.game].paths[preview.path]],
+    ] : doc.quickFacts;
+    const quickFacts = facts?.length ? `
       <section class="quick-facts" aria-label="핵심 요약">
         <h2>먼저 확인하세요</h2>
         <dl>
-          ${doc.quickFacts.map(([label, value]) => `
+          ${facts.map(([label, value]) => `
             <div>
               <dt>${escape(label)}</dt>
               <dd>${escape(value)}</dd>
@@ -595,10 +618,18 @@ function buildArchive(root, art) {
       </section>`,
   }));
 
+  for (const tool of archiveTools.filter(item => item.render)) {
+    const prefix = '../../';
+    write(tool.href, layout({
+      title: tool.title, description: tool.summary, canonicalPath: tool.href, ogImage: tool.images[0],
+      prefix, body: tool.render({ profiles, assets, docs, escape, prefix, partyGroups }),
+    }));
+  }
+
   const sitemapPaths = [
     '',
     'search/index.html',
-    'tools/aha/index.html',
+    ...archiveTools.map(tool => tool.href),
     ...games.map(game => `games/${game.id}/index.html`),
     ...docs.filter(doc => !groupedParties.has(doc.id)).map(doc => `guides/${doc.id}/index.html`),
     ...partyGroups.map(group => `guides/${group.id}/index.html`),

@@ -88,7 +88,7 @@ const fixtures = [
   ['1003', '히메코', 'fire', 'erudition'],
 ];
 const tiles = fixtures.map(([id, name, element, path]) => (
-  control({name, search: name, element, path, releaseDate: dates[id]})
+  control({name, search: name, element, path, rarity: String(characters.find(character => character.id === id).rarity), releaseDate: dates[id]})
 ));
 const sort = control();
 const search = control();
@@ -265,6 +265,7 @@ function previewFixture(data, costs) {
     '[data-preview-status]': control(), '[data-party-reset]': control(),
     '[data-preview-operation]': { querySelector: () => operations },
     '[data-base-note]': {}, '[data-base-operation]': {}, '[data-operation-heading]': {}, '[data-base-summary]': {}, '[data-preview-scope]': {},
+    '[data-calculator-link]': control(), '[data-calculator-unavailable]': {},
     '.roster-member:not([hidden]) a': control(),
   };
   return {
@@ -275,26 +276,50 @@ function previewFixture(data, costs) {
     selected() { return slots.map(slot => slot.cards.find(card => !card.hidden).dataset.memberPreview); },
   };
 }
-const partyData = require('./site/content.json').find(doc => doc.id === 'hsr-evanescia-elation').party;
+const partyData = {
+  ...require('./site/content.json').find(doc => doc.id === 'hsr-evanescia-elation').party,
+  calculator: {
+    href: '../../tools/aha/index.html?preview=guide#guide-party=',
+    slots: { 1505: 'eva.134', 1502: 'yao.200', 1511: 'aeon.160', 1503: 'pearl.160', 8010: 'trail.160', 1217: 'huohuo.160' },
+  },
+};
 const preview = previewFixture(partyData);
 const otherPreview = previewFixture(partyData);
 runPage({ query: '', previews: [preview, otherPreview] });
+const calculatorLink = preview.fields['[data-calculator-link]'];
+const calculatorUnavailable = preview.fields['[data-calculator-unavailable]'];
+const calculatorHref = slots => partyData.calculator.href + slots;
+assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
 preview.pick('1502', '8010');
 assert.deepEqual(preview.selected(), ['1505', '8010', '1511', '1503']);
+assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,trail.160,aeon.160,pearl.160'));
 assert.equal(preview.fields['[data-base-operation]'].hidden, true, 'original rotation does not describe a replaced character');
 assert.match(preview.operations.children[0].children[1].textContent, /효광의 추가 아하 타임/);
 preview.pick('1511', '8010');
 assert.deepEqual(preview.selected(), ['1505', '8010', '1511', '1503'], 'duplicate characters are rejected');
 assert.match(preview.fields['[data-preview-status]'].textContent, /이미/);
+assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,trail.160,aeon.160,pearl.160'));
+preview.pick('1503', '1217');
+assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,trail.160,aeon.160,huohuo.160'));
 preview.pick('1503', '1415');
+assert.equal(calculatorLink.hidden, true);
+assert.equal(calculatorLink.getAttribute('href'), null, 'an unsupported choice cannot open a stale calculator URL');
+assert.equal(calculatorUnavailable.hidden, false);
+assert.match(calculatorUnavailable.textContent, /키레네/);
 assert.equal(preview.operations.children.length, 2);
 assert.match(preview.fields['[data-preview-scope]'].textContent, /조합 전체의 운영은 미검증/);
 assert.equal(preview.fields['[data-base-summary]'].hidden, true, 'original party summary is not presented as the changed setup');
 assert.match(preview.operations.children[1].children[1].textContent, /생존 없는 단기전/);
 assert.deepEqual(otherPreview.selected(), partyData.members.map(member => member.id), 'dealer variants own independent preview choices');
+assert.equal(otherPreview.fields['[data-calculator-link]'].getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
+preview.pick('1503', '1503');
+assert.equal(calculatorLink.hidden, false, 'restoring a supported character enables the calculator');
+assert.equal(calculatorUnavailable.hidden, true);
+assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,trail.160,aeon.160,pearl.160'));
 preview.fields['[data-party-reset]'].events.click();
 assert.deepEqual(preview.selected(), partyData.members.map(member => member.id));
 assert.equal(preview.fields['[data-base-operation]'].hidden, false);
+assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
 
 const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0 });
 runPage({ query: '', previews: [costPreview] });
@@ -315,7 +340,7 @@ restrictedPreview.pick('1511', '8008');
 assert.match(restrictedPreview.fields['[data-preview-status]'].textContent, /개척자는 한 명/);
 restrictedPreview.pick('1505', '1004');
 assert.equal(restrictedPreview.selected()[0], '1505', 'core damage dealers remain fixed even for an invalid option');
-console.log('PASS replacement previews update four-member portraits and conditions, prevent duplicates, isolate variants and reset');
+console.log('PASS replacement previews update four-member portraits, conditions and calculator links, prevent duplicates, isolate variants and reset');
 
 // P2-2: Korean Chosung search across character, party (multi-word same formation), and global search.
 search.value = 'ㄱㄹㄱ';
@@ -429,3 +454,44 @@ globalQuery.value = 'ㅇㅇㅈㅇㅎ';
 globalQuery.events.input();
 assert.equal(chosungConversions, afterAllItemsCached, 'repeat Chosung queries reuse per-item cache with 0 recomputations');
 console.log('PASS Korean Chosung search works lazily with caching across character, same-formation party, and global search');
+
+const upcomingTile = control({ name: '엘렌 조', search: '엘렌 조', element: 'ice', path: 'destruction', rarity: '5', upcoming: '', releaseDate: '' });
+const rarityChoices = ['4', '5'].map(characterRarity => control({characterRarity}));
+const showUpcoming = control();
+const previewPage = runPage({catalog: {
+  ...catalog,
+  querySelector(selector) { return selector === '[data-show-upcoming]' ? showUpcoming : catalog.querySelector(selector); },
+  querySelectorAll(selector) {
+    if (selector === '[data-character]') return [upcomingTile, ...tiles];
+    if (selector === '[data-character-rarity]') return rarityChoices;
+    return catalog.querySelectorAll(selector);
+  },
+}, query: '?rarity=4&element=fire&path=abundance&upcoming=0'});
+assert.equal(showUpcoming.checked, false);
+assert.equal(rarityChoices[0].attributes['aria-pressed'], 'true');
+assert.equal(resultCount.textContent, '1명');
+assert.equal(tiles.find(tile => tile.dataset.name === '갤러거').hidden, false);
+previewPage.navigate('?rarity=5&q=엘렌&upcoming=0');
+assert.equal(empty.hidden, false);
+showUpcoming.checked = true;
+showUpcoming.events.change();
+assert.equal(upcomingTile.hidden, false);
+assert.equal(resultCount.textContent, '1명');
+assert.equal(previewPage.url().searchParams.has('upcoming'), false);
+rarityChoices[0].events.click();
+assert.equal(previewPage.url().searchParams.get('rarity'), '4');
+assert.equal(upcomingTile.hidden, true);
+clear.events.click();
+assert.equal(resultCount.textContent, `${tiles.length + 1}명`);
+selectSort('release-asc');
+assert.equal(order.at(-1), upcomingTile);
+selectSort('release-desc');
+assert.equal(order[0], upcomingTile);
+showUpcoming.checked = false;
+showUpcoming.events.change();
+assert.equal(previewPage.url().searchParams.get('upcoming'), '0');
+assert.equal(resultCount.textContent, `${tiles.length}명`);
+clear.events.click();
+assert.equal(showUpcoming.checked, true);
+assert.equal(upcomingTile.hidden, false);
+console.log('PASS upcoming visibility, rarity, combined filters, URL restoration and release sorting');

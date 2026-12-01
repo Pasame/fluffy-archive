@@ -18,7 +18,8 @@ for (const doc of docs) {
 }
 console.log('PASS archive content has unique IDs, valid related documents and five games');
 
-const pages = ['index.html', 'search/index.html', ...games.map(game => `games/${game.id}/index.html`), ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
+const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html'];
+const pages = ['index.html', 'search/index.html', ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(html.includes('lang="ko"'));
@@ -199,13 +200,26 @@ assert.ok(evaAlternatives.some(item => item.id === '8010' && item.replaces === '
 assert.ok(evaAlternatives.some(item => item.id === '1415' && item.replaces === '1503' && item.reason.includes('생존')), 'Cyrene replacement states the sustain tradeoff');
 assert.ok(!/>전체<\/button>/.test(hsr));
 assert.ok(hsr.includes('data-character-query'));
-assert.equal((hsr.match(/data-character data-search/g) || []).length, profiles.length);
+const previews = docs.filter(doc => doc.upcoming);
+assert.equal((hsr.match(/data-character data-search/g) || []).length, profiles.length + previews.length);
+assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌 조']);
+for (const doc of previews) {
+  const tile = hsr.match(new RegExp(`<a class="character-tile" href="[^"]*/${doc.id}/index.html"[^>]*>[\\s\\S]*?</a>`))[0];
+  const portrait = assets.characters[doc.upcoming.characterId];
+  assert.ok(tile.includes(portrait.path) && doc.sources.some(source => source.url === portrait.officialSource));
+  assert.ok(tile.includes('data-upcoming') && tile.includes(`${doc.upcoming.version} 미출시`));
+  const page = fs.readFileSync(path.join(root, `guides/${doc.id}/index.html`), 'utf8');
+  assert.ok(page.includes(`<dd>${doc.upcoming.rarity}성</dd>`) && page.includes('버전 미출시'));
+}
 const searchPage = fs.readFileSync(path.join(root, 'search/index.html'), 'utf8');
 const gallagherSearch = searchPage.match(/<a class="doc-card"[^>]+href="[^\"]*hsr-gallagher[^>]+>/)[0];
 assert.ok(gallagherSearch.includes('알맞은 타이밍'));
 assert.ok(gallagherSearch.includes('태양과 번개의 여전사'));
 for (const profile of profiles) {
   const page = fs.readFileSync(path.join(root, `guides/${profile.id}/index.html`), 'utf8');
+  const rarity = releasedRoster.characters.find(character => character.id === profile.characterId).rarity;
+  assert.ok([4, 5].includes(rarity));
+  assert.ok(page.includes(`캐릭터 육성 · ${rarity}성`));
   assert.ok(page.includes('기본 운영과 행적'));
   assert.ok(page.includes('tools/aha/index.html'));
   assert.ok(!page.includes('undefined'));
@@ -443,19 +457,15 @@ const bodyOnlyCard = searchPageHtml.slice(searchPageHtml.indexOf(`href="../guide
 assert.ok(bodyOnlyCard.includes('격파'), 'search data keeps body-only section terms after deduplication');
 console.log('PASS deduplicated search page preserves equipment, body-only terms and offline compatibility');
 
-const AhaState = require('./state.js');
 const elationGroupHtml = fs.readFileSync(path.join(root, 'guides/hsr-elation-hypercarry/index.html'), 'utf8');
 const expectedElationTeams = {
-  'hsr-evanescia-elation': ['eva', 'yao', 'aeon', 'pearl'],
-  'hsr-silver-wolf-lv-999-team': ['wolf', 'yao', 'aeon', 'pearl'],
-  'hsr-sparxie-team': ['sparxie', 'yao', 'aeon', 'pearl'],
-  'hsr-aventurine-waveflair-elation': ['wave', 'yao', 'aeon', 'pearl'],
+  'hsr-evanescia-elation': 'eva.134,yao.200,aeon.160,pearl.160',
+  'hsr-silver-wolf-lv-999-team': 'wolf.200,yao.200,aeon.160,pearl.160',
+  'hsr-sparxie-team': 'sparxie.134,yao.200,aeon.160,pearl.160',
+  'hsr-aventurine-waveflair-elation': 'wave.134,yao.200,aeon.160,pearl.160',
 };
 for (const [partyId, expectedSlots] of Object.entries(expectedElationTeams)) {
-  const linkMatch = elationGroupHtml.match(new RegExp(`href="\\.\\.\\/\\.\\.\\/tools\\/aha\\/index\\.html\\?preview=guide#aha=([A-Za-z0-9_-]+)"[^>]*data-calculator-link="${partyId}"[^>]*>기본 편성으로 열기`));
-  assert.ok(linkMatch, `${partyId} links to Aha calculator preview as 기본 편성으로 열기`);
-  const decoded = AhaState.decode(linkMatch[1]);
-  assert.deepEqual(decoded.config.slots.map(slot => slot.id), expectedSlots, `${partyId} round-trips exact 4-member Elation slots`);
+  assert.ok(elationGroupHtml.includes(`href="../../tools/aha/index.html?preview=guide#guide-party=${expectedSlots}" data-calculator-link="${partyId}">현재 편성으로 열기`), `${partyId} links to Aha preview with the four slots in guide order`);
 }
 assert.ok(calculator.includes('id="previewBanner"') && calculator.includes('id="applyPreview"') && calculator.includes('id="discardPreview"'), 'standalone calculator includes preview banner and explicit apply controls');
 const nonElationHtml = fs.readFileSync(path.join(root, 'guides/hsr-firefly-super-break/index.html'), 'utf8');
@@ -491,6 +501,12 @@ const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/</loc>'));
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/tools/aha/index.html</loc>'));
+for (const page of archiveToolPages) {
+  assert.ok(homeOg.includes(`href="${page}"`), `home links to ${page}`);
+  assert.ok(hsr.includes(`href="../../${page}"`), `HSR catalog links to ${page}`);
+  assert.ok(searchPageHtml.includes(`href="../${page}" data-entry data-game="hsr" data-kind="tool"`), `search indexes ${page}`);
+  assert.ok(sitemap.includes(`<loc>https://pasame.github.io/fluffy-archive/${page}</loc>`));
+}
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/guides/hsr-elation-hypercarry/index.html</loc>'));
 for (const group of partyGroups) {
   for (const variantId of group.variants) {
