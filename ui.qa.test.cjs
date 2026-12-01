@@ -6,6 +6,53 @@ const state = require('./state.js');
 const launch={headless:true};
 if(process.env.PLAYWRIGHT_CHROME_PATH)launch.executablePath=process.env.PLAYWRIGHT_CHROME_PATH;
 
+async function verifyArchiveTools(browser) {
+  const home = pathToFileURL(path.join(__dirname, 'index.html')).href;
+  const catalog = pathToFileURL(path.join(__dirname, 'games/hsr/index.html')).href;
+  for (const width of [320, 390, 1280]) {
+    const context = await browser.newContext({ offline: true, viewport: { width, height: 844 } });
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('request', request => {
+        if (/^https?:/.test(request.url())) errors.push(request.url());
+      });
+
+      await page.goto(home + '#tools');
+      await page.locator('#tools a[href="tools/hsr-equipment/index.html"]').click();
+      const query = page.locator('[data-equipment-query]');
+      await query.fill('바커공');
+      await query.press('Enter');
+      const tribbie = page.locator('[data-equipment-character="hsr-tribbie"]');
+      assert.ok(await tribbie.isVisible(), 'a matched set shows its recommended character');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.QA_SCREENSHOTS_DIR) {
+        await page.screenshot({path: path.join(process.env.QA_SCREENSHOTS_DIR, `equipment-${width}.png`)});
+      }
+      await tribbie.locator('a').first().click();
+      assert.ok(await page.locator('#build-relic-eagle-one-ult').isVisible(), 'portrait opens the exact relic build');
+
+      await page.goto(catalog + '?view=tool');
+      await page.locator('#catalog-tool a[href="../../tools/hsr-teams/index.html"]').click();
+      await page.locator('[data-team-example]').press('Enter');
+      assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 2);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.QA_SCREENSHOTS_DIR) {
+        await page.screenshot({path: path.join(process.env.QA_SCREENSHOTS_DIR, `teams-${width}.png`)});
+      }
+      await page.locator('[data-team-conflicts] button').first().press('Enter');
+      const slot = page.locator('[data-team-half="0"] [data-team-slot="1512"]');
+      await slot.locator('[data-team-choice="1202"]').press('Space');
+      assert.equal(await slot.getAttribute('data-team-member'), '1202');
+      assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 0);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function verifyGuidePreview(browser) {
  const context = await browser.newContext({ offline: true });
  try {
@@ -98,6 +145,54 @@ async function verifyGuidePreview(browser) {
   assert.deepEqual(JSON.parse(await saved()), expected, 'successful apply saves the edited preview');
   await page.reload();
   assert.equal(await speed.inputValue(), '225.678', 'explicitly applied preview survives reload');
+
+  const partyGuide = pathToFileURL(path.join(__dirname, 'guides', 'hsr-elation-hypercarry', 'index.html')).href;
+  await page.goto(partyGuide);
+  const evaParty = page.locator('[data-party-preview="hsr-evanescia-elation"]');
+  const evaLink = evaParty.locator('[data-calculator-link]');
+  const pick = (slot, member) => evaParty.locator(`.replacement-character[data-slot="${slot}"][data-party-option="${member}"]`).click();
+  await pick('1502', '8010');
+  const duplicateTrail = evaParty.locator('.replacement-character[data-slot="1511"][data-party-option="8010"]');
+  assert.equal(await duplicateTrail.getAttribute('aria-disabled'), 'true');
+  await duplicateTrail.dispatchEvent('click');
+  assert.match(await evaLink.getAttribute('href'), /#guide-party=eva\.134,trail\.160,aeon\.160,pearl\.160$/);
+  await pick('1503', '1415');
+  assert.equal(await evaLink.isVisible(), false);
+  assert.equal(await evaLink.getAttribute('href'), null);
+  assert.match(await evaParty.locator('[data-calculator-unavailable]').innerText(), /키레네/);
+  await pick('1503', '1217');
+  assert.match(await evaLink.getAttribute('href'), /#guide-party=eva\.134,trail\.160,aeon\.160,huohuo\.160$/);
+  await page.locator('[data-choice="party-hsr-sparxie-team"]').click();
+  const sparxieLink = page.locator('[data-calculator-link="hsr-sparxie-team"]');
+  assert.equal(await evaLink.isVisible(), false);
+  assert.equal(await sparxieLink.isVisible(), true);
+  assert.match(await sparxieLink.getAttribute('href'), /#guide-party=sparxie\.134,yao\.200,aeon\.160,pearl\.160$/);
+  await page.locator('[data-choice="party-hsr-evanescia-elation"]').click();
+  assert.match(await evaLink.getAttribute('href'), /#guide-party=eva\.134,trail\.160,aeon\.160,huohuo\.160$/);
+  await evaLink.click();
+  assert.equal(await banner.isVisible(), true, 'opening the actual guide selection uses preview mode offline');
+  assert.deepEqual(await page.evaluate(() => AhaApp.getConfig().slots.map(slot => slot.id)), ['eva', 'trail', 'aeon', 'huohuo']);
+  assert.deepEqual(JSON.parse(await saved()), expected, 'opening a changed guide selection preserves the saved setup');
+
+  const invalidGuideParties = [
+   'eva.134,trail.160,trail.160,pearl.160',
+   'eva.134,trail.160,welt.160,pearl.160',
+   'eva.134,trail.160,custom.160,pearl.160',
+   'eva.134,trail.160,aeon.160',
+   'eva.134,trail.160,aeon.160,pearl.0',
+   `eva.134,trail.160,aeon.160,${'x'.repeat(129)}`,
+  ];
+  for (const payload of invalidGuideParties) {
+   await page.goto(`${calculatorUrl}?preview=guide#guide-party=${payload}`);
+   await notice.waitFor({ state: 'visible' });
+   assert.match(await notice.innerText(), /공유 링크를 열 수 없/);
+   assert.deepEqual(JSON.parse(await saved()), expected, 'invalid guide entry preserves the saved setup');
+  }
+  await page.goto(calculatorUrl);
+  await page.evaluate(() => { location.hash = 'guide-party=eva.134,trail.160,aeon.160,pearl.160'; });
+  await banner.waitFor({ state: 'visible' });
+  assert.deepEqual(await page.evaluate(() => AhaApp.getConfig().slots.map(slot => slot.id)), ['eva', 'trail', 'aeon', 'pearl']);
+  assert.deepEqual(JSON.parse(await saved()), expected, 'a new guide hash in the current calculator tab uses preview mode');
  } finally {
   await context.close();
  }
@@ -106,8 +201,10 @@ async function verifyGuidePreview(browser) {
 (async()=>{
  const browser=await chromium.launch(launch),measurements=[];
  try{
+  await verifyArchiveTools(browser);
+  console.log('PASS offline archive tool entry points, exact gear links, keyboard replacements and three viewports');
   await verifyGuidePreview(browser);
-  console.log('PASS QA: guide preview drafts, explicit apply, storage failures and discard restoration');
+  console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');
   for(const width of [1280,1024,768,390,320]){
    const context=await browser.newContext({viewport:{width,height:844},offline:true}),page=await context.newPage(),errors=[],requests=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});

@@ -114,26 +114,28 @@
     const buttons = [...group.querySelectorAll('[data-choice]')];
     const panels = [...group.querySelectorAll('[data-choice-panel]')];
     const isPartyGroup = group.dataset?.partyGroup !== undefined;
+    const locationKey = isPartyGroup ? 'party' : ['cone', 'relic'].find(kind => group.dataset?.[`${kind}Group`] !== undefined);
+    const choiceId = button => isPartyGroup ? button.dataset.choice.slice('party-'.length) : button.dataset[`${locationKey}Id`];
 
     function showChoice(button) {
       for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
       for (const panel of panels) panel.hidden = panel.id !== button.dataset.choice;
     }
-    function readPartyLocation() {
-      const party = new URLSearchParams(location.search).get('party');
-      const selected = buttons.find(button => button.dataset.choice === `party-${party}`) || buttons[0];
+    function readChoiceLocation() {
+      const requested = new URLSearchParams(location.search).get(locationKey);
+      const selected = buttons.find(button => choiceId(button) === requested) || buttons[0];
       if (selected) showChoice(selected);
     }
     for (const button of buttons) button.addEventListener('click', () => {
       showChoice(button);
-      if (!isPartyGroup) return;
+      if (!locationKey) return;
       const params = new URLSearchParams(location.search);
-      params.set('party', button.dataset.choice.slice('party-'.length));
+      params.set(locationKey, choiceId(button));
       try { history.replaceState(null, '', location.pathname + '?' + params.toString() + location.hash); } catch { /* Local files may restrict history. */ }
     });
-    if (isPartyGroup) {
-      window.addEventListener('popstate', readPartyLocation);
-      readPartyLocation();
+    if (locationKey) {
+      window.addEventListener('popstate', readChoiceLocation);
+      readChoiceLocation();
     }
   }
 
@@ -146,6 +148,9 @@
     const reset = preview.querySelector('[data-party-reset]');
     const operation = preview.querySelector('[data-preview-operation]');
     const operations = operation.querySelector('ul');
+    const calculatorLink = preview.querySelector('[data-calculator-link]');
+    const calculatorUnavailable = preview.querySelector('[data-calculator-unavailable]');
+    const characterNames = new Map([...data.members, ...data.alternatives].map(member => [member.id, member.name]));
 
     function blockedReason(slot, id) {
       if (data.coreMemberIds.includes(slot) && id !== slot) return '메인 딜러는 변경할 수 없습니다.';
@@ -160,6 +165,16 @@
 
     function renderPreview() {
       const changes = data.members.filter(member => selected.get(member.id) !== member.id);
+      if (data.calculator && calculatorLink && calculatorUnavailable) {
+        const rosterIds = data.members.map(member => selected.get(member.id));
+        const unsupported = rosterIds.filter(id => !data.calculator.slots[id]);
+        calculatorLink.hidden = unsupported.length > 0;
+        calculatorUnavailable.hidden = unsupported.length === 0;
+        calculatorUnavailable.textContent = unsupported.length
+          ? `계산기 미지원 캐릭터 · ${unsupported.map(id => characterNames.get(id)).join(', ')}` : '';
+        if (unsupported.length) calculatorLink.removeAttribute('href');
+        else calculatorLink.setAttribute('href', data.calculator.href + rosterIds.map(id => data.calculator.slots[id]).join(','));
+      }
       for (const slot of slots) {
         for (const card of slot.querySelectorAll('[data-member-preview]')) card.hidden = card.dataset.memberPreview !== selected.get(slot.dataset.memberId);
       }
