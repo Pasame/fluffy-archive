@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const { verifyZzzAgents } = require('./qa/zzz-agents.cjs');
+const { verifyZzzRecommendations } = require('./qa/zzz-recommendations.cjs');
 const engine = require('./engine.js');
 const state = require('./state.js');
 // Run with an existing Playwright installation; no production dependency is needed.
@@ -656,6 +657,8 @@ async function verifyGuidePreview(browser) {
  try{
   await verifyArchiveTools(browser);
   console.log('PASS offline archive tool entry points, exact gear links, keyboard replacements and three viewports');
+  await verifyZzzRecommendations(browser);
+  console.log('PASS ZZZ party slots, boss matchups, mobile return state and schedule-only entry');
   await verifyGuidePreview(browser);
   console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');
   for(const width of [1280,1024,768,390,320]){

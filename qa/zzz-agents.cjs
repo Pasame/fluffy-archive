@@ -61,21 +61,21 @@ async function verifyZzzAgents(page, width, home) {
     const tile = page.locator(`[data-agent="${agent.id}"]`);
     if (touch) await tile.tap();
     else await tile.press('Enter');
-    assert.equal(await dialog.getByRole('heading').innerText(), agent.name);
+    assert.equal(await dialog.getByRole('heading', { level: 2 }).innerText(), agent.name);
     const fields = await dialog.locator('dl div').evaluateAll(rows =>
       Object.fromEntries(rows.map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent])));
     assert.deepEqual(fields, {
       등급: agent.id === '1551' ? '전용 등급 (∞)' : agent.rank + '급',
       속성: agent.element, 특성: agent.specialty, 소속: agent.faction, '한국 출시일': agent.released,
     }, agent.name);
-    const image = dialog.locator('img');
+    const image = dialog.locator('[data-agent-face] img');
     assert.ok(await image.evaluate(async img => {
       await img.decode();
       return img.naturalWidth > 0 && img.naturalHeight > 0;
     }));
     assert.equal(new URL(await image.getAttribute('src'), page.url()).pathname.endsWith('/' + agent.portrait), true);
-    const guide = dialog.getByRole('link');
-    assert.equal(await guide.count(), Number(Boolean(agent.guide)));
+    const guide = dialog.locator('[data-agent-guide]');
+    assert.equal(await guide.isVisible(), Boolean(agent.guide));
     assert.equal(await dialog.locator('[data-agent-rank-note]').isVisible(), Boolean(agent.rankNote));
     assert.ok(await fits());
     if (agent.id === '1011') await maybeCapture('detail');

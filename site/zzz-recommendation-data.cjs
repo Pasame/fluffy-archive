@@ -1,0 +1,306 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+const starterGuideId = 'zzz-first-squad';
+const starterIds = ['1081', '1011', '1031'];
+const identifier = /^[a-z0-9][a-z0-9_-]*$/i;
+const kstDate = /^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\+09:00)?$/;
+const assetPath = /^site\/assets\/(?:[\w-]+\/)*[\w-]+\.(?:avif|webp|png|jpe?g)$/i;
+const modes = new Map([['deadly-assault', 'deadly-assault'], ['shiyu-critical', 'shiyu-defense']]);
+
+function invalid(at, message) {
+  throw new Error(`ZZZ 추천 자료 ${at}: ${message}`);
+}
+
+function readJson(file, optional = false) {
+  let contents;
+  try {
+    contents = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if (optional && error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+  try {
+    return JSON.parse(contents);
+  } catch (error) {
+    invalid(file, error.message);
+  }
+}
+
+function object(value, at) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) invalid(at, '객체가 필요합니다.');
+  return value;
+}
+
+function list(value, at) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) invalid(at, '배열이 필요합니다.');
+  return value;
+}
+
+function string(value, at) {
+  if (typeof value !== 'string' || !value.trim()) invalid(at, '값이 있는 문자열이 필요합니다.');
+  return value.trim();
+}
+
+function id(value, at) {
+  if (typeof value !== 'string' || !identifier.test(value)) invalid(at, '문자열 ID가 필요합니다.');
+  return value;
+}
+
+function requireUnique(values, at) {
+  const used = new Set();
+  for (const value of values) {
+    if (used.has(value)) invalid(at, `중복 값 ${value}`);
+    used.add(value);
+  }
+}
+
+function records(value, at) {
+  const rows = list(value, at).map((row, i) => object(row, `${at}[${i}]`));
+  requireUnique(rows.map((row, i) => id(row.id, `${at}[${i}].id`)), `${at}.id`);
+  return rows;
+}
+
+function date(value, at) {
+  if (typeof value !== 'string' || !kstDate.test(value)) invalid(at, '한국 날짜 또는 +09:00이 붙은 한국 시각이 필요합니다.');
+  const day = value.slice(0, 10);
+  const parsed = new Date(day);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) {
+    invalid(at, '실제 달력에 있는 날짜가 필요합니다.');
+  }
+  return value;
+}
+
+function timestamp(value, at) {
+  if (date(value, at).length === 10) invalid(at, '확인 시각이 필요합니다.');
+  return Date.parse(value);
+}
+
+function startsBeforeEnd(start, end) {
+  if (start.length > 10 && end.length > 10) return Date.parse(start) < Date.parse(end);
+  return start.slice(0, 10) <= end.slice(0, 10);
+}
+
+function composition(team) {
+  return team.members.map(member => member.agentId).sort().join('/');
+}
+
+function textList(values, at) {
+  if (values === null || values === undefined) return values;
+  const items = list(values, at).map(value => string(value, at));
+  requireUnique(items, at);
+  return items;
+}
+
+function resolveSources(data) {
+  const all = new Map(records(data.sources, 'sources').map(source => {
+    if (typeof source.url !== 'string' || !/^https:\/\//i.test(source.url) || !URL.canParse(source.url)) {
+      invalid(`sources.${source.id}.url`, 'HTTPS 출처 주소가 필요합니다.');
+    }
+    return [source.id, { ...source, label: string(source.label, `sources.${source.id}.label`) }];
+  }));
+  return (row, at) => {
+    if (row.sources === undefined) return undefined;
+    const ids = list(row.sources, `${at}.sources`);
+    requireUnique(ids, `${at}.sources`);
+    return ids.map(ref => {
+      if (!all.has(ref)) invalid(`${at}.sources`, `정의되지 않은 출처 ${ref}`);
+      return all.get(ref);
+    });
+  };
+}
+
+function selectBoss(boss, sources) {
+  const at = `bosses.${boss.id}`;
+  const { id, name, variant, counter, affinityNote, image, weaknesses, resistances } = boss;
+  if (image !== undefined && (typeof image !== 'string' || !assetPath.test(image))) {
+    invalid(`${at}.image`, '로컬 사이트 이미지 경로가 필요합니다.');
+  }
+  return {
+    id, name: string(name, `${at}.name`), variant, affinityNote, image,
+    weaknesses: textList(weaknesses, `${at}.weaknesses`), resistances: textList(resistances, `${at}.resistances`),
+    tips: counter === undefined ? [] : [string(counter, `${at}.counter`)],
+    sources: sources(boss, at),
+  };
+}
+
+function selectTeam(team, data, lookups, agents, rotations, sources) {
+  const at = `teams.${team.id}`;
+  const { id: teamId, scope, rotationId, bangboo } = team;
+  if (scope !== 'general' && (scope !== 'rotation' || !rotations.has(rotationId))) invalid(`${at}.scope`, '정의되지 않은 편성 범위 또는 회차입니다.');
+  if (scope === 'general' && rotationId !== undefined) invalid(`${at}.rotationId`, '범용 편성에는 회차를 지정할 수 없습니다.');
+  const members = list(team.members, `${at}.members`).map((value, i) => {
+    const where = `${at}.members[${i}]`;
+    const { agentId, role } = object(value, where);
+    if (!agents.has(id(agentId, `${where}.agentId`))) invalid(`${where}.agentId`, `미출시 또는 한국 출시 명단에 없는 에이전트 ${agentId}`);
+    return { agentId, role: string(role, `${where}.role`), alternatives: [] };
+  });
+  requireUnique(members.map(member => member.agentId), `${at}.members`);
+
+  const options = lookups.alternativesForTeam(data, teamId);
+  requireUnique(options.map(option => option.team?.id), `${at}.alternatives`);
+  const variants = [];
+  for (const option of options) {
+    const other = option.team;
+    if (!other) invalid(`${at}.alternatives`, '정의되지 않은 대체 편성입니다.');
+    const where = `${at}.alternatives.${other.id}`;
+    if (other.scope === 'rotation' && other.rotationId !== rotationId) invalid(where, '같은 회차에서 사용할 수 있는 대체 편성이 필요합니다.');
+    const indices = members.flatMap((member, i) => member.agentId === other.members[i]?.agentId ? [] : [i]);
+    const slots = list(option.slots, `${where}.slots`);
+    if (indices.length < 1 || indices.length > 2 || slots.length !== indices.length ||
+        indices.some((index, i) => slots[i] !== index + 1)) {
+      invalid(`${where}.slots`, '대체 슬롯이 두 편성의 실제 차이와 일치해야 합니다.');
+    }
+    const details = { teamId: other.id, condition: string(option.condition, `${where}.condition`), sources: sources(option, where) };
+    if (indices.length === 1) {
+      const [i] = indices;
+      members[i].alternatives.push({ ...details, agentId: other.members[i].agentId });
+    } else {
+      const changes = indices.map(i => ({ fromAgentId: members[i].agentId, toAgentId: other.members[i].agentId }));
+      variants.push({ ...details, changes });
+    }
+  }
+  return {
+    id: teamId, name: string(team.name, `${at}.name`), scope, rotationId, reason: string(team.rationale, `${at}.rationale`),
+    members, ...(variants.length ? { variants } : {}),
+    ...(bangboo === undefined ? {} : { bangboo: {
+      name: string(bangboo?.name, `${at}.bangboo.name`),
+      condition: string(bangboo?.condition, `${at}.bangboo.condition`), sources: sources(bangboo, `${at}.bangboo`),
+    } }),
+    sources: sources(team, at),
+  };
+}
+
+function encounterLabel(battle, mode, at) {
+  const position = mode === 'deadly-assault' ? battle.position : battle.frontier;
+  if (!Number.isInteger(position) || position < 1) invalid(at, '전투 위치가 필요합니다.');
+  if (mode === 'deadly-assault') return `${string(battle.difficulty, at)} ${position}`;
+  if (battle.side === 'front' || battle.side === 'back') return `${position}지점 · ${battle.side === 'front' ? '전반' : '후반'}`;
+  if (!Number.isInteger(battle.room) || battle.room < 1) invalid(at, '전후반 또는 방을 지정하세요.');
+  return `${position}지점 · ${battle.room}번 방`;
+}
+
+function selectRotation(rotation, data, lookups, agents, openings, sources) {
+  const at = `rotations.${rotation.id}`;
+  const mode = modes.get(rotation.kind);
+  if (!mode) invalid(`${at}.kind`, '정의되지 않은 전투 모드입니다.');
+  const start = rotation.start === undefined ? undefined : date(rotation.start, `${at}.start`);
+  const end = rotation.end === undefined ? undefined : date(rotation.end, `${at}.end`);
+  if (start && end && !startsBeforeEnd(start, end)) invalid(`${at}.end`, '종료는 시작보다 뒤여야 합니다.');
+  if (!Number.isInteger(rotation.phase) || rotation.phase < 1) invalid(`${at}.phase`, '기수가 필요합니다.');
+
+  const encounters = rotation.battles.map(battle => {
+    const where = `${at}.battles.${battle.id}`;
+    const { boss, bossAffinity, effects, recommendations } = lookups.battleGuide(data, rotation.id, battle.id);
+    if (!boss && battle.bossId !== null) invalid(`${where}.bossId`, `정의되지 않은 보스 ${battle.bossId}`);
+    const battleSources = sources(battle, where);
+    requireUnique(battle.effectIds, `${where}.effectIds`);
+    const resolvedEffects = effects.map((effect, i) => {
+      if (!effect) invalid(`${where}.effectIds`, `이 회차에 정의되지 않은 효과 ${battle.effectIds[i]}`);
+      return { ...effect, sources: sources(effect, `${where}.effects.${effect.id}`) };
+    });
+    requireUnique(battle.recommendations.map(item => item.teamId), `${where}.recommendations`);
+    const links = recommendations.map(({ team, reason, evidence, ...link }, i) => {
+      const ref = `${where}.recommendations[${i}]`;
+      if (!team) invalid(ref, '정의되지 않은 편성입니다.');
+      if (team.scope === 'rotation' && team.rotationId !== rotation.id) invalid(ref, '다른 회차의 한정 편성입니다.');
+      if (end && team.members.some(({ agentId }) => !startsBeforeEnd(openings.get(agentId) || agents.get(agentId).released, end))) {
+        invalid(ref, '회차 종료까지 출시되지 않은 에이전트가 있는 편성입니다.');
+      }
+      if (!['clear', 'guide', 'interaction'].includes(evidence)) invalid(`${ref}.evidence`, '정의되지 않은 추천 근거입니다.');
+      let support = sources(link, ref);
+      if (!support?.length) {
+        if (evidence !== 'interaction') invalid(`${ref}.sources`, '추천의 직접 출처가 필요합니다.');
+        support = [...new Set([...(battleSources ?? []), ...(sources(team, `teams.${team.id}`) ?? [])])];
+      }
+      return { teamId: team.id, reason: string(reason, `${ref}.reason`), evidence, sources: support };
+    });
+    const { id, bossId, modifier, score, effectMode, recommendedAttributes, resistances, otherEnemies } = battle;
+    return {
+      id, bossId, label: encounterLabel(battle, mode, where), modifier, score, effectMode, bossAffinity,
+      recommendedAttributes: textList(recommendedAttributes, `${where}.recommendedAttributes`),
+      resistances: textList(resistances, `${where}.resistances`), otherEnemies: textList(otherEnemies, `${where}.otherEnemies`),
+      effects: resolvedEffects, recommendations: links, sources: battleSources,
+    };
+  });
+  return {
+    id: rotation.id, mode, version: string(rotation.version, `${at}.version`),
+    label: `제${rotation.phase}기`, phase: rotation.phase,
+    ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }),
+    encounters, sources: sources(rotation, at),
+  };
+}
+
+function loadRecommendations({
+  root = path.join(__dirname, '..'),
+  docs = readJson(path.join(root, 'site', 'content.json')),
+  roster = readJson(path.join(root, 'site', 'zzz-agents.json')),
+  data = readJson(path.join(root, 'site', 'zzz-boss-teams.json'), true),
+} = {}) {
+  const guide = docs.find(doc => doc.id === starterGuideId && doc.game === 'zzz' && doc.kind === 'guide');
+  const rosterTime = timestamp(roster.verifiedAt, 'roster.verifiedAt');
+  const agents = new Map(roster.agents.map(agent => [agent.id, agent]));
+  const result = { teams: [], bosses: [], rotations: [] };
+
+  if (data !== undefined) {
+    object(data, 'root');
+    const lookups = require('./zzz-boss-teams.cjs');
+    const sources = resolveSources(data);
+    const verifiedAt = data.verifiedAt ?? roster.verifiedAt;
+    const cutoff = timestamp(verifiedAt, 'verifiedAt');
+    const cutoffDate = verifiedAt.slice(0, 10);
+    const openings = new Map();
+    for (const opening of list(data.openingsOnCutoffDate, 'openingsOnCutoffDate')) {
+      const at = `openingsOnCutoffDate.${opening.agentId}`;
+      timestamp(opening.at, at);
+      if (openings.has(opening.agentId) || opening.at.slice(0, 10) !== cutoffDate ||
+          agents.get(opening.agentId)?.released !== cutoffDate) invalid(at, '확인 당일의 고유한 도감 개방 시각이 필요합니다.');
+      openings.set(opening.agentId, opening.at);
+    }
+    const available = new Map([...agents].filter(([agentId, agent]) => agent.released < cutoffDate ||
+      (agent.released === cutoffDate && (openings.has(agentId) ? Date.parse(openings.get(agentId)) : rosterTime) <= cutoff)));
+    const raw = {
+      teams: records(data.teams, 'teams'),
+      bosses: records(data.bosses, 'bosses'),
+      rotations: records(data.rotations, 'rotations').map(rotation => ({
+        ...rotation,
+        effects: records(rotation.effects, `rotations.${rotation.id}.effects`),
+        battles: records(rotation.battles, `rotations.${rotation.id}.battles`).map(battle => ({
+          ...battle, effectIds: list(battle.effectIds, 'effectIds'), recommendations: list(battle.recommendations, 'recommendations'),
+        })),
+      })),
+    };
+    const rotationIds = new Set(raw.rotations.map(rotation => rotation.id));
+    requireUnique([...raw.teams, ...raw.bosses, ...raw.rotations, ...raw.rotations.flatMap(rotation => rotation.battles)]
+      .map(row => row.id), '공유 ID');
+    for (const team of raw.teams) {
+      const at = `teams.${team.id}.members`;
+      const members = list(team.members, at);
+      if (members.length !== 3) invalid(at, '기본 편성은 에이전트 3명이 필요합니다.');
+      members.forEach((member, i) => object(member, `${at}[${i}]`));
+      list(team.alternatives, `teams.${team.id}.alternatives`).forEach((option, i) => object(option, `teams.${team.id}.alternatives[${i}]`));
+    }
+    result.teams = raw.teams.map(team => selectTeam(team, raw, lookups, available, rotationIds, sources));
+    requireUnique(result.teams.map(composition), 'teams.members');
+    result.bosses = raw.bosses.map(boss => selectBoss(boss, sources));
+    result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources));
+    result.verifiedAt = verifiedAt;
+  }
+
+  if (guide && !result.teams.some(team => composition(team) === [...starterIds].sort().join('/'))) {
+    if (result.teams.some(team => team.id === starterGuideId)) invalid('teams.id', `중복 값 ${starterGuideId}`);
+    result.teams.push({
+      id: starterGuideId, name: '교활한 토끼굴 입문 편성', scope: 'general', guideId: guide.id,
+      reason: string(guide.summary, starterGuideId).split(/(?<=\.)\s/, 1)[0],
+      members: starterIds.map(agentId => {
+        const agent = agents.get(agentId);
+        if (!agent) invalid(starterGuideId, `한국 출시 명단에 없는 에이전트 ${agentId}`);
+        return { agentId, role: agent.specialty, alternatives: [] };
+      }),
+    });
+  }
+  return result;
+}
+
+module.exports = { loadRecommendations };

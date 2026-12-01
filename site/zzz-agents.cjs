@@ -1,11 +1,12 @@
 const roster = require('./zzz-agents.json');
+const { agentRecommendationTemplates, bossPath, hasBossRecommendations } = require('./zzz-recommendation-views.cjs');
 
 const elements = ['물리', '불', '얼음', '전기', '에테르', '바람', '루멘', '서리', '현묵', '서슬'];
 const specialties = ['강공', '격파', '이상', '지원', '방어', '명파', '단조'];
 const sortName = name => name.replace(/[「」]/g, '');
 const byName = new Intl.Collator('ko').compare;
 
-function agentCatalog({ docs, card, escape, hrefFor, prefix, scriptVersion }) {
+function agentCatalog({ docs, card, escape, hrefFor, prefix, scriptVersion, recommendations }) {
   const guides = new Map(docs.map(doc => [doc.id, doc]));
   const agents = [...roster.agents].sort((a, b) =>
     b.released.localeCompare(a.released) || byName(sortName(a.name), sortName(b.name)));
@@ -59,16 +60,20 @@ function agentCatalog({ docs, card, escape, hrefFor, prefix, scriptVersion }) {
         .map(([label, key]) => `<div><dt>${label}</dt><dd data-agent-field="${key}"></dd></div>`).join('')}</dl>
       <p class="zzz-rank-note" data-agent-rank-note hidden></p>
       <a class="text-link zzz-guide-link" data-agent-guide hidden></a>
+      <section class="zzz-agent-recommendations" data-agent-recommendations aria-label="추천 편성" hidden></section>
     </dialog>
+    ${agentRecommendationTemplates({ recommendations, agents, prefix, escape }).replace(/^[ \t]+$/gm, '')}
   </section>
   <script src="${prefix}site/zzz-agents.js?v=${scriptVersion}" defer></script>`;
 }
 
-function agentSourceBoard() {
+function agentSourceBoard({ recommendations, schedules = [], prefix = '../../' } = {}) {
   const cutoff = roster.verifiedAt.slice(0, 16).replace('T', ' ');
+  const bossLink = hasBossRecommendations(recommendations) ? '보스 공략' : schedules.length ? '강습전·시유 방어전 일정' : '';
   return `<h2>한국 서버 출시 기준</h2>
     <p><time datetime="${roster.verifiedAt}">${cutoff} KST</time></p>
-    <a class="text-link" href="${roster.directory}" target="_blank" rel="noopener noreferrer">공식 에이전트 소개 <span aria-hidden="true">↗</span></a>`;
+    <a class="text-link" href="${roster.directory}" target="_blank" rel="noopener noreferrer">공식 에이전트 소개 <span aria-hidden="true">↗</span></a>
+    ${bossLink ? `<div class="board-note"><a class="text-link" href="${prefix}${bossPath}">${bossLink} <span aria-hidden="true">→</span></a></div>` : ''}`;
 }
 
 module.exports = { agentCatalog, agentSourceBoard };
