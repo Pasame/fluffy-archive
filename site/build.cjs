@@ -249,7 +249,7 @@ function buildArchive(root, art) {
       </a>`;
   };
 
-  function layout({ title, description, prefix = '', body, active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website' }) {
+  function layout({ title, description, prefix = '', body, pageStyles = '', active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website' }) {
     const legacyScript = legacy
       ? `
         <script>
@@ -292,7 +292,8 @@ function buildArchive(root, art) {
     <meta name="twitter:image" content="${escape(shareImage)}">
     <link rel="icon" href="${prefix}site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${legacyScript}
+    <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
+${pageStyles}</style>` : ''}${legacyScript}
     <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>
 ${toolAssets}  </head>
   <body>
@@ -366,6 +367,7 @@ ${toolAssets}  </head>
     canonicalPath: '',
     ogImage: 'site/raccoon.png',
     legacy: true,
+    pageStyles: fs.readFileSync(path.join(root, 'site/calendar-deadlines.css'), 'utf8'),
     body: `
       <section class="home-hero">
         <div class="hero-copy">
