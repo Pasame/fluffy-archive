@@ -264,6 +264,7 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
     const plan = partyCosts.parties[doc.id];
     if (!plan) throw new Error(`Missing party cost recommendation: ${doc.id}`);
     const members = doc.party.members;
+    const costs = Object.fromEntries([...members, ...(doc.party.alternatives || [])].map(member => [member.id, Number(!zeroCost.has(member.id))]));
     const base = members.filter(member => !zeroCost.has(member.id)).length;
     const target = members.find(member => member.id === (plan.member || doc.party.coreMemberIds[0]));
     if (!target) throw new Error(`Invalid cost target: ${doc.id}`);
@@ -273,7 +274,7 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
     const extra = cone ? 1 : plan.eidolon || 0;
     const investment = cone ? `${target.name} · ${cone.name} 1중첩` : extra ? `${target.name} ${extra}돌` : '추가 한정 투자 없이 운용';
     const source = profile.sources.find(source => source.url.includes('prydwen.gg/star-rail/characters/'));
-    return `<section class="visual-section party-cost"><h2>추천 코스트</h2>
+    return `<section class="visual-section party-cost" data-party-costs="${escape(JSON.stringify(costs))}"><h2>추천 코스트</h2>
       <p>선택 편성 명함 · <strong data-cost-base>${base}</strong>코스트</p>
       <p class="eyebrow" data-cost-breakdown>${members.map(m => escape(m.name) + ' ' + Number(!zeroCost.has(m.id))).join(' + ')}</p>
       <div data-cost-plan><h3>기본 편성 추천 · ${base + extra}코스트</h3><p><strong>${escape(investment)}</strong> · 추가 ${extra}코스트</p>
@@ -332,8 +333,8 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
     const relatedParties = docs.filter(item => item.party && (profile.related.includes(item.id) || item.party.members.some(member => member.guideId === doc.id))).sort(newestPartyFirst);
     return `<a class="back-link" href="${prefix}games/hsr/index.html?view=character">← 캐릭터 육성</a>
       <header class="profile-header">${image('characters', profile.characterId, prefix, 'profile-portrait')}<div><p class="eyebrow">캐릭터 육성</p><h1>${escape(profile.name)}</h1><p>${escape(profile.role)}</p></div></header>
-${upgradeComparison(profile, doc)}
       <nav class="profile-nav" aria-label="육성 항목"><a href="#cones">광추</a><a href="#relics">유물</a><a href="#targets">이잘키</a><a href="#eidolons">성혼</a><a href="#parties">추천 파티</a></nav>
+${upgradeComparison(profile, doc)}
       <article class="visual-article">
         <section class="visual-section" id="cones" data-choice-group>
           <h2>추천 광추</h2>
@@ -416,8 +417,7 @@ ${targetPanels}
         </div>` : '';
       return `<div class="roster-slot" data-member-id="${member.id}">${card}${previewCards}${alternativesHtml}</div>`;
     }).join('');
-    const costs = Object.fromEntries([...party.members, ...(party.alternatives || [])].map(member => [member.id, Number(!zeroCost.has(member.id))]));
-    const previewData = JSON.stringify({ costs, members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds }).replace(/</g, '\\u003c');
+    const previewData = JSON.stringify({ members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds }).replace(/</g, '\\u003c');
     const calculatorHash = calculatorShareForParty(party);
     const calculatorCta = calculatorHash
       ? `<div class="party-calc-cta"><p>아하 속도 계산기에서 이 기본 편성의 속도와 행동 순서를 확인해 보세요.</p><a class="button primary" href="${prefix}tools/aha/index.html?preview=guide#aha=${calculatorHash}" data-calculator-link="${doc.id}">기본 편성으로 열기 <span aria-hidden="true">↗</span></a></div>`
