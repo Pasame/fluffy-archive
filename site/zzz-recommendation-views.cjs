@@ -88,7 +88,7 @@ function agentRecommendationTemplates({ recommendations, agents, prefix, escape 
   return agents.map(agent => {
     const related = relatedTeams([...teams.values()], agent.id);
     if (!related.length) return '';
-    const teamIds = new Set(related.map(item => item.team.id));
+    const teamIds = new Set(related.filter(item => item.primary).map(item => item.team.id));
     const relatedBosses = bosses.filter(boss => encounters.get(boss.id)?.some(({ available }) =>
       available.some(item => teamIds.has(item.teamId))
     ));
@@ -107,7 +107,10 @@ function agentRecommendationTemplates({ recommendations, agents, prefix, escape 
 const modeLabels = { 'deadly-assault': '위험한 강습전', 'shiyu-defense': '시유 방어전' };
 
 function periodLabel(start, end, escape) {
-  const date = value => `<time datetime="${escape(value)}">${escape(value.replace('T', ' ').replace('+09:00', ''))}</time>`;
+  const date = value => {
+    const local = value.replace('T', ' ').replace('+09:00', '').replace(/(\d{2}:\d{2}):00$/, '$1');
+    return `<time datetime="${escape(value)}">${escape(local)}</time>`;
+  };
   if (start && end) return `${date(start)} ~ ${date(end)} KST`;
   if (start) return `${date(start)} KST 시작`;
   if (end) return `${date(end)} KST 종료`;
@@ -117,7 +120,7 @@ function periodLabel(start, end, escape) {
 function bossPage({ recommendations, agents, prefix, escape, schedules = [] }) {
   const { teams, encounters, bosses } = bossRecommendations(recommendations);
   const heading = title => `<div class="page-heading">
-      <a class="back-link" href="${prefix}games/zzz/index.html">← 젠레스 존 제로 자료실</a>
+      <a class="back-link" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 젠레스 존 제로 자료실</a>
       <h1>${title}</h1>
     </div>`;
   if (!bosses.length) {
@@ -137,10 +140,10 @@ function bossPage({ recommendations, agents, prefix, escape, schedules = [] }) {
 
   return `<div class="zzz-boss-page">
     ${heading('보스별 추천')}
-    <nav class="zzz-boss-index" aria-label="보스 바로가기"><ul>${bosses.map(boss =>
-      `<li><a class="text-link" href="#${escape(boss.id)}">${escape(boss.name)}</a></li>`
+    <nav class="zzz-boss-index" id="zzz-boss-list" aria-label="보스 선택"><ul>${bosses.map(boss =>
+      `<li><a href="#${escape(boss.id)}">${boss.image ? `<img src="${prefix}${escape(boss.image)}" width="36" height="36" alt="" loading="lazy">` : ''}${escape(boss.name)}</a></li>`
     ).join('')}</ul></nav>
-    ${bosses.map(boss => `<section class="zzz-boss" id="${escape(boss.id)}" aria-labelledby="zzz-boss-${escape(boss.id)}">
+    ${bosses.map(boss => `<section class="zzz-boss" id="${escape(boss.id)}" tabindex="-1" aria-labelledby="zzz-boss-${escape(boss.id)}">
       <div class="zzz-boss-title">
         ${boss.image ? `<img src="${prefix}${escape(boss.image)}" width="72" height="72" alt="" loading="lazy" decoding="async">` : ''}
         <h2 id="zzz-boss-${escape(boss.id)}">${escape(boss.name)}</h2>
@@ -162,6 +165,7 @@ function bossPage({ recommendations, agents, prefix, escape, schedules = [] }) {
           ${sourceLinks(encounter.sources?.length ? encounter.sources : rotation.sources, escape)}
         </div>`;
       }).join('')}
+      <a class="text-link zzz-boss-list-link" href="#zzz-boss-list">보스 목록으로 ↑</a>
     </section>`).join('')}
   </div>`;
 }

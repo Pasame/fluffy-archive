@@ -1,11 +1,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
-const { createRequire } = require('node:module');
-const { runInNewContext } = require('node:vm');
+const { buildArchive } = require('../site/build.cjs');
 const { agents } = require('../site/zzz-agents.json');
-const { loadRecommendations } = require('../site/zzz-recommendation-data.cjs');
 
 const root = path.join(__dirname, '..');
 const prefix = '/fluffy-archive/';
@@ -16,7 +14,11 @@ const origins = {
   schedules: 'https://zzz-schedules.test',
   empty: 'https://zzz-empty.test',
 };
-const schedules = require('../site/calendar.json').events.filter(event => event.game === 'zzz' && event.type === 'endgame');
+const schedules = [{
+  id: 'qa-zzz-schedule', game: 'zzz', type: 'endgame', version: '3.3', title: '시유 방어전 · 검증 회차',
+  start: '2026-11-20T05:00:00+09:00', end: '2026-12-02T05:00:00+09:00',
+  sourceUrl: 'https://zenless.hoyoverse.com/ko-kr/news/166963', rewards: [],
+}];
 const agent = id => agents.find(item => item.id === id);
 const official = { label: '공식 자료', url: 'https://example.com/zzz-qa-source' };
 const fixture = {
@@ -56,41 +58,29 @@ const fixture = {
 };
 
 function buildPages(variant) {
-  const file = path.join(root, 'site', 'build.cjs');
-  const requireFromBuild = createRequire(file);
-  const output = new Map();
-  const virtualFs = {
-    ...fs,
-    mkdirSync() {},
-    writeFileSync(destination, contents) {
-      output.set(prefix + path.relative(root, destination).split(path.sep).join('/'), contents);
-    },
-    readFileSync(file, ...options) {
-      if (variant === 'empty' && file === path.join(root, 'site', 'calendar.json')) {
-        const calendar = JSON.parse(fs.readFileSync(file, 'utf8'));
-        calendar.events = calendar.events.filter(event => event.game !== 'zzz' || event.type !== 'endgame');
-        return JSON.stringify(calendar);
+  const temp = path.resolve(os.tmpdir());
+  const work = fs.mkdtempSync(path.join(temp, 'fluffy-zzz-qa-'));
+  const site = path.join(work, 'site');
+  try {
+    fs.mkdirSync(site);
+    for (const file of fs.readdirSync(path.join(root, 'site'), { withFileTypes: true })) {
+      if (file.isFile() && /\.(css|js|json)$/.test(file.name) && file.name !== 'zzz-recommendations.json') {
+        fs.copyFileSync(path.join(root, 'site', file.name), path.join(site, file.name));
       }
-      return fs.readFileSync(file, ...options);
-    },
-  };
-  const noContentRoot = path.join(root, randomUUID());
-  const module = { exports: {} };
-  runInNewContext(fs.readFileSync(file, 'utf8'), {
-    module, URL,
-    require(id) {
-      if (id === 'node:fs') return virtualFs;
-      if (id === './zzz-recommendation-data.cjs') return {
-        loadRecommendations(options) {
-          return variant === 'recommendations' ? loadRecommendations({ ...options, data: fixture })
-            : loadRecommendations({ ...options, root: noContentRoot });
-        },
-      };
-      return requireFromBuild(id);
-    },
-  }, { filename: file });
-  module.exports.buildArchive(root, require('../art.json'));
-  return output;
+    }
+    const calendar = JSON.parse(fs.readFileSync(path.join(site, 'calendar.json'), 'utf8'));
+    calendar.events = calendar.events.filter(event => event.game !== 'zzz' || event.type !== 'endgame');
+    if (variant === 'schedules') calendar.events.push(...schedules);
+    fs.writeFileSync(path.join(site, 'calendar.json'), JSON.stringify(calendar));
+    if (variant === 'recommendations') fs.writeFileSync(path.join(site, 'zzz-recommendations.json'), JSON.stringify(fixture));
+    buildArchive(work, require('../art.json'));
+    return new Map([catalogPath, bossPath].map(url =>
+      [url, fs.readFileSync(path.join(work, url.slice(prefix.length)), 'utf8')]));
+  } finally {
+    assert.equal(path.dirname(path.resolve(work)), temp);
+    assert.ok(path.basename(work).startsWith('fluffy-zzz-qa-'));
+    fs.rmSync(work, { recursive: true, force: true });
+  }
 }
 
 async function servePages(context, pages) {
@@ -120,6 +110,9 @@ async function verifyZzzRecommendations(browser) {
       serviceWorkers: 'block',
     });
     try {
+      if (width === 390) {
+        await context.addInitScript(() => Object.defineProperty(window, 'navigation', { value: undefined }));
+      }
       await servePages(context, pages);
       const page = await context.newPage();
       const activate = control => touch ? control.tap() : control.click();
@@ -198,11 +191,21 @@ async function verifyZzzRecommendations(browser) {
         await image.decode();
         return image.naturalWidth > 0;
       }));
-      assert.equal(await page.locator('#qa-traits [data-zzz-team]').count(), 0);
-      assert.equal(await page.locator('#qa-traits .zzz-boss-traits dd').innerText(), '물리');
+      assert.ok(await subject.isVisible());
+      assert.ok(await page.locator('#qa-traits').isHidden(), '선택한 보스의 설명만 보여 준다');
       assert.ok(await fits());
 
-      await page.goBack();
+      if (width !== 320) {
+        await activate(page.locator('.zzz-boss-index a[href="#qa-traits"]'));
+        const traits = page.locator('#qa-traits');
+        assert.ok(await traits.isVisible());
+        assert.equal(await traits.locator('[data-zzz-team]').count(), 0);
+        assert.equal(await traits.locator('.zzz-boss-traits dd').innerText(), '물리');
+        assert.ok(await subject.isHidden());
+        await activate(page.locator('[data-zzz-catalog-return]'));
+      } else {
+        await page.goBack();
+      }
       await page.waitForURL(urlBefore);
       await dialog.waitFor({ state: 'visible' });
       await page.waitForFunction(() => document.activeElement?.matches('[data-agent-boss="qa-boss"]'));

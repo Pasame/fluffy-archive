@@ -121,7 +121,7 @@ function normalizeTeam(team, at, agentId) {
       if (fromAgentId === toAgentId) invalid(`${change}.toAgentId`, '다른 에이전트가 필요합니다.');
       return { fromAgentId, toAgentId: agentId(toAgentId, `${change}.toAgentId`) };
     });
-    if (!replacements.length) invalid(`${variant}.changes`, '교체할 슬롯을 지정하세요.');
+    if (replacements.length < 2) invalid(`${variant}.changes`, '연계 교체에는 서로 다른 슬롯 두 개 이상이 필요합니다.');
     requireUnique(replacements.map(change => change.fromAgentId), `${variant}.changes`);
     return { changes: replacements, condition: string(condition, `${variant}.condition`) };
   });
@@ -213,7 +213,11 @@ function loadRecommendations({
   roster = readJson(path.join(root, 'site', 'zzz-agents.json')),
   data = readJson(path.join(root, 'site', 'zzz-recommendations.json'), true),
 } = {}) {
-  const { teams: inputTeams = [], bosses: inputBosses = [], rotations: inputRotations = [] } = object(data, 'root');
+  const input = object(data, 'root');
+  if (Object.keys(input).length && !['teams', 'bosses', 'rotations'].some(key => Object.hasOwn(input, key))) {
+    invalid('root', 'teams, bosses, rotations 가운데 하나가 필요합니다.');
+  }
+  const { teams: inputTeams = [], bosses: inputBosses = [], rotations: inputRotations = [] } = input;
   const guides = new Map(docs.filter(doc => doc.game === 'zzz' && doc.kind === 'guide').map(doc => [doc.id, doc]));
   const agentsById = new Map(roster.agents.map(agent => [agent.id, agent]));
   const cutoff = date(roster.verifiedAt, 'roster.verifiedAt').slice(0, 10);
@@ -234,7 +238,7 @@ function loadRecommendations({
     teams.push(normalizeTeam({
       id: starterGuideId,
       name: '교활한 토끼굴 입문 편성',
-      reason: guide.summary,
+      reason: '엔비로 그로기를 쌓고, 니콜로 방어력을 낮춘 뒤 빌리로 공격합니다.',
       guideId: guide.id,
       members: starterIds.map(agent => ({ agentId: agent, role: agentsById.get(agent)?.specialty })),
     }, '입문 가이드', agentId));

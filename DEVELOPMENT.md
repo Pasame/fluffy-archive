@@ -24,6 +24,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 작업 | 먼저 볼 원본 | 대표 검증 |
 | --- | --- | --- |
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
+| 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [두 화면의 공용 편성 카드](site/zzz-recommendation-views.cjs) | [참조·중복·기간 검증](site.zzz-recommendation-views.test.cjs) · [브라우저에서 보스 선택과 도감 복귀](qa/zzz-recommendations.cjs) |
 | 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [노출·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs) |
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
 | 캐릭터·파티·육성 기준 | [본문과 파티](site/content.json), [세팅별 장비와 스탯](site/profiles.json), [파티 그룹](site/party-groups.json), [출시 캐릭터](site/hsr-roster.json), [출시 순서](site/hsr-release-order.json) | 관련 가이드 ID, 대체 가능 슬롯, 세팅·조건·각주를 확인합니다. 자체 산정한 스탯은 [site.stat-calculations.test.cjs](site.stat-calculations.test.cjs)로 검산합니다. |
@@ -35,6 +36,20 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 아하 속도 계산기·파티 미리보기 | [공식·역산·행동 순서](engine.js), [설정 검증·저장·공유](state.js), [화면](app.html), [동작](app.js), [이미지](art.json) | [engine.test.js](engine.test.js), [state.test.cjs](state.test.cjs), [ui.qa.test.cjs](ui.qa.test.cjs). 가이드에서 네 슬롯과 순서, 적용·닫기 후 저장 상태를 확인합니다. |
 
 캐릭터 속성·운명의 길은 [character-filters.json](site/character-filters.json), 세팅 조건은 [build-conditions.json](site/build-conditions.json), 전광 소유자와 성급은 [cone-labels.json](site/cone-labels.json), 실제 이미지 경로와 출처는 [assets-manifest.json](site/assets-manifest.json)에서 대조할 수 있습니다.
+
+## 젠레스 편성과 회차 자료
+
+빌드는 `site/zzz-recommendations.json`에서 자료를 읽습니다. 클라이언트의 데이터 요청은 없습니다. 자료를 추가하기 전에도 기존 입문 가이드의 빌리·엔비·니콜 편성과 일정표의 젠레스 엔드게임 공지를 열 수 있습니다.
+
+| 배열 | 기록할 내용 |
+| --- | --- |
+| `teams` | `id, name, reason, members`. 세 멤버는 각각 문자열 `agentId`와 `role`로 기록합니다. 개별 대체는 해당 멤버의 `alternatives[{agentId, condition}]`, 동시 교체는 팀의 `variants[{changes: [{fromAgentId, toAgentId}], condition}]`에 넣습니다. |
+| `bosses` | `id, name`, 확인된 `weaknesses, resistances, tips` 문자열 배열과 선택적 로컬 `image` 경로를 기록합니다. 변형이 다른 보스는 ID를 구분합니다. |
+| `rotations` | `id, mode, version, label`과 확인된 `start, end`를 기록합니다. `encounters[{id, bossId, label, modifier, recommendations: [{teamId, reason}]}]`에서 지점별 조건과 추천을 연결합니다. `mode`는 한국 명칭 또는 `deadly-assault`·`shiyu-defense`를 사용합니다. |
+
+출처는 해당 팀·보스·회차·전투·추천에 `sources: [{label, url}]`로 붙이고, 확인일은 한국 시간으로 원본에 기록합니다. 날짜만 확인한 경우 `YYYY-MM-DD`, 시각까지 확인한 경우 `+09:00`이 붙은 ISO 시각으로 저장합니다. 에이전트 ID와 출시는 도감 원본과 대조합니다. 같은 기본 멤버 세 명의 조합은 한 팀 ID로 재사용합니다.
+
+검증은 `npm run build && npm test`와 `node ui.qa.test.cjs`로 실행합니다. 브라우저 테스트는 임시 빌드에서 세 폭의 팀·보스 연결, 뒤로 가기와 자료실 링크의 상태 복원, 추천 자료와 일정이 각각 없는 경우를 확인합니다.
 
 ## 젠레스 에이전트 추가
 

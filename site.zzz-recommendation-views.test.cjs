@@ -51,11 +51,12 @@ test('파일이 없으면 실제 입문 가이드의 편성이 나온다', () =>
   const starter = docs.find(doc => doc.id === 'zzz-first-squad');
   assert.equal(teams.length, 1);
   assert.equal(teams[0].guideId, starter.id);
-  assert.equal(teams[0].reason, starter.summary);
+  assert.match(teams[0].reason, /엔비.*그로기.*니콜.*방어력.*빌리/);
   assert.deepEqual(teams[0].members.map(member => [member.agentId, member.role]),
     [['1081', '강공'], ['1011', '격파'], ['1031', '지원']]);
   assert.deepEqual({ bosses, rotations }, { bosses: [], rotations: [] });
   assert.deepEqual(load({}, { docs: [] }), { teams: [], bosses: [], rotations: [] });
+  assert.throws(() => load({ rankedTeams: [] }), /teams, bosses, rotations/);
 });
 
 test('회차 추천은 편성 목록과 같은 ID를 보고 동일한 입문 편성을 한 번만 표시한다', () => {
@@ -128,6 +129,7 @@ test('미출시·잘못된 대체와 연계 교체에서 발생하는 중복을 
     [data => { data.teams[0].members[0].alternatives[0].agentId = '9991'; }, /미출시/],
     [data => { data.teams[0].members[0].alternatives[0].agentId = '1031'; }, /단독 대체/],
     [data => { data.teams[0].variants[0].changes[0].fromAgentId = '1041'; }, /기본 편성 슬롯/],
+    [data => { data.teams[0].variants[0].changes.pop(); }, /슬롯 두 개 이상/],
     [data => { data.teams[0].variants[0].changes[0].toAgentId = '1031'; }, /variants\[0\].*중복/],
     [data => {
       data.teams[0].members[1].agentId = '1051';

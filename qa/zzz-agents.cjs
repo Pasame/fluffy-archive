@@ -61,7 +61,7 @@ async function verifyZzzAgents(page, width, home) {
     const tile = page.locator(`[data-agent="${agent.id}"]`);
     if (touch) await tile.tap();
     else await tile.press('Enter');
-    assert.equal(await dialog.getByRole('heading').innerText(), agent.name);
+    assert.equal(await dialog.getByRole('heading', { level: 2 }).innerText(), agent.name);
     const fields = await dialog.locator('dl div').evaluateAll(rows =>
       Object.fromEntries(rows.map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent])));
     assert.deepEqual(fields, {
