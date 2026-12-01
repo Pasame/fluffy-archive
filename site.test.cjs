@@ -19,7 +19,7 @@ for (const doc of docs) {
 console.log('PASS archive content has unique IDs, valid related documents and five games');
 
 const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html'];
-const pages = ['index.html', 'search/index.html', ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
+const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(html.includes('lang="ko"'));
@@ -544,6 +544,7 @@ const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/</loc>'));
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/tools/aha/index.html</loc>'));
+assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/games/zzz/bosses/index.html</loc>'));
 for (const page of archiveToolPages) {
   assert.ok(homeOg.includes(`href="${page}"`), `home links to ${page}`);
   assert.ok(hsr.includes(`href="../../${page}"`), `HSR catalog links to ${page}`);

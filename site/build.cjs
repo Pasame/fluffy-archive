@@ -4,6 +4,9 @@ const { createHash } = require('node:crypto');
 const characterFilters = require('./character-filters.json');
 const { createVisuals, characterRarityStars } = require('./visual.cjs');
 const { agentCatalog, agentSourceBoard } = require('./zzz-agents.cjs');
+const zzzRoster = require('./zzz-agents.json');
+const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
+const { bossPage, bossPath, hasBossRecommendations } = require('./zzz-recommendation-views.cjs');
 const { calendarSection } = require('./calendar.cjs');
 const { equipmentPage } = require('./equipment.cjs');
 const { teamPlannerPage } = require('./team-planner.cjs');
@@ -77,6 +80,9 @@ function buildArchive(root, art) {
   const styleVersion = assetVersion('styles.css');
   const scriptVersion = assetVersion('app.js');
   const docs = JSON.parse(fs.readFileSync(path.join(root, 'site/content.json'), 'utf8'));
+  const recommendations = loadRecommendations({ root, docs, roster: zzzRoster });
+  const zzzSchedules = calendar.events.filter(event => event.game === 'zzz' && event.type === 'endgame');
+  const zzzPartyStyles = fs.readFileSync(path.join(root, 'site/zzz-recommendations.css'), 'utf8');
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
   const partyGroups = JSON.parse(fs.readFileSync(path.join(root, 'site/party-groups.json'), 'utf8'));
@@ -446,7 +452,7 @@ ${toolAssets}  </head>
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
       description: hasAgents ? '젠레스 존 제로 한국 서버 출시 에이전트 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
-      pageStyles: hasAgents ? fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8') : '',
+      pageStyles: hasAgents ? fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8') + '\n' + zzzPartyStyles : '',
       canonicalPath: `games/${game.id}/index.html`,
       ogImage: `site/assets/games/${game.id}.jpg`,
       prefix: '../../',
@@ -464,9 +470,9 @@ ${toolAssets}  </head>
         </div>
         <div class="game-page">
           ${hasAgents
-            ? agentCatalog({ docs: ownDocs, card, escape, hrefFor, prefix: '../../', scriptVersion: assetVersion('zzz-agents.js') })
+            ? agentCatalog({ docs: ownDocs, card, escape, hrefFor, prefix: '../../', scriptVersion: assetVersion('zzz-agents.js'), recommendations })
             : visual.gameCatalog(ownDocs, '../../', kinds, card)}
-          <aside class="info-board">${hasAgents ? agentSourceBoard() : `
+          <aside class="info-board">${hasAgents ? agentSourceBoard({ recommendations, schedules: zzzSchedules, prefix: '../../' }) : `
             <p class="eyebrow">정보판</p>
             <h2>공식 소식 확인하기</h2>
             <p>업데이트와 이벤트 일정은 공식 홈페이지에서 확인하실 수 있어요.</p>
@@ -479,6 +485,17 @@ ${toolAssets}  </head>
         </div>`,
     }));
   }
+
+  write(bossPath, layout({
+    title: hasBossRecommendations(recommendations) ? '젠레스 존 제로 보스 공략' : '젠레스 존 제로 강습전·시유 방어전',
+    description: '젠레스 존 제로의 강습전과 시유 방어전 회차, 보스별 조건과 추천 편성',
+    prefix: '../../../',
+    active: 'games',
+    canonicalPath: bossPath,
+    ogImage: 'site/assets/games/zzz.jpg',
+    pageStyles: zzzPartyStyles,
+    body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', escape }),
+  }));
 
   for (const doc of docs) {
     const group = groupedParties.get(doc.id);
@@ -662,6 +679,7 @@ ${toolAssets}  </head>
     'search/index.html',
     ...archiveTools.map(tool => tool.href),
     ...games.map(game => `games/${game.id}/index.html`),
+    bossPath,
     ...docs.filter(doc => !groupedParties.has(doc.id)).map(doc => `guides/${doc.id}/index.html`),
     ...partyGroups.map(group => `guides/${group.id}/index.html`),
   ];
