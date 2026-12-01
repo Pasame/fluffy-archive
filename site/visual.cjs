@@ -1,6 +1,6 @@
 const upgrades = require('./character-upgrades.json');
 const partyCosts = require('./party-costs.json');
-const { characterCost, twoEidolonGoalCost, investmentLadder } = require('./party-costs.cjs');
+const { characterCost, twoEidolonGoalCost, resolvePartyInvestments } = require('./party-costs.cjs');
 const characterFilters = require('./character-filters.json');
 const rarityById = new Map(require('./hsr-roster.json').characters.map(character => [character.id, character.rarity]));
 const releaseDates = require('./hsr-release-order.json').dates;
@@ -277,18 +277,9 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
     </section>`;
   }
 
-  function partyCostGuide(doc, prefix) {
-    const plan = partyCosts.parties[doc.id];
-    if (!plan) throw new Error(`Missing party cost recommendation: ${doc.id}`);
-    const members = doc.party.members;
-    const candidates = [...members, ...(doc.party.alternatives || [])];
-    const costs = Object.fromEntries(candidates.map(member => [member.id, characterCost(member.id)]));
-    const goals = Object.fromEntries(candidates.map(member => [member.id, twoEidolonGoalCost(member.id)]));
-    const base = members.reduce((sum, member) => sum + costs[member.id], 0);
-    const goal = members.reduce((sum, member) => sum + goals[member.id], 0);
-    const ladder = investmentLadder(members, plan.steps);
-    const rows = ladder.map(step => {
-      const member = members.find(entry => entry.id === step.member);
+  function partyInvestmentPlan(plan, prefix, isVariant = false) {
+    const rows = plan.ladder.map(step => {
+      const member = plan.members.find(entry => entry.id === step.member);
       const title = member.name + (step.cone ? ' 전광' : ' ' + step.eidolon + '돌');
       const artwork = step.cone ? image('cones', step.cone, prefix) : image('characters', member.id, prefix);
       const sources = [step.source, ...(step.sources || [])];
@@ -296,29 +287,55 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
       return `<li><details class="cost-step"><summary><span class="cost-total">${step.total}코</span>${artwork}<strong>${escape(title)}</strong>${step.extra === 0 ? '<small>+0코</small>' : step.extra > 1 ? `<small>+${step.extra}코</small>` : ''}</summary>
         <div class="cost-reason">${step.cone ? `<strong>${escape(assets.cones[step.cone].name)} · 1재</strong>` : ''}<p>${escape(step.reason)}</p>${links}</div></details></li>`;
     });
+    return `<h3>추천 투자 순서</h3>
+        ${rows.length ? `<ol class="cost-ladder" aria-label="${isVariant ? '선택' : '기본'} 편성 누적 코스트">${rows.slice(0, 3).join('')}</ol>` : '<p>명함 편성으로 시작하세요.</p>'}
+${rows.length > 3 ? `        <details class="cost-more"><summary>이후 투자 ${rows.length - 3}단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트">${rows.slice(3).join('')}</ol></details>` : ''}
+        ${plan.note ? `<p class="cost-note">${escape(plan.note)}</p>` : ''}`;
+  }
+
+  function partyInvestmentReferences(plan, isVariant = false) {
+    const links = (plan.sources || []).map(url => `<a href="${escape(url)}">${escape(new URL(url).hostname.replace(/^www\./, ''))} ↗</a>`).join(' · ');
+    return links ? `<p data-cost-${isVariant ? 'variant' : 'default'}-references>편성 근거 · ${links}</p>` : '';
+  }
+
+  function partyCostGuide(doc, prefix) {
+    const plan = partyCosts.parties[doc.id];
+    if (!plan) throw new Error(`Missing party cost recommendation: ${doc.id}`);
+    const { base, variants } = resolvePartyInvestments(doc.party, plan);
+    const { members } = base;
+    const candidates = [...members, ...(doc.party.alternatives || [])];
+    const costs = Object.fromEntries(candidates.map(member => [member.id, characterCost(member.id)]));
+    const goals = Object.fromEntries(candidates.map(member => [member.id, twoEidolonGoalCost(member.id)]));
+    const baseCost = members.reduce((sum, member) => sum + costs[member.id], 0);
+    const goal = members.reduce((sum, member) => sum + goals[member.id], 0);
     const exchangeNames = partyCosts.exchange.flatMap(update => update.characters).map(id => assets.characters[id].name);
     const offBannerNames = partyCosts.offBanner.flatMap(update => update.characters).map(id => assets.characters[id].name);
     const citations = new Map(partyCosts.exchange.map(update => [update.source, update.version + ' 상점']));
     for (const update of partyCosts.offBanner) citations.set(update.source, update.version + (citations.has(update.source) ? ' 종합' : ' 픽뚫'));
     const references = [...citations].map(([url, label]) => `<a href="${escape(url)}">${escape(label)} ↗</a>`).join(' · ');
-    const partyReferences = (plan.sources || []).map(url => `<a href="${escape(url)}">${escape(new URL(url).hostname.replace(/^www\./, ''))} ↗</a>`).join(' · ');
+    const variantChoices = variants.length ? `<details class="cost-variant-choices" data-cost-variant-choices><summary>투자 순서가 있는 대체 편성 ${variants.length}개</summary><ul>${variants.map(variant => {
+      const label = variant.members.flatMap((member, index) => {
+        const original = members[index];
+        return original.id === member.id ? [] : [`${original.name} → ${member.name}`];
+      }).join(' · ');
+      return `<li><button type="button" data-cost-variant-choice="${escape(variant.key)}" aria-pressed="false">${escape(label)}</button></li>`;
+    }).join('')}</ul></details>` : '';
+    const variantTemplates = variants.map(variant => `<template data-cost-variant-key="${escape(variant.key)}">${partyInvestmentPlan(variant, prefix, true)}${partyInvestmentReferences(variant, true)}</template>`).join('');
     return `<section class="visual-section party-cost" data-party-costs="${escape(JSON.stringify(costs))}" data-party-goals="${escape(JSON.stringify(goals))}"><h2>파티 코스트</h2>
-      <p class="cost-base">선택 편성 명함 <strong data-cost-base>${base}</strong>코스트</p>
+      <p class="cost-base">선택 편성 명함 <strong data-cost-base>${baseCost}</strong>코스트</p>
       <p class="cost-breakdown" data-cost-breakdown>${members.map(m => escape(m.name) + ' ' + costs[m.id]).join(' + ')}</p>
       <details class="cost-goal"><summary>전원 2돌 · 전광 1재 <strong data-cost-goal>${goal}</strong>코스트</summary>
         <p class="cost-breakdown" data-cost-goal-breakdown>${members.map(m => escape(m.name) + ' ' + goals[m.id]).join(' + ')}</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
-      <p class="party-note" data-cost-variant hidden>기본 편성을 복원하면 추천 투자 순서를 볼 수 있습니다.</p>
-      <div data-cost-plan><h3>추천 투자 순서</h3>
-        ${rows.length ? `<ol class="cost-ladder" aria-label="기본 편성 누적 코스트">${rows.slice(0, 3).join('')}</ol>` : '<p>명함 편성으로 시작하세요.</p>'}
-${rows.length > 3 ? `        <details class="cost-more"><summary>이후 투자 ${rows.length - 3}단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트">${rows.slice(3).join('')}</ol></details>` : ''}
-        ${plan.note ? `<p class="cost-note">${escape(plan.note)}</p>` : ''}</div>
+${variantChoices}
+      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <div data-cost-plan><div data-cost-default>${partyInvestmentPlan(base, prefix)}</div>${variants.length ? '<div data-cost-selected hidden></div>' : ''}</div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
         <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
         <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
         <p>금빛 영혼 교환 · ${escape(exchangeNames.join(', '))}<br>별빛 인연의 초대 추가 캐릭터 · ${escape(offBannerNames.join(', '))}</p>
-        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 기본 네 명의 역할과 발동 조건을 고려한 권장안입니다.</p>
-        <p>${references}</p>${partyReferences ? `<p>편성 근거 · ${partyReferences}</p>` : ''}</details></section>`;
+        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 편성별 역할과 효과 발동 조건을 고려한 권장안입니다.</p>
+        <p>${references}</p>${partyInvestmentReferences(base)}${variants.length ? '<div data-cost-selected-references hidden></div>' : ''}</details>${variantTemplates}</section>`;
   }
 
   function characterDetail(doc, prefix) {
