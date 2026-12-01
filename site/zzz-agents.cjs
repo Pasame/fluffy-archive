@@ -13,10 +13,11 @@ function agentCatalog({ docs, card, escape, hrefFor, prefix, scriptVersion }) {
   function tile(agent) {
     const guide = agent.guide && guides.get(agent.guide);
     const search = [agent.name, ...(agent.aliases || [])].join('|');
+    const rank = agent.rank === '∞' ? '전용 등급 (∞)' : agent.rank + '급';
     return `<button type="button" class="character-tile zzz-agent" aria-haspopup="dialog" aria-controls="agent-detail"
         data-agent="${agent.id}" data-character data-name="${escape(sortName(agent.name))}" data-search="${escape(search)}"
-        data-element="${escape(agent.element)}" data-path="${escape(agent.specialty)}" data-rank="${agent.rank}" data-faction="${escape(agent.faction)}"
-        data-release-date="${agent.released}"${agent.detailPortrait ? ` data-detail-portrait="${prefix}${escape(agent.detailPortrait)}"` : ''}${agent.rankNote ? ` data-rank-note="${escape(agent.rankNote)}"` : ''}${guide ? ` data-guide-href="${prefix}${hrefFor(guide)}" data-guide-title="${escape(guide.title)}"` : ''}>
+        data-element="${escape(agent.element)}" data-path="${escape(agent.specialty)}" data-rank="${rank}" data-faction="${escape(agent.faction)}"
+        data-release-date="${agent.released}"${agent.rankNote ? ` data-rank-note="${escape(agent.rankNote)}"` : ''}${guide ? ` data-guide-href="${prefix}${hrefFor(guide)}" data-guide-title="${escape(guide.title)}"` : ''}>
         <img src="${prefix}${escape(agent.portrait)}" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">${escape(agent.name)}</span>
       </button>`;
@@ -33,6 +34,7 @@ function agentCatalog({ docs, card, escape, hrefFor, prefix, scriptVersion }) {
       <button type="button" data-view="agents" aria-controls="catalog-agents" aria-pressed="true">에이전트 도감</button>
       <button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button>
     </div>
+    <div id="catalog-guide" data-view-panel="guide"><div class="doc-grid">${docs.map(doc => card(doc, prefix)).join('')}</div></div>
     <div id="catalog-agents" data-view-panel="agents">
       <label class="search-box character-search"><span class="sr-only">에이전트 이름 또는 초성 검색</span>
         <span aria-hidden="true">⌕</span><input type="search" data-character-query maxlength="80" placeholder="이름 또는 초성 검색"></label>
@@ -50,7 +52,6 @@ function agentCatalog({ docs, card, escape, hrefFor, prefix, scriptVersion }) {
       <div class="character-grid" data-character-grid>${agents.map(tile).join('\n')}</div>
       <p class="empty-state" data-character-empty hidden>이 조건에 맞는 에이전트가 없습니다.</p>
     </div>
-    <div id="catalog-guide" data-view-panel="guide" hidden><div class="doc-grid">${docs.map(doc => card(doc, prefix)).join('')}</div></div>
     <dialog id="agent-detail" class="zzz-detail" aria-labelledby="agent-name">
       <div class="zzz-detail-heading"><div data-agent-face></div><h2 id="agent-name"></h2>
         <form method="dialog"><button type="submit" autofocus>닫기</button></form></div>

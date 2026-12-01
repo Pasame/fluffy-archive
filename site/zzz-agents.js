@@ -11,11 +11,9 @@
     const data = tile.dataset;
     dialog.querySelector('h2').textContent = tile.querySelector('.zzz-agent-name').textContent;
     const face = tile.querySelector('img').cloneNode();
-    if (data.detailPortrait) face.src = data.detailPortrait;
     dialog.querySelector('[data-agent-face]').replaceChildren(face);
     for (const field of dialog.querySelectorAll('[data-agent-field]')) {
-      const key = field.dataset.agentField;
-      field.textContent = key === 'rank' ? data.rank + '급' : data[key];
+      field.textContent = data[field.dataset.agentField];
     }
     const note = dialog.querySelector('[data-agent-rank-note]');
     note.textContent = data.rankNote || '';

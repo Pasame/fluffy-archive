@@ -13,8 +13,8 @@ assert.match(history.checkedAt, /\+09:00$/);
 for (const release of history.releases) {
   assert.equal(new URL(release.source).protocol, 'https:');
   assert.ok(release.date <= history.checkedAt.slice(0, 10));
-  for (const rank of ['S', 'A']) {
-    for (const name of release[rank] || []) {
+  for (const [key, rank] of [['S', 'S'], ['A', 'A'], ['special', '∞']]) {
+    for (const name of release[key] || []) {
       assert.ok(!expected.has(name), '중복 출시 기록 ' + name);
       expected.set(name, [rank, release.date]);
     }
@@ -35,12 +35,8 @@ for (const agent of roster.agents) {
   assert.deepEqual([agent.rank, agent.released], expected.get(agent.name), agent.name);
   assert.match(agent.id, /^\d+$/);
   assert.ok(agent.element && agent.specialty && agent.faction);
-  for (const file of [agent.portrait, agent.detailPortrait].filter(Boolean)) {
-    assert.match(file, /^site\/assets\/[\w/-]+\.webp$/);
-    assert.ok(fs.statSync(path.join(__dirname, file)).size > 0);
-  }
+  assert.equal(agent.portrait, `site/assets/zzz/agents/${agent.id}.webp`);
   assert.equal(new URL(agent.portraitSource).protocol, 'https:');
-  if (agent.detailPortrait) assert.equal(new URL(agent.detailPortraitSource).protocol, 'https:');
   const bytes = fs.readFileSync(path.join(__dirname, agent.portrait));
   assert.match(bytes.toString('ascii', 8, 12), /^WEBP$/);
   portraitHashes.add(createHash('sha256').update(bytes).digest('hex'));
@@ -49,4 +45,18 @@ for (const agent of roster.agents) {
 assert.equal(portraitHashes.size, names.length, '편성 버전마다 고유한 얼굴');
 assert.deepEqual([...html.matchAll(/data-agent="(\d+)"/g)].map(match => match[1]).sort(),
   roster.agents.map(agent => agent.id).sort());
-console.log(`PASS ZZZ: ${expected.size} Korean releases, ${roster.agents.filter(agent => agent.rank === 'S').length} S / ${roster.agents.filter(agent => agent.rank === 'A').length} A, portraits and guide targets`);
+const pyrois = roster.agents.find(agent => agent.id === '1551');
+assert.equal(pyrois.rank, '∞');
+assert.equal(pyrois.internalRank, 'S');
+assert.equal(new URL(pyrois.rankSource).hostname, 'zenless.hoyoverse.com');
+assert.match(pyrois.rankNote, /내부 분류는 S/);
+assert.match(html, /data-agent="1551"[^>]*data-rank="전용 등급 \(∞\)"/);
+assert.doesNotMatch(html, /data-detail-portrait=/);
+
+const guidePanel = '<div id="catalog-guide" data-view-panel="guide">';
+assert.ok(html.includes(guidePanel) && html.indexOf(guidePanel) < html.indexOf('id="catalog-agents"'));
+assert.match(html.slice(html.indexOf(guidePanel), html.indexOf('id="catalog-agents"')),
+  /<a[^>]+href="\.\.\/\.\.\/guides\/zzz-first-squad\/index\.html"/);
+
+const countRank = rank => roster.agents.filter(agent => agent.rank === rank).length;
+console.log(`PASS ZZZ: ${expected.size} Korean releases, ${countRank('S')} S / ${countRank('A')} A / ${countRank('∞')} special, portraits and guide fallback`);

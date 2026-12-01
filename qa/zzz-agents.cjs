@@ -29,11 +29,31 @@ async function verifyZzzAgents(page, width, home) {
   })));
   assert.equal(photos.length, agents.length);
   assert.ok(photos.every(Boolean));
-  const releaseNames = releases.flatMap(release => [...release.S, ...(release.A || [])]);
+  const releaseNames = releases.flatMap(release => [...(release.S || []), ...(release.A || []), ...(release.special || [])]);
   assert.deepEqual((await visibleNames()).sort(), releaseNames.sort());
   assert.ok(await fits());
-  const first = await cards.first().boundingBox();
-  assert.ok(first.y + first.height <= page.viewportSize().height, '첫 화면에서 얼굴과 이름 선택');
+  const verifyFirstCard = async () => {
+    for (const target of [cards.first(), cards.first().locator('img'), cards.first().locator('.zzz-agent-name')]) {
+      const box = await target.boundingBox();
+      assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width &&
+        box.y + box.height <= page.viewportSize().height, '첫 화면에서 카드 전체, 얼굴과 실제 이름 선택');
+    }
+  };
+  await verifyFirstCard();
+  assert.ok(await page.locator('#catalog-guide').isHidden());
+  if (width === 320) {
+    const twoLineHeader = await page.addStyleTag({content: `
+      body { font-family: 'Malgun Gothic', system-ui, sans-serif; }
+      .header-inner nav { flex-basis: 100%; justify-content: flex-end; }
+      .game-title h1 { max-inline-size: 5em; }
+    `});
+    assert.ok(await page.locator('.game-title h1').evaluate(title => title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight)));
+    await verifyFirstCard();
+    for (const target of await page.locator('.catalog-tabs button, .character-search input, .zzz-filters summary, .character-sort select').all()) {
+      assert.ok((await target.boundingBox()).height >= 44, '320px 조작 영역은 44px 이상');
+    }
+    await twoLineHeader.evaluate(style => style.remove());
+  }
   await maybeCapture('catalog');
 
   const dialog = page.getByRole('dialog');
@@ -45,14 +65,15 @@ async function verifyZzzAgents(page, width, home) {
     const fields = await dialog.locator('dl div').evaluateAll(rows =>
       Object.fromEntries(rows.map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent])));
     assert.deepEqual(fields, {
-      등급: agent.rank + '급', 속성: agent.element, 특성: agent.specialty, 소속: agent.faction, '한국 출시일': agent.released,
+      등급: agent.id === '1551' ? '전용 등급 (∞)' : agent.rank + '급',
+      속성: agent.element, 특성: agent.specialty, 소속: agent.faction, '한국 출시일': agent.released,
     }, agent.name);
     const image = dialog.locator('img');
     assert.ok(await image.evaluate(async img => {
       await img.decode();
       return img.naturalWidth > 0 && img.naturalHeight > 0;
     }));
-    assert.equal(new URL(await image.getAttribute('src'), page.url()).pathname.endsWith('/' + (agent.detailPortrait || agent.portrait)), true);
+    assert.equal(new URL(await image.getAttribute('src'), page.url()).pathname.endsWith('/' + agent.portrait), true);
     const guide = dialog.getByRole('link');
     assert.equal(await guide.count(), Number(Boolean(agent.guide)));
     assert.equal(await dialog.locator('[data-agent-rank-note]').isVisible(), Boolean(agent.rankNote));
@@ -130,6 +151,23 @@ async function verifyZzzAgents(page, width, home) {
   await activate(page.getByRole('button', { name: '입문 가이드' }));
   await follow(page.locator('#catalog-guide .doc-card'), '/guides/zzz-first-squad/index.html');
   assert.equal(await page.locator('h1').innerText(), '교활한 토끼굴로 배우는 첫 편성과 W-엔진');
+  if (width === 320) {
+    const withoutScripts = await page.context().browser().newContext({
+      javaScriptEnabled: false, offline: new URL(home).protocol === 'file:', viewport: {width, height: 568},
+    });
+    try {
+      const fallback = await withoutScripts.newPage();
+      await fallback.goto(new URL('games/zzz/index.html', home).href);
+      const guide = fallback.locator('#catalog-guide .doc-card');
+      assert.ok(await guide.isVisible());
+      await Promise.all([
+        fallback.waitForURL(url => url.pathname.endsWith('/guides/zzz-first-squad/index.html')),
+        guide.click(),
+      ]);
+    } finally {
+      await withoutScripts.close();
+    }
+  }
   await page.goto(home);
   await follow(page.locator('.game-card[href*="/hsr/"]'), '/games/hsr/index.html');
   assert.equal(await page.locator('h1').innerText(), '붕괴: 스타레일');
