@@ -287,12 +287,13 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
     const extra = cone ? 1 : plan.eidolon || 0;
     const investment = cone ? `${target.name} · ${cone.name} 1중첩` : extra ? `${target.name} ${extra}돌` : '추가 한정 투자 없이 운용';
     const source = profile.sources.find(source => source.url.includes('prydwen.gg/star-rail/characters/'));
+    const referenceLabel = profile.sources.find(source => source.url === plan.reference)?.label || '투자 순서 분석';
     return `<section class="visual-section party-cost" data-party-costs="${escape(JSON.stringify(costs))}"><h2>추천 코스트</h2>
       <p>선택 편성 명함 · <strong data-cost-base>${base}</strong>코스트</p>
       <p class="eyebrow" data-cost-breakdown>${members.map(m => escape(m.name) + ' ' + Number(!zeroCost.has(m.id))).join(' + ')}</p>
       <div data-cost-plan><h3>기본 편성 추천 · ${base + extra}코스트</h3><p><strong>${escape(investment)}</strong> · 추가 ${extra}코스트</p>
         <p>${escape(plan.reason)}</p>
-        <p><a href="${prefix}guides/${profile.id}/index.html">캐릭터 육성 근거</a>${source ? ` · <a href="${escape(source.url)}">캐릭터 분석 ↗</a>` : ''}${plan.reference ? ` · <a href="${escape(plan.reference)}">투자 순서 분석 ↗</a>` : ''}</p></div>
+        <p><a href="${prefix}guides/${profile.id}/index.html">캐릭터 육성 근거</a>${source ? ` · <a href="${escape(source.url)}">캐릭터 분석 ↗</a>` : ''}${plan.reference ? ` · <a href="${escape(plan.reference)}">${escape(referenceLabel)} ↗</a>` : ''}</p></div>
       <details class="equipment-reason"><summary>코스트 계산 기준</summary>
         <p>한정 5성 명함·추가 1돌·한정 광추 1장은 각각 1코스트입니다. 4성, 개척자, 초기 상시 5성 7명은 0으로 계산합니다. 기간 한정으로 배포·교환한 캐릭터도 원래 한정이면 1로 셉니다. 기연 성혼은 일반 돌파와 별개로 계산에서 제외합니다.</p>
         <p>4.7 기준(2026년 12월 1일). 명함 합계에는 한정 광추를 넣지 않습니다. 추천 합계는 기본 네 명을 보유한 상태에서 본문에 적힌 추가 투자까지 합한 자료실 권장안입니다. <a href="https://www.reddit.com/r/SaberMainsHSR/comments/1nnhjoh/">커뮤니티 계산 용례 ↗</a></p></details></section>`;
