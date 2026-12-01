@@ -88,6 +88,37 @@ async function verifyThirdParty(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
+async function verifySubstituteInvestments(page, width) {
+  await page.goto(pathToFileURL(path.join(__dirname, 'guides/hsr-firefly-super-break/index.html')).href);
+  const party = page.locator('[data-party-preview]');
+  const chooser = party.locator('[data-cost-variant-choices]');
+  const budget = chooser.locator('[data-cost-variant-choice="1310,1303,8006,1301"]');
+  assert.ok(await budget.isHidden(), 'alternative investments start collapsed');
+  await chooser.locator('summary').press('Enter');
+  if (width < 768) await budget.tap();
+  else await budget.press('Enter');
+  assert.equal(await budget.getAttribute('aria-pressed'), 'true');
+  if (width >= 768) assert.ok(await budget.evaluate(button => button === document.activeElement));
+  assert.equal(await party.locator('[data-cost-base]').innerText(), '1');
+  assert.equal(await party.locator('[data-cost-goal]').textContent(), '4');
+  const selected = party.locator('[data-cost-selected]');
+  assert.deepEqual(await selected.locator('.cost-step:visible summary strong').allTextContents(), ['완·매 1돌', '반디 1돌', '반디 2돌']);
+  await selected.locator('.cost-more > summary').press('Enter');
+  assert.deepEqual(await selected.locator('.cost-total:visible').allTextContents(), ['1코','2코','3코','4코']);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  const slot = party.locator('[data-member-id="1225"] [data-slot-alternatives]');
+  await slot.locator('summary').first().press('Enter');
+  await slot.locator('[data-party-option="1225"]').press('Enter');
+  assert.ok(await party.locator('[data-cost-variant]').isVisible());
+  assert.ok(await selected.isHidden());
+  assert.equal(await budget.getAttribute('aria-pressed'), 'false');
+  assert.equal(await party.locator('[data-cost-base]').innerText(), '2');
+  await party.locator('[data-party-reset]').press('Enter');
+  assert.ok(await party.locator('[data-cost-default]').isVisible());
+  assert.equal(await party.locator('[data-cost-base]').innerText(), '4');
+}
+
 async function verifyArchiveTools(browser) {
   const home = pathToFileURL(path.join(__dirname, 'index.html')).href;
   const catalog = pathToFileURL(path.join(__dirname, 'games/hsr/index.html')).href;
@@ -102,6 +133,7 @@ async function verifyArchiveTools(browser) {
       });
 
       await verifyCalendarHover(page, home);
+      await verifySubstituteInvestments(page, width);
       await page.goto(catalog);
       const upcoming = page.getByRole('switch', {name: '미출시 포함'});
       const track = await upcoming.boundingBox();
@@ -271,18 +303,24 @@ async function verifyGuidePreview(browser) {
   assert.equal(await evaParty.locator('.cost-step summary:visible').count(), 12);
   await evaParty.locator('.cost-more > summary').press('Space');
   await pick('1502', '8010');
+  const evaInvestments = evaParty.locator('[data-cost-selected]');
+  assert.ok(await evaInvestments.isVisible());
+  assert.ok((await evaInvestments.locator('.cost-step > summary strong').allTextContents()).includes('에이언즈★아하 2돌'));
   const duplicateTrail = evaParty.locator('.replacement-character[data-slot="1511"][data-party-option="8010"]');
   assert.equal(await duplicateTrail.getAttribute('aria-disabled'), 'true');
   await duplicateTrail.dispatchEvent('click');
   assert.match(await evaLink.getAttribute('href'), /#guide-party=eva\.134,trail\.160,aeon\.160,pearl\.160$/);
   await pick('1503', '1415');
+  assert.ok(await evaParty.locator('[data-cost-variant]').isVisible(), 'two substitutions cannot reuse a published single-slot recommendation');
   assert.equal(await evaLink.isVisible(), false);
   assert.equal(await evaLink.getAttribute('href'), null);
   assert.match(await evaParty.locator('[data-calculator-unavailable]').innerText(), /키레네/);
   await pick('1503', '1217');
   assert.equal(await evaParty.locator('[data-cost-base]').innerText(), '2');
   assert.equal(await evaParty.locator('[data-cost-goal]').textContent(), '8');
-  assert.ok(await evaParty.locator('[data-cost-plan]').isHidden());
+  assert.ok(await evaInvestments.isVisible());
+  const afterBoth = await evaInvestments.locator('.cost-step > summary strong').allTextContents();
+  assert.ok(afterBoth.includes('곽향 1돌') && !afterBoth.some(label => label.includes('효광') || label.includes('펄')));
   assert.match(await evaLink.getAttribute('href'), /#guide-party=eva\.134,trail\.160,aeon\.160,huohuo\.160$/);
   await page.locator('[data-choice="party-hsr-sparxie-team"]').click();
   const sparxieLink = page.locator('[data-calculator-link="hsr-sparxie-team"]');
@@ -290,6 +328,7 @@ async function verifyGuidePreview(browser) {
   assert.equal(await sparxieLink.isVisible(), true);
   assert.match(await sparxieLink.getAttribute('href'), /#guide-party=sparxie\.134,yao\.200,aeon\.160,pearl\.160$/);
   await page.locator('[data-choice="party-hsr-evanescia-elation"]').click();
+  assert.deepEqual(await evaInvestments.locator('.cost-step > summary strong').allTextContents(), afterBoth);
   assert.match(await evaLink.getAttribute('href'), /#guide-party=eva\.134,trail\.160,aeon\.160,huohuo\.160$/);
   await evaLink.click();
   assert.equal(await banner.isVisible(), true, 'opening the actual guide selection uses preview mode offline');

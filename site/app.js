@@ -141,10 +141,16 @@
 
   for (const preview of document.querySelectorAll('[data-party-preview]')) {
     const data = JSON.parse(preview.querySelector('[data-preview-data]').textContent);
-    const selected = new Map(data.members.map(member => [member.id, member.id]));
+    let selected = new Map(data.members.map(member => [member.id, member.id]));
     const costPanel = preview.querySelector('[data-party-costs]');
     const costs = costPanel && JSON.parse(costPanel.dataset.partyCosts);
     const goals = costPanel?.dataset.partyGoals && JSON.parse(costPanel.dataset.partyGoals);
+    const defaultCostPlan = preview.querySelector('[data-cost-default]');
+    const selectedCostPlan = preview.querySelector('[data-cost-selected]');
+    const defaultCostReferences = preview.querySelector('[data-cost-default-references]');
+    const selectedCostReferences = preview.querySelector('[data-cost-selected-references]');
+    const variantChoices = preview.querySelectorAll('[data-cost-variant-choice]');
+    let activeCostVariant = null;
     const slots = [...preview.querySelectorAll('[data-member-id]')];
     const buttons = [...preview.querySelectorAll('[data-party-option]')];
     const status = preview.querySelector('[data-preview-status]');
@@ -155,10 +161,10 @@
     const calculatorUnavailable = preview.querySelector('[data-calculator-unavailable]');
     const characterNames = new Map([...data.members, ...data.alternatives].map(member => [member.id, member.name]));
 
-    function blockedReason(slot, id) {
+    function blockedReason(slot, id, lineup = selected) {
       if (data.coreMemberIds.includes(slot) && id !== slot) return '메인 딜러는 변경할 수 없습니다.';
       if (id !== slot && !data.alternatives.some(item => item.replaces === slot && item.id === id)) return '이 자리의 대체 후보가 아닙니다.';
-      for (const [otherSlot, otherId] of selected) {
+      for (const [otherSlot, otherId] of lineup) {
         if (otherSlot === slot) continue;
         if (otherId === id) return '이미 다른 자리에 편성된 캐릭터입니다.';
         if (Number(otherId) >= 8000 && Number(id) >= 8000) return '개척자는 한 명만 편성할 수 있습니다.';
@@ -168,8 +174,9 @@
 
     function renderPreview() {
       const changes = data.members.filter(member => selected.get(member.id) !== member.id);
+      const rosterIds = data.members.map(member => selected.get(member.id));
+      const key = rosterIds.join(',');
       if (data.calculator && calculatorLink && calculatorUnavailable) {
-        const rosterIds = data.members.map(member => selected.get(member.id));
         const unsupported = rosterIds.filter(id => !data.calculator.slots[id]);
         calculatorLink.hidden = unsupported.length > 0;
         calculatorUnavailable.hidden = unsupported.length === 0;
@@ -195,6 +202,7 @@
         if (blocked) button.setAttribute('title', blocked);
         else button.removeAttribute('title');
       }
+      for (const button of variantChoices) button.setAttribute('aria-pressed', String(button.dataset.costVariantChoice === key));
       if (costs) {
         const roster = data.members.map(member => selected.get(member.id) === member.id ? member :
           data.alternatives.find(candidate => candidate.id === selected.get(member.id) && candidate.replaces === member.id));
@@ -204,16 +212,31 @@
           preview.querySelector('[data-cost-goal]').textContent = roster.reduce((sum, member) => sum + goals[member.id], 0);
           preview.querySelector('[data-cost-goal-breakdown]').textContent = roster.map(member => member.name + ' ' + goals[member.id]).join(' + ');
         }
-        preview.querySelector('[data-cost-plan]').hidden = changes.length > 0;
+        const variant = changes.length ? preview.querySelector(`[data-cost-variant-key="${key}"]`) : null;
+        const missingVariant = changes.length > 0 && !variant;
+        preview.querySelector('[data-cost-plan]').hidden = missingVariant;
         const variantNote = preview.querySelector('[data-cost-variant]');
-        if (variantNote) variantNote.hidden = changes.length === 0;
+        if (variantNote) variantNote.hidden = !missingVariant;
+        if (defaultCostPlan) defaultCostPlan.hidden = changes.length > 0;
+        if (defaultCostReferences) defaultCostReferences.hidden = changes.length > 0;
+        if (selectedCostPlan && variant !== activeCostVariant) {
+          const content = variant?.content.cloneNode(true);
+          const references = content?.querySelector('[data-cost-variant-references]');
+          selectedCostReferences.replaceChildren(...(references ? [references] : []));
+          selectedCostReferences.hidden = !references;
+          selectedCostPlan.replaceChildren(...(content ? [content] : []));
+          selectedCostPlan.hidden = !variant;
+          activeCostVariant = variant;
+        }
       }
       reset.hidden = !changes.length;
       preview.querySelector('[data-base-summary]').hidden = Boolean(changes.length);
       preview.querySelector('[data-base-note]').hidden = Boolean(changes.length);
       preview.querySelector('[data-base-operation]').hidden = Boolean(changes.length);
       preview.querySelector('[data-operation-heading]').textContent = changes.length > 1 ? '후보별 교체 조건' : changes.length ? '교체 후 운영·주의사항' : '이렇게 운영하세요';
-      preview.querySelector('[data-preview-scope]').textContent = changes.length > 1
+      preview.querySelector('[data-preview-scope]').textContent = changes.length > 1 && activeCostVariant
+        ? '선택한 편성의 자리별 교체 효과입니다.'
+        : changes.length > 1
         ? '아래는 각 후보를 한 자리만 바꿀 때의 조건입니다. 여러 자리를 바꾼 조합 전체의 운영은 미검증입니다.'
         : '기본 편성에서 이 자리만 바꿀 때의 조건입니다.';
       operation.hidden = !changes.length;
@@ -241,6 +264,18 @@
       const name = id === slot ? member.name : data.alternatives.find(item => item.replaces === slot && item.id === id).name;
       status.textContent = id === slot ? `${member.name} 기본 편성으로 복원했습니다.` : `${member.name} 대신 ${name} 편성`;
       if (button.closest('[hidden]')) button.closest('[data-member-id]')?.querySelector('[data-alternative-summary]')?.focus();
+    });
+    for (const button of variantChoices) button.addEventListener('click', () => {
+      const ids = button.dataset.costVariantChoice.split(',');
+      if (ids.length !== data.members.length) return;
+      const lineup = new Map(data.members.map((member, index) => [member.id, ids[index]]));
+      for (const [slot, id] of lineup) {
+        const blocked = blockedReason(slot, id, lineup);
+        if (blocked) { status.textContent = blocked; return; }
+      }
+      selected = lineup;
+      renderPreview();
+      status.textContent = '대체 편성으로 변경했습니다.';
     });
     reset.addEventListener('click', () => {
       for (const member of data.members) selected.set(member.id, member.id);
