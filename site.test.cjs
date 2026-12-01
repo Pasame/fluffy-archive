@@ -578,14 +578,58 @@ for (const profile of profiles) {
   }
 }
 const plans = require('./site/party-costs.json');
+const { characterCost, coneCost, twoEidolonGoalCost, investmentLadder } = require('./site/party-costs.cjs');
 assert.deepEqual(Object.keys(plans.parties).sort(), parties.map(p => p.id).sort());
+for (const profile of profiles) {
+  const isFiveStar = releasedRoster.characters.find(character => character.id === profile.characterId)?.rarity === 5;
+  if (isFiveStar && !profile.name.startsWith('개척자(')) {
+    assert.equal(Object.values(coneLabels).filter(cone => cone.rarity === 5 && cone.owner === profile.name).length, 1, `unique signature for the full-team goal: ${profile.name}`);
+  }
+}
+const shopAndOffBanner = ['1203','1303','1112','1217','1309','1218','1102','1205','1208','1221','1302','1006'];
+for (const id of [...shopAndOffBanner, '1101', '1106', '8010']) {
+  assert.deepEqual([0, 1, 2, 4, 6].map(rank => characterCost(id, rank)), [0, 0, 0, 0, 0], `all copies free for ${id}`);
+}
+for (const id of ['1506','1507','1512','1511','1204','1213','1308']) {
+  assert.deepEqual([0, 1, 2, 4].map(rank => characterCost(id, rank)), [1, 2, 3, 5], `separate form or limited pool: ${id}`);
+}
+for (const id of ['23000','23001','23003','23007','23008','23009','23011','23016','23017','23018','23019','23026','23029','23030','24000','20000']) {
+  assert.equal(coneCost(id, 1), 0);
+  assert.equal(coneCost(id, 5), 0);
+}
+assert.deepEqual([1, 2, 5].map(rank => coneCost('23058', rank)), [1, 2, 5]);
+assert.deepEqual(['1102','1006','1506','8010','1213'].map(twoEidolonGoalCost), [0, 0, 4, 0, 4]);
+assert.throws(() => characterCost('unreleased'), RangeError);
+assert.throws(() => coneCost('23058', 6), RangeError);
+const exampleMembers = ['1505', '1502', '1511', '1503'].map(id => ({id}));
+const stepTo = eidolon => ({member: '1505', eidolon});
+assert.deepEqual(investmentLadder(exampleMembers, [stepTo(1), stepTo(2), stepTo(4)]).map(step => step.total), [5, 6, 8], 'a justified E4 also pays for E3');
+assert.throws(() => investmentLadder(exampleMembers, [stepTo(2)]), /eidolon/);
+assert.throws(() => investmentLadder(exampleMembers, [stepTo(1), stepTo(1)]), /eidolon/);
+assert.throws(() => investmentLadder(exampleMembers, [{member:'1505', cone:'23065'}]), /signature/);
+assert.throws(() => investmentLadder(exampleMembers, [{member:'1006', eidolon:1}]), /outside/);
 for (const doc of parties) {
   const plan = plans.parties[doc.id];
-  const base = doc.party.members.filter(m => !plans.zeroCostCharacters.includes(m.id)).length;
+  const base = doc.party.members.reduce((sum, member) => sum + characterCost(member.id), 0);
   const html = createVisuals({profiles, assets, docs, escape: String}).partyDetail(doc, '../../');
   assert.ok(html.includes(`data-cost-base>${base}</strong>`));
-  assert.ok(html.includes(`기본 편성 추천 · ${base + (plan.eidolon || Number(Boolean(plan.cone)))}코스트`));
-  if (plan.member) assert.ok(doc.party.members.some(m => m.id === plan.member));
-  if (plan.cone) assert.equal(coneLabels[plan.cone].owner, profiles.find(p => p.characterId === plan.member).name);
+  const goal = doc.party.members.reduce((sum, member) => sum + twoEidolonGoalCost(member.id), 0);
+  assert.ok(html.includes(`data-cost-goal>${goal}</strong>`));
+  assert.ok(plan.steps.length > 0, doc.id);
+  const ladder = investmentLadder(doc.party.members, plan.steps);
+  assert.deepEqual([...html.matchAll(/class="cost-total">(\d+)코</g)].map(match => Number(match[1])), ladder.map(step => step.total), doc.id);
+  for (const step of ladder) {
+    assert.ok(step.reason.trim() && new URL(step.source).protocol === 'https:');
+    assert.ok(html.includes(step.reason) && html.includes(step.source));
+    if (step.cone) assert.equal(coneLabels[step.cone].owner, profiles.find(p => p.characterId === step.member).name);
+  }
+}
+const evaSteps = investmentLadder(exampleMembers, plans.parties['hsr-evanescia-elation'].steps);
+assert.deepEqual(evaSteps.slice(0, 3).map(step => [step.member, step.eidolon || step.cone, step.total]), [['1505',1,5],['1505','23058',6],['1505',2,7]]);
+assert.equal(evaSteps.at(-1).total, 16);
+for (const [id, member] of [['hsr-qingque-team','1201'],['hsr-misha-freeze','1106']]) {
+  const doc = parties.find(p => p.id === id);
+  const step = investmentLadder(doc.party.members, plans.parties[id].steps).find(step => step.member === member && step.eidolon === 4);
+  assert.equal(step.extra, 0, 'all intervening copies of a four-star are free');
 }
 console.log('PASS character-specific before/after effects and every party investment plan');

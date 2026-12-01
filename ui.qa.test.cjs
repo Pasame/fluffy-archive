@@ -113,6 +113,19 @@ async function verifyArchiveTools(browser) {
       await rarity.click();
       assert.equal(await page.locator('[data-character]:visible:not([data-rarity="4"])').count(), 0);
 
+      await page.goto(pathToFileURL(path.join(__dirname, 'guides/hsr-hysilens-dot/index.html')).href);
+      const alternatives = page.locator('[data-member-id="1307"] [data-slot-alternatives]');
+      const disclosure = alternatives.locator('[data-alternative-summary]');
+      assert.equal(await alternatives.locator('.replacement-character:visible').count(), 0);
+      await disclosure.press('Enter');
+      const longList = alternatives.locator('.many-alternatives');
+      assert.equal(await longList.locator('.replacement-character').count(), 8);
+      assert.ok(await longList.evaluate(el => el.scrollHeight > el.clientHeight && el.clientHeight <= innerHeight * .56 + 1));
+      const lastCandidate = longList.locator('.replacement-character').last();
+      await lastCandidate.focus();
+      assert.ok(await longList.evaluate(el => el.scrollTop > 0));
+      await disclosure.press('Space');
+
       await page.goto(home + '#tools');
       await page.locator('#tools a[href="tools/hsr-equipment/index.html"]').click();
       const query = page.locator('[data-equipment-query]');
@@ -245,7 +258,18 @@ async function verifyGuidePreview(browser) {
   await page.goto(partyGuide);
   const evaParty = page.locator('[data-party-preview="hsr-evanescia-elation"]');
   const evaLink = evaParty.locator('[data-calculator-link]');
-  const pick = (slot, member) => evaParty.locator(`.replacement-character[data-slot="${slot}"][data-party-option="${member}"]`).click();
+  const pick = async (slot, member) => {
+    const candidates = evaParty.locator(`[data-member-id="${slot}"] [data-slot-alternatives]`);
+    if (!await candidates.evaluate(el => el.open)) await candidates.locator('[data-alternative-summary]').press('Enter');
+    await candidates.locator(`.replacement-character[data-party-option="${member}"]`).click();
+  };
+  assert.equal(await evaParty.locator('[data-cost-base]').innerText(), '4');
+  assert.equal(await evaParty.locator('[data-cost-goal]').innerText(), '16');
+  assert.equal(await evaParty.locator('[data-slot-alternatives][open]').count(), 0);
+  assert.equal(await evaParty.locator('.cost-step summary:visible').count(), 3);
+  await evaParty.locator('.cost-more > summary').press('Enter');
+  assert.equal(await evaParty.locator('.cost-step summary:visible').count(), 12);
+  await evaParty.locator('.cost-more > summary').press('Space');
   await pick('1502', '8010');
   const duplicateTrail = evaParty.locator('.replacement-character[data-slot="1511"][data-party-option="8010"]');
   assert.equal(await duplicateTrail.getAttribute('aria-disabled'), 'true');
@@ -256,6 +280,9 @@ async function verifyGuidePreview(browser) {
   assert.equal(await evaLink.getAttribute('href'), null);
   assert.match(await evaParty.locator('[data-calculator-unavailable]').innerText(), /키레네/);
   await pick('1503', '1217');
+  assert.equal(await evaParty.locator('[data-cost-base]').innerText(), '2');
+  assert.equal(await evaParty.locator('[data-cost-goal]').textContent(), '8');
+  assert.ok(await evaParty.locator('[data-cost-plan]').isHidden());
   assert.match(await evaLink.getAttribute('href'), /#guide-party=eva\.134,trail\.160,aeon\.160,huohuo\.160$/);
   await page.locator('[data-choice="party-hsr-sparxie-team"]').click();
   const sparxieLink = page.locator('[data-calculator-link="hsr-sparxie-team"]');
