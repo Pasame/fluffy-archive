@@ -84,6 +84,61 @@ async function verifyDraftRecovery(page, peer) {
     await page.reload();
     assert.deepEqual(await slots(page), ['', '', '', '']);
   };
+
+  // A failed slot write must survive a real storage event from a second tab.
+  await select.selectOption('free');
+  await peer.reload();
+  await page.evaluate(() => {
+    const base = 'fluffy-team-planner-draft-v1:0';
+    const { revision } = JSON.parse(localStorage.getItem(base));
+    const firstSlotKey = `${base}:${revision}:0`;
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key !== firstSlotKey) return original.call(this, key, value);
+      Storage.prototype.setItem = original;
+      throw new DOMException('one failed slot write', 'QuotaExceededError');
+    };
+  });
+  await prepare(page, 0, '선데이');
+  await choose(page, '1313');
+  const status = page.locator('[data-team-status]');
+  assert.match(await status.innerText(), /저장되지 않은/);
+  // A mode notification can arrive while this tab is temporarily unable to read the party.
+  await page.evaluate(() => {
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function(key) {
+      if (key !== 'fluffy-team-planner-draft-v1:0') return original.call(this, key);
+      Storage.prototype.getItem = original;
+      throw new DOMException('one failed party read', 'SecurityError');
+    };
+  });
+  const otherMode = await peer.locator('[data-team-count][aria-pressed="false"]').getAttribute('data-team-count');
+  await peer.locator(`[data-team-count="${otherMode}"]`).click();
+  await page.locator(`[data-team-count="${otherMode}"][aria-pressed="true"]`).waitFor();
+  assert.equal((await slots(page))[0], '1313');
+  await prepare(peer, 1, '제레');
+  await choose(peer, '1102');
+  await page.locator('[data-team-half="0"] [data-team-member="1102"]').waitFor();
+  assert.deepEqual(await slots(page), ['1313', '1102', '', '']);
+  await prepare(page, 2, '곽향');
+  await choose(page, '1217');
+  assert.doesNotMatch(await status.innerText(), /저장되지 않은/);
+  await page.reload();
+  assert.deepEqual(await slots(page), ['1313', '1102', '1217', '']);
+
+  await prepare(page, 3, 'ㅅㄷㅇ');
+  const choices = page.locator('[data-team-choice]');
+  assert.equal(await choices.count(), 1);
+  assert.equal(await choices.getAttribute('data-team-choice'), '1313');
+  assert.ok(await choices.isDisabled(), 'an initial search keeps duplicate deployments blocked');
+  const query = page.locator('[data-team-query]');
+  await query.fill('ㅇㅂㄴㅅㅇ');
+  await query.press('Enter');
+  const evanescia = page.locator('[data-team-choice="1505"]');
+  assert.ok(await evanescia.evaluate(node => node === document.activeElement));
+  await evanescia.press('Enter');
+  assert.equal((await slots(page))[3], '1505');
+
   // Hold cross-tab notifications until both user inputs have committed.
   for (const tab of [page, peer]) await tab.addInitScript(() =>
     window.addEventListener('storage', event => event.stopImmediatePropagation()));
