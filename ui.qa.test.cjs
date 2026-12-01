@@ -6,6 +6,22 @@ const state = require('./state.js');
 const launch={headless:true};
 if(process.env.PLAYWRIGHT_CHROME_PATH)launch.executablePath=process.env.PLAYWRIGHT_CHROME_PATH;
 
+// Cloud browsers can use the project server when file navigation is unavailable.
+const serverOrigin = process.env.QA_HTTP_ORIGIN && new URL(process.env.QA_HTTP_ORIGIN).origin;
+function testUrl(...parts) {
+  const file = path.join(...parts);
+  return serverOrigin ? new URL(file, serverOrigin).href : pathToFileURL(path.join(__dirname, file)).href;
+}
+function externalRequest(url) {
+  return /^https?:/.test(url) && new URL(url).origin !== serverOrigin;
+}
+async function qaContext(browser, options) {
+  const context = await browser.newContext({...options, offline: !serverOrigin});
+  if (serverOrigin) await context.route(/^https?:/, route =>
+    externalRequest(route.request().url()) ? route.abort() : route.continue());
+  return context;
+}
+
 async function verifyCalendarHover(page, home) {
   await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+09:00'));
   await page.goto(home);
@@ -89,7 +105,7 @@ async function verifyThirdParty(page) {
 }
 
 async function verifySubstituteInvestments(page, width) {
-  await page.goto(pathToFileURL(path.join(__dirname, 'guides/hsr-firefly-super-break/index.html')).href);
+  await page.goto(testUrl('guides/hsr-firefly-super-break/index.html'));
   const party = page.locator('[data-party-preview]');
   const chooser = party.locator('[data-cost-variant-choices]');
   const budget = chooser.locator('[data-cost-variant-choice="1310,1303,8006,1301"]');
@@ -157,21 +173,77 @@ async function verifyExpiredCodeFeedback(page) {
   assert.ok(await page.locator('summary').evaluate(el => el === document.activeElement));
 }
 
+async function verifyDecemberCalendar(page, home) {
+  const visit = async time => {
+    await page.clock.setFixedTime(new Date(time + '+09:00'));
+    await page.goto(home);
+  };
+  await visit('2026-12-01T12:00:00');
+  for (const type of ['pass', 'login', 'claim']) {
+    const toggle = page.locator('[data-calendar-type="' + type + '"]');
+    if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+  }
+  const tip = page.locator('[data-calendar-tooltip]');
+  async function open(id) {
+    await page.locator('[data-calendar-event="' + id + '"]').press('Enter');
+    await tip.waitFor();
+  }
+  await open('zzz-34-premiere');
+  const rewards = tip.locator('.calendar-reward');
+  const steps = (await rewards.allInnerTexts()).map(text => text.match(/스텁 ([\d,]+)개/)[1]);
+  assert.deepEqual([...new Set(steps)], ['300','1,000','2,000','4,000','7,000','10,000','15,000']);
+  const premiere = await tip.innerText();
+  for (const detail of [/에테르 배터리 × 2/, /조율 튜너 × 1/, /공진 코어 장치 × 2/,
+    /밤의 유령」＆「밤의 유령/, /조화의 울림」＆「바다의 메아리/, /종료 후 칩 4개 지급/,
+    /종료 후 특별 초대장 2장 지급/, /질주를 기다리며/, /반짝이는 삼중주/, /잠들지 않는 낮/]) assert.match(premiere, detail);
+  await page.keyboard.press('Escape');
+  await open('zzz-34-new-eridu-city-fund');
+  const fund = await tip.innerText();
+  for (const detail of [/폴리크롬 × 680/, /폴리크롬 × 208/, /별바다와 함께/, /가이드 키트/,
+    /은하로 떠나는 모험/, /실전 시뮬레이션룸/, /별도 웹 구매 기한 미확인/]) assert.match(fund, detail);
+  await tip.locator('[data-check-kind="participate"]').check();
+  await page.keyboard.press('Escape');
+
+  const deadlines = page.locator('[data-calendar-deadlines]');
+  async function checkRows(time, title, expected) {
+    await visit(time);
+    await deadlines.locator('summary').press('Enter');
+    const list = deadlines.locator('[data-calendar-deadline-list]');
+    await list.locator('li, p').first().waitFor();
+    const rows = list.locator('li').filter({has: page.getByText(title, {exact:true})});
+    assert.deepEqual((await rows.locator('small').allInnerTexts()).map(text => text.split(' · ').pop()), expected);
+    return rows;
+  }
+  const fundTitle = '3.4 리두 펀드';
+  await checkRows('2027-01-08T03:59:59', fundTitle, []);
+  await checkRows('2027-01-08T04:00:00', fundTitle, ['구매 마감']);
+  await checkRows('2027-01-08T04:30:00', fundTitle, ['구매 마감']);
+  const both = await checkRows('2027-01-08T05:00:00', fundTitle, ['구매 마감','패스 참여 마감']);
+  assert.ok(await both.locator('input').isChecked());
+  await checkRows('2027-01-11T04:00:01', fundTitle, ['패스 참여 마감']);
+  await checkRows('2027-01-11T05:00:01', fundTitle, []);
+  const honor = '4.7 무명의 공훈';
+  await checkRows('2026-12-17T05:00:00', honor, ['웹 구매 마감']);
+  await checkRows('2026-12-18T05:00:00', honor, ['웹 구매 마감','구매 마감','패스 참여 마감']);
+  await checkRows('2026-12-20T05:00:01', honor, ['구매 마감','패스 참여 마감']);
+}
+
 async function verifyArchiveTools(browser) {
-  const home = pathToFileURL(path.join(__dirname, 'index.html')).href;
-  const catalog = pathToFileURL(path.join(__dirname, 'games/hsr/index.html')).href;
+  const home = testUrl('index.html');
+  const catalog = testUrl('games/hsr/index.html');
   for (const width of [320, 390, 1280]) {
-    const context = await browser.newContext({ offline: true, reducedMotion: 'reduce', hasTouch: width < 768, viewport: { width, height: 844 } });
+    const context = await qaContext(browser, { reducedMotion: 'reduce', hasTouch: width < 768, viewport: { width, height: 844 } });
     try {
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {
-        if (/^https?:/.test(request.url())) errors.push(request.url());
+        if (externalRequest(request.url())) errors.push(request.url());
       });
 
       await verifyExpiredCodeFeedback(page);
       await verifyCalendarHover(page, home);
+      await verifyDecemberCalendar(page, home);
       await verifySubstituteInvestments(page, width);
       await page.goto(catalog);
       const upcoming = page.getByRole('switch', {name: '미출시 포함'});
@@ -184,7 +256,7 @@ async function verifyArchiveTools(browser) {
       await rarity.click();
       assert.equal(await page.locator('[data-character]:visible:not([data-rarity="4"])').count(), 0);
 
-      await page.goto(pathToFileURL(path.join(__dirname, 'guides/hsr-hysilens-dot/index.html')).href);
+      await page.goto(testUrl('guides/hsr-hysilens-dot/index.html'));
       const alternatives = page.locator('[data-member-id="1307"] [data-slot-alternatives]');
       const disclosure = alternatives.locator('[data-alternative-summary]');
       assert.equal(await alternatives.locator('.replacement-character:visible').count(), 0);
@@ -233,10 +305,10 @@ async function verifyArchiveTools(browser) {
 }
 
 async function verifyGuidePreview(browser) {
- const context = await browser.newContext({ offline: true });
+ const context = await qaContext(browser, {});
  try {
   const page = await context.newPage();
-  const calculatorUrl = pathToFileURL(path.join(__dirname, 'tools', 'aha', 'index.html')).href;
+  const calculatorUrl = testUrl('tools', 'aha', 'index.html');
   const guide = engine.defaults();
   guide.slots[0].panel = 233.456;
   const previewUrl = `${calculatorUrl}?preview=guide#aha=${state.encode(guide)}`;
@@ -325,7 +397,7 @@ async function verifyGuidePreview(browser) {
   await page.reload();
   assert.equal(await speed.inputValue(), '225.678', 'explicitly applied preview survives reload');
 
-  const partyGuide = pathToFileURL(path.join(__dirname, 'guides', 'hsr-elation-hypercarry', 'index.html')).href;
+  const partyGuide = testUrl('guides', 'hsr-elation-hypercarry', 'index.html');
   await page.goto(partyGuide);
   const evaParty = page.locator('[data-party-preview="hsr-evanescia-elation"]');
   const evaLink = evaParty.locator('[data-calculator-link]');
@@ -406,9 +478,9 @@ async function verifyGuidePreview(browser) {
   await verifyGuidePreview(browser);
   console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');
   for(const width of [1280,1024,768,390,320]){
-   const context=await browser.newContext({viewport:{width,height:844},offline:true}),page=await context.newPage(),errors=[],requests=[];
-   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
-   await page.goto(pathToFileURL(path.join(__dirname,'tools','aha','index.html')).href);
+   const context=await qaContext(browser, {viewport:{width,height:844}}),page=await context.newPage(),errors=[],requests=[];
+   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(externalRequest(r.url()))requests.push(r.url());});
+   await page.goto(testUrl('tools','aha','index.html'));
    const main=page.locator('#calculator'),picker=page.locator('#picturePicker');
    const pick=async(id,value)=>{
      await main.locator('[data-picker="'+id+'"]').click();
@@ -648,7 +720,7 @@ async function verifyGuidePreview(browser) {
    assert.equal(await main.locator('[data-slot="3"]').inputValue(),'huohuo');assert.equal(await main.locator('#combat0').innerText(),'224.240');
    await main.locator('#plot [data-tooltip]').first().press('Enter');assert.equal(await main.locator('#timelineTooltip').isVisible(),true);
    await main.locator('#plot [data-tooltip]').first().press('Escape');assert.equal(await main.locator('#timelineTooltip').isVisible(),false);
-   const fileURL=pathToFileURL(path.join(__dirname,'tools','aha','index.html')).href;
+   const fileURL=testUrl('tools','aha','index.html');
    await page.goto(fileURL+'#aha=INVALID!!!');assert.ok((await page.locator('#sessionNotice').innerText()).includes('열 수 없어요'));
    await page.evaluate(()=>{
     const c=AhaEngine.defaults();c.slots[0].panel=217.654;c.slots[3]=AhaEngine.slot('aeon',160);c.slots[3].ahaStart=false;c.slots[3].betaPlanar='joy';delete c.slots[3].planarSet;c.rumor={enabled:true,owned:false,waveAscension:false};

@@ -275,6 +275,15 @@ assert.ok(deadlinesWithin72h([webPass], stamp(webPass.webPurchaseEnd) - hour,
   new Set([webPass.game]), allTypes).some(entry => entry.label === '웹 구매 마감'));
 const premiere = compactEvent(data.events.find(event => event.id === 'zzz-34-premiere'));
 assert.match(renderDetails(premiere, games), /S급 W-엔진 선택 보상.*7,000.*S급 에이전트 선택 보상.*10,000.*잠들지 않는 낮.*15,000/);
+const premiereRewards = renderDetails(premiere, games);
+for (const choice of ['거미가 남긴 악장', '너구리의 7단 변신', '복을 뿜는 맹호', '심금을 울리는 야상곡',
+  '유즈하', '귤복복', '이블린', '종료 후 칩 4개 지급', '종료 후 특별 초대장 2장 지급']) {
+  assert.ok(premiereRewards.includes(choice), choice);
+}
+const polychromes = fund.rewards.filter(reward => reward.name === '폴리크롬');
+assert.deepEqual(polychromes.map(reward => reward.quantity), [680, 208]);
+assert.match(polychromes[0].note, /성장 플랜 해제 즉시/);
+assert.match(polychromes[1].note, /프리미엄 플랜 해제 즉시 추가/);
 const zzz33 = compactEvent(data.events.find(event => event.id === 'zzz-version-33'));
 const [versionEnd] = deadlinesWithin72h([zzz33], deadlineNow, new Set(['zzz']), allTypes);
 assert.deepEqual([versionEnd.label, versionEnd.display, versionEnd.kind], ['버전 종료', '12/2 06:59', null]);

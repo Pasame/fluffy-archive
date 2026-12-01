@@ -212,7 +212,9 @@
     return groups.map(({ display, entries }) => '<section class="calendar-deadline-group"><h3>' + esc(display) + '</h3><ul role="list">' +
       entries.map(({ event, kind, label }) => {
         const game = games.find(game => game.id === event.game);
-        const type = kind === 'participate' ? TYPES[event.type] : kind === 'claim' ? label.replace(/ 마감$/, '') : label;
+        let type = label;
+        if (kind === 'claim') type = label.replace(/ 마감$/, '');
+        if (kind === 'participate') type = event.type === 'pass' ? '패스 참여 마감' : TYPES[event.type];
         return '<li class="calendar-deadline-item">' + image(game.image, 26) + '<div><strong>' + esc(event.title) + '</strong><small>' +
           esc(game.name) + ' · ' + esc(type) + '</small></div>' + checkControl(event, kind, true) + '</li>';
       }).join('') + '</ul></section>').join('');
