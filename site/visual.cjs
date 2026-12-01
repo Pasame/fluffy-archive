@@ -1,6 +1,6 @@
 const upgrades = require('./character-upgrades.json');
 const partyCosts = require('./party-costs.json');
-const zeroCost = new Set(partyCosts.zeroCostCharacters);
+const { characterCost, twoEidolonGoalCost, investmentLadder } = require('./party-costs.cjs');
 const characterFilters = require('./character-filters.json');
 const rarityById = new Map(require('./hsr-roster.json').characters.map(character => [character.id, character.rarity]));
 const releaseDates = require('./hsr-release-order.json').dates;
@@ -281,26 +281,44 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
     const plan = partyCosts.parties[doc.id];
     if (!plan) throw new Error(`Missing party cost recommendation: ${doc.id}`);
     const members = doc.party.members;
-    const costs = Object.fromEntries([...members, ...(doc.party.alternatives || [])].map(member => [member.id, Number(!zeroCost.has(member.id))]));
-    const base = members.filter(member => !zeroCost.has(member.id)).length;
-    const target = members.find(member => member.id === (plan.member || doc.party.coreMemberIds[0]));
-    if (!target) throw new Error(`Invalid cost target: ${doc.id}`);
-    const profile = profiles.find(profile => profile.characterId === target.id);
-    const cone = plan.cone && profile.cones.find(cone => cone.id === plan.cone);
-    if (plan.cone && !cone) throw new Error(`Missing recommended cone: ${doc.id}`);
-    const extra = cone ? 1 : plan.eidolon || 0;
-    const investment = cone ? `${target.name} · ${cone.name} 1중첩` : extra ? `${target.name} ${extra}돌` : '추가 한정 투자 없이 운용';
-    const source = profile.sources.find(source => source.url.includes('prydwen.gg/star-rail/characters/'));
-    const referenceLabel = profile.sources.find(source => source.url === plan.reference)?.label || '투자 순서 분석';
-    return `<section class="visual-section party-cost" data-party-costs="${escape(JSON.stringify(costs))}"><h2>추천 코스트</h2>
-      <p>선택 편성 명함 · <strong data-cost-base>${base}</strong>코스트</p>
-      <p class="eyebrow" data-cost-breakdown>${members.map(m => escape(m.name) + ' ' + Number(!zeroCost.has(m.id))).join(' + ')}</p>
-      <div data-cost-plan><h3>기본 편성 추천 · ${base + extra}코스트</h3><p><strong>${escape(investment)}</strong> · 추가 ${extra}코스트</p>
-        <p>${escape(plan.reason)}</p>
-        <p><a href="${prefix}guides/${profile.id}/index.html">캐릭터 육성 근거</a>${source ? ` · <a href="${escape(source.url)}">캐릭터 분석 ↗</a>` : ''}${plan.reference ? ` · <a href="${escape(plan.reference)}">${escape(referenceLabel)} ↗</a>` : ''}</p></div>
-      <details class="equipment-reason"><summary>코스트 계산 기준</summary>
-        <p>한정 5성 명함·추가 1돌·한정 광추 1장은 각각 1코스트입니다. 4성, 개척자, 초기 상시 5성 7명은 0으로 계산합니다. 기간 한정으로 배포·교환한 캐릭터도 원래 한정이면 1로 셉니다. 기연 성혼은 일반 돌파와 별개로 계산에서 제외합니다.</p>
-        <p>4.7 기준(2026년 12월 1일). 명함 합계에는 한정 광추를 넣지 않습니다. 추천 합계는 기본 네 명을 보유한 상태에서 본문에 적힌 추가 투자까지 합한 자료실 권장안입니다. <a href="https://www.reddit.com/r/SaberMainsHSR/comments/1nnhjoh/">커뮤니티 계산 용례 ↗</a></p></details></section>`;
+    const candidates = [...members, ...(doc.party.alternatives || [])];
+    const costs = Object.fromEntries(candidates.map(member => [member.id, characterCost(member.id)]));
+    const goals = Object.fromEntries(candidates.map(member => [member.id, twoEidolonGoalCost(member.id)]));
+    const base = members.reduce((sum, member) => sum + costs[member.id], 0);
+    const goal = members.reduce((sum, member) => sum + goals[member.id], 0);
+    const ladder = investmentLadder(members, plan.steps);
+    const rows = ladder.map(step => {
+      const member = members.find(entry => entry.id === step.member);
+      const title = member.name + (step.cone ? ' 전광' : ' ' + step.eidolon + '돌');
+      const artwork = step.cone ? image('cones', step.cone, prefix) : image('characters', member.id, prefix);
+      const sources = [step.source, ...(step.sources || [])];
+      const links = sources.map((url, i) => `<a href="${escape(url)}">${i ? '추가 근거' : '효과 근거'} ↗</a>`).join(' · ');
+      return `<li><details class="cost-step"><summary><span class="cost-total">${step.total}코</span>${artwork}<strong>${escape(title)}</strong>${step.extra === 0 ? '<small>+0코</small>' : step.extra > 1 ? `<small>+${step.extra}코</small>` : ''}</summary>
+        <div class="cost-reason">${step.cone ? `<strong>${escape(assets.cones[step.cone].name)} · 1재</strong>` : ''}<p>${escape(step.reason)}</p>${links}</div></details></li>`;
+    });
+    const exchangeNames = partyCosts.exchange.flatMap(update => update.characters).map(id => assets.characters[id].name);
+    const offBannerNames = partyCosts.offBanner.flatMap(update => update.characters).map(id => assets.characters[id].name);
+    const citations = new Map(partyCosts.exchange.map(update => [update.source, update.version + ' 상점']));
+    for (const update of partyCosts.offBanner) citations.set(update.source, update.version + (citations.has(update.source) ? ' 종합' : ' 픽뚫'));
+    const references = [...citations].map(([url, label]) => `<a href="${escape(url)}">${escape(label)} ↗</a>`).join(' · ');
+    const partyReferences = (plan.sources || []).map(url => `<a href="${escape(url)}">${escape(new URL(url).hostname.replace(/^www\./, ''))} ↗</a>`).join(' · ');
+    return `<section class="visual-section party-cost" data-party-costs="${escape(JSON.stringify(costs))}" data-party-goals="${escape(JSON.stringify(goals))}"><h2>파티 코스트</h2>
+      <p class="cost-base">선택 편성 명함 <strong data-cost-base>${base}</strong>코스트</p>
+      <p class="cost-breakdown" data-cost-breakdown>${members.map(m => escape(m.name) + ' ' + costs[m.id]).join(' + ')}</p>
+      <details class="cost-goal"><summary>전원 2돌 · 전광 1재 <strong data-cost-goal>${goal}</strong>코스트</summary>
+        <p class="cost-breakdown" data-cost-goal-breakdown>${members.map(m => escape(m.name) + ' ' + goals[m.id]).join(' + ')}</p>
+        <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
+      <p class="party-note" data-cost-variant hidden>기본 편성을 복원하면 추천 투자 순서를 볼 수 있습니다.</p>
+      <div data-cost-plan><h3>추천 투자 순서</h3>
+        ${rows.length ? `<ol class="cost-ladder" aria-label="기본 편성 누적 코스트">${rows.slice(0, 3).join('')}</ol>` : '<p>명함 편성으로 시작하세요.</p>'}
+${rows.length > 3 ? `        <details class="cost-more"><summary>이후 투자 ${rows.length - 3}단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트">${rows.slice(3).join('')}</ol></details>` : ''}
+        ${plan.note ? `<p class="cost-note">${escape(plan.note)}</p>` : ''}</div>
+      <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
+        <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
+        <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
+        <p>금빛 영혼 교환 · ${escape(exchangeNames.join(', '))}<br>별빛 인연의 초대 추가 캐릭터 · ${escape(offBannerNames.join(', '))}</p>
+        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 기본 네 명의 역할과 발동 조건을 고려한 권장안입니다.</p>
+        <p>${references}</p>${partyReferences ? `<p>편성 근거 · ${partyReferences}</p>` : ''}</details></section>`;
   }
 
   function characterDetail(doc, prefix) {
@@ -417,17 +435,17 @@ ${targetPanels}
           ${profile ? `<a class="text-link" href="${prefix}guides/${profile.id}/index.html">육성 보기 →</a>` : ''}</div>`;
       }).join('');
       const alternativesHtml = alternatives.length ? `
-        <div class="slot-alternatives">
-          <p class="replacement-label">${escape(member.name)} 대체</p>
+        <details class="slot-alternatives" data-slot-alternatives>
+          <summary data-alternative-summary><span class="sr-only">${escape(member.name)} </span>대체 후보 ${alternatives.length}명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="${member.id}" data-slot="${member.id}" aria-pressed="true">${escape(member.name)}로 복원</button>
-          <ul>${alternatives.map(alternative => {
+          <ul${alternatives.length >= 5 ? ` class="many-alternatives" tabindex="0" aria-label="${escape(member.name)} 대체 후보 목록"` : ''}>${alternatives.map(alternative => {
             const profile = profiles.find(item => item.characterId === alternative.id);
             return `<li data-replaces="${member.id}">
               <button type="button" class="replacement-character" data-party-option="${alternative.id}" data-slot="${member.id}" aria-pressed="false" aria-label="${escape(member.name)} 대신 ${escape(alternative.name)} 선택">${image('characters', alternative.id, prefix)}<strong>${escape(alternative.name)}</strong></button>
-              <details><summary>교체할 때 확인</summary><p>${escape(alternative.reason)}</p></details>${profile ? `<a class="text-link" href="${prefix}guides/${profile.id}/index.html">육성 보기 →</a>` : ''}
+              <details><summary>교체 조건</summary><p>${escape(alternative.reason)}</p>${profile ? `<a class="text-link" href="${prefix}guides/${profile.id}/index.html">육성 보기 →</a>` : ''}</details>
             </li>`;
           }).join('')}</ul>
-        </div>` : '';
+        </details>` : '';
       return `<div class="roster-slot" data-member-id="${member.id}">${card}${previewCards}${alternativesHtml}</div>`;
     }).join('');
     const calculator = calculatorForParty(party, prefix);
@@ -446,7 +464,7 @@ ${targetPanels}
         <header class="party-header">${heading}<p data-base-summary>${escape(doc.summary)}</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
-          <p class="party-note" data-preview-status role="status">대체 얼굴을 누르면 편성이 바뀝니다.</p>
+          <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid">${roster}</div>
           <p class="party-note" data-base-note>${escape(party.note)}</p>${calculatorCta}
         </section>

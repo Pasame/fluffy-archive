@@ -249,19 +249,35 @@ partyQuery.events.input();
 assert.equal(partyTiles[1].getAttribute('href'), '/party?party=sparxie', 'matching grouped dealer opens directly');
 console.log('PASS party search restores its URL and combines member names with category without changing sort order');
 
-function previewFixture(data, costs) {
+function previewFixture(data, costs, goals) {
   const buttons = [];
   const slots = data.members.map(member => {
     const candidates = data.alternatives.filter(item => item.replaces === member.id);
     const cards = [member, ...candidates].map(item => ({ dataset: { memberPreview: item.id }, hidden: item.id !== member.id }));
+    const summary = control();
+    const selection = { hidden: true, textContent: '' };
+    const slot = {
+      dataset: { memberId: member.id }, cards, summary, selection, open: false,
+      querySelector(selector) {
+        if (!candidates.length) return null;
+        return { '[data-selected-replacement]': selection, '[data-alternative-summary]': summary }[selector] || null;
+      },
+      querySelectorAll() { return cards; },
+    };
     for (const candidate of [member, ...candidates]) buttons.push(control({ slot: member.id, partyOption: candidate.id }));
-    return { dataset: { memberId: member.id }, cards, querySelectorAll() { return cards; } };
+    for (const candidate of candidates) {
+      const badge = control({ slot: member.id, partyOption: candidate.id, badge: true });
+      badge.closest = selector => selector === '[data-member-id]' ? slot : selector === '[hidden]' && cards[0].hidden ? cards[0] : null;
+      buttons.push(badge);
+    }
+    return slot;
   });
   const operations = { children: [], replaceChildren() { this.children = []; }, append(child) { this.children.push(child); } };
   const fields = {
     '[data-preview-data]': { textContent: JSON.stringify(data) },
-    '[data-party-costs]': costs && control({ partyCosts: JSON.stringify(costs) }),
-    '[data-cost-base]': {}, '[data-cost-breakdown]': {}, '[data-cost-plan]': {},
+    '[data-party-costs]': costs && control({ partyCosts: JSON.stringify(costs), partyGoals: JSON.stringify(goals) }),
+    '[data-cost-base]': {}, '[data-cost-breakdown]': {}, '[data-cost-plan]': {}, '[data-cost-variant]': {},
+    '[data-cost-goal]': {}, '[data-cost-goal-breakdown]': {},
     '[data-preview-status]': control(), '[data-party-reset]': control(),
     '[data-preview-operation]': { querySelector: () => operations },
     '[data-base-note]': {}, '[data-base-operation]': {}, '[data-operation-heading]': {}, '[data-base-summary]': {}, '[data-preview-scope]': {},
@@ -272,7 +288,9 @@ function previewFixture(data, costs) {
     fields, slots, buttons, operations,
     querySelector(selector) { return fields[selector]; },
     querySelectorAll(selector) { return selector === '[data-member-id]' ? slots : buttons; },
-    pick(slot, id) { buttons.find(button => button.dataset.slot === slot && button.dataset.partyOption === id).events.click(); },
+    pick(slot, id, badge = false) {
+      buttons.find(button => button.dataset.slot === slot && button.dataset.partyOption === id && Boolean(button.dataset.badge) === badge).events.click();
+    },
     selected() { return slots.map(slot => slot.cards.find(card => !card.hidden).dataset.memberPreview); },
   };
 }
@@ -290,8 +308,14 @@ const calculatorLink = preview.fields['[data-calculator-link]'];
 const calculatorUnavailable = preview.fields['[data-calculator-unavailable]'];
 const calculatorHref = slots => partyData.calculator.href + slots;
 assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
-preview.pick('1502', '8010');
+const yaoGuangSlot = preview.slots.find(slot => slot.dataset.memberId === '1502');
+assert.equal(yaoGuangSlot.selection.hidden, true, 'the unmodified slot has no replacement label');
+preview.pick('1502', '8010', true);
 assert.deepEqual(preview.selected(), ['1505', '8010', '1511', '1503']);
+assert.equal(yaoGuangSlot.selection.textContent, '선택 · 개척자(환락)', 'the closed summary identifies the selected replacement');
+assert.equal(yaoGuangSlot.selection.hidden, false);
+assert.equal(yaoGuangSlot.open, false, 'choosing a portrait leaves the disclosure closed');
+assert.equal(yaoGuangSlot.summary.focused, true, 'focus moves to the visible summary when the original portrait is hidden');
 assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,trail.160,aeon.160,pearl.160'));
 assert.equal(preview.fields['[data-base-operation]'].hidden, true, 'original rotation does not describe a replaced character');
 assert.match(preview.operations.children[0].children[1].textContent, /효광의 추가 아하 타임/);
@@ -311,24 +335,35 @@ assert.match(preview.fields['[data-preview-scope]'].textContent, /조합 전체�
 assert.equal(preview.fields['[data-base-summary]'].hidden, true, 'original party summary is not presented as the changed setup');
 assert.match(preview.operations.children[1].children[1].textContent, /생존 없는 단기전/);
 assert.deepEqual(otherPreview.selected(), partyData.members.map(member => member.id), 'dealer variants own independent preview choices');
+assert.equal(otherPreview.slots.find(slot => slot.dataset.memberId === '1502').selection.hidden, true);
 assert.equal(otherPreview.fields['[data-calculator-link]'].getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
 preview.pick('1503', '1503');
+assert.equal(preview.slots.find(slot => slot.dataset.memberId === '1503').selection.hidden, true, 'slot restore clears its summary label');
 assert.equal(calculatorLink.hidden, false, 'restoring a supported character enables the calculator');
 assert.equal(calculatorUnavailable.hidden, true);
 assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,trail.160,aeon.160,pearl.160'));
 preview.fields['[data-party-reset]'].events.click();
 assert.deepEqual(preview.selected(), partyData.members.map(member => member.id));
+assert.equal(yaoGuangSlot.selection.hidden, true, 'restoring the base roster clears the summary label');
 assert.equal(preview.fields['[data-base-operation]'].hidden, false);
 assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.200,aeon.160,pearl.160'));
 
-const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0 });
+const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0, '1217': 0 },
+  { '1505': 4, '1502': 4, '1511': 4, '1503': 4, '8010': 0, '1217': 0 });
 runPage({ query: '', previews: [costPreview] });
 costPreview.pick('1502', '8010');
 assert.equal(costPreview.fields['[data-cost-base]'].textContent, 3);
 assert.equal(costPreview.fields['[data-cost-plan]'].hidden, true);
+assert.equal(costPreview.fields['[data-cost-goal]'].textContent, 12);
+costPreview.pick('1503', '1217');
+assert.equal(costPreview.fields['[data-cost-base]'].textContent, 2);
+assert.equal(costPreview.fields['[data-cost-goal]'].textContent, 8);
+assert.equal(costPreview.fields['[data-cost-variant]'].hidden, false);
 costPreview.fields['[data-party-reset]'].events.click();
 assert.equal(costPreview.fields['[data-cost-base]'].textContent, 4);
 assert.equal(costPreview.fields['[data-cost-plan]'].hidden, false);
+assert.equal(costPreview.fields['[data-cost-goal]'].textContent, 16);
+assert.equal(costPreview.fields['[data-cost-variant]'].hidden, true);
 
 const trailblazerData = structuredClone(partyData);
 trailblazerData.alternatives.push({ id: '8008', replaces: '1511', name: '개척자(기억)', reason: '테스트용 다른 운명' });

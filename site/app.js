@@ -144,6 +144,7 @@
     const selected = new Map(data.members.map(member => [member.id, member.id]));
     const costPanel = preview.querySelector('[data-party-costs]');
     const costs = costPanel && JSON.parse(costPanel.dataset.partyCosts);
+    const goals = costPanel?.dataset.partyGoals && JSON.parse(costPanel.dataset.partyGoals);
     const slots = [...preview.querySelectorAll('[data-member-id]')];
     const buttons = [...preview.querySelectorAll('[data-party-option]')];
     const status = preview.querySelector('[data-preview-status]');
@@ -178,7 +179,14 @@
         else calculatorLink.setAttribute('href', data.calculator.href + rosterIds.map(id => data.calculator.slots[id]).join(','));
       }
       for (const slot of slots) {
-        for (const card of slot.querySelectorAll('[data-member-preview]')) card.hidden = card.dataset.memberPreview !== selected.get(slot.dataset.memberId);
+        const originalId = slot.dataset.memberId;
+        const selectedId = selected.get(originalId);
+        for (const card of slot.querySelectorAll('[data-member-preview]')) card.hidden = card.dataset.memberPreview !== selectedId;
+        const selectedLabel = slot.querySelector('[data-selected-replacement]');
+        if (selectedLabel) {
+          selectedLabel.hidden = selectedId === originalId;
+          selectedLabel.textContent = selectedLabel.hidden ? '' : `선택 · ${characterNames.get(selectedId)}`;
+        }
       }
       for (const button of buttons) {
         const blocked = blockedReason(button.dataset.slot, button.dataset.partyOption);
@@ -192,7 +200,13 @@
           data.alternatives.find(candidate => candidate.id === selected.get(member.id) && candidate.replaces === member.id));
         preview.querySelector('[data-cost-base]').textContent = roster.reduce((sum, member) => sum + costs[member.id], 0);
         preview.querySelector('[data-cost-breakdown]').textContent = roster.map(member => member.name + ' ' + costs[member.id]).join(' + ');
+        if (goals) {
+          preview.querySelector('[data-cost-goal]').textContent = roster.reduce((sum, member) => sum + goals[member.id], 0);
+          preview.querySelector('[data-cost-goal-breakdown]').textContent = roster.map(member => member.name + ' ' + goals[member.id]).join(' + ');
+        }
         preview.querySelector('[data-cost-plan]').hidden = changes.length > 0;
+        const variantNote = preview.querySelector('[data-cost-variant]');
+        if (variantNote) variantNote.hidden = changes.length === 0;
       }
       reset.hidden = !changes.length;
       preview.querySelector('[data-base-summary]').hidden = Boolean(changes.length);
@@ -226,7 +240,7 @@
       const member = data.members.find(item => item.id === slot);
       const name = id === slot ? member.name : data.alternatives.find(item => item.replaces === slot && item.id === id).name;
       status.textContent = id === slot ? `${member.name} 기본 편성으로 복원했습니다.` : `${member.name} 대신 ${name} 편성`;
-      if (button.closest('[hidden]')) buttons.find(item => item.dataset.slot === slot && item.dataset.partyOption === id && !item.closest('[hidden]'))?.focus();
+      if (button.closest('[hidden]')) button.closest('[data-member-id]')?.querySelector('[data-alternative-summary]')?.focus();
     });
     reset.addEventListener('click', () => {
       for (const member of data.members) selected.set(member.id, member.id);
@@ -234,6 +248,7 @@
       status.textContent = '기본 편성으로 복원했습니다.';
       preview.querySelector('.roster-member:not([hidden]) a')?.focus();
     });
+    status.textContent = '대체 후보에서 얼굴을 고르면 미리보기 편성이 바뀝니다.';
     renderPreview();
   }
 
