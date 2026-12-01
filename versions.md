@@ -53,3 +53,7 @@
 | 10/7~13 | 베타 4.6.51의 속도 행적과 4.6.52의 한국어 스킬 설명을 대조했습니다. | 아하의 속도 조건을 충족해 얻는 환락도와 속도 증가 효과를 구분합니다. 이 번호는 당시 베타 데이터 버전입니다. | [#5](https://github.com/Pasame/fluffy-archive/pull/5) · [#6](https://github.com/Pasame/fluffy-archive/pull/6) |
 | 10/14 | 장비·효과 설명을 접고 핵심 결과를 우선 표시했습니다. 지정 행동값(AV)·행동 순서 목표의 속도 역산, 장신구 효과, 설정 저장·공유를 추가했습니다. | 역산 후보는 실제 행동 시뮬레이션으로 확인합니다. | [#7](https://github.com/Pasame/fluffy-archive/pull/7) · [#8](https://github.com/Pasame/fluffy-archive/pull/8) |
 | 10/17 | 베타 4.6.53의 필살기·6돌 첫 필살기 행동 게이지와 진입 행적 조건을 반영했습니다. | 게이지 증가와 추가 턴은 다른 효과입니다. 당시 진입 행적은 선택 항목이었고, 4.7 통합에서 기본값이 바뀌었습니다. | [#9](https://github.com/Pasame/fluffy-archive/pull/9) |
+
+## 검토 중 · 12월 일정표
+
+12월 1일 확인한 공지를 반영했습니다. 스타레일 후반 체험, 젠레스 3.4 콜라보·출석·패스, 원신 별바다 여행 임무, 이환 점검 보상을 일정에 추가했습니다. 공지가 점검 종료 후로 안내한 시작일에는 임의의 시각을 붙이지 않고, 한정 보상과 유료 패스 구매 마감은 각 공지의 한국 시간 기준으로 기록합니다. [일정 갱신 PR](https://github.com/Pasame/fluffy-archive/pulls?q=is%3Apr+head%3Acodex%2Fdecember-event-updates)

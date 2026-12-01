@@ -263,7 +263,7 @@ const zzz33 = compactEvent(data.events.find(event => event.id === 'zzz-version-3
 const [versionEnd] = deadlinesWithin72h([zzz33], deadlineNow, new Set(['zzz']), allTypes);
 assert.deepEqual([versionEnd.label, versionEnd.display, versionEnd.kind], ['버전 종료', '12/2 06:59', null]);
 assert.doesNotMatch(renderDetails(zzz33, games), /data-check-event/);
-const versionWithRewards = compactEvent(data.events.find(event => event.id === 'zzz-version-34-launch'));
+const versionWithRewards = compactEvent(data.events.find(event => event.type === 'update' && event.rewards.length));
 assert.doesNotMatch(renderDetails(versionWithRewards, games), /data-check-event/);
 const discordQuest = compactEvent(data.events.find(event => event.id === 'hsr-47-discord-quest'));
 const codeEnd = stamp(discordQuest.redemptionEnd);
