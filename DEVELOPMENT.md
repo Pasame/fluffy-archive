@@ -23,6 +23,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 | 작업 | 먼저 볼 원본 | 대표 검증 |
 | --- | --- | --- |
+| 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [노출·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs) |
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
 | 캐릭터·파티·육성 기준 | [본문과 파티](site/content.json), [세팅별 장비와 스탯](site/profiles.json), [파티 그룹](site/party-groups.json), [출시 캐릭터](site/hsr-roster.json), [출시 순서](site/hsr-release-order.json) | 관련 가이드 ID, 대체 가능 슬롯, 세팅·조건·각주를 확인합니다. 자체 산정한 스탯은 [site.stat-calculations.test.cjs](site.stat-calculations.test.cjs)로 검산합니다. |
 | 정련된 새 빛(AS)·기연 성혼 | [캐릭터 ID별 강화 전후 자료와 출처](site/character-upgrades.json), [기연 성혼 본문](site/content.json), [성혼 목록](site/profiles.json) | [가이드 검증](site.test.cjs). 대상 캐릭터의 적용 스위치를 전환해 효과와 일반 성혼 설명을 확인합니다. |
@@ -42,6 +43,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 - 중복 판정은 화면에 표시한 파티의 캐릭터 ID를 사용하며, 개척자와 Mar. 7th의 운명의 길 전환은 캐릭터별로 묶습니다. 2파티로 바꾸면 세 번째 편성은 페이지 안에서 유지하고, 3파티로 돌아올 때 다시 판정합니다.
 - 환락 가이드의 계산기 연결은 [site/visual.cjs](site/visual.cjs)의 `CALCULATOR_SLOTS`에서 가이드 ID를 계산기 캐릭터 ID와 예시 마을 속도에 대응시킵니다. 현재 네 명을 `?preview=guide#guide-party=…`로 전달하고 수신 측에서 검증합니다. 지원하지 않는 멤버가 있으면 해당 이름을 보여 줍니다.
 - 일반 계산기 공유 링크는 `#aha=`, 저장 키는 `aha-calculator-v3`입니다. 가이드 미리보기의 편집·예시·초기화는 사용자 적용 전까지 별도 상태로 다룹니다. 종료할 때 브라우저에 저장된 최신 설정을 다시 읽습니다.
+- 홈 리딤코드를 갱신할 때는 공용 코드와 배포 출처를 확인하고 `checkedAt`을 갱신합니다. `validThrough`는 마지막 유효 날짜(한국 달력) 또는 시간대가 있는 마지막 유효 초입니다. 기한 미공개 코드는 이 값을 비워 두고 다시 확인합니다. `redeemUrl`은 공식 웹 교환을 지원하는 게임에만 둡니다.
 - 홈, 스타레일 자료실의 도구 탭, 통합 검색, 사이트맵은 [site/build.cjs](site/build.cjs)의 도구 목록을 사용합니다. 도구 전용 스크립트와 스타일은 해당 페이지에서만 읽습니다.
 
 ## 빌드·검증·머지
