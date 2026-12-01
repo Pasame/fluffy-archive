@@ -108,7 +108,18 @@ async function verifyThirdParty(page) {
   await picker.locator('[data-team-remove]').click();
   await picker.waitFor({state: 'hidden'});
   assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 0);
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(page.url());
+  const otherFront = otherTab.locator('[data-team-half="0"]');
+  assert.deepEqual(await members(otherFront), await members(front));
   await front.locator('[data-team-reset]').click();
+  await otherTab.locator('[data-team-count="3"]').click();
+  await otherTab.locator('[data-team-count="2"]').click();
+  await page.locator('[data-team-count="2"][aria-pressed="true"]').waitFor();
+  await page.reload();
+  assert.equal((await members(front))[0], '1204', 'a mode click in another tab preserves the reset');
+  await otherTab.close();
+  await page.locator('[data-team-count="3"]').click();
   await third.locator('[data-team-reset]').click();
   await back.locator('[data-team-select]').selectOption('');
   await page.reload();

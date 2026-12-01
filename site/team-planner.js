@@ -20,34 +20,49 @@
     return { party, selected: party ? party.slots.map(slot => slot.member) : Array(4).fill(null) };
   }
 
-  function readDraft(view, parties, characters) {
-    let draft;
+  function readSetting(view, key, fallback) {
     try {
-      draft = JSON.parse(view.localStorage.getItem(draftKey));
-    } catch { /* Storage may be unavailable or contain invalid JSON. */ }
+      const raw = view.localStorage.getItem(key);
+      if (raw !== null) return JSON.parse(raw);
+    } catch { /* An unreadable setting uses its fallback. */ }
+    return fallback;
+  }
+
+  function readDraft(view, parties, characters) {
+    // Keep drafts saved before mode and party edits had independent storage keys.
+    const legacy = readSetting(view, draftKey, null);
+    const count = readSetting(view, draftKey + ':count', legacy?.activeCount);
     const teams = Array.from({ length: 3 }, (_, half) => {
-      const saved = Array.isArray(draft?.teams) ? draft.teams[half] : undefined;
+      const saved = readSetting(view, draftKey + ':' + half, legacy?.teams?.[half]);
       if (saved === null) return null; // Explicit “선택 없음”.
       const team = createTeam(parties.get(saved?.party));
       if (Array.isArray(saved?.slots)) {
-        team.selected = team.selected.map((_, index) => characters.get(saved.slots[index]) || null);
+        const deployed = new Set();
+        team.selected = team.selected.map((_, index) => {
+          const member = characters.get(saved.slots[index]);
+          if (!member) return null;
+          const key = deploymentKey(member.id);
+          if (deployed.has(key)) return null;
+          deployed.add(key);
+          return member;
+        });
       }
       return team;
     });
-    return { activeCount: draft?.activeCount === 3 ? 3 : 2, teams };
+    return { activeCount: count === 3 ? 3 : 2, teams };
   }
 
-  function saveDraft(view, activeCount, teams) {
-    const draft = {
-      activeCount,
-      teams: teams.map(team => team && ({
-        party: team.party?.id || null,
-        slots: team.selected.map(member => member?.id || null),
-      })),
-    };
+  function saveSetting(view, key, value) {
     try {
-      view.localStorage.setItem(draftKey, JSON.stringify(draft));
+      view.localStorage.setItem(draftKey + ':' + key, JSON.stringify(value));
     } catch { /* Editing still works when local storage is unavailable. */ }
+  }
+
+  function saveTeam(view, half, team) {
+    saveSetting(view, half, team && {
+      party: team.party?.id || null,
+      slots: team.selected.map(member => member?.id || null),
+    });
   }
 
   function findConflicts(teams, activeCount = teams.length) {
@@ -277,14 +292,14 @@
       for (const button of countButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.teamCount) === count));
     }
 
-    function commit() {
-      saveDraft(doc.defaultView, activeCount, teams);
+    function commitParty(half) {
+      saveTeam(doc.defaultView, half, teams[half]);
       render();
     }
 
     function choose(id) {
       const { half, index } = currentPicker;
-      if (selectReplacement(teams, half, index, id, characters, activeCount)) commit();
+      if (selectReplacement(teams, half, index, id, characters, activeCount)) commitParty(half);
       dialog.close();
     }
 
@@ -342,8 +357,11 @@
     }
 
     for (const button of countButtons) button.addEventListener('click', () => {
-      updateMode(Number(button.dataset.teamCount));
-      commit();
+      const count = Number(button.dataset.teamCount);
+      if (count === activeCount) return;
+      updateMode(count);
+      saveSetting(doc.defaultView, 'count', count);
+      render();
     });
     get('search').addEventListener('submit', event => {
       event.preventDefault();
@@ -374,11 +392,11 @@
     panels.forEach((panel, half) => {
       panel.select.addEventListener('change', () => {
         resetParty(half);
-        commit();
+        commitParty(half);
       });
       panel.reset.addEventListener('click', () => {
         resetParty(half);
-        commit();
+        commitParty(half);
         panel.select.focus();
       });
       renderParty(half);
@@ -389,10 +407,23 @@
         exampleParties.forEach((id, half) => {
           panels[half].select.value = id;
           resetParty(half);
+          saveTeam(doc.defaultView, half, teams[half]);
         });
-        commit();
+        render();
       });
     }
+    doc.defaultView.addEventListener('storage', event => {
+      if (event.storageArea !== doc.defaultView.localStorage ||
+          (event.key !== null && event.key !== draftKey && !event.key.startsWith(draftKey + ':'))) return;
+      const latest = readDraft(doc.defaultView, parties, characters);
+      if (dialog.open) dialog.close();
+      latest.teams.forEach((team, half) => {
+        teams[half] = team;
+        renderParty(half);
+      });
+      updateMode(latest.activeCount);
+      render();
+    });
     get('board').hidden = false;
     get('toolbar').hidden = false;
     halves.hidden = false;
@@ -401,7 +432,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { readDraft, saveDraft, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices };
+    module.exports = { readDraft, saveTeam, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices };
   }
   if (typeof document !== 'undefined') document.querySelectorAll('[data-team-planner]').forEach(mount);
 })();
