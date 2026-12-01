@@ -204,6 +204,8 @@ assert.equal((hsr.match(/data-character data-search/g) || []).length, profiles.l
 assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌 조']);
 for (const doc of previews) {
   const tile = hsr.match(new RegExp(`<a class="character-tile" href="[^"]*/${doc.id}/index.html"[^>]*>[\\s\\S]*?</a>`))[0];
+  const portrait = assets.characters[doc.upcoming.characterId];
+  assert.ok(tile.includes(portrait.path) && doc.sources.some(source => source.url === portrait.officialSource));
   assert.ok(tile.includes('data-upcoming') && tile.includes(`${doc.upcoming.version} 미출시`));
   const page = fs.readFileSync(path.join(root, `guides/${doc.id}/index.html`), 'utf8');
   assert.ok(page.includes(`<dd>${doc.upcoming.rarity}성</dd>`) && page.includes('버전 미출시'));

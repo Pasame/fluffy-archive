@@ -87,11 +87,8 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
     if (!doc.upcoming && doc.game === 'hsr' && !/^\d{4}-\d{2}-\d{2}$/.test(releaseDate || '')) throw new Error(`Missing release date: ${profile.id}`);
     const rarity = doc.upcoming ? profile.rarity : rarityById.get(profile.characterId);
     if (![4, 5].includes(rarity)) throw new Error(`Invalid character rarity: ${doc.id}`);
-    const portrait = doc.upcoming
-      ? image('filters', 'path-' + profile.path, prefix, 'upcoming-path', filters.paths[profile.path])
-      : image('characters', profile.characterId, prefix);
     return `<a class="character-tile" href="${prefix}guides/${doc.id}/index.html" data-character data-search="${escape([profile.name, ...(doc.tags || [])].join(' '))}" data-name="${escape(profile.name)}" data-release-date="${escape(releaseDate || '')}" data-element="${escape(profile.element)}" data-path="${escape(profile.path)}" data-rarity="${rarity}"${doc.upcoming ? ' data-upcoming' : ''}>
-      ${portrait}<span>${escape(profile.name)}</span><small class="tile-meta">${rarity}성${doc.upcoming ? ` · ${escape(profile.version)} 미출시` : ''}</small>
+      ${image('characters', profile.characterId, prefix)}<span>${escape(profile.name)}</span><small class="tile-meta">${rarity}성${doc.upcoming ? ` · ${escape(profile.version)} 미출시` : ''}</small>
     </a>`;
   }
 
