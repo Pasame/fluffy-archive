@@ -78,8 +78,8 @@ function teamPlannerPage({ profiles, assets, docs, escape, prefix, partyGroups =
           <button class="planner-button" type="button" data-team-close>닫기</button>
         </header>
         <form class="planner-picker-search" role="search" data-team-search>
-          <label class="sr-only" for="planner-character-query">캐릭터 이름 검색</label>
-          <input type="search" id="planner-character-query" placeholder="캐릭터 이름 검색" maxlength="80" autocomplete="off" data-team-query>
+          <label class="sr-only" for="planner-character-query">캐릭터 이름 또는 초성 검색</label>
+          <input type="search" id="planner-character-query" placeholder="이름·초성 검색" maxlength="80" autocomplete="off" data-team-query>
           <button class="planner-button" type="submit">검색</button>
         </form>
         <div class="planner-picker-actions" data-team-picker-actions hidden><button class="planner-button" type="button" data-team-remove>이 슬롯 비우기</button></div>

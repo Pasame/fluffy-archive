@@ -166,3 +166,174 @@ const blocked = { get localStorage() { throw Error('storage blocked'); } };
 assert.equal(readDraft(blocked, byId, characters).activeCount, 2);
 assert.doesNotThrow(() => saveTeam(blocked, 0, partial));
 console.log('PASS draft persistence, empty slots, hidden teams, retired IDs and inaccessible storage');
+
+function storageTabs() {
+  const entries = new Map();
+  function openTab() {
+    let rejectedWrites = 0;
+    let unreadableKey;
+    return {
+      view: { localStorage: {
+        getItem(key) {
+          if (key === unreadableKey) throw new Error('storage read rejected');
+          return entries.get(key) ?? null;
+        },
+        setItem(key, value) {
+          if (rejectedWrites > 0) {
+            rejectedWrites--;
+            throw new Error('storage write rejected');
+          }
+          entries.set(key, value);
+        },
+        removeItem: key => entries.delete(key),
+      } },
+      rejectReadOf(key) { unreadableKey = key; },
+      rejectWrites(count = 1) { rejectedWrites = count; },
+    };
+  }
+  return [openTab(), openTab()];
+}
+
+const read = tab => readDraft(tab.view, byId, characters);
+function editSlot(tab, draft, index, id) {
+  assert.equal(selectReplacement(draft.teams, 0, index, id, characters), true);
+  saveSlot(tab.view, 0, draft.teams[0], index, characters);
+}
+
+{
+  const [editing, other] = storageTabs();
+  saveTeam(editing.view, 0, createTeam());
+  const draft = read(editing), otherDraft = read(other);
+  editing.rejectWrites();
+  editSlot(editing, draft, 0, '1005');
+  assert.equal(memberIds(read(other).teams[0])[0], null, 'a rejected edit is absent from shared storage');
+  editSlot(other, otherDraft, 1, '1102');
+  editSlot(editing, draft, 2, '1202');
+  assert.deepEqual(memberIds(read(other).teams[0]), ['1005', '1102', '1202', null],
+    'the next edit saves the failed slot and the new slot while preserving the second tab’s edit');
+}
+
+{
+  const [editing, other] = storageTabs();
+  const draft = read(editing);
+  editSlot(editing, draft, 0, '1002');
+  const otherDraft = read(other);
+  editing.rejectReadOf(key + ':0:original:0');
+  editing.rejectWrites(Infinity);
+  editSlot(editing, draft, 0, '1005');
+  assert.equal(read(other).teams[0].selected[0]?.id, '1002');
+  editSlot(other, otherDraft, 0, '1102');
+  editing.rejectReadOf();
+  editing.rejectWrites(0);
+  editSlot(editing, draft, 1, '1202');
+  assert.deepEqual(memberIds(read(other).teams[0]), ['1102', '1202', null, null],
+    'a newer same-slot save survives a retry after the earlier slot read and write both failed');
+}
+
+for (const latestChoice of ['1102', '']) {
+  const [editing, other] = storageTabs();
+  const draft = read(editing);
+  editSlot(editing, draft, 0, '1002');
+  editing.rejectWrites(Infinity);
+  editSlot(editing, draft, 0, '1005');
+  editSlot(editing, draft, 0, latestChoice);
+  assert.equal(read(other).teams[0].selected[0]?.id, '1002');
+  editing.rejectWrites(0);
+  editSlot(editing, draft, 2, '1202');
+  assert.deepEqual(memberIds(read(other).teams[0]), [latestChoice || null, null, '1202', null],
+    'reselecting or clearing a failed slot supersedes the earlier edit');
+}
+
+{
+  const [editing, other] = storageTabs();
+  const draft = read(editing);
+  editing.rejectWrites();
+  editSlot(editing, draft, 0, '1005');
+  saveTeam(other.view, 0, createTeam(front));
+  editSlot(editing, draft, 1, '1102');
+  const current = read(editing);
+  assert.equal(current.teams[0].party, front);
+  assert.deepEqual(memberIds(current.teams[0]), memberIds(createTeam(front)), 'a new party invalidates edits to the old revision');
+}
+
+{
+  const [editing, other] = storageTabs();
+  other.view.localStorage.setItem(key, JSON.stringify({teams: [null]}));
+  assert.equal(read(editing).teams[0], null, 'older drafts can explicitly have no party');
+  const pending = createTeam(front);
+  editing.rejectWrites();
+  saveTeam(editing.view, 0, pending);
+  assert.equal(read(other).teams[0], null);
+  saveTeam(other.view, 0, createTeam(back));
+  assert.equal(read(editing).teams[0].party, back);
+  saveTeam(other.view, 0, null);
+  assert.equal(other.view.localStorage.getItem(key + ':0'), 'null', 'previously open versions still recognize an explicit clear');
+  assert.equal(read(editing).teams[0], null);
+  saveTeam(editing.view, 0, pending);
+  assert.equal(read(other).teams[0], null, 'a delayed party save cannot undo a newer clear');
+}
+
+// An existing bare null may first be read while storage is read-only.
+{
+  const [editing, other] = storageTabs();
+  editing.view.localStorage.setItem(key + ':0', 'null');
+  editing.rejectWrites(Infinity);
+  assert.equal(read(editing).teams[0], null);
+  const pending = createTeam(front);
+  saveTeam(editing.view, 0, pending);
+  editing.rejectWrites(0);
+  pending.selected[0] = characters.get('1102');
+  saveSlot(editing.view, 0, pending, 0, characters);
+  assert.deepEqual(memberIds(read(other).teams[0]), memberIds(pending), 'recovery from read-only legacy null preserves the new party');
+}
+
+// Replay the previous release's two writes without delivering a storage event in between.
+for (const legacy of [true, false]) {
+  const [editing, other] = storageTabs();
+  const storage = other.view.localStorage, partyKey = key + ':0';
+  if (legacy) storage.setItem(partyKey, 'null');
+  else saveTeam(other.view, 0, null);
+  assert.equal(read(editing).teams[0], null);
+  const pending = createTeam(front);
+  editing.rejectWrites();
+  saveTeam(editing.view, 0, pending);
+  for (const previousClientValue of [{ revision: 'older-tab', party: back.id, slots: memberIds(createTeam(back)) }, null]) {
+    const previous = JSON.parse(storage.getItem(partyKey))?.revision || 'original';
+    storage.setItem(partyKey, JSON.stringify(previousClientValue));
+    for (let i = 0; i < 4; i++) {
+      const slot = `${partyKey}:${previous}:${i}`;
+      storage.removeItem(slot);
+      storage.removeItem(slot + ':discard');
+    }
+  }
+  saveTeam(editing.view, 0, pending);
+  assert.equal(read(other).teams[0], null, 'retries respect clears from a still-open older tab');
+}
+
+{
+  const [editing, other] = storageTabs();
+  saveTeam(editing.view, 0, createTeam(front));
+  const storage = editing.view.localStorage;
+  const write = storage.setItem;
+  storage.setItem = (name, value) => {
+    if (name === key + ':0' && value === 'null') throw new Error('cannot commit clear');
+    write(name, value);
+  };
+  saveTeam(editing.view, 0, null);
+  assert.equal(read(other).teams[0].party, front, 'an interrupted clear keeps the last saved party');
+  storage.setItem = write;
+  saveTeam(editing.view, 0, null);
+  assert.equal(read(other).teams[0], null);
+}
+
+{
+  const [editing, other] = storageTabs();
+  const draft = read(editing);
+  editing.rejectWrites(Infinity);
+  editSlot(editing, draft, 0, '1005');
+  editSlot(editing, draft, 1, '1102');
+  assert.deepEqual(memberIds(draft.teams[0]), ['1005', '1102', null, null], 'editing continues while writes keep failing');
+  assert.deepEqual(memberIds(read(other).teams[0]), [null, null, null, null]);
+}
+
+console.log('PASS slot write retries, other-tab edits, latest slot choice and stale revisions');

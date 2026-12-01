@@ -11,6 +11,8 @@
   const blockedMessages = { same: '이 파티에서 출전 중', other: '다른 파티에서 출전 중' };
   const pageSize = 24;
   const draftKey = 'fluffy-team-planner-draft-v1';
+  const unavailable = Symbol('storage unavailable');
+  const unstampedClears = new WeakMap();
 
   function deploymentKey(id) {
     return pathFamilies.get(id) || id;
@@ -20,36 +22,92 @@
     return { party, selected: party ? party.slots.map(slot => slot.member) : Array(4).fill(null) };
   }
 
-  function readSetting(view, key, fallback) {
+  function readStored(view, key) {
+    try { return view.localStorage.getItem(key); }
+    catch { return unavailable; }
+  }
+
+  function readSetting(view, key, fallback, onError = fallback) {
+    const raw = readStored(view, key);
+    return raw === unavailable ? onError : parseSetting(raw, fallback);
+  }
+
+  function parseSetting(raw, fallback) {
     try {
-      const raw = view.localStorage.getItem(key);
-      if (raw !== null) return JSON.parse(raw);
+      if (typeof raw === 'string') return JSON.parse(raw);
     } catch { /* An unreadable setting uses its fallback. */ }
     return fallback;
   }
 
+  function clearRevisionKey(half) {
+    // Older tabs remove this key when they replace a null party. Slot 0 can never be a losing duplicate.
+    return slotKey(half, 'original', 0) + ':discard';
+  }
+
+  function readSavedTeam(view, half, legacy = readSetting(view, draftKey, null, unavailable)) {
+    const fallback = legacy === unavailable ? unavailable : legacy?.teams?.[half];
+    const baseKey = draftKey + ':' + half;
+    const saved = readSetting(view, baseKey, fallback, unavailable);
+    const local = unstampedClears.get(view);
+    if (saved !== null) {
+      if (saved !== unavailable) local?.delete(half);
+      return saved;
+    }
+    const key = clearRevisionKey(half);
+    const marker = readSetting(view, key, null, unavailable);
+    if (marker === unavailable) return unavailable;
+    const recorded = typeof marker?.emptyRevision === 'string' ? marker.emptyRevision : undefined;
+    // While writes are blocked, keep the same identity for the bare null this tab observed.
+    const revision = recorded || local?.get(half) || newRevision();
+    if (recorded || writeSetting(view, key, { emptyRevision: revision })) local?.delete(half);
+    else {
+      if (!local) unstampedClears.set(view, new Map());
+      unstampedClears.get(view).set(half, revision);
+    }
+    return { revision, empty: true };
+  }
+
+  function revisionOf(team) {
+    return team === null ? null : team?.revision || 'original';
+  }
+
   function readDraft(view, parties, characters) {
+    const { activeCount, teams } = readDraftState(view, parties, characters);
+    return { activeCount: activeCount ?? 2, teams };
+  }
+
+  function readDraftState(view, parties, characters, previous = []) {
     // Keep drafts saved before mode and party edits had independent storage keys.
-    const legacy = readSetting(view, draftKey, null);
-    const count = readSetting(view, draftKey + ':count', legacy?.activeCount);
+    const legacy = readSetting(view, draftKey, null, unavailable);
+    const count = readSetting(view, draftKey + ':count', legacy === unavailable ? unavailable : legacy?.activeCount, unavailable);
+    const revisions = [];
     const teams = Array.from({ length: 3 }, (_, half) => {
-      const saved = readSetting(view, draftKey + ':' + half, legacy?.teams?.[half]);
-      if (saved === null) return null; // Explicit “선택 없음”.
+      const saved = readSavedTeam(view, half, legacy);
+      if (saved === unavailable) {
+        revisions[half] = unavailable;
+        return createTeam();
+      }
+      revisions[half] = revisionOf(saved);
+      if (saved === null || saved?.empty === true) return null; // Explicit “선택 없음”.
       const team = createTeam(parties.get(saved?.party));
-      team.revision = saved?.revision || 'original';
+      team.revision = revisions[half];
+      if (revisionOf(previous[half]) === team.revision) team.slotValues = previous[half]?.slotValues?.slice();
       team.selected = savedSlots(view, half, team, saved, characters).map(id => characters.get(id) || null);
       return team;
     });
-    return { activeCount: count === 3 ? 3 : 2, teams };
+    return { activeCount: count === unavailable ? undefined : count === 3 ? 3 : 2, teams, revisions };
   }
 
   function savedSlots(view, half, team, saved, characters) {
-    const deployed = new Set();
+    const deployed = new Map();
+    const observed = team.slotValues ||= [];
     return Array.from({ length: 4 }, (_, index) => {
       const key = slotKey(half, team.revision || 'original', index);
       const base = Array.isArray(saved?.slots) ? saved.slots[index] : team.party?.slots[index].member.id;
       // Older drafts store bare IDs. Each new choice has its own identity, even a re-selection.
-      const entry = readSetting(view, key, base);
+      const raw = readStored(view, key);
+      if (raw !== unavailable) observed[index] = raw;
+      const entry = parseSetting(observed[index], base);
       const id = typeof entry === 'string' ? entry : entry?.id;
       if (typeof id !== 'string' || (characters && !characters.has(id))) return null;
       const token = entry.token || id;
@@ -57,11 +115,10 @@
       const family = deploymentKey(id);
       if (deployed.has(family)) {
         // Invalidate this specific choice. A concurrent replacement has a different token.
-        try { view.localStorage.setItem(key + ':discard', JSON.stringify(token)); }
-        catch { /* A read-only draft still hides duplicate deployments. */ }
+        if (raw !== unavailable && deployed.get(family)) writeSetting(view, key + ':discard', token);
         return null;
       }
-      deployed.add(family);
+      deployed.set(family, raw !== unavailable);
       return id;
     });
   }
@@ -70,33 +127,53 @@
     return [...crypto.getRandomValues(new Uint32Array(4))].join('-');
   }
 
-  function saveSetting(view, key, value) {
+  function writeSetting(view, key, value) {
     try {
-      view.localStorage.setItem(draftKey + ':' + key, JSON.stringify(value));
-    } catch { /* Editing still works when local storage is unavailable. */ }
+      view.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch { return false; }
   }
 
-  function saveTeam(view, half, team) {
+  function saveTeam(view, half, team, expected = team?.pendingPartyRevision) {
     const baseKey = draftKey + ':' + half;
-    try {
-      const previous = readSetting(view, baseKey, null)?.revision || 'original';
-      const revision = newRevision();
-      view.localStorage.setItem(baseKey, JSON.stringify(team && {
-        revision,
-        party: team.party?.id || null,
-        slots: team.selected.map(member => member?.id || null),
-      }));
+    const saved = readSavedTeam(view, half);
+    const previous = saved === unavailable ? expected : revisionOf(saved);
+    if (saved !== unavailable && expected !== undefined && previous !== expected) {
+      if (team) team.needsSave = false;
+      return { state: 'stale' };
+    }
+    const revision = newRevision();
+    // Older open tabs read null as “선택 없음”. Its revision only takes effect once the base is null.
+    const markerKey = clearRevisionKey(half);
+    const canWrite = saved !== unavailable && (team !== null || writeSetting(view, markerKey, { emptyRevision: revision }));
+    if (!canWrite || !writeSetting(view, baseKey, team && {
+      revision,
+      party: team.party?.id || null,
+      slots: team.selected.map(member => member?.id || null),
+    })) {
       if (team) {
-        team.revision = revision;
-        team.needsSave = false;
+        team.needsSave = true;
+        team.pendingPartyRevision = previous;
       }
-      // Switching or resetting the whole party invalidates edits from its old open pickers.
+      return { state: 'pending', revision: previous };
+    }
+    if (team) {
+      team.revision = revision;
+      team.needsSave = false;
+      delete team.pendingPartyRevision;
+      team.pendingSlots?.clear();
+      team.slotValues = Array(4).fill(null);
+    }
+    // A committed party no longer reads its old slot keys, even if cleanup is blocked.
+    try {
       for (let index = 0; index < 4; index++) {
-        const key = slotKey(half, previous, index);
+        const key = slotKey(half, previous || 'original', index);
         view.localStorage.removeItem(key);
-        view.localStorage.removeItem(key + ':discard');
+        if (key + ':discard' !== markerKey) view.localStorage.removeItem(key + ':discard');
       }
-    } catch { if (team) team.needsSave = true; }
+      if (team && saved?.empty && readSetting(view, markerKey, null)?.emptyRevision === previous) view.localStorage.removeItem(markerKey);
+    } catch { /* The new party is already saved. */ }
+    return { state: 'saved', revision };
   }
 
   function slotKey(half, revision, index) {
@@ -105,16 +182,86 @@
 
   function saveSlot(view, half, team, index, characters) {
     if (team.needsSave) return saveTeam(view, half, team);
-    const revision = team.revision || 'original';
-    const legacy = readSetting(view, draftKey, null);
-    const base = readSetting(view, draftKey + ':' + half, legacy?.teams?.[half]);
-    if (base === null || (base?.revision || 'original') !== revision) return;
-    try {
-      // A competing tab may have committed a duplicate before its storage event arrived.
-      savedSlots(view, half, team, base, characters);
-      const id = team.selected[index]?.id;
-      view.localStorage.setItem(slotKey(half, revision, index), JSON.stringify(id ? { id, token: newRevision() } : null));
-    } catch { /* Editing still works when local storage is unavailable. */ }
+    team.pendingSlots ||= new Map();
+    const key = slotKey(half, revisionOf(team), index);
+    const raw = readStored(view, key);
+    const previous = raw === unavailable && Object.hasOwn(team.slotValues || [], index) ? team.slotValues[index] : raw;
+    team.pendingSlots.set(index, { member: team.selected[index] || null, previous });
+    return savePendingSlots(view, half, team, characters, index);
+  }
+
+  function deployedElsewhere(stored, index, member, matches) {
+    return member && stored.some((id, other) => id && other !== index && matches(other) && deploymentKey(id) === deploymentKey(member.id));
+  }
+
+  function prunePendingSlots(view, half, team, stored, freshIndex, failed = new Set()) {
+    const pending = team.pendingSlots;
+    const size = pending.size;
+    for (const [index, edit] of pending) {
+      const raw = readStored(view, slotKey(half, revisionOf(team), index));
+      if (raw === unavailable) {
+        failed.add(index);
+        continue;
+      }
+      if (edit.previous === unavailable && raw === null) edit.previous = raw;
+      if (edit.previous !== raw) pending.delete(index);
+    }
+    // An unsaved choice does not replace another slot that has already committed that deployment.
+    for (const [index, { member }] of pending) {
+      if (index !== freshIndex && deployedElsewhere(stored, index, member, other => !pending.has(other))) pending.delete(index);
+    }
+    return pending.size < size;
+  }
+
+  function savePendingSlots(view, half, team, characters, freshIndex) {
+    const revision = revisionOf(team);
+    const base = readSavedTeam(view, half);
+    if (base === unavailable) return { state: 'pending' };
+    const pending = team.pendingSlots;
+    if (base?.empty === true || revisionOf(base) !== revision) {
+      pending.clear();
+      return { state: 'stale' };
+    }
+    // Clear already-discarded deployments before their old winner can be removed.
+    const stored = savedSlots(view, half, team, base, characters);
+    const failed = new Set();
+    const needsSync = prunePendingSlots(view, half, team, stored, freshIndex, failed);
+    while (pending.size) {
+      // Persist a vacating slot before reusing its character in another pending slot.
+      const ready = [...pending].find(([index, { member }]) =>
+        !failed.has(index) && !deployedElsewhere(stored, index, member, other => pending.has(other)));
+      if (!ready && failed.size) break;
+      // Pending edits can swap two characters after temporarily clearing a slot.
+      const index = ready ? ready[0] : pending.keys().next().value;
+      const id = ready?.[1].member?.id || null;
+      // An explicit empty choice also supersedes a failed edit from another tab.
+      const entry = { id, token: newRevision() };
+      if (!writeSetting(view, slotKey(half, revision, index), entry)) {
+        failed.add(index);
+        continue;
+      }
+      stored[index] = id;
+      team.slotValues[index] = JSON.stringify(entry);
+      if (ready) pending.delete(index);
+      else pending.get(index).previous = team.slotValues[index];
+    }
+    return { state: pending.size ? 'pending' : 'saved', needsSync };
+  }
+
+  function mergePendingSlots(view, half, saved, current) {
+    if (!saved || !current?.pendingSlots?.size || revisionOf(saved) !== revisionOf(current)) return saved;
+    saved.pendingSlots = current.pendingSlots;
+    prunePendingSlots(view, half, saved, saved.selected.map(member => member?.id));
+    const deployed = new Set();
+    saved.selected = saved.selected.map((member, index) => {
+      const selection = saved.pendingSlots.has(index) ? saved.pendingSlots.get(index).member : member;
+      if (!selection) return null;
+      const family = deploymentKey(selection.id);
+      if (deployed.has(family)) return null;
+      deployed.add(family);
+      return selection;
+    });
+    return saved;
   }
 
   function findConflicts(teams, activeCount = teams.length) {
@@ -175,9 +322,15 @@
     const get = name => root.querySelector('[data-team-' + name + ']');
     const parties = new Map(JSON.parse(get('data').textContent).map(party => [party.id, party]));
     const characters = new Map(JSON.parse(get('characters').textContent).map(character => [character.id, character]));
-    const nameTerms = new Map([...characters].map(([id, character]) => [id, [character.name, character.search].map(normalizeName)]));
-    const draft = readDraft(doc.defaultView, parties, characters);
-    const teams = draft.teams;
+    const nameTerms = new Map([...characters].map(([id, character]) => {
+      const name = normalizeName(character.name);
+      const initials = name.replace(/[가-힣]/g, syllable => syllable.normalize('NFD')[0]);
+      return [id, [name, normalizeName(character.search), initials]];
+    }));
+    const draft = readDraftState(doc.defaultView, parties, characters);
+    const { teams, revisions } = draft;
+    const readLatest = () => readDraftState(doc.defaultView, parties, characters, teams);
+    const pendingClears = new Map();
     const halves = get('halves');
     const panels = [...halves.querySelectorAll('[data-team-half]')].map(panel => ({
       panel,
@@ -204,7 +357,9 @@
     const pickerResults = get('picker-results');
     const more = get('more');
     const pickerActions = get('picker-actions');
-    let activeCount = draft.activeCount, currentPicker, options = [], rendered = 0;
+    let activeCount = draft.activeCount ?? 2, currentPicker, options = [], rendered = 0;
+
+    const currentRevision = half => teams[half] ? revisionOf(teams[half]) : revisions[half];
 
     const halfLabel = index => activeCount === 2 ? ['전반 파티', '후반 파티'][index] || '3파티' : (index + 1) + '파티';
 
@@ -247,9 +402,13 @@
     }
 
     function resetParty(half) {
+      const team = teams[half];
+      const expected = pendingClears.has(half) ? pendingClears.get(half) :
+        team?.needsSave ? team.pendingPartyRevision : currentRevision(half);
       const value = panels[half].select.value;
       teams[half] = value ? createTeam(parties.get(value)) : null;
       renderParty(half);
+      return persistParty(half, expected);
     }
 
     function renderParty(half) {
@@ -331,6 +490,9 @@
       } else {
         status.textContent = activeMembers + ' / ' + activeCount * 4 + '명 편성';
       }
+      if (pendingClears.size || teams.some(team => team?.needsSave || team?.pendingSlots?.size)) {
+        status.append(element('span', '', ' · 저장되지 않은 변경이 있습니다.'));
+      }
     }
 
     function updateMode(count) {
@@ -344,37 +506,67 @@
       for (const button of countButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.teamCount) === count));
     }
 
-    function commitParty(half) {
-      saveTeam(doc.defaultView, half, teams[half]);
-      render();
+    function persistParty(half, expected) {
+      const team = teams[half];
+      const result = saveTeam(doc.defaultView, half, team, expected);
+      if (!team && result.state === 'pending') pendingClears.set(half, result.revision);
+      else pendingClears.delete(half);
+      if (result.state === 'saved') revisions[half] = result.revision;
+      return result;
+    }
+
+    function finishEdit(editedHalves, result) {
+      let needsSync = result?.state === 'stale' || result?.needsSync;
+      teams.forEach((team, half) => {
+        if (editedHalves.includes(half)) return;
+        let retry;
+        if (pendingClears.has(half)) retry = persistParty(half, pendingClears.get(half));
+        else if (team?.needsSave) retry = persistParty(half, team.pendingPartyRevision);
+        else if (team?.pendingSlots?.size) retry = savePendingSlots(doc.defaultView, half, team, characters);
+        if (retry?.state === 'stale' || retry?.needsSync) needsSync = true;
+      });
+      if (needsSync) syncDraft(readLatest());
+      else render();
     }
 
     let pendingSync = false;
 
+    function keepPendingParty(half, savedRevision) {
+      const team = teams[half];
+      const expected = pendingClears.has(half) ? pendingClears.get(half) : team?.pendingPartyRevision;
+      return (pendingClears.has(half) || team?.needsSave) && expected === savedRevision;
+    }
+
     function syncDraft(latest) {
       pendingSync = false;
-      latest.teams.forEach((team, half) => {
-        if (teams[half]?.needsSave) return;
-        teams[half] = team;
-        renderParty(half);
+      latest.teams.forEach((saved, half) => {
+        const revision = latest.revisions[half];
+        if (revision === unavailable || keepPendingParty(half, revision)) return;
+        pendingClears.delete(half);
+        const previous = teams[half];
+        const previousRevision = currentRevision(half);
+        teams[half] = mergePendingSlots(doc.defaultView, half, saved, previous);
+        revisions[half] = revision;
+        if (previousRevision !== revision || previous?.party !== saved?.party || previous?.needsSave) renderParty(half);
       });
-      updateMode(latest.activeCount);
+      updateMode(latest.activeCount ?? activeCount);
       render();
     }
 
     function choose(id) {
       const { half, index } = currentPicker;
       if (pendingSync) {
-        const revision = teams[half].revision;
-        syncDraft(readDraft(doc.defaultView, parties, characters));
-        if (teams[half]?.revision !== revision) {
+        const revision = currentRevision(half);
+        syncDraft(readLatest());
+        if (!teams[half] || currentRevision(half) !== revision) {
           dialog.close();
           return;
         }
       }
-      if (selectReplacement(teams, half, index, id, characters, activeCount)) {
-        saveSlot(doc.defaultView, half, teams[half], index, characters);
-        render();
+      const team = teams[half];
+      const reselected = half < activeCount && team?.pendingSlots?.has(index) && (team.selected[index]?.id || '') === id;
+      if (reselected || selectReplacement(teams, half, index, id, characters, activeCount)) {
+        finishEdit([half], saveSlot(doc.defaultView, half, team, index, characters));
       }
       dialog.close();
     }
@@ -436,8 +628,8 @@
       const count = Number(button.dataset.teamCount);
       if (count === activeCount) return;
       updateMode(count);
-      saveSetting(doc.defaultView, 'count', count);
-      render();
+      writeSetting(doc.defaultView, draftKey + ':count', count);
+      finishEdit([]);
     });
     get('search').addEventListener('submit', event => {
       event.preventDefault();
@@ -461,19 +653,17 @@
       if (dialog.open || !currentPicker) return;
       const { half, index } = currentPicker;
       currentPicker = null;
-      if (pendingSync) syncDraft(readDraft(doc.defaultView, parties, characters));
+      if (pendingSync) syncDraft(readLatest());
       choiceList.replaceChildren();
       panels[half].slots[index]?.edit.focus();
     });
 
     panels.forEach((panel, half) => {
       panel.select.addEventListener('change', () => {
-        resetParty(half);
-        commitParty(half);
+        finishEdit([half], resetParty(half));
       });
       panel.reset.addEventListener('click', () => {
-        resetParty(half);
-        commitParty(half);
+        finishEdit([half], resetParty(half));
         panel.select.focus();
       });
       renderParty(half);
@@ -481,22 +671,28 @@
     if (exampleParties.every(id => parties.has(id))) {
       example.hidden = false;
       example.addEventListener('click', () => {
-        exampleParties.forEach((id, half) => {
+        const results = exampleParties.map((id, half) => {
           panels[half].select.value = id;
-          resetParty(half);
-          saveTeam(doc.defaultView, half, teams[half]);
+          return resetParty(half);
         });
-        render();
+        finishEdit([0, 1], results.find(result => result.state === 'stale'));
       });
     }
     doc.defaultView.addEventListener('storage', event => {
       if (event.storageArea !== doc.defaultView.localStorage ||
           (event.key !== null && event.key !== draftKey && !event.key.startsWith(draftKey + ':'))) return;
-      const latest = readDraft(doc.defaultView, parties, characters);
+      // An older writer can replace a party and clear it again between two reads.
+      const local = unstampedClears.get(doc.defaultView);
+      if (event.key === null || event.key === draftKey) local?.clear();
+      else if (local) for (const half of local.keys()) {
+        if (event.key === draftKey + ':' + half) local.delete(half);
+      }
+      const latest = readLatest();
       if (dialog.open) {
         const { half } = currentPicker;
-        if (half < latest.activeCount && latest.teams[half] &&
-            latest.teams[half].revision === teams[half]?.revision) {
+        const revision = latest.revisions[half];
+        if (half < (latest.activeCount ?? activeCount) &&
+            (revision === unavailable || keepPendingParty(half, revision) || revision === currentRevision(half))) {
           // Keep the button under the pointer or keyboard while another slot changes.
           pendingSync = true;
           return;
