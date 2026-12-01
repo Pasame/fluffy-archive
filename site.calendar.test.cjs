@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount } = require('./site/calendar.js');
+const { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount } = require('./site/calendar.js');
 const { calendarSection, compactEvent } = require('./site/calendar.cjs');
 const data = require('./site/calendar.json');
 const pickups = require('./site/calendar-pickups.json');
@@ -42,12 +42,17 @@ assert.match(projected, /붕괴: 스타레일 : 4\.8 \(예상\)/);
 assert.match(projected, /젠레스 존 제로 : 3\.3 → 3\.4/);
 const yearEndWeek = weeks.at(-2);
 const beforeConfirmedStart = renderWeeks([yearEndWeek], versionGames, versionTimeline, now);
-assert.match(beforeConfirmedStart, /젠레스 존 제로 : 3\.4 \(예상\)/);
+assert.match(beforeConfirmedStart, /젠레스 존 제로 : 3\.4/);
+assert.doesNotMatch(beforeConfirmedStart, /3\.4 \(예상\)/);
 const afterConfirmedStart = renderWeeks([yearEndWeek], versionGames, versionTimeline, stamp('2026-12-22'));
 assert.match(afterConfirmedStart, /젠레스 존 제로 : 3\.4/);
 assert.doesNotMatch(afterConfirmedStart, /3\.4 \(예상\)/);
 assert.match(afterConfirmedStart, /4\.8 \(예상\)/, 'an elapsed estimate remains tentative until it is confirmed');
 assert.doesNotMatch(renderWeeks([decemberWeek], [], versionTimeline, now), /calendar-week-versions/);
+const dec6 = weeksFor(windowFor(stamp('2026-12-01'))).find(week => week.sunday === stamp('2026-12-06'));
+const dec6Versions = renderWeeks([dec6], versionGames, data.versionTimeline);
+assert.match(dec6Versions, /젠레스 존 제로 : 3\.4/);
+assert.doesNotMatch(dec6Versions, /3\.4 \(예상\)/);
 const boundedTimeline = { hsr: [{ start: '2026-11-11', end: '2026-12-19T21:00:00+09:00', version: '4.7' }] };
 assert.match(renderWeeks([decemberWeek], versionGames, boundedTimeline, now), /4\.7 → 미정/);
 const afterUnknownEnd = renderWeeks([followUpWeek], versionGames, boundedTimeline, now);
@@ -187,7 +192,7 @@ const titleOnlyMembers = [
 ];
 const titleOnlyDetails = renderDetails(groupEvents(titleOnlyMembers, window.today)[0], games);
 assert.match(titleOnlyDetails, /스파키 복각/, 'a member without pickup data keeps its original title');
-assert.doesNotMatch(titleOnlyDetails, /아하 워프/, 'a pictured pickup without rewards or location does not repeat its title');
+assert.match(titleOnlyDetails, /data-check-event="warp-aha"/, 'even a pictured pickup has its own participation check');
 const clippedTogether = [
   { ...versionedPickup, start: '2026-11-02' },
   { ...samePeriodPickup, start: '2026-11-03' },
@@ -236,6 +241,31 @@ for (const event of data.events) {
 }
 assert.equal(ids.size, data.events.length);
 assert.deepEqual(new Set(data.events.filter(e => e.type === 'pass').map(e => e.game)), new Set(games.map(g => g.id)));
+// Use exclusive KST boundaries for membership, and preserve announced precision for display.
+const deadlineNow = stamp('2026-12-01T12:00:00+09:00');
+const at = { ...ongoing, id: 'boundary', end: '2026-12-04T03:00:00Z' };
+const offlineDeadline = { ...ongoing, id: 'local-event', game: 'zzz', type: 'offline', end: '2026-12-03' };
+const claim = { ...ongoing, id: 'claim', type: 'claim', end: '2026-12-03T01:00:00+09:00' };
+const candidates = [at, claim, offlineDeadline,
+  { ...at, id: 'outside', end: '2026-12-04T03:00:00.001Z' },
+  { ...at, id: 'expired', end: '2026-12-01T03:00:00Z' },
+  { ...at, id: 'unknown', end: null, endUnknown: true }];
+const near = deadlinesWithin72h(candidates, deadlineNow, selected, allTypes);
+assert.deepEqual(near.map(item => item.event.id), ['local-event', 'claim', 'boundary']);
+assert.equal(near[0].display, '12/2');
+assert.equal(near[1].kind, 'claim');
+assert.equal(near[2].kind, 'participate');
+assert.deepEqual(deadlinesWithin72h(candidates, deadlineNow, new Set(), allTypes).map(item => item.event.id), ['local-event']);
+assert.equal(deadlinesWithin72h(candidates, deadlineNow, new Set(), onlineTypes).length, 0);
+const discordQuest = compactEvent(data.events.find(event => event.id === 'hsr-47-discord-quest'));
+const codeEnd = stamp(discordQuest.redemptionEnd);
+const questDeadlines = time => deadlinesWithin72h([discordQuest], time, selected, allTypes);
+assert.deepEqual(questDeadlines(deadlineNow).map(entry => [entry.kind, entry.display]), [['participate', '12/1']]);
+assert.equal(questDeadlines(codeEnd - 72 * 3600000 - 1).length, 0);
+assert.deepEqual(questDeadlines(codeEnd - 72 * 3600000).map(entry => [entry.kind, entry.display]), [['claim', '12/21 12:00 전']]);
+assert.equal(questDeadlines(codeEnd).length, 0);
+const overlapping = deadlinesWithin72h([{ ...discordQuest, redemptionEnd: '2026-12-03' }], deadlineNow, selected, allTypes);
+assert.deepEqual(overlapping.map(entry => [entry.kind, entry.display]), [['participate', '12/1'], ['claim', '12/2']]);
 const zzzUpdate = data.events.find(e => e.id === 'zzz-version-34-launch');
 assert.ok(position(zzzUpdate, window).width > 0);
 assert.match(period(zzzUpdate), /12\/2 → 1\/13 \(예상\)/);
