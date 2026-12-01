@@ -201,15 +201,30 @@ assert.ok(evaAlternatives.some(item => item.id === '1415' && item.replaces === '
 assert.ok(!/>전체<\/button>/.test(hsr));
 assert.ok(hsr.includes('data-character-query'));
 const previews = docs.filter(doc => doc.upcoming);
-assert.equal((hsr.match(/data-character data-search/g) || []).length, profiles.length + previews.length);
+const characterTiles = new Map([...hsr.matchAll(/<a class="character-tile" href="[^"]*\/guides\/([^/]+)\/index\.html"[^>]*>[\s\S]*?<\/a>/g)].map(([tile, id]) => [id, tile]));
+assert.equal(characterTiles.size, profiles.length + previews.length);
+function assertCharacterStars(markup, rarity, context) {
+  const stars = markup?.match(/<span class="character-stars" role="img" aria-label="([45])성">(★+)<\/span>/);
+  assert.ok(stars, `${context} exposes a named star rating`);
+  assert.equal(Number(stars[1]), rarity, `${context} accessible rarity`);
+  assert.equal(stars[2].length, rarity, `${context} star count`);
+}
+for (const rarity of [4, 5]) {
+  const filter = hsr.match(new RegExp(`<button[^>]*data-character-rarity="${rarity}"[^>]*>[\\s\\S]*?</button>`))?.[0];
+  assert.match(filter, new RegExp(`aria-label="${rarity}성"[^>]*>`));
+  assertCharacterStars(filter, rarity, `${rarity}-star filter`);
+}
 assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌 조']);
 for (const doc of previews) {
-  const tile = hsr.match(new RegExp(`<a class="character-tile" href="[^"]*/${doc.id}/index.html"[^>]*>[\\s\\S]*?</a>`))[0];
+  const tile = characterTiles.get(doc.id);
   const portrait = assets.characters[doc.upcoming.characterId];
   assert.ok(tile.includes(portrait.path) && doc.sources.some(source => source.url === portrait.officialSource));
   assert.ok(tile.includes('data-upcoming') && tile.includes(`${doc.upcoming.version} 미출시`));
+  assertCharacterStars(tile, doc.upcoming.rarity, `${doc.id} tile`);
   const page = fs.readFileSync(path.join(root, `guides/${doc.id}/index.html`), 'utf8');
-  assert.ok(page.includes(`<dd>${doc.upcoming.rarity}성</dd>`) && page.includes('버전 미출시'));
+  const rarityFact = page.match(/<dt>성급<\/dt>\s*<dd>([\s\S]*?)<\/dd>/)?.[1];
+  assertCharacterStars(rarityFact, doc.upcoming.rarity, `${doc.id} quick fact`);
+  assert.ok(page.includes('버전 미출시'));
 }
 const searchPage = fs.readFileSync(path.join(root, 'search/index.html'), 'utf8');
 const gallagherSearch = searchPage.match(/<a class="doc-card"[^>]+href="[^\"]*hsr-gallagher[^>]+>/)[0];
@@ -219,7 +234,8 @@ for (const profile of profiles) {
   const page = fs.readFileSync(path.join(root, `guides/${profile.id}/index.html`), 'utf8');
   const rarity = releasedRoster.characters.find(character => character.id === profile.characterId).rarity;
   assert.ok([4, 5].includes(rarity));
-  assert.ok(page.includes(`캐릭터 육성 · ${rarity}성`));
+  assertCharacterStars(characterTiles.get(profile.id), rarity, `${profile.id} tile`);
+  assertCharacterStars(page.match(/<header class="profile-header">[\s\S]*?<\/header>/)?.[0], rarity, `${profile.id} guide header`);
   assert.ok(page.includes('기본 운영과 행적'));
   assert.ok(page.includes('tools/aha/index.html'));
   assert.ok(!page.includes('undefined'));

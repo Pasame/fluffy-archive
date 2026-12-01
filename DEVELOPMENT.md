@@ -29,7 +29,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 파티 추천 코스트 | [0코스트 캐릭터와 파티별 추천 투자](site/party-costs.json), [파티 멤버·대체 후보](site/content.json) | [가이드 검증](site.test.cjs), [교체 동작 검증](site.interaction.test.cjs). 멤버를 교체하면 네 명의 명함 합계가 갱신되고, 기본 편성을 복원하면 추천 투자가 다시 표시됩니다. |
 | 게임 일정·픽업·보상 | [일정 데이터 규칙](site/calendar.README.md), [일정](site/calendar.json), [픽업](site/calendar-pickups.json), [빌드](site/calendar.cjs), [표시·필터](site/calendar.js) | [site.calendar.test.cjs](site.calendar.test.cjs)에서 한국 날짜 경계, 그룹과 필터, 에셋을 확인합니다. |
 | 장비 역검색 | [장비 색인·화면](site/equipment.cjs), [검색·선택](site/equipment.js), [스타일](site/equipment.css) | [site.equipment.test.cjs](site.equipment.test.cjs). 장비 ID·세트 수와 링크된 가이드의 실제 선택을 대조합니다. |
-| 엔드게임 두 파티 편성 | [후보와 가이드 연결](site/team-planner.cjs), [중복·교체](site/team-planner.js), [스타일](site/team-planner.css) | [site.team-planner.test.cjs](site.team-planner.test.cjs). 경원·음월 예시에서 로빈·서머레토가 겹치는지, 한쪽 교체로 해소되는지 확인합니다. |
+| 엔드게임 파티 편성 | [추천 편성과 출시 캐릭터 목록](site/team-planner.cjs), [검색·교체·중복 판정](site/team-planner.js), [스타일](site/team-planner.css) | [site.team-planner.test.cjs](site.team-planner.test.cjs). 자유 슬롯, 추천 외 교체, 2·3파티 전환과 운명의 길 중복을 확인합니다. |
 | 아하 속도 계산기·파티 미리보기 | [공식·역산·행동 순서](engine.js), [설정 검증·저장·공유](state.js), [화면](app.html), [동작](app.js), [이미지](art.json) | [engine.test.js](engine.test.js), [state.test.cjs](state.test.cjs), [ui.qa.test.cjs](ui.qa.test.cjs). 가이드에서 네 슬롯과 순서, 적용·닫기 후 저장 상태를 확인합니다. |
 
 캐릭터 속성·운명의 길은 [character-filters.json](site/character-filters.json), 세팅 조건은 [build-conditions.json](site/build-conditions.json), 전광 소유자와 성급은 [cone-labels.json](site/cone-labels.json), 실제 이미지 경로와 출처는 [assets-manifest.json](site/assets-manifest.json)에서 대조할 수 있습니다.
@@ -37,7 +37,8 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 ## 기능을 연결하는 기준
 
 - 장비 추천은 캐릭터 가이드와 역검색이 같은 원본을 사용합니다. 유물은 각 `targetBuilds`의 `relicBuild` 또는 `relicBuildId`가 가리키는 세팅을 읽습니다. 결과의 `?build=<세팅 ID>#relics` 또는 `?cone=<광추 ID>#cones` 링크는 가이드에서 해당 항목을 엽니다. 구형 가이드는 `relicBuilds`에서 `?relic=<세팅 ID>#relics`로 연결합니다. 광추 소유자·재련 표기는 [공통 표시 함수](site/cone-labels.cjs)를 사용합니다.
-- 두 파티 도구는 `party.members`와 슬롯별 `alternatives[].replaces`에서 선택지를 만듭니다. `coreMemberIds`는 고정 멤버입니다. 중복 판정은 캐릭터 ID를 쓰고, 같은 캐릭터의 운명의 길 전환은 명시된 ID 묶음을 사용합니다.
+- 파티 도구는 출시 캐릭터의 프로필로 공용 선택 목록을 만듭니다. 추천 편성의 시작 멤버는 `party.members`, 자리별 대체 추천은 `alternatives[].replaces`를 사용합니다. 도구에서는 메인 딜러를 포함해 네 자리를 모두 바꿀 수 있습니다. 파티 가이드의 `coreMemberIds`는 기존 고정 딜러를 지정합니다.
+- 중복 판정은 화면에 표시한 파티의 캐릭터 ID를 사용하며, 개척자와 Mar. 7th의 운명의 길 전환은 캐릭터별로 묶습니다. 2파티로 바꾸면 세 번째 편성은 페이지 안에서 유지하고, 3파티로 돌아올 때 다시 판정합니다.
 - 환락 가이드의 계산기 연결은 [site/visual.cjs](site/visual.cjs)의 `CALCULATOR_SLOTS`에서 가이드 ID를 계산기 캐릭터 ID와 예시 마을 속도에 대응시킵니다. 현재 네 명을 `?preview=guide#guide-party=…`로 전달하고 수신 측에서 검증합니다. 지원하지 않는 멤버가 있으면 해당 이름을 보여 줍니다.
 - 일반 계산기 공유 링크는 `#aha=`, 저장 키는 `aha-calculator-v3`입니다. 가이드 미리보기의 편집·예시·초기화는 사용자 적용 전까지 별도 상태로 다룹니다. 종료할 때 브라우저에 저장된 최신 설정을 다시 읽습니다.
 - 홈, 스타레일 자료실의 도구 탭, 통합 검색, 사이트맵은 [site/build.cjs](site/build.cjs)의 도구 목록을 사용합니다. 도구 전용 스크립트와 스타일은 해당 페이지에서만 읽습니다.
@@ -48,7 +49,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 - PR 직전에 다시 원격을 fetch하고 열린 PR을 조회합니다. 최신 `origin/main`을 작업 브랜치에 반영한 뒤 `npm run build && npm test`를 실행합니다. 생성 HTML에서 충돌이 생기면 양쪽 원본 변경을 보존하고 재빌드합니다.
 - 화면 변경은 320·390·1280px에서 직접 조작합니다. 키보드, 좁은 화면 넘침, 선택 복원, 실제 이미지와 링크를 확인합니다. 자료실 도구는 프로젝트 접두 경로와 로컬 파일에서도 열어 봅니다.
-- 설치된 Playwright로 `node ui.qa.test.cjs`를 실행하면 계산기와 가이드 미리보기, 장비 세팅 링크, 두 파티 교체를 실제 브라우저에서 검증합니다. 필요에 따라 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 지정합니다. 기존 디렉터리를 `QA_SCREENSHOTS_DIR`에 지정하면 화면을 저장합니다.
+- 설치된 Playwright로 `node ui.qa.test.cjs`를 실행하면 계산기·가이드 미리보기, 장비 세팅 링크, 2·3파티 전환, 별 필터, 마감 목록과 팝오버의 포인터 이동을 실제 브라우저에서 검증합니다. 필요에 따라 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 지정합니다. 기존 디렉터리를 `QA_SCREENSHOTS_DIR`에 지정하면 화면을 저장합니다.
 - [CI](.github/workflows/ci.yml)는 빌드·테스트 후 추적 파일 변경과 미추적 산출물까지 검사합니다. PR에 검증 결과와 공유 파일·형식의 변경 사항을 적고 최신 커밋의 CI를 확인합니다.
 - 머지를 요청받으면 한 건씩 진행합니다. 다음 PR에 새 `origin/main`을 반영한 뒤 앞선 기능과 다음 기능을 함께 검증하고 CI를 다시 확인합니다. GitHub Pages는 `main`의 루트에서 배포됩니다.
 

@@ -6,11 +6,93 @@ const state = require('./state.js');
 const launch={headless:true};
 if(process.env.PLAYWRIGHT_CHROME_PATH)launch.executablePath=process.env.PLAYWRIGHT_CHROME_PATH;
 
+async function verifyCalendarHover(page, home) {
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+09:00'));
+  await page.goto(home);
+  const deadlines = page.locator('[data-calendar-deadlines]');
+  const summary = deadlines.locator('summary');
+  await summary.click();
+  const checkbox = deadlines.locator('[data-check-event="nte-15-elyms"]');
+  const sharedCutoff = deadlines.locator('.calendar-deadline-group').filter({has: page.locator('[data-check-event="nte-15-elyms"]')});
+  assert.match(await sharedCutoff.locator('h3').innerText(), /12\/2 06:59/);
+  assert.equal(await sharedCutoff.locator('input[data-check-event^="nte-"]').count(), 4);
+  await checkbox.check();
+  await summary.click();
+
+  const row = page.locator('[data-calendar-row][data-game="nte"] [data-calendar-event]').filter({hasText: '엘림'}).first();
+  await page.mouse.move(1, 1);
+  await row.evaluate(el => {
+    el.scrollIntoView({block: 'center', inline: 'start', behavior: 'instant'});
+    window.scrollBy({top: el.getBoundingClientRect().top - innerHeight * .77, behavior: 'instant'});
+  });
+  const anchor = await row.boundingBox();
+  const x = Math.min(page.viewportSize().width - 32, Math.max(28, anchor.x + 100));
+  await page.mouse.move(x, anchor.y + anchor.height / 2);
+  const details = page.locator('[data-calendar-tooltip]');
+  await details.waitFor();
+  const popup = await details.boundingBox();
+  const popupBottom = popup.y + popup.height;
+  assert.ok(popupBottom < anchor.y, 'the long pickup popup opens above the bar');
+  const cursorX = Math.max(popup.x + 12, Math.min(x, popup.x + popup.width - 12));
+  await page.mouse.move(cursorX, anchor.y + 1, {steps: 6});
+  await page.mouse.move(cursorX, (anchor.y + popupBottom) / 2, {steps: 3});
+  // A reader can pause between the trigger and the popup without losing the original event.
+  await page.waitForTimeout(350);
+  await page.mouse.move(cursorX, popupBottom - 12, {steps: 4});
+  assert.equal(await row.getAttribute('aria-expanded'), 'true');
+  const sharedCheck = details.locator('[data-check-event="nte-15-elyms"]');
+  assert.ok(await sharedCheck.isChecked(), 'the list and the popup show the same completion state');
+  await page.mouse.wheel(0, 160);
+  await sharedCheck.uncheck();
+  await page.keyboard.press('Escape');
+  await details.waitFor({state: 'hidden'});
+  await summary.click();
+  assert.equal(await checkbox.isChecked(), false);
+  await summary.click();
+}
+
+async function verifyThirdParty(page) {
+  const front = page.locator('[data-team-half="0"]');
+  const third = page.locator('[data-team-half="2"]');
+  const picker = page.locator('[data-team-picker]');
+  const query = picker.locator('[data-team-query]');
+  const kafka = picker.locator('[data-team-choice="1005"]');
+  await page.locator('[data-team-count="3"]').click();
+  await third.locator('[data-team-select]').selectOption('free');
+  await third.locator('[data-team-edit="0"]').press('Enter');
+  await query.fill('카프카');
+  await kafka.press('Enter');
+  await picker.waitFor({state: 'hidden'});
+  assert.equal(await third.locator('[data-team-member="1005"]').count(), 1);
+
+  const mainSlot = front.locator('[data-team-edit="0"]');
+  await mainSlot.click();
+  await query.fill('카프카');
+  assert.ok(await kafka.isDisabled(), 'the active third party occupies this character');
+  await page.keyboard.press('Escape');
+  await picker.waitFor({state: 'hidden'});
+  assert.ok(await mainSlot.evaluate(el => el === document.activeElement), 'closing even a populated search restores the slot focus');
+  await page.locator('[data-team-count="2"]').click();
+  assert.ok(await third.isHidden());
+  await mainSlot.click();
+  await query.fill('카프카');
+  await kafka.click();
+  await picker.waitFor({state: 'hidden'});
+  assert.equal(await front.locator('[data-team-member="1005"]').count(), 1, 'a preset leader can be freely replaced');
+  await page.locator('[data-team-count="3"]').click();
+  assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 2, 'restoring the third party restores its draft and recomputes duplicates');
+  await third.locator('[data-team-edit="0"]').click();
+  await picker.locator('[data-team-remove]').click();
+  await picker.waitFor({state: 'hidden'});
+  assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
 async function verifyArchiveTools(browser) {
   const home = pathToFileURL(path.join(__dirname, 'index.html')).href;
   const catalog = pathToFileURL(path.join(__dirname, 'games/hsr/index.html')).href;
   for (const width of [320, 390, 1280]) {
-    const context = await browser.newContext({ offline: true, viewport: { width, height: 844 } });
+    const context = await browser.newContext({ offline: true, reducedMotion: 'reduce', hasTouch: width < 768, viewport: { width, height: 844 } });
     try {
       const page = await context.newPage();
       const errors = [];
@@ -18,6 +100,18 @@ async function verifyArchiveTools(browser) {
       page.on('request', request => {
         if (/^https?:/.test(request.url())) errors.push(request.url());
       });
+
+      await verifyCalendarHover(page, home);
+      await page.goto(catalog);
+      const upcoming = page.getByRole('switch', {name: '미출시 포함'});
+      const track = await upcoming.boundingBox();
+      assert.ok(track.width > track.height && (await upcoming.locator('..').boundingBox()).height >= 44);
+      await upcoming.press('Space');
+      assert.equal(await page.locator('[data-character][data-upcoming]:visible').count(), 0);
+      const rarity = page.getByRole('button', {name: '4성', exact: true});
+      assert.equal(await rarity.innerText(), '★★★★');
+      await rarity.click();
+      assert.equal(await page.locator('[data-character]:visible:not([data-rarity="4"])').count(), 0);
 
       await page.goto(home + '#tools');
       await page.locator('#tools a[href="tools/hsr-equipment/index.html"]').click();
@@ -43,9 +137,10 @@ async function verifyArchiveTools(browser) {
       }
       await page.locator('[data-team-conflicts] button').first().press('Enter');
       const slot = page.locator('[data-team-half="0"] [data-team-slot="1512"]');
-      await slot.locator('[data-team-choice="1202"]').press('Space');
+      await page.locator('[data-team-picker] [data-team-choice="1202"]').press('Space');
       assert.equal(await slot.getAttribute('data-team-member'), '1202');
       assert.equal(await page.locator('[data-team-half] [data-team-conflict]').count(), 0);
+      await verifyThirdParty(page);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

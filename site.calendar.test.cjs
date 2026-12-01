@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount } = require('./site/calendar.js');
+const { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount } = require('./site/calendar.js');
 const { calendarSection, compactEvent } = require('./site/calendar.cjs');
 const data = require('./site/calendar.json');
 const pickups = require('./site/calendar-pickups.json');
@@ -103,6 +103,8 @@ assert.deepEqual(typeControls.map(match => match[1]), [...allTypes]);
 assert.deepEqual(typeControls.filter(match => match[2] === 'true').map(match => match[1]), [...DEFAULT_TYPES]);
 assert.doesNotMatch(calendarHTML, /calendar-sources/);
 assert.match(calendarHTML, /id="calendar-tooltip"[^>]*tabindex="-1"/);
+assert.match(calendarHTML, /data-calendar-deadline-count/);
+assert.match(calendarHTML, /data-calendar-deadline-list role="region"[^>]*tabindex="0"/);
 const fixture = { ...ongoing, sourceUrl: 'https://example.org/?a=1&b=2', sourceLabel: '공식 공지 상세', notes: '장황한 일정 설명', title: '<img onerror=x>', rewards: [{ name: '성옥', quantity: null }], pickups: [{ name: '아하', image: 'site/assets/test.png' }] };
 const row = renderRow(fixture, window, games);
 assert.ok(!row.includes('<img onerror'));
@@ -272,6 +274,20 @@ assert.deepEqual(questDeadlines(codeEnd - 72 * 3600000).map(entry => [entry.kind
 assert.equal(questDeadlines(codeEnd).length, 0);
 const overlapping = deadlinesWithin72h([{ ...discordQuest, redemptionEnd: '2026-12-03' }], deadlineNow, selected, allTypes);
 assert.deepEqual(overlapping.map(entry => [entry.kind, entry.display]), [['participate', '12/1'], ['claim', '12/2']]);
+const compactDeadlines = deadlinesWithin72h(data.events, deadlineNow, new Set(games.map(game => game.id)), allTypes);
+const deadlineHTML = renderDeadlines(compactDeadlines, games);
+const sameLabel = compactDeadlines[0];
+const differentCutoffs = [{ ...sameLabel, display: '점검 전' }, { ...sameLabel, display: '점검 전', time: sameLabel.time + 60000 }];
+assert.equal(renderDeadlines(differentCutoffs, games).split('<h3>점검 전</h3>').length - 1, 2);
+assert.equal([...deadlineHTML.matchAll(/class="calendar-deadline-item"/g)].length, compactDeadlines.length);
+assert.deepEqual([...deadlineHTML.matchAll(/data-check-event="([^"]+)" data-check-kind="([^"]+)"/g)].map(([, id, kind]) => [id, kind]),
+  compactDeadlines.filter(entry => entry.kind).map(entry => [entry.event.id, entry.kind]));
+const dec2Early = deadlineHTML.split('<section').find(group => group.includes('<h3>12/2 06:59</h3>'));
+assert.equal([...deadlineHTML.matchAll(/<h3>12\/2 06:59<\/h3>/g)].length, 1, 'same KST cutoff has one heading');
+for (const id of ['nte-15-elyms', 'nte-15-echo-arc', 'nte-15-shinku', 'nte-15-resolve-arc']) assert.ok(dec2Early.includes(`data-check-event="${id}"`));
+assert.match(dec2Early, /3\.3 버전.*?버전 종료<\/small><\/div><\/li>/, 'version row is compact and has no checkbox');
+assert.match(renderDeadlines(overlapping, games), /코드 입력·보상 수령<\/small>/);
+assert.match(deadlineHTML, /aria-label="[^"]+ 참여 완료"><\/label>/, 'compact checks keep a complete accessible name');
 const zzzUpdate = data.events.find(e => e.id === 'zzz-version-34-launch');
 assert.ok(position(zzzUpdate, window).width > 0);
 assert.match(period(zzzUpdate), /12\/2 → 1\/13 \(예상\)/);
@@ -391,6 +407,73 @@ documentStub.events.keydown({ key: 'Escape' });
 assert.equal(tooltip.hidden, true);
 assert.equal(documentStub.activeElement, trigger, 'Escape restores focus from the details');
 documentStub.activeElement = null;
+
+// A slow pointer route to an upward popup can cross another event, a week, and open space.
+const tooltipPosition = {};
+tooltip.style.setProperty = (property, value) => { tooltipPosition[property] = parseInt(value); };
+tooltip.getBoundingClientRect = () => {
+  const left = tooltipPosition['--tooltip-x'] ?? 8;
+  const top = tooltipPosition['--tooltip-y'] ?? 8;
+  return { left, top, right: left + 320, bottom: top + 250, width: 320, height: 250 };
+};
+trigger.getBoundingClientRect = () => ({ left: 690, right: 790, top: 400, bottom: 440 });
+const neighbor = control({ calendarEvent: 'gacha-row' });
+neighbor.closest = selector => selector === '[data-calendar-event]' ? neighbor : null;
+neighbor.getBoundingClientRect = () => ({ left: 690, right: 790, top: 365, bottom: 400 });
+const plain = { closest: () => null };
+const point = (target, clientX, clientY, relatedTarget = null) => ({ target, clientX, clientY, relatedTarget, pointerType: 'mouse' });
+const oldTimeout = globalThis.setTimeout;
+const oldClear = globalThis.clearTimeout;
+let closeCallback;
+globalThis.setTimeout = callback => { closeCallback = callback; return 1; };
+globalThis.clearTimeout = () => { closeCallback = undefined; };
+try {
+  rowEvents.pointerover(point(trigger, 740, 411));
+  assert.equal(tooltipPosition['--tooltip-x'], 472, 'event popup remains inside the right viewport edge');
+  assert.equal(tooltipPosition['--tooltip-y'], 142, 'event popup opens above a low row');
+  rowEvents.pointerout(point(trigger, 740, 399, neighbor));
+  rowEvents.pointerover(point(neighbor, 741, 398, trigger));
+  documentStub.events.pointermove(point(neighbor, 742, 397));
+  axisNode.events.pointerover(point(weekButton, 746, 396, neighbor));
+  assert.ok('dismissed' in weekButton.dataset, 'the sticky week does not replace the event details during travel');
+  documentStub.events.pointermove(point(plain, 750, 394));
+  assert.equal(neighbor.getAttribute('aria-expanded'), undefined);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  assert.equal(closeCallback, undefined, 'crossing the gap never starts a close timer');
+  tooltip.events.pointerenter(point(tooltip, 753, 390, plain));
+  documentStub.events.pointermove(point(tooltip, 754, 384));
+  assert.equal(tooltip.hidden, false);
+  assert.match(tooltip.innerHTML, /성옥/, 'same details are available to scroll or check after entry');
+
+  // A deliberate route away from the corridor hands off immediately to a neighboring bar.
+  documentStub.events.keydown({ key: 'Escape' });
+  rowEvents.pointerover(point(trigger, 740, 411));
+  rowEvents.pointerout(point(trigger, 740, 399, neighbor));
+  rowEvents.pointerover(point(neighbor, 741, 398, trigger));
+  documentStub.events.pointermove(point(neighbor, 100, 396));
+  assert.equal(neighbor.getAttribute('aria-expanded'), 'true');
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  rowEvents.click({ target: neighbor, detail: 1 });
+  rowEvents.pointerover(point(trigger, 740, 411));
+  assert.equal(neighbor.getAttribute('aria-expanded'), 'true', 'pinned details ignore competing row hover');
+  axisNode.events.pointerover(point(weekButton, 746, 396, plain));
+  assert.equal(tooltip.hidden, false, 'pinned details ignore competing week hover');
+  rowEvents.click({ target: trigger, detail: 1 });
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'an explicit click still switches pinned details');
+  assert.equal(neighbor.getAttribute('aria-expanded'), 'false');
+  documentStub.events.pointerdown({ target: plain });
+  assert.equal(tooltip.hidden, true, 'outside click dismisses pinned details');
+
+  rowEvents.pointerover(point(trigger, 740, 411));
+  rowEvents.pointerout(point(trigger, 740, 443, plain));
+  documentStub.events.pointermove(point(plain, 740, 464));
+  assert.equal(typeof closeCallback, 'function', 'moving away into empty space closes normal hover');
+  closeCallback();
+  assert.equal(tooltip.hidden, true);
+} finally {
+  globalThis.setTimeout = oldTimeout;
+  globalThis.clearTimeout = oldClear;
+}
 for (const button of typeButtons) {
   const type = button.dataset.calendarType;
   button.events.click();

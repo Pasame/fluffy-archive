@@ -45,6 +45,10 @@ const slots = {
   head: '머리', hands: '손', body: '몸통', feet: '다리', sphere: '구체', rope: '매듭',
 };
 
+function characterRarityStars(rarity) {
+  return `<span class="character-stars" role="img" aria-label="${rarity}성">${'★'.repeat(rarity)}</span>`;
+}
+
 function substatsForSlot(mainStat, substats) {
   const mainOptions = mainStat.split(/\s*\/\s*/);
   return substats.flatMap(stat => {
@@ -95,7 +99,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
     const rarity = doc.upcoming ? profile.rarity : rarityById.get(profile.characterId);
     if (![4, 5].includes(rarity)) throw new Error(`Invalid character rarity: ${doc.id}`);
     return `<a class="character-tile" href="${prefix}guides/${doc.id}/index.html" data-character data-search="${escape([profile.name, ...(doc.tags || [])].join(' '))}" data-name="${escape(profile.name)}" data-release-date="${escape(releaseDate || '')}" data-element="${escape(profile.element)}" data-path="${escape(profile.path)}" data-rarity="${rarity}"${doc.upcoming ? ' data-upcoming' : ''}>
-      ${image('characters', profile.characterId, prefix)}<span>${escape(profile.name)}</span><small class="tile-meta">${rarity}성${doc.upcoming ? ` · ${escape(profile.version)} 미출시` : ''}</small>
+      ${image('characters', profile.characterId, prefix)}<span>${escape(profile.name)}</span><small class="tile-meta">${characterRarityStars(rarity)}${doc.upcoming ? ` <span>${escape(profile.version)} 미출시</span>` : ''}</small>
     </a>`;
   }
 
@@ -166,7 +170,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
                 ${Object.entries(filters.paths).map(([key, name]) => `<button type="button" data-character-path="${key}" aria-pressed="false">${image('filters', 'path-' + key, prefix)}<span>${name}</span></button>`).join('')}
               </div></fieldset>
               <fieldset class="character-facet"><legend>성급</legend><div class="facet-options">
-                ${[5, 4].map(rarity => `<button type="button" data-character-rarity="${rarity}" aria-pressed="false">${rarity}성</button>`).join('')}
+                ${[5, 4].map(rarity => `<button type="button" data-character-rarity="${rarity}" aria-pressed="false" aria-label="${rarity}성">${characterRarityStars(rarity)}</button>`).join('')}
               </div></fieldset>
             </div>` : '';
           content = `<div class="search-box character-search"><label class="sr-only" for="character-query">캐릭터 검색</label><span aria-hidden="true">⌕</span><input id="character-query" type="search" placeholder="캐릭터 이름 검색" maxlength="80" data-character-query></div>
@@ -341,7 +345,7 @@ ${affinitive ? '' : ' · <a href="https://github.com/Mar-7th/StarRailRes/tree/03
       : statTable(profile, profile);
     const relatedParties = docs.filter(item => item.party && (profile.related.includes(item.id) || item.party.members.some(member => member.guideId === doc.id))).sort(newestPartyFirst);
     return `<a class="back-link" href="${prefix}games/hsr/index.html?view=character">← 캐릭터 육성</a>
-      <header class="profile-header">${image('characters', profile.characterId, prefix, 'profile-portrait')}<div><p class="eyebrow">캐릭터 육성 · ${rarityById.get(profile.characterId)}성</p><h1>${escape(profile.name)}</h1><p>${escape(profile.role)}</p></div></header>
+      <header class="profile-header">${image('characters', profile.characterId, prefix, 'profile-portrait')}<div><p class="eyebrow">캐릭터 육성 · ${characterRarityStars(rarityById.get(profile.characterId))}</p><h1>${escape(profile.name)}</h1><p>${escape(profile.role)}</p></div></header>
       <nav class="profile-nav" aria-label="육성 항목"><a href="#cones">광추</a><a href="#relics">유물</a><a href="#targets">이잘키</a><a href="#eidolons">성혼</a><a href="#parties">추천 파티</a></nav>
 ${upgradeComparison(profile, doc)}
       <article class="visual-article">
@@ -473,4 +477,4 @@ ${targetPanels}
   return { characterTile, partyTile, gameCatalog, characterDetail, partyDetail, partyGroupDetail };
 }
 
-module.exports = { createVisuals, categories, slots, substatsForSlot };
+module.exports = { characterRarityStars, createVisuals, categories, slots, substatsForSlot };
