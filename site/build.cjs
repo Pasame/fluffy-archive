@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const characterFilters = require('./character-filters.json');
-const { createVisuals } = require('./visual.cjs');
+const { createVisuals, characterRarityStars } = require('./visual.cjs');
 const { calendarSection } = require('./calendar.cjs');
 const { equipmentPage } = require('./equipment.cjs');
 const { teamPlannerPage } = require('./team-planner.cjs');
@@ -158,9 +158,9 @@ function buildArchive(root, art) {
       images: [assets.relicSets['308'].pieces.sphere], module: 'equipment', render: equipmentPage,
     },
     {
-      id: 'hsr-teams', title: '엔드게임 두 파티 편성',
-      summary: '전반과 후반에 겹치는 캐릭터를 찾고 대체 멤버를 골라 보세요.',
-      tags: ['엔드게임', '두 파티', '전반', '후반', '중복', '대체', '편성'],
+      id: 'hsr-teams', title: '엔드게임 파티 편성',
+      summary: '2·3파티를 직접 짜거나 추천 편성에서 시작하세요.',
+      tags: ['엔드게임', '두 파티', '세 파티', '2파티', '3파티', '자유 편성', '전반', '후반', '중복', '대체'],
       images: [assets.characters['1204'].path, assets.characters['1213'].path], module: 'team-planner', render: teamPlannerPage,
     },
   ].map(tool => ({ ...tool, kind: 'tool', game: 'hsr', href: `tools/${tool.id}/index.html` }));
@@ -492,7 +492,7 @@ ${toolAssets}  </head>
     const preview = doc.upcoming;
     const facts = preview ? [
       ['출시 상태', `${preview.version} 버전 미출시`],
-      ['성급', `${preview.rarity}성`],
+      ['성급', preview.rarity],
       ['속성', characterFilters[doc.game].elements[preview.element]],
       ['운명의 길', characterFilters[doc.game].paths[preview.path]],
     ] : doc.quickFacts;
@@ -503,7 +503,7 @@ ${toolAssets}  </head>
           ${facts.map(([label, value]) => `
             <div>
               <dt>${escape(label)}</dt>
-              <dd>${escape(value)}</dd>
+              <dd>${preview && label === '성급' ? characterRarityStars(value) : escape(value)}</dd>
             </div>`).join('')}
         </dl>
       </section>` : '';
