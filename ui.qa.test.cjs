@@ -297,6 +297,61 @@ async function verifyExpiredCodeFeedback(page) {
   assert.ok(await page.locator('summary').evaluate(el => el === document.activeElement));
 }
 
+async function verifyDecemberCalendar(page, home) {
+  const visit = async time => {
+    await page.clock.setFixedTime(new Date(time + '+09:00'));
+    await page.goto(home);
+  };
+  await visit('2026-12-01T12:00:00');
+  for (const type of ['pass', 'login', 'claim']) {
+    const toggle = page.locator('[data-calendar-type="' + type + '"]');
+    if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+  }
+  const tip = page.locator('[data-calendar-tooltip]');
+  async function open(id) {
+    await page.locator('[data-calendar-event="' + id + '"]').press('Enter');
+    await tip.waitFor();
+  }
+  await open('zzz-34-premiere');
+  const rewards = tip.locator('.calendar-reward');
+  const steps = (await rewards.allInnerTexts()).map(text => text.match(/스텁 ([\d,]+)개/)[1]);
+  assert.deepEqual([...new Set(steps)], ['300','1,000','2,000','4,000','7,000','10,000','15,000']);
+  const premiere = await tip.innerText();
+  for (const detail of [/에테르 배터리 × 2/, /조율 튜너 × 1/, /공진 코어 장치 × 2/,
+    /밤의 유령」＆「밤의 유령/, /조화의 울림」＆「바다의 메아리/, /종료 후 칩 4개 지급/,
+    /종료 후 특별 초대장 2장 지급/, /질주를 기다리며/, /반짝이는 삼중주/, /잠들지 않는 낮/]) assert.match(premiere, detail);
+  await page.keyboard.press('Escape');
+  await open('zzz-34-new-eridu-city-fund');
+  const fund = await tip.innerText();
+  for (const detail of [/폴리크롬 × 680/, /폴리크롬 × 208/, /별바다와 함께/, /가이드 키트/,
+    /은하로 떠나는 모험/, /실전 시뮬레이션룸/, /별도 웹 구매 기한 미확인/]) assert.match(fund, detail);
+  await tip.locator('[data-check-kind="participate"]').check();
+  await page.keyboard.press('Escape');
+
+  const deadlines = page.locator('[data-calendar-deadlines]');
+  async function checkRows(time, title, expected) {
+    await visit(time);
+    await deadlines.locator('summary').press('Enter');
+    const list = deadlines.locator('[data-calendar-deadline-list]');
+    await list.locator('li, p').first().waitFor();
+    const rows = list.locator('li').filter({has: page.getByText(title, {exact:true})});
+    assert.deepEqual((await rows.locator('small').allInnerTexts()).map(text => text.split(' · ').pop()), expected);
+    return rows;
+  }
+  const fundTitle = '3.4 리두 펀드';
+  await checkRows('2027-01-08T03:59:59', fundTitle, []);
+  await checkRows('2027-01-08T04:00:00', fundTitle, ['구매 마감']);
+  await checkRows('2027-01-08T04:30:00', fundTitle, ['구매 마감']);
+  const both = await checkRows('2027-01-08T05:00:00', fundTitle, ['구매 마감','패스 참여 마감']);
+  assert.ok(await both.locator('input').isChecked());
+  await checkRows('2027-01-11T04:00:01', fundTitle, ['패스 참여 마감']);
+  await checkRows('2027-01-11T05:00:01', fundTitle, []);
+  const honor = '4.7 무명의 공훈';
+  await checkRows('2026-12-17T05:00:00', honor, ['웹 구매 마감']);
+  await checkRows('2026-12-18T05:00:00', honor, ['웹 구매 마감','구매 마감','패스 참여 마감']);
+  await checkRows('2026-12-20T05:00:01', honor, ['구매 마감','패스 참여 마감']);
+}
+
 async function verifyArchiveTools(browser) {
   const home = testUrl('index.html');
   const catalog = testUrl('games/hsr/index.html');
@@ -312,6 +367,7 @@ async function verifyArchiveTools(browser) {
 
       await verifyExpiredCodeFeedback(page);
       await verifyCalendarHover(page, home);
+      await verifyDecemberCalendar(page, home);
       await verifySubstituteInvestments(page, width);
       await page.goto(catalog);
       const upcoming = page.getByRole('switch', {name: '미출시 포함'});

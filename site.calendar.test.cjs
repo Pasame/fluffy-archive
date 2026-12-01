@@ -259,11 +259,36 @@ assert.equal(near[1].kind, 'claim');
 assert.equal(near[2].kind, 'participate');
 assert.deepEqual(deadlinesWithin72h(candidates, deadlineNow, new Set(), allTypes).map(item => item.event.id), ['local-event']);
 assert.equal(deadlinesWithin72h(candidates, deadlineNow, new Set(), onlineTypes).length, 0);
+const fund = compactEvent(data.events.find(event => event.id === 'zzz-34-new-eridu-city-fund'));
+const purchaseTime = stamp(fund.purchaseEnd);
+const hour = 3600000;
+const fundDeadlines = now => deadlinesWithin72h([fund], now, new Set(['zzz']), new Set(['pass']));
+assert.deepEqual(fundDeadlines(purchaseTime - 72 * hour - 1), []);
+for (const hoursLeft of [72, 71.5]) {
+  assert.deepEqual(fundDeadlines(purchaseTime - hoursLeft * hour).map(entry => [entry.label, entry.display, entry.kind]),
+    [['구매 마감', '1/11 03:59', null]]);
+}
+assert.match(renderDeadlines(fundDeadlines(purchaseTime - 71.5 * hour), games), /구매 마감<\/small>/);
+assert.deepEqual(fundDeadlines(purchaseTime).map(entry => entry.label), ['참여 마감']);
+const webPass = data.events.find(event => event.webPurchaseEnd);
+assert.ok(deadlinesWithin72h([webPass], stamp(webPass.webPurchaseEnd) - hour,
+  new Set([webPass.game]), allTypes).some(entry => entry.label === '웹 구매 마감'));
+const premiere = compactEvent(data.events.find(event => event.id === 'zzz-34-premiere'));
+assert.match(renderDetails(premiere, games), /S급 W-엔진 선택 보상.*7,000.*S급 에이전트 선택 보상.*10,000.*잠들지 않는 낮.*15,000/);
+const premiereRewards = renderDetails(premiere, games);
+for (const choice of ['거미가 남긴 악장', '너구리의 7단 변신', '복을 뿜는 맹호', '심금을 울리는 야상곡',
+  '유즈하', '귤복복', '이블린', '종료 후 칩 4개 지급', '종료 후 특별 초대장 2장 지급']) {
+  assert.ok(premiereRewards.includes(choice), choice);
+}
+const polychromes = fund.rewards.filter(reward => reward.name === '폴리크롬');
+assert.deepEqual(polychromes.map(reward => reward.quantity), [680, 208]);
+assert.match(polychromes[0].note, /성장 플랜 해제 즉시/);
+assert.match(polychromes[1].note, /프리미엄 플랜 해제 즉시 추가/);
 const zzz33 = compactEvent(data.events.find(event => event.id === 'zzz-version-33'));
 const [versionEnd] = deadlinesWithin72h([zzz33], deadlineNow, new Set(['zzz']), allTypes);
 assert.deepEqual([versionEnd.label, versionEnd.display, versionEnd.kind], ['버전 종료', '12/2 06:59', null]);
 assert.doesNotMatch(renderDetails(zzz33, games), /data-check-event/);
-const versionWithRewards = compactEvent(data.events.find(event => event.id === 'zzz-version-34-launch'));
+const versionWithRewards = compactEvent(data.events.find(event => event.type === 'update' && event.rewards.length));
 assert.doesNotMatch(renderDetails(versionWithRewards, games), /data-check-event/);
 const discordQuest = compactEvent(data.events.find(event => event.id === 'hsr-47-discord-quest'));
 const codeEnd = stamp(discordQuest.redemptionEnd);
