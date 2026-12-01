@@ -1,0 +1,38 @@
+// Both guides resolve IDs against the same published trios.
+function activeRotations(data, at) {
+  const time = new Date(at).getTime()
+  return data.rotations.filter(({ start, end }) => Date.parse(start) <= time && time < Date.parse(end))
+}
+
+function teamsForAgent(data, agentId, rotationId) {
+  return data.teams.filter(team =>
+    (team.scope === 'general' || (team.scope === 'rotation' && team.rotationId === rotationId)) &&
+    team.members.some(member => member.agentId === agentId)
+  )
+}
+
+function alternativesForTeam(data, teamId) {
+  const team = data.teams.find(item => item.id === teamId)
+  return (team?.alternatives ?? []).map(({ teamId, ...option }) => ({
+    ...option,
+    team: data.teams.find(item => item.id === teamId)
+  }))
+}
+
+function battleGuide(data, rotationId, battleId) {
+  const rotation = data.rotations.find(item => item.id === rotationId)
+  const battle = rotation?.battles.find(item => item.id === battleId)
+  if (!battle) return null
+  const boss = data.bosses.find(item => item.id === battle.bossId) ?? null
+  const bossAffinity = battle.affinity ?? (boss && { weaknesses: boss.weaknesses, resistances: boss.resistances })
+  return {
+    battle, boss, bossAffinity,
+    effects: battle.effectIds.map(id => rotation.effects.find(effect => effect.id === id)),
+    recommendations: battle.recommendations.map(({ teamId, ...link }) => ({
+      ...link,
+      team: data.teams.find(team => team.id === teamId)
+    }))
+  }
+}
+
+module.exports = { activeRotations, teamsForAgent, alternativesForTeam, battleGuide }
