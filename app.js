@@ -52,9 +52,43 @@
   }
   let initial=readSavedConfig()||defaultConfig();
   let previewing=false;
-  function readShare(preview=false){const shared=S.decode(location.hash.slice(5));try{const clean=new URL(location.href);clean.hash='';if(preview)clean.searchParams.delete('preview');history.replaceState(null,'',clean.href);}catch(error){/* Some file hosts restrict history. */}if(preview){previewing=true;notice('');}else{previewing=false;notice('공유된 파티를 불러왔어요.');}return shared.config;}
-  const isGuidePreview=()=>new URLSearchParams(location.search).get('preview')==='guide';
-  if(location.hash.startsWith('#aha='))try{initial=readShare(isGuidePreview());}catch(error){notice('이 공유 링크를 열 수 없어요.');}
+  const guidePartyPrefix='#guide-party=';
+  function readGuideParty(payload){
+    if(payload.length>128)throw new Error('Invalid guide party length');
+    const tokens=payload.split(',');
+    if(tokens.length!==4)throw new Error('Invalid guide party size');
+    const config=defaultConfig();
+    config.slots=tokens.map(token=>{
+      const match=/^([a-z]+)\.([1-9]\d{0,2})$/.exec(token);
+      if(!match||!Object.hasOwn(E.CHARACTERS,match[1])||['empty','custom','other'].includes(match[1])){
+        throw new Error('Invalid guide party slot');
+      }
+      return E.slot(match[1],Number(match[2]));
+    });
+    config.solveSlot=config.slots.findIndex(slot=>E.CHARACTERS[slot.id].elation);
+    return S.normalize(config);
+  }
+  function readLinkedConfig(){
+    const hash=location.hash;
+    const isGuideParty=hash.startsWith(guidePartyPrefix);
+    if(!isGuideParty&&!hash.startsWith('#aha='))return null;
+    const config=isGuideParty ? readGuideParty(hash.slice(guidePartyPrefix.length)) : S.decode(hash.slice(5)).config;
+    const preview=isGuideParty||new URLSearchParams(location.search).get('preview')==='guide';
+    try{
+      const clean=new URL(location.href);
+      clean.hash='';
+      if(preview)clean.searchParams.delete('preview');
+      history.replaceState(null,'',clean.href);
+    }catch{ /* Some file hosts restrict history. */ }
+    previewing=preview;
+    notice(preview?'':'공유된 파티를 불러왔어요.');
+    return config;
+  }
+  let saveOnStart=true;
+  try{initial=readLinkedConfig()||initial;}catch{
+    saveOnStart=false;
+    notice('이 공유 링크를 열 수 없어요.');
+  }
   function syncPreviewBanner(){if($('previewBanner'))$('previewBanner').hidden=!previewing;}
   function saveConfig(config){
     let packed;
@@ -383,10 +417,20 @@
   $('waveAscension').addEventListener('change',e=>{cfg.waveAscension=e.target.checked;renderSelects();updateResults();});
   window.AhaApp={getConfig:()=>structuredClone(cfg),setConfig:value=>{cfg=S.normalize(value);expanded=new Set();solved=null;renderAll();}};
   syncPreviewBanner();
-  renderAll();
+  renderAll(saveOnStart);
   const fullHeight=window.innerHeight;const keyboard=()=>document.documentElement.classList.toggle('keyboard-open',!!window.visualViewport&&window.visualViewport.height<fullHeight-150&&document.activeElement?.matches('input,select,textarea'));
   window.visualViewport?.addEventListener('resize',keyboard);document.addEventListener('focusout',()=>requestAnimationFrame(keyboard));
-  window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#aha='))return;try{cfg=readShare(isGuidePreview());syncPreviewBanner();expanded=new Set();solved=null;renderAll();}catch(error){notice('이 공유 링크를 열 수 없어요.');}});
+  window.addEventListener('hashchange',()=>{
+    try{
+      const linked=readLinkedConfig();
+      if(!linked)return;
+      cfg=linked;
+      syncPreviewBanner();
+      expanded=new Set();
+      solved=null;
+      renderAll();
+    }catch{notice('이 공유 링크를 열 수 없어요.');}
+  });
   const scroller=document.querySelector('main');let previousHeight=scroller.clientHeight;
   new ResizeObserver(()=>{const height=scroller.clientHeight;if(height<previousHeight&&Math.abs(scroller.scrollHeight-scroller.scrollTop-previousHeight)<32)scroller.scrollTop=scroller.scrollHeight;previousHeight=height;}).observe(scroller);
 })();

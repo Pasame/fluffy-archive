@@ -114,26 +114,28 @@
     const buttons = [...group.querySelectorAll('[data-choice]')];
     const panels = [...group.querySelectorAll('[data-choice-panel]')];
     const isPartyGroup = group.dataset?.partyGroup !== undefined;
+    const locationKey = isPartyGroup ? 'party' : ['cone', 'relic'].find(kind => group.dataset?.[`${kind}Group`] !== undefined);
+    const choiceId = button => isPartyGroup ? button.dataset.choice.slice('party-'.length) : button.dataset[`${locationKey}Id`];
 
     function showChoice(button) {
       for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
       for (const panel of panels) panel.hidden = panel.id !== button.dataset.choice;
     }
-    function readPartyLocation() {
-      const party = new URLSearchParams(location.search).get('party');
-      const selected = buttons.find(button => button.dataset.choice === `party-${party}`) || buttons[0];
+    function readChoiceLocation() {
+      const requested = new URLSearchParams(location.search).get(locationKey);
+      const selected = buttons.find(button => choiceId(button) === requested) || buttons[0];
       if (selected) showChoice(selected);
     }
     for (const button of buttons) button.addEventListener('click', () => {
       showChoice(button);
-      if (!isPartyGroup) return;
+      if (!locationKey) return;
       const params = new URLSearchParams(location.search);
-      params.set('party', button.dataset.choice.slice('party-'.length));
+      params.set(locationKey, choiceId(button));
       try { history.replaceState(null, '', location.pathname + '?' + params.toString() + location.hash); } catch { /* Local files may restrict history. */ }
     });
-    if (isPartyGroup) {
-      window.addEventListener('popstate', readPartyLocation);
-      readPartyLocation();
+    if (locationKey) {
+      window.addEventListener('popstate', readChoiceLocation);
+      readChoiceLocation();
     }
   }
 
@@ -146,6 +148,9 @@
     const reset = preview.querySelector('[data-party-reset]');
     const operation = preview.querySelector('[data-preview-operation]');
     const operations = operation.querySelector('ul');
+    const calculatorLink = preview.querySelector('[data-calculator-link]');
+    const calculatorUnavailable = preview.querySelector('[data-calculator-unavailable]');
+    const characterNames = new Map([...data.members, ...data.alternatives].map(member => [member.id, member.name]));
 
     function blockedReason(slot, id) {
       if (data.coreMemberIds.includes(slot) && id !== slot) return '메인 딜러는 변경할 수 없습니다.';
@@ -160,6 +165,16 @@
 
     function renderPreview() {
       const changes = data.members.filter(member => selected.get(member.id) !== member.id);
+      if (data.calculator && calculatorLink && calculatorUnavailable) {
+        const rosterIds = data.members.map(member => selected.get(member.id));
+        const unsupported = rosterIds.filter(id => !data.calculator.slots[id]);
+        calculatorLink.hidden = unsupported.length > 0;
+        calculatorUnavailable.hidden = unsupported.length === 0;
+        calculatorUnavailable.textContent = unsupported.length
+          ? `계산기 미지원 캐릭터 · ${unsupported.map(id => characterNames.get(id)).join(', ')}` : '';
+        if (unsupported.length) calculatorLink.removeAttribute('href');
+        else calculatorLink.setAttribute('href', data.calculator.href + rosterIds.map(id => data.calculator.slots[id]).join(','));
+      }
       for (const slot of slots) {
         for (const card of slot.querySelectorAll('[data-member-preview]')) card.hidden = card.dataset.memberPreview !== selected.get(slot.dataset.memberId);
       }
@@ -228,13 +243,16 @@
     const characterGrid = gameCatalog.querySelector('[data-character-grid]');
     const sort = gameCatalog.querySelector('[data-character-sort]');
     const elementButtons = [...gameCatalog.querySelectorAll('[data-character-element]')];
+    const rarityButtons = [...gameCatalog.querySelectorAll('[data-character-rarity]')];
+    const upcomingSwitch = gameCatalog.querySelector('[data-show-upcoming]');
     const pathButtons = [...gameCatalog.querySelectorAll('[data-character-path]')];
     const clear = gameCatalog.querySelector('[data-character-clear]');
     const normalizeName = text => text.normalize('NFKC').toLocaleLowerCase('ko').replace(/[\s·•・★☆]/g, '');
     const byName = new Intl.Collator('ko').compare;
     const nameOrder = (left, right) => byName(left.dataset.name, right.dataset.name);
     const releaseOrder = (left, right, direction) => (
-      direction * left.dataset.releaseDate.localeCompare(right.dataset.releaseDate) || nameOrder(left, right)
+      direction * (Number(left.dataset.upcoming !== undefined) - Number(right.dataset.upcoming !== undefined))
+      || direction * left.dataset.releaseDate.localeCompare(right.dataset.releaseDate) || nameOrder(left, right)
     );
     const characterOrders = {
       'release-desc': (left, right) => releaseOrder(left, right, -1),
@@ -247,6 +265,7 @@
     let category = categories[0]?.dataset.category;
     let selectedElement = '';
     let selectedPath = '';
+    let selectedRarity = '';
     let selectedSort = defaultSort;
     let renderedSort = defaultSort;
 
@@ -275,6 +294,8 @@
       }
       for (const button of elementButtons) button.setAttribute('aria-pressed', String(button.dataset.characterElement === selectedElement));
       for (const button of pathButtons) button.setAttribute('aria-pressed', String(button.dataset.characterPath === selectedPath));
+      for (const button of rarityButtons) button.setAttribute('aria-pressed', String(button.dataset.characterRarity === selectedRarity));
+      const hideUpcoming = upcomingSwitch && !upcomingSwitch.checked;
       if (sort) {
         sort.value = selectedSort;
         if (selectedSort !== renderedSort) {
@@ -288,13 +309,15 @@
         const matchesName = matchesQueryText(normalizeName(character.dataset.search), query);
         const matchesElement = !selectedElement || character.dataset.element === selectedElement;
         const matchesPath = !selectedPath || character.dataset.path === selectedPath;
-        character.hidden = !(matchesName && matchesElement && matchesPath);
+        const matchesRarity = !selectedRarity || character.dataset.rarity === selectedRarity;
+        character.hidden = !(matchesName && matchesElement && matchesPath && matchesRarity)
+          || Boolean(hideUpcoming && character.dataset.upcoming !== undefined);
         if (!character.hidden) count++;
       }
       if (search) {
         gameCatalog.querySelector('[data-character-count]').textContent = `${count}명`;
         gameCatalog.querySelector('[data-character-empty]').hidden = count !== 0;
-        clear.hidden = !search.value.trim() && !selectedElement && !selectedPath;
+        clear.hidden = !search.value.trim() && !selectedElement && !selectedPath && !selectedRarity && !hideUpcoming;
       }
       if (writeLocation) {
         const params = new URLSearchParams();
@@ -303,6 +326,8 @@
         if (search?.value.trim()) params.set('q', search.value.trim());
         if (partySearch?.value.trim()) params.set('pq', partySearch.value.trim());
         if (selectedElement) params.set('element', selectedElement);
+        if (selectedRarity) params.set('rarity', selectedRarity);
+        if (hideUpcoming) params.set('upcoming', '0');
         if (selectedPath) params.set('path', selectedPath);
         if (sort && selectedSort !== defaultSort) params.set('sort', selectedSort);
         try { history.replaceState(null, '', location.pathname + '?' + params.toString()); } catch { /* Local files may restrict history. */ }
@@ -317,6 +342,8 @@
       if (partySearch) partySearch.value = (params.get('pq') || '').slice(0, 80);
       selectedElement = elementButtons.some(button => button.dataset.characterElement === params.get('element')) ? params.get('element') : '';
       selectedPath = pathButtons.some(button => button.dataset.characterPath === params.get('path')) ? params.get('path') : '';
+      selectedRarity = rarityButtons.some(button => button.dataset.characterRarity === params.get('rarity')) ? params.get('rarity') : '';
+      if (upcomingSwitch) upcomingSwitch.checked = params.get('upcoming') !== '0';
       const requestedSort = params.get('sort');
       selectedSort = Object.hasOwn(characterOrders, requestedSort) ? requestedSort : defaultSort;
       renderCatalog();
@@ -342,7 +369,14 @@
       selectedPath = selectedPath === button.dataset.characterPath ? '' : button.dataset.characterPath;
       renderCatalog(true);
     });
+    for (const button of rarityButtons) button.addEventListener('click', () => {
+      selectedRarity = selectedRarity === button.dataset.characterRarity ? '' : button.dataset.characterRarity;
+      renderCatalog(true);
+    });
+    upcomingSwitch?.addEventListener('change', () => renderCatalog(true));
     clear?.addEventListener('click', () => {
+      selectedRarity = '';
+      if (upcomingSwitch) upcomingSwitch.checked = true;
       search.value = '';
       selectedElement = '';
       selectedPath = '';

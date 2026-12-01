@@ -1,48 +1,57 @@
 # 개발 안내
 
-[자료실](https://pasame.github.io/fluffy-archive/) · [계산기](https://pasame.github.io/fluffy-archive/tools/aha/index.html)
+Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 정적 HTML을 생성합니다. 브라우저에서는 순수 JavaScript를 실행합니다. 프로젝트 경로 아래의 상대 링크와 오프라인 실행을 모두 지원합니다.
 
-## 원본과 빌드
+## 작업 시작
 
-- `engine.js`: 기존 계산 공식, 역산과 행동 시뮬레이션. 위키 통합에서 변경하지 않았습니다.
-- `state.js`: 계산기 설정 저장·공유. 저장 키 `aha-calculator-v3`를 유지합니다.
-- `app.html`, `app.js`, `art.json`: 계산기 화면·동작·인라인 이미지.
-- `site/content.json`: 문서 본문, 검색 키워드, 확인일, 참고 범위, 출처와 관련 문서 ID.
-- `site/profiles.json`: 캐릭터 장비와 `targetBuilds`별 스탯·조건·출처. `site/visual.cjs`가 세팅 선택, 유물과 스탯 표를 생성합니다.
-- `site/build-conditions.json`: 출처에서 확인된 세팅 조건 태그. 특정 열이나 스탯에만 적용되는 조건은 태그에도 범위를 표시합니다.
-- `site/cone-labels.json`: 광추 희귀도와 전용 캐릭터 대응. 일반 광추와 헤르타 상점 광추에는 전용 캐릭터를 붙이지 않습니다.
-- `site/build.cjs`: 홈, 게임별 자료, 가이드, 검색 화면 생성. 외부 라이브러리를 사용하지 않습니다.
-- `site/styles.css`, `site/app.js`: 공통 디자인과 검색·필터.
-- `build.js`: 위 원본으로 루트 `index.html`, 게임·가이드·검색 페이지와 독립 계산기 `tools/aha/index.html`을 생성합니다. 기존 Canvas 출력도 유지합니다.
-
-콘텐츠는 현재 구조화된 JSON으로 관리합니다. 섹션과 장비 요약을 안전하게 이스케이프해 렌더링하며, 별도 Markdown 파서나 실행 중 외부 데이터 요청은 사용하지 않습니다. 문서 ID와 `related` 연결은 빌드와 테스트에서 검사합니다.
-
-## 실행과 확인
+1. `git fetch origin`과 `gh pr list --repo Pasame/fluffy-archive --state open`을 실행합니다. 관련 PR은 `gh pr diff <번호> --name-only`와 실제 변경 내용을 확인합니다.
+2. `git status --short --branch`로 기존 작업을 확인하고 최신 `origin/main`에서 `codex/<주제>` 브랜치를 만듭니다. 다른 변경이 있는 체크아웃에서는 별도 워크트리를 사용합니다.
+3. 로컬과 Cloud가 같은 화면 항목이나 공통 데이터 형식을 바꾸면 조율합니다. 같은 파일의 별도 기능은 병행할 수 있습니다. 현재 작업 범위는 열린 PR에서 확인합니다.
 
 ```sh
+# 별도 작업 폴더 예시
+git worktree add -b codex/my-topic ../fluffy-my-topic origin/main
+cd ../fluffy-my-topic
 npm run build
 npm test
 npm start
 ```
 
-로컬 기본 주소는 `http://127.0.0.1:8767/`이며 `AHA_PORT`로 포트를 바꿀 수 있습니다. `/fluffy-archive/` 접두 경로도 지원해 Pages 상대경로를 확인할 수 있습니다.
+Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈로 실행합니다. 서버 기본 주소는 `http://127.0.0.1:8767/fluffy-archive/`입니다. 포트가 사용 중이면 `AHA_PORT`를 지정합니다.
 
-`npm test`는 기존 계산 86개·상태 13개 테스트와 사이트 회귀 검증을 실행합니다. 사이트 검증은 문서/관련 ID, 상대 링크와 자산, 구형 공유 링크의 최초 진입·해시 변경 전달, 계산기 단일 HTML의 소스 포함 여부를 확인합니다. 먼저 빌드해야 합니다.
+## 기능별 원본과 검증
 
-`site.stat-calculations.test.cjs`는 자체 산정한 준종결의 조건·각주를 검사하고, 행동 횟수 목표를 기존 엔진에 독립적으로 입력해 검산합니다. 필살기 에너지를 자동 계산하지 않으므로 수동 이벤트 조건을 명시합니다.
+| 작업 | 먼저 볼 원본 | 대표 검증 |
+| --- | --- | --- |
+| 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
+| 캐릭터·파티·육성 기준 | [본문과 파티](site/content.json), [세팅별 장비와 스탯](site/profiles.json), [파티 그룹](site/party-groups.json), [출시 캐릭터](site/hsr-roster.json), [출시 순서](site/hsr-release-order.json) | 관련 가이드 ID, 대체 가능 슬롯, 세팅·조건·각주를 확인합니다. 자체 산정한 스탯은 [site.stat-calculations.test.cjs](site.stat-calculations.test.cjs)로 검산합니다. |
+| 게임 일정·픽업·보상 | [일정 데이터 규칙](site/calendar.README.md), [일정](site/calendar.json), [픽업](site/calendar-pickups.json), [빌드](site/calendar.cjs), [표시·필터](site/calendar.js) | [site.calendar.test.cjs](site.calendar.test.cjs)에서 한국 날짜 경계, 그룹과 필터, 에셋을 확인합니다. |
+| 장비 역검색 | [장비 색인·화면](site/equipment.cjs), [검색·선택](site/equipment.js), [스타일](site/equipment.css) | [site.equipment.test.cjs](site.equipment.test.cjs). 장비 ID·세트 수와 링크된 가이드의 실제 선택을 대조합니다. |
+| 엔드게임 두 파티 편성 | [후보와 가이드 연결](site/team-planner.cjs), [중복·교체](site/team-planner.js), [스타일](site/team-planner.css) | [site.team-planner.test.cjs](site.team-planner.test.cjs). 경원·음월 예시에서 로빈·서머레토가 겹치는지, 한쪽 교체로 해소되는지 확인합니다. |
+| 아하 속도 계산기·파티 미리보기 | [공식·역산·행동 순서](engine.js), [설정 검증·저장·공유](state.js), [화면](app.html), [동작](app.js), [이미지](art.json) | [engine.test.js](engine.test.js), [state.test.cjs](state.test.cjs), [ui.qa.test.cjs](ui.qa.test.cjs). 가이드에서 네 슬롯과 순서, 적용·닫기 후 저장 상태를 확인합니다. |
 
-기존 `ui.qa.test.cjs`는 설치된 Playwright로 계산기 화면을 검증합니다. `NODE_PATH`와 필요시 `PLAYWRIGHT_CHROME_PATH`를 설정하고 `node ui.qa.test.cjs`를 실행하세요. `QA_SCREENSHOTS_DIR`로 캡처 경로를 지정할 수 있습니다. 이 테스트의 대상 경로만 새 계산기 위치로 바꿨으며 기대값은 유지했습니다.
+캐릭터 속성·운명의 길은 [character-filters.json](site/character-filters.json), 세팅 조건은 [build-conditions.json](site/build-conditions.json), 전광 소유자와 성급은 [cone-labels.json](site/cone-labels.json), 실제 이미지 경로와 출처는 [assets-manifest.json](site/assets-manifest.json)에서 대조할 수 있습니다.
 
-사이트 홈·검색·가이드·계산기 연결은 1280/390/320px에서 별도 확인합니다. 검색·필터·빈 결과 복구·키보드·가로 넘침·이미지 로드를 포함합니다.
+## 기능을 연결하는 기준
 
-## 배포와 호환성
+- 장비 추천은 캐릭터 가이드와 역검색이 같은 원본을 사용합니다. 유물은 각 `targetBuilds`의 `relicBuild` 또는 `relicBuildId`가 가리키는 세팅을 읽습니다. 결과의 `?build=<세팅 ID>#relics` 또는 `?cone=<광추 ID>#cones` 링크는 가이드에서 해당 항목을 엽니다. 구형 가이드는 `relicBuilds`에서 `?relic=<세팅 ID>#relics`로 연결합니다. 광추 소유자·재련 표기는 [공통 표시 함수](site/cone-labels.cjs)를 사용합니다.
+- 두 파티 도구는 `party.members`와 슬롯별 `alternatives[].replaces`에서 선택지를 만듭니다. `coreMemberIds`는 고정 멤버입니다. 중복 판정은 캐릭터 ID를 쓰고, 같은 캐릭터의 운명의 길 전환은 명시된 ID 묶음을 사용합니다.
+- 환락 가이드의 계산기 연결은 [site/visual.cjs](site/visual.cjs)의 `CALCULATOR_SLOTS`에서 가이드 ID를 계산기 캐릭터 ID와 예시 마을 속도에 대응시킵니다. 현재 네 명을 `?preview=guide#guide-party=…`로 전달하고 수신 측에서 검증합니다. 지원하지 않는 멤버가 있으면 해당 이름을 보여 줍니다.
+- 일반 계산기 공유 링크는 `#aha=`, 저장 키는 `aha-calculator-v3`입니다. 가이드 미리보기의 편집·예시·초기화는 사용자 적용 전까지 별도 상태로 다룹니다. 종료할 때 브라우저에 저장된 최신 설정을 다시 읽습니다.
+- 홈, 스타레일 자료실의 도구 탭, 통합 검색, 사이트맵은 [site/build.cjs](site/build.cjs)의 도구 목록을 사용합니다. 도구 전용 스크립트와 스타일은 해당 페이지에서만 읽습니다.
 
-GitHub Pages는 `main` 루트에서 정적 파일을 제공합니다. `.nojekyll`을 유지합니다. 모든 내부 주소는 프로젝트 경로 아래에서 동작하는 상대 주소입니다.
+## 빌드·검증·머지
 
-루트 `#aha=` 링크는 쿼리와 해시를 보존해 계산기로 이동합니다. 계산기는 동일 origin과 저장 키를 사용하며 브라우저의 유효한 기존 설정을 유지합니다. 파일로 내려받거나 Canvas에서 사용할 때 홈 링크는 공개 자료실을 가리킵니다.
+[build.js](build.js)가 계산기 원본을 `tools/aha/index.html` 하나에 묶고 Canvas 사본을 만듭니다. [site/build.cjs](site/build.cjs)는 루트 `index.html`, `games/`, `guides/`, `search/`, 자료실의 `tools/*/index.html`, `sitemap.xml`을 생성합니다. 추적 중인 생성물과 새 도구 페이지는 원본 변경과 같은 PR에 포함합니다. Canvas 사본은 로컬 생성물로 Git에서 제외합니다.
 
-## 콘텐츠 범위
+- PR 직전에 다시 원격을 fetch하고 열린 PR을 조회합니다. 최신 `origin/main`을 작업 브랜치에 반영한 뒤 `npm run build && npm test`를 실행합니다. 생성 HTML에서 충돌이 생기면 양쪽 원본 변경을 보존하고 재빌드합니다.
+- 화면 변경은 320·390·1280px에서 직접 조작합니다. 키보드, 좁은 화면 넘침, 선택 복원, 실제 이미지와 링크를 확인합니다. 자료실 도구는 프로젝트 접두 경로와 로컬 파일에서도 열어 봅니다.
+- 설치된 Playwright로 `node ui.qa.test.cjs`를 실행하면 계산기와 가이드 미리보기, 장비 세팅 링크, 두 파티 교체를 실제 브라우저에서 검증합니다. 필요에 따라 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 지정합니다. 기존 디렉터리를 `QA_SCREENSHOTS_DIR`에 지정하면 화면을 저장합니다.
+- [CI](.github/workflows/ci.yml)는 빌드·테스트 후 추적 파일 변경과 미추적 산출물까지 검사합니다. PR에 검증 결과와 공유 파일·형식의 변경 사항을 적고 최신 커밋의 CI를 확인합니다.
+- 머지를 요청받으면 한 건씩 진행합니다. 다음 PR에 새 `origin/main`을 반영한 뒤 앞선 기능과 다음 기능을 함께 검증하고 CI를 다시 확인합니다. GitHub Pages는 `main`의 루트에서 배포됩니다.
 
-첫 공개는 가이드 9편과 기존 계산기입니다. 각 문서는 확인일 및 출처의 적용 범위를 명시합니다. 최신 메타·종결 세팅을 전부 검증했다는 의미는 아닙니다. 이후 게임별 캐릭터·파티 상세를 검증된 자료부터 추가합니다.
+## 문서 유지
 
-과거 `REFERENCE.md`와 `VERIFICATION-*.md`는 계산기 개발 당시의 기록입니다. 과거 버전·모드 설명을 현행 UI 사양으로 사용하지 마세요.
+사용법과 진입 경로는 [README](README.md), 원본 위치·데이터 계약·테스트·배포는 이 문서, 화면 원칙과 에셋 출처는 [DESIGN](DESIGN.md), 일정 의미와 시간 규칙은 [일정 문서](site/calendar.README.md)에서 관리합니다. 변경한 항목의 설명·명령·링크를 같은 PR에서 갱신하고 실제로 확인합니다. [AGENTS.md](AGENTS.md)는 새 에이전트의 시작점입니다.
+
+`REFERENCE.md`와 `VERIFICATION-*.md`는 당시 버전의 계산기 검증 기록입니다. 현재 동작은 위의 기능별 원본과 테스트에서 확인합니다.
