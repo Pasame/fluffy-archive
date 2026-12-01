@@ -144,6 +144,24 @@ for (const invalid of ['{', 'null', '{"activeCount":4,"teams":{}}']) {
   assert.equal(fallback.activeCount, 2);
   assert.deepEqual(fallback.teams.map(memberIds), Array(3).fill([null, null, null, null]));
 }
+// All previously supported storage formats permanently discard losing slots.
+for (const format of ['legacy', 'party', 'slot']) {
+  stored.clear();
+  const saved = {slots: ['1005', '1005', '8006', '8008']};
+  if (format === 'legacy') stored.set(key, JSON.stringify({teams:[saved]}));
+  if (format === 'party') stored.set(key + ':0', JSON.stringify(saved));
+  if (format === 'slot') saved.slots.forEach((id, i) => stored.set(key + ':0:original:' + i, JSON.stringify(id)));
+  const team = readDraft(view, byId, characters).teams[0];
+  assert.deepEqual(memberIds(team), ['1005', null, '8006', null]);
+  for (const i of [0, 2]) {
+    team.selected[i] = null;
+    saveSlot(view, 0, team, i, characters);
+  }
+  assert.deepEqual(memberIds(readDraft(view, byId, characters).teams[0]), [null, null, null, null], format);
+  team.selected[1] = characters.get('1005');
+  saveSlot(view, 0, team, 1, characters);
+  assert.deepEqual(memberIds(readDraft(view, byId, characters).teams[0]), [null, '1005', null, null], format);
+}
 const blocked = { get localStorage() { throw Error('storage blocked'); } };
 assert.equal(readDraft(blocked, byId, characters).activeCount, 2);
 assert.doesNotThrow(() => saveTeam(blocked, 0, partial));

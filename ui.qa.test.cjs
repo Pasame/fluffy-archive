@@ -6,6 +6,22 @@ const state = require('./state.js');
 const launch={headless:true};
 if(process.env.PLAYWRIGHT_CHROME_PATH)launch.executablePath=process.env.PLAYWRIGHT_CHROME_PATH;
 
+// Cloud browsers can use the project server when file navigation is unavailable.
+const serverOrigin = process.env.QA_HTTP_ORIGIN && new URL(process.env.QA_HTTP_ORIGIN).origin;
+function testUrl(...parts) {
+  const file = path.join(...parts);
+  return serverOrigin ? new URL(file, serverOrigin).href : pathToFileURL(path.join(__dirname, file)).href;
+}
+function externalRequest(url) {
+  return /^https?:/.test(url) && new URL(url).origin !== serverOrigin;
+}
+async function qaContext(browser, options) {
+  const context = await browser.newContext({...options, offline: !serverOrigin});
+  if (serverOrigin) await context.route(/^https?:/, route =>
+    externalRequest(route.request().url()) ? route.abort() : route.continue());
+  return context;
+}
+
 async function verifyCalendarHover(page, home) {
   await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+09:00'));
   await page.goto(home);
@@ -49,6 +65,71 @@ async function verifyCalendarHover(page, home) {
   await summary.click();
   assert.equal(await checkbox.isChecked(), false);
   await summary.click();
+}
+
+async function verifyDraftRecovery(page, peer) {
+  const select = page.locator('[data-team-select="0"]');
+  const slots = target => target.locator('[data-team-half="0"] [data-team-slot]').evaluateAll(nodes => nodes.map(n => n.dataset.teamMember));
+  const edit = (target, index) => target.locator('[data-team-half="0"] [data-team-edit]').nth(index).click();
+  const choose = (target, id) => target.locator('[data-team-choice="' + id + '"]').click();
+  const prepare = async (target, index, term) => {
+    await edit(target, index);
+    await target.locator('[data-team-query]').fill(term);
+  };
+  const clearAndReload = async () => {
+    const values = await slots(page);
+    assert.equal(values.filter(Boolean).length, 1);
+    await edit(page, values.findIndex(Boolean));
+    await page.locator('[data-team-remove]').click();
+    await page.reload();
+    assert.deepEqual(await slots(page), ['', '', '', '']);
+  };
+  // Hold cross-tab notifications until both user inputs have committed.
+  for (const tab of [page, peer]) await tab.addInitScript(() =>
+    window.addEventListener('storage', event => event.stopImmediatePropagation()));
+  for (const [first, second, term] of [['1005', '1005', '카프카'], ['8006', '8008', '개척자']]) {
+    await select.selectOption('free');
+    await Promise.all([page.reload(), peer.reload()]);
+    await prepare(page, 0, term);
+    await prepare(peer, 1, term);
+    await Promise.all([choose(page, first), choose(peer, second)]);
+    await page.reload();
+    await clearAndReload();
+  }
+  // The same slot keeps the last accepted edit even with delayed notifications.
+  await peer.reload();
+  await prepare(page, 0, '카프카');
+  await prepare(peer, 0, '제레');
+  await choose(page, '1005');
+  await choose(peer, '1102');
+  await page.reload();
+  assert.deepEqual(await slots(page), ['1102', '', '', '']);
+
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('fluffy-team-planner-draft-v1')) localStorage.removeItem(key);
+    localStorage.setItem('fluffy-team-planner-draft-v1', JSON.stringify({teams: [{slots:['8006','8008',null,null]}]}));
+  });
+  await page.reload();
+  await clearAndReload();
+
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'fluffy-team-planner-draft-v1:0') {
+        Storage.prototype.setItem = original;
+        throw new DOMException('one failed write', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  });
+  const preset = 'hsr-jing-yuan-team';
+  await select.selectOption(preset);
+  await prepare(page, 0, '카프카');
+  await choose(page, '1005');
+  const current = await slots(page);
+  await page.reload();
+  assert.equal(await select.inputValue(), preset);
+  assert.deepEqual(await slots(page), current);
 }
 
 async function verifyThirdParty(page) {
@@ -143,11 +224,12 @@ async function verifyThirdParty(page) {
     await tab.reload();
     assert.deepEqual(await members(tab.locator('[data-team-half="0"]')), ['1005', '1102', '', '']);
   }
+  await verifyDraftRecovery(page, otherTab);
   await otherTab.close();
 }
 
 async function verifySubstituteInvestments(page, width) {
-  await page.goto(pathToFileURL(path.join(__dirname, 'guides/hsr-firefly-super-break/index.html')).href);
+  await page.goto(testUrl('guides/hsr-firefly-super-break/index.html'));
   const party = page.locator('[data-party-preview]');
   const chooser = party.locator('[data-cost-variant-choices]');
   const budget = chooser.locator('[data-cost-variant-choice="1310,1303,8006,1301"]');
@@ -216,16 +298,16 @@ async function verifyExpiredCodeFeedback(page) {
 }
 
 async function verifyArchiveTools(browser) {
-  const home = pathToFileURL(path.join(__dirname, 'index.html')).href;
-  const catalog = pathToFileURL(path.join(__dirname, 'games/hsr/index.html')).href;
+  const home = testUrl('index.html');
+  const catalog = testUrl('games/hsr/index.html');
   for (const width of [320, 390, 1280]) {
-    const context = await browser.newContext({ offline: true, reducedMotion: 'reduce', hasTouch: width < 768, viewport: { width, height: 844 } });
+    const context = await qaContext(browser, { reducedMotion: 'reduce', hasTouch: width < 768, viewport: { width, height: 844 } });
     try {
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('request', request => {
-        if (/^https?:/.test(request.url())) errors.push(request.url());
+        if (externalRequest(request.url())) errors.push(request.url());
       });
 
       await verifyExpiredCodeFeedback(page);
@@ -242,7 +324,7 @@ async function verifyArchiveTools(browser) {
       await rarity.click();
       assert.equal(await page.locator('[data-character]:visible:not([data-rarity="4"])').count(), 0);
 
-      await page.goto(pathToFileURL(path.join(__dirname, 'guides/hsr-hysilens-dot/index.html')).href);
+      await page.goto(testUrl('guides/hsr-hysilens-dot/index.html'));
       const alternatives = page.locator('[data-member-id="1307"] [data-slot-alternatives]');
       const disclosure = alternatives.locator('[data-alternative-summary]');
       assert.equal(await alternatives.locator('.replacement-character:visible').count(), 0);
@@ -291,10 +373,10 @@ async function verifyArchiveTools(browser) {
 }
 
 async function verifyGuidePreview(browser) {
- const context = await browser.newContext({ offline: true });
+ const context = await qaContext(browser, {});
  try {
   const page = await context.newPage();
-  const calculatorUrl = pathToFileURL(path.join(__dirname, 'tools', 'aha', 'index.html')).href;
+  const calculatorUrl = testUrl('tools', 'aha', 'index.html');
   const guide = engine.defaults();
   guide.slots[0].panel = 233.456;
   const previewUrl = `${calculatorUrl}?preview=guide#aha=${state.encode(guide)}`;
@@ -383,7 +465,7 @@ async function verifyGuidePreview(browser) {
   await page.reload();
   assert.equal(await speed.inputValue(), '225.678', 'explicitly applied preview survives reload');
 
-  const partyGuide = pathToFileURL(path.join(__dirname, 'guides', 'hsr-elation-hypercarry', 'index.html')).href;
+  const partyGuide = testUrl('guides', 'hsr-elation-hypercarry', 'index.html');
   await page.goto(partyGuide);
   const evaParty = page.locator('[data-party-preview="hsr-evanescia-elation"]');
   const evaLink = evaParty.locator('[data-calculator-link]');
@@ -464,9 +546,9 @@ async function verifyGuidePreview(browser) {
   await verifyGuidePreview(browser);
   console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');
   for(const width of [1280,1024,768,390,320]){
-   const context=await browser.newContext({viewport:{width,height:844},offline:true}),page=await context.newPage(),errors=[],requests=[];
-   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
-   await page.goto(pathToFileURL(path.join(__dirname,'tools','aha','index.html')).href);
+   const context=await qaContext(browser, {viewport:{width,height:844}}),page=await context.newPage(),errors=[],requests=[];
+   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(externalRequest(r.url()))requests.push(r.url());});
+   await page.goto(testUrl('tools','aha','index.html'));
    const main=page.locator('#calculator'),picker=page.locator('#picturePicker');
    const pick=async(id,value)=>{
      await main.locator('[data-picker="'+id+'"]').click();
@@ -706,7 +788,7 @@ async function verifyGuidePreview(browser) {
    assert.equal(await main.locator('[data-slot="3"]').inputValue(),'huohuo');assert.equal(await main.locator('#combat0').innerText(),'224.240');
    await main.locator('#plot [data-tooltip]').first().press('Enter');assert.equal(await main.locator('#timelineTooltip').isVisible(),true);
    await main.locator('#plot [data-tooltip]').first().press('Escape');assert.equal(await main.locator('#timelineTooltip').isVisible(),false);
-   const fileURL=pathToFileURL(path.join(__dirname,'tools','aha','index.html')).href;
+   const fileURL=testUrl('tools','aha','index.html');
    await page.goto(fileURL+'#aha=INVALID!!!');assert.ok((await page.locator('#sessionNotice').innerText()).includes('열 수 없어요'));
    await page.evaluate(()=>{
     const c=AhaEngine.defaults();c.slots[0].panel=217.654;c.slots[3]=AhaEngine.slot('aeon',160);c.slots[3].ahaStart=false;c.slots[3].betaPlanar='joy';delete c.slots[3].planarSet;c.rumor={enabled:true,owned:false,waveAscension:false};

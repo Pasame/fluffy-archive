@@ -37,18 +37,37 @@
       if (saved === null) return null; // Explicit “선택 없음”.
       const team = createTeam(parties.get(saved?.party));
       team.revision = saved?.revision || 'original';
-      const deployed = new Set();
-      team.selected = team.selected.map((original, index) => {
-        const base = Array.isArray(saved?.slots) ? saved.slots[index] : original?.id;
-        const slot = readSetting(view, slotKey(half, team.revision, index), base);
-        const member = characters.get(slot);
-        if (!member || deployed.has(deploymentKey(member.id))) return null;
-        deployed.add(deploymentKey(member.id));
-        return member;
-      });
+      team.selected = savedSlots(view, half, team, saved, characters).map(id => characters.get(id) || null);
       return team;
     });
     return { activeCount: count === 3 ? 3 : 2, teams };
+  }
+
+  function savedSlots(view, half, team, saved, characters) {
+    const deployed = new Set();
+    return Array.from({ length: 4 }, (_, index) => {
+      const key = slotKey(half, team.revision || 'original', index);
+      const base = Array.isArray(saved?.slots) ? saved.slots[index] : team.party?.slots[index].member.id;
+      // Older drafts store bare IDs. Each new choice has its own identity, even a re-selection.
+      const entry = readSetting(view, key, base);
+      const id = typeof entry === 'string' ? entry : entry?.id;
+      if (typeof id !== 'string' || (characters && !characters.has(id))) return null;
+      const token = entry.token || id;
+      if (readSetting(view, key + ':discard', null) === token) return null;
+      const family = deploymentKey(id);
+      if (deployed.has(family)) {
+        // Invalidate this specific choice. A concurrent replacement has a different token.
+        try { view.localStorage.setItem(key + ':discard', JSON.stringify(token)); }
+        catch { /* A read-only draft still hides duplicate deployments. */ }
+        return null;
+      }
+      deployed.add(family);
+      return id;
+    });
+  }
+
+  function newRevision() {
+    return [...crypto.getRandomValues(new Uint32Array(4))].join('-');
   }
 
   function saveSetting(view, key, value) {
@@ -61,27 +80,40 @@
     const baseKey = draftKey + ':' + half;
     try {
       const previous = readSetting(view, baseKey, null)?.revision || 'original';
-      if (team) team.revision = [...crypto.getRandomValues(new Uint32Array(4))].join('-');
+      const revision = newRevision();
       view.localStorage.setItem(baseKey, JSON.stringify(team && {
-        revision: team.revision,
+        revision,
         party: team.party?.id || null,
         slots: team.selected.map(member => member?.id || null),
       }));
+      if (team) {
+        team.revision = revision;
+        team.needsSave = false;
+      }
       // Switching or resetting the whole party invalidates edits from its old open pickers.
-      for (let index = 0; index < 4; index++) view.localStorage.removeItem(slotKey(half, previous, index));
-    } catch { /* Editing still works when local storage is unavailable. */ }
+      for (let index = 0; index < 4; index++) {
+        const key = slotKey(half, previous, index);
+        view.localStorage.removeItem(key);
+        view.localStorage.removeItem(key + ':discard');
+      }
+    } catch { if (team) team.needsSave = true; }
   }
 
   function slotKey(half, revision, index) {
     return draftKey + ':' + half + ':' + revision + ':' + index;
   }
 
-  function saveSlot(view, half, team, index) {
+  function saveSlot(view, half, team, index, characters) {
+    if (team.needsSave) return saveTeam(view, half, team);
     const revision = team.revision || 'original';
-    const base = readSetting(view, draftKey + ':' + half, undefined);
+    const legacy = readSetting(view, draftKey, null);
+    const base = readSetting(view, draftKey + ':' + half, legacy?.teams?.[half]);
     if (base === null || (base?.revision || 'original') !== revision) return;
     try {
-      view.localStorage.setItem(slotKey(half, revision, index), JSON.stringify(team.selected[index]?.id || null));
+      // A competing tab may have committed a duplicate before its storage event arrived.
+      savedSlots(view, half, team, base, characters);
+      const id = team.selected[index]?.id;
+      view.localStorage.setItem(slotKey(half, revision, index), JSON.stringify(id ? { id, token: newRevision() } : null));
     } catch { /* Editing still works when local storage is unavailable. */ }
   }
 
@@ -322,6 +354,7 @@
     function syncDraft(latest) {
       pendingSync = false;
       latest.teams.forEach((team, half) => {
+        if (teams[half]?.needsSave) return;
         teams[half] = team;
         renderParty(half);
       });
@@ -340,7 +373,7 @@
         }
       }
       if (selectReplacement(teams, half, index, id, characters, activeCount)) {
-        saveSlot(doc.defaultView, half, teams[half], index);
+        saveSlot(doc.defaultView, half, teams[half], index, characters);
         render();
       }
       dialog.close();
