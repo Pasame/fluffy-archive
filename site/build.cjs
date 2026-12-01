@@ -494,7 +494,7 @@ ${toolAssets}  </head>
     canonicalPath: bossPath,
     ogImage: 'site/assets/games/zzz.jpg',
     pageStyles: zzzPartyStyles,
-    body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', escape })
+    body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', escape }).replace(/^[ \t]+$/gm, '')
       + `\n<script src="../../../site/zzz-bosses.js?v=${assetVersion('zzz-bosses.js')}" defer></script>`,
   }));
 

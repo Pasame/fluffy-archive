@@ -7,6 +7,28 @@
   const params = new URLSearchParams(location.search);
   filters.open = params.has('element') || params.has('path');
 
+  function showRecommendations(agentId) {
+    const template = document.getElementById('zzz-agent-recommendations-' + agentId);
+    const content = template?.content.cloneNode(true);
+    for (const reference of content?.querySelectorAll('[data-zzz-team-ref]') || []) {
+      const team = document.getElementById('zzz-team-template-' + reference.dataset.zzzTeamRef);
+      if (!team) continue;
+      const card = team.content.cloneNode(true);
+      const primary = card.querySelector('[data-zzz-team-primary="' + agentId + '"]');
+      if (!primary) card.querySelector('.zzz-team-context').hidden = false;
+      const alternatives = card.querySelectorAll('[data-zzz-team-alternative="' + agentId + '"]');
+      for (const member of primary ? [primary, ...alternatives] : alternatives) {
+        member.classList.add('zzz-team-current');
+        member.querySelector('[data-zzz-team-current]').hidden = false;
+        const detail = member.closest('details');
+        if (detail) detail.open = true;
+      }
+      reference.replaceWith(card);
+    }
+    recommendations.replaceChildren(...(content ? [content] : []));
+    recommendations.hidden = !content;
+  }
+
   let displayedAgent;
   function showDetail(tile) {
     const data = tile.dataset;
@@ -24,9 +46,7 @@
     if (data.guideHref) guide.setAttribute('href', data.guideHref);
     else guide.removeAttribute('href');
     guide.textContent = data.guideTitle || '';
-    const template = document.getElementById('zzz-agent-recommendations-' + data.agent);
-    recommendations.replaceChildren(...(template ? [template.content.cloneNode(true)] : []));
-    recommendations.hidden = !template;
+    showRecommendations(data.agent);
     displayedAgent = data.agent;
     // Native dialog dismissal returns to this tile, including touch browsers that do not focus a tap.
     if (!dialog.open) {

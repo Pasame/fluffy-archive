@@ -24,7 +24,7 @@
 
 ## 젠레스 편성
 
-젠레스 도감에서 에이전트 얼굴을 누르면 상세 하단에 확인된 3인 편성이 표시됩니다. 교체 조건은 해당 멤버 아래의 **대체**에서 확인합니다. 보스 공략은 같은 편성을 회차별 추천 이유와 함께 보여줍니다. 보스 자료가 없는 기간에는 강습전·시유 방어전 일정과 공식 공지를 볼 수 있습니다. [젠레스 도감](https://pasame.github.io/fluffy-archive/games/zzz/) · [강습전·시유 방어전](https://pasame.github.io/fluffy-archive/games/zzz/bosses/)
+에이전트 얼굴을 누르면 상세 하단에서 3인 편성과 역할을 볼 수 있습니다. 한 자리를 바꿀 때는 해당 멤버 아래 **대체**를, 두 자리를 함께 바꿀 때는 **여러 슬롯 함께 교체**를 여세요. 강습전·시유 방어전에서는 보스나 지점을 골라 추천 이유와 근거를 확인할 수 있습니다. [젠레스 도감](https://pasame.github.io/fluffy-archive/games/zzz/) · [보스·지점별 추천](https://pasame.github.io/fluffy-archive/games/zzz/bosses/)
 
 ## 스타레일 도구
 

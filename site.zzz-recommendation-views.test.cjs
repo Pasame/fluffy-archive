@@ -5,37 +5,45 @@ const path = require('node:path');
 const test = require('node:test');
 const docs = require('./site/content.json');
 const roster = require('./site/zzz-agents.json');
+const cloud = require('./site/zzz-boss-teams.json');
 const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs');
 
 function fixture() {
+  const member = (agentId, role) => ({ agentId, role });
+  const team = (id, members) => ({ id, name: id, scope: 'general', rationale: '편성 조건을 확인한다.', members, sources: ['team-source'] });
+  const starter = [member('1081', '강공'), member('1011', '격파'), member('1031', '지원')];
   return {
-    teams: [{
-      id: 'fixture-team',
-      name: '편성 검증 자료',
-      reason: '격파와 지원을 이어 공격한다.',
-      members: [
-        { agentId: '1081', role: '강공', alternatives: [{ agentId: '1041', condition: '불 약점 대응' }] },
-        { agentId: '1011', role: '격파' },
-        { agentId: '1031', role: '지원' },
-      ],
-      variants: [{
-        changes: [{ fromAgentId: '1081', toAgentId: '1061' }, { fromAgentId: '1011', toAgentId: '1071' }],
-        condition: '두 슬롯을 함께 교체한다.',
-      }],
-    }],
-    bosses: [{ id: 'fixture-boss', name: '보스 검증 자료', weaknesses: ['불'], tips: ['특정 패턴을 확인한다.'] }],
+    verifiedAt: '2026-12-02T01:19:56+09:00',
+    sources: [
+      { id: 'team-source', label: '편성 자료', url: 'https://example.com/team' },
+      { id: 'battle-source', label: '전투 자료', url: 'https://example.com/battle' },
+    ],
+    teams: [
+      {
+        ...team('fixture-team', starter),
+        alternatives: [
+          { teamId: 'fixture-single', slots: [1], condition: '강공만 바꾼다.' },
+          { teamId: 'fixture-linked', slots: [1, 2], condition: '두 자리를 함께 바꾼다.' },
+        ],
+      },
+      team('fixture-single', [member('1041', '강공'), ...starter.slice(1)]),
+      team('fixture-linked', [member('1061', '강공'), member('1071', '격파'), starter[2]]),
+    ],
+    bosses: [{ id: 'fixture-boss', name: '보스 검증 자료', weaknesses: ['불'], resistances: [] }],
     rotations: [{
       id: 'fixture-period',
-      mode: '모드 검증 자료',
+      kind: 'deadly-assault',
       version: '3.3',
-      label: '회차 검증 자료',
+      phase: 3,
       start: '2026-11-11',
       end: '2026-12-01T16:00+09:00',
-      encounters: [{
+      battles: [{
         id: 'fixture-encounter',
         bossId: 'fixture-boss',
-        label: '전투 검증 자료',
-        recommendations: [{ teamId: 'fixture-team', reason: '약점에 대응할 수 있다.' }],
+        difficulty: '시련',
+        position: 1,
+        sources: ['battle-source'],
+        recommendations: [{ teamId: 'fixture-team', reason: '약점에 대응할 수 있다.', evidence: 'interaction' }],
       }],
     }],
   };
@@ -45,58 +53,68 @@ function load(data, options = {}) {
   return loadRecommendations({ docs, roster, data, ...options });
 }
 
-test('파일이 없으면 실제 입문 가이드의 편성이 나온다', () => {
+test('원본 파일이 없으면 실제 입문 가이드 편성이 나온다', () => {
   const root = path.join(os.tmpdir(), randomUUID());
   const { teams, bosses, rotations } = load(undefined, { root });
-  const starter = docs.find(doc => doc.id === 'zzz-first-squad');
   assert.equal(teams.length, 1);
-  assert.equal(teams[0].guideId, starter.id);
-  assert.match(teams[0].reason, /엔비.*그로기.*니콜.*방어력.*빌리/);
+  assert.equal(teams[0].guideId, 'zzz-first-squad');
+  assert.equal(teams[0].reason, '엔비로 그로기를 만들고 니콜의 지원을 받은 빌리로 공격해 보세요.');
   assert.deepEqual(teams[0].members.map(member => [member.agentId, member.role]),
     [['1081', '강공'], ['1011', '격파'], ['1031', '지원']]);
   assert.deepEqual({ bosses, rotations }, { bosses: [], rotations: [] });
-  assert.deepEqual(load({}, { docs: [] }), { teams: [], bosses: [], rotations: [] });
-  assert.throws(() => load({ rankedTeams: [] }), /teams, bosses, rotations/);
+  assert.deepEqual(load(undefined, { root, docs: [] }), { teams: [], bosses: [], rotations: [] });
 });
 
-test('회차 추천은 편성 목록과 같은 ID를 보고 동일한 입문 편성을 한 번만 표시한다', () => {
+test('편성과 회차 추천은 같은 ID를 참조하고 원본의 입문 편성을 한 번만 표시한다', () => {
   const data = fixture();
-  data.teams[0].members.reverse();
+  for (const team of data.teams) team.members.reverse();
+  for (const option of data.teams[0].alternatives) option.slots = option.slots.map(slot => 4 - slot).sort();
   const result = load(data);
   const rotation = result.rotations[0];
   const encounter = rotation.encounters[0];
   const [team] = result.teams;
-  assert.equal(result.teams.length, 1);
+  assert.equal(result.teams.length, data.teams.length);
   assert.equal(team.id, encounter.recommendations[0].teamId);
   assert.equal(result.bosses[0].id, encounter.bossId);
   assert.equal(rotation.start, data.rotations[0].start);
   assert.equal(rotation.end, data.rotations[0].end);
-  assert.deepEqual(team.members[2].alternatives, data.teams[0].members[2].alternatives);
-  assert.deepEqual(team.variants, data.teams[0].variants);
+  assert.equal(team.members[2].alternatives[0].agentId, '1041');
+  assert.deepEqual(team.variants[0].changes, [
+    { fromAgentId: '1011', toAgentId: '1071' }, { fromAgentId: '1081', toAgentId: '1061' },
+  ]);
+  assert.deepEqual(encounter.recommendations[0].sources.map(source => source.id), ['battle-source', 'team-source']);
 });
 
-test('확인된 기본 자료는 약점·추천·기간 정보가 비어 있어도 보존한다', () => {
+test('보스·기간·추천이 일부 미확인인 전투를 보존한다', () => {
   const data = fixture();
-  delete data.rotations[0].encounters[0].recommendations;
   delete data.rotations[0].start;
   delete data.rotations[0].end;
-  delete data.bosses[0].weaknesses;
-  delete data.bosses[0].tips;
+  data.rotations[0].battles = [{ id: 'bossless', bossId: null, frontier: 1, side: 'front', otherEnemies: ['적'] }];
+  data.rotations[0].kind = 'shiyu-critical';
+  data.bosses[0].weaknesses = null;
   const result = load({ bosses: data.bosses, rotations: data.rotations });
   const [rotation] = result.rotations;
-  assert.deepEqual(result.bosses[0], { id: 'fixture-boss', name: '보스 검증 자료' });
-  assert.deepEqual(rotation.encounters[0].recommendations, []);
+  const [encounter] = rotation.encounters;
+  assert.equal(result.bosses[0].weaknesses, null);
+  assert.deepEqual(result.bosses[0].resistances, []);
+  assert.equal(encounter.bossId, null);
+  assert.deepEqual(encounter.otherEnemies, ['적']);
+  assert.deepEqual(encounter.recommendations, []);
   assert.ok(!Object.hasOwn(rotation, 'start') && !Object.hasOwn(rotation, 'end'));
   assert.equal(result.teams[0].guideId, 'zzz-first-squad');
 });
 
-test('없는 팀이나 보스 참조와 중복 자료를 거부한다', () => {
+test('없는 참조와 중복, 잘못된 대체 슬롯 및 회차 범위를 거부한다', () => {
   const cases = [
-    [data => { data.rotations[0].encounters[0].bossId = 'missing'; }, /정의되지 않은 보스/],
-    [data => { data.rotations[0].encounters[0].recommendations[0].teamId = 'missing'; }, /정의되지 않은 편성/],
+    [data => { data.rotations[0].battles[0].bossId = 'missing'; }, /정의되지 않은 보스/],
+    [data => { data.rotations[0].battles[0].recommendations[0].teamId = 'missing'; }, /정의되지 않은 편성/],
     [data => { data.bosses.push(data.bosses[0]); }, /bosses\.id.*중복/],
-    [data => { data.teams.push({ ...data.teams[0], id: 'duplicate-composition' }); }, /teams\.members.*중복/],
+    [data => { data.teams.push({ ...data.teams[1], id: 'duplicate-composition' }); }, /teams\.members.*중복/],
     [data => { data.teams[0].members[1].agentId = '1081'; }, /members.*중복/],
+    [data => { data.teams[0].alternatives[0].teamId = 'missing'; }, /정의되지 않은 대체 편성/],
+    [data => { data.teams[0].alternatives[1].slots = [2, 3]; }, /대체 슬롯.*실제 차이/],
+    [data => { data.teams[0].sources = ['missing']; }, /정의되지 않은 출처/],
+    [data => { data.teams[0].scope = 'rotation'; data.teams[0].rotationId = 'missing'; }, /정의되지 않은 편성 범위 또는 회차/],
   ];
   for (const [edit, error] of cases) {
     const data = fixture();
@@ -105,7 +123,7 @@ test('없는 팀이나 보스 참조와 중복 자료를 거부한다', () => {
   }
 });
 
-test('KST 회차 기간은 달력과 순서를 검사하고 날짜 정밀도를 유지한다', () => {
+test('KST 기간은 달력과 경계를 검사하고 날짜 정밀도를 유지한다', () => {
   for (const [start, end, error] of [
     ['2026-11-31', '2026-12-01', /실제 달력/],
     ['2026-11-11T13:00+08:00', '2026-12-01', /한국 시각/],
@@ -122,28 +140,66 @@ test('KST 회차 기간은 달력과 순서를 검사하고 날짜 정밀도를 
   assert.equal(load(data).rotations[0].end, '2026-11-11');
 });
 
-test('미출시·잘못된 대체와 연계 교체에서 발생하는 중복을 거부한다', () => {
-  const futureRoster = { ...roster, agents: [...roster.agents, { id: '9991', released: '2026-12-03' }] };
-  const cases = [
-    [data => { data.teams[0].members[0].agentId = 1081; }, /문자열 ID/],
-    [data => { data.teams[0].members[0].alternatives[0].agentId = '9991'; }, /미출시/],
-    [data => { data.teams[0].members[0].alternatives[0].agentId = '1031'; }, /단독 대체/],
-    [data => { data.teams[0].variants[0].changes[0].fromAgentId = '1041'; }, /기본 편성 슬롯/],
-    [data => { data.teams[0].variants[0].changes.pop(); }, /슬롯 두 개 이상/],
-    [data => { data.teams[0].variants[0].changes[0].toAgentId = '1031'; }, /variants\[0\].*중복/],
-    [data => {
-      data.teams[0].members[1].agentId = '1051';
-      delete data.teams[0].variants;
-      Object.assign(data.rotations[0], { start: '2025-10-15', end: '2025-11-01' });
-    }, /회차 종료까지 출시되지 않은/],
-  ];
-  for (const [edit, error] of cases) {
-    const data = fixture();
-    edit(data);
-    assert.throws(() => load(data, { roster: futureRoster }), error);
-  }
-
+test('나중에 확인한 도감과 회차 종료 시각은 미출시 편성의 근거가 되지 않는다', () => {
   const data = fixture();
-  data.teams[0].variants[0].changes[0].toAgentId = '1011';
-  assert.doesNotThrow(() => load(data));
+  const updated = { verifiedAt: '2026-12-02T12:00:00+09:00', agents: [...roster.agents, { id: '9991', released: '2026-12-02' }] };
+  const options = { roster: updated };
+  data.teams[2].members[0].agentId = 9991;
+  assert.throws(() => load(data, options), /문자열 ID/);
+  data.teams[2].members[0].agentId = '9991';
+  assert.throws(() => load(data, options), /미출시/);
+
+  const opened = '2026-12-02T11:30:00+09:00';
+  data.openingsOnCutoffDate = [{ agentId: '9991', at: opened, sources: ['team-source'] }];
+  assert.throws(() => load(data, options), /미출시/);
+  data.verifiedAt = opened;
+  const rotation = data.rotations[0];
+  rotation.end = opened;
+  rotation.battles[0].recommendations[0].teamId = 'fixture-linked';
+  assert.throws(() => load(data, options), /회차 종료까지 출시되지 않은/);
+  rotation.end = '2026-12-02T11:30:01+09:00';
+  assert.ok(load(data, options).teams.some(team => team.members.some(member => member.agentId === '9991')));
+});
+
+test('실제 Cloud 원본의 편성·방부·전투·상성과 근거를 화면 데이터로 보존한다', () => {
+  const actual = loadRecommendations();
+  assert.equal(actual.verifiedAt, cloud.verifiedAt);
+  assert.deepEqual(actual.teams.map(team => team.id), cloud.teams.map(team => team.id));
+  assert.deepEqual(actual.bosses.map(boss => boss.id), cloud.bosses.map(boss => boss.id));
+  for (const [i, team] of cloud.teams.entries()) {
+    const view = actual.teams[i];
+    assert.equal(view.name, team.name);
+    assert.equal(view.reason, team.rationale);
+    assert.equal(view.scope, team.scope);
+    assert.equal(view.rotationId, team.rotationId);
+    assert.deepEqual(view.members.map(({ agentId, role }) => ({ agentId, role })), team.members);
+    assert.equal(view.bangboo?.condition, team.bangboo?.condition);
+    assert.deepEqual(view.sources.map(source => source.id), team.sources);
+
+    const options = [...view.members.flatMap(member => member.alternatives), ...(view.variants ?? [])];
+    assert.deepEqual(options.map(option => option.teamId).sort(), (team.alternatives || []).map(option => option.teamId).sort());
+    for (const option of options) {
+      assert.equal(option.condition, team.alternatives.find(link => link.teamId === option.teamId).condition);
+    }
+  }
+  assert.deepEqual(actual.rotations.map(rotation => rotation.id), cloud.rotations.map(rotation => rotation.id));
+  for (const [i, rotation] of cloud.rotations.entries()) {
+    const view = actual.rotations[i];
+    assert.deepEqual([view.start, view.end], [rotation.start, rotation.end]);
+    assert.deepEqual(view.encounters.map(encounter => encounter.id), rotation.battles.map(battle => battle.id));
+    for (const [j, battle] of rotation.battles.entries()) {
+      const encounter = view.encounters[j];
+      assert.equal(encounter.bossId, battle.bossId);
+      assert.deepEqual(encounter.otherEnemies, battle.otherEnemies);
+      assert.deepEqual(encounter.recommendedAttributes, battle.recommendedAttributes);
+      assert.deepEqual(encounter.resistances, battle.resistances);
+      assert.equal(encounter.score, battle.score);
+      assert.deepEqual(encounter.effects.map(effect => effect.id), battle.effectIds);
+      assert.deepEqual(encounter.recommendations.map(({ teamId, evidence, reason }) => ({ teamId, evidence, reason })),
+        battle.recommendations.map(({ teamId, evidence, reason }) => ({ teamId, evidence, reason })));
+      const boss = cloud.bosses.find(item => item.id === battle.bossId);
+      assert.deepEqual(encounter.bossAffinity, battle.affinity ??
+        (boss ? { weaknesses: boss.weaknesses, resistances: boss.resistances } : null));
+    }
+  }
 });

@@ -40,17 +40,11 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 ## 젠레스 편성과 회차 자료
 
-빌드는 `site/zzz-recommendations.json`에서 자료를 읽습니다. 클라이언트의 데이터 요청은 없습니다. 자료를 추가하기 전에도 기존 입문 가이드의 빌리·엔비·니콜 편성과 일정표의 젠레스 엔드게임 공지를 열 수 있습니다.
+실제 편성·보스·회차는 [젠레스 전투 데이터](site/zzz-boss-teams.json) 한 곳에 추가합니다. [등록 규칙과 조회 예시](site/zzz-boss-teams.README.md)에 슬롯 교체, 방부 조건, 출처, 한국 시간의 종료 경계가 정리되어 있습니다.
 
-| 배열 | 기록할 내용 |
-| --- | --- |
-| `teams` | `id, name, reason, members`. 세 멤버는 각각 문자열 `agentId`와 `role`로 기록합니다. 개별 대체는 해당 멤버의 `alternatives[{agentId, condition}]`, 동시 교체는 팀의 `variants[{changes: [{fromAgentId, toAgentId}], condition}]`에 넣습니다. |
-| `bosses` | `id, name`, 확인된 `weaknesses, resistances, tips` 문자열 배열과 선택적 로컬 `image` 경로를 기록합니다. 변형이 다른 보스는 ID를 구분합니다. |
-| `rotations` | `id, mode, version, label`과 확인된 `start, end`를 기록합니다. `encounters[{id, bossId, label, modifier, recommendations: [{teamId, reason}]}]`에서 지점별 조건과 추천을 연결합니다. `mode`는 한국 명칭 또는 `deadly-assault`·`shiyu-defense`를 사용합니다. |
+빌드가 범용 편성을 에이전트 상세에 연결하고, 각 회차의 전투가 가리키는 팀 ID로 보스 화면을 만듭니다. 보스가 없는 시유 지점도 전투 목록에 남깁니다. 고정 상성을 확인하지 못한 보스는 해당 회차의 상성을 별도로 표시합니다. 데이터 파일을 빼고 빌드하면 도감은 기존 입문 편성을, 강습전·시유 방어전 페이지는 일정표의 공식 공지를 사용합니다.
 
-출처는 해당 팀·보스·회차·전투·추천에 `sources: [{label, url}]`로 붙이고, 확인일은 한국 시간으로 원본에 기록합니다. 날짜만 확인한 경우 `YYYY-MM-DD`, 시각까지 확인한 경우 `+09:00`이 붙은 ISO 시각으로 저장합니다. 에이전트 ID와 출시는 도감 원본과 대조합니다. 같은 기본 멤버 세 명의 조합은 한 팀 ID로 재사용합니다.
-
-검증은 `npm run build && npm test`와 `node ui.qa.test.cjs`로 실행합니다. 브라우저 테스트는 임시 빌드에서 세 폭의 팀·보스 연결, 뒤로 가기와 자료실 링크의 상태 복원, 추천 자료와 일정이 각각 없는 경우를 확인합니다.
+`npm run build && npm test`로 실제 자료의 ID·기간·대체 슬롯과 빌드 결과를 검사합니다. `node ui.qa.test.cjs`는 320·390·1280px에서 실제 3인 편성과 보스, 브라우저의 뒤로 가기와 자료실 링크, 추천 자료와 일정이 각각 없는 경우를 확인합니다.
 
 ## 젠레스 에이전트 추가
 

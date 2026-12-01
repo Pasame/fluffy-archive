@@ -62,7 +62,7 @@ function agentCatalog({ docs, card, escape, hrefFor, prefix, scriptVersion, reco
       <a class="text-link zzz-guide-link" data-agent-guide hidden></a>
       <section class="zzz-agent-recommendations" data-agent-recommendations aria-label="추천 편성" hidden></section>
     </dialog>
-    ${agentRecommendationTemplates({ recommendations, agents, prefix, escape })}
+    ${agentRecommendationTemplates({ recommendations, agents, prefix, escape }).replace(/^[ \t]+$/gm, '')}
   </section>
   <script src="${prefix}site/zzz-agents.js?v=${scriptVersion}" defer></script>`;
 }
