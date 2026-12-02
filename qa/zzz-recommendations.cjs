@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { buildArchive } = require('../site/build.cjs');
 const { agents } = require('../site/zzz-agents.json');
+const { verifySeverianSlots } = require('./zzz-formation-flow.cjs');
 
 const root = path.join(__dirname, '..');
 const prefix = '/fluffy-archive/';
@@ -181,25 +182,14 @@ async function verifyZzzRecommendations(browser) {
       assert.ok(await profile.evaluate(el => el.scrollWidth <= el.clientWidth));
 
       if (width === 320) {
-        const solo = party.alternatives.find(item => item.teamId === 'severian-norma');
         const evidence = starter.locator(':scope > .zzz-team-evidence');
         assert.ok(!(await evidence.getByRole('link').first().isVisible()));
         await activate(evidence.locator('summary'));
         const source = data.sources.find(item => item.id === party.sources[0]);
         assert.ok((await evidence.getByRole('link').evaluateAll(links => links.map(a => a.href))).includes(source.url));
-        const stun = recommendations.locator('[data-zzz-formation-open="stun"]');
-        await activate(stun);
-        assert.match(await stun.innerText(), /2명/);
-        await activate(recommendations.locator('[data-formation-focus="pick:stun:1571"]'));
-        assert.equal(await starter.getAttribute('data-zzz-team'), solo.teamId);
-        const disclosure = starter.locator('.zzz-formation-transition');
-        await activate(disclosure.locator('summary'));
-        assert.equal(await disclosure.locator('p').first().innerText(), solo.condition);
-        await activate(recommendations.locator('[data-formation-focus="pick:stun:1621"]'));
-        await activate(recommendations.locator('[data-zzz-formation-open="pair"]'));
-        const linked = recommendations.locator('[data-formation-focus="pair:severian-dialyn"]');
-        assert.equal(await linked.locator('img').count(), 3);
-        await activate(linked);
+        await verifySeverianSlots(page, relative => origins.recommendations + prefix + relative, activate, {
+          touch, visitProfiles: false,
+        });
         assert.equal(await starter.getAttribute('data-zzz-team'), 'severian-dialyn');
         assert.equal(new URL(page.url()).searchParams.get('formation'), 'severian-dialyn');
         const linkedCondition = starter.locator('.zzz-formation-transition');

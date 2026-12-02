@@ -472,13 +472,86 @@
 
 .zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
 .zzz-formation-selector [hidden] { display: none !important; }
-[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+.zzz-formation-options {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 6px;
 }
-[data-zzz-formation-groups] { margin-bottom: 8px; }
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
 .zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
 .zzz-formation-button {
@@ -506,6 +579,24 @@
   color: var(--accent);
   font-weight: 700;
 }
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
 .zzz-formation-gallery {
   min-inline-size: 0;
   margin: 0 0 8px;
@@ -529,11 +620,22 @@
   border-radius: 9px;
 }
 .zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
-.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
 .zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
   min-block-size: var(--formation-control);
   padding: 8px 3px;
@@ -562,12 +664,24 @@
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
 @media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
   [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .zzz-team--current-formation { padding: 8px; }
   .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
 .zzz-profile-back { justify-self: start; margin: 0; }
@@ -890,23 +1004,23 @@
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="10"><script type="application/json" data-zzz-formation-data>{"agent":"1061","roleIcons":{"stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"entries":[{"id":"corin-house","picks":["1141","1211"],"flexible":false},{"id":"guide-1061-1141-1341","picks":["1141","1341"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"장막과 피해 지원이 필요할 때 자오를 편성한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1141","label":"본 리카온 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1341","label":"자오 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1341"}]}]},{"id":"guide-1061-1481-1491","picks":["1481","1491"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"guide-1061-1491-1571","picks":["1571","1491"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1571","label":"노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1571"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"guide-1061-1361-1491","picks":["1361","1491"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1361","label":"「트리거」 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1361"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"guide-1061-1311-1481","picks":["1481","1311"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1311","label":"아스트라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"},{"slot":3,"fromAgentId":"1211","toAgentId":"1311"}]}]},{"id":"guide-1061-1341-1571","picks":["1571","1341"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 자오가 에테르 장막을 열고 동료의 피해를 높인다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1571","label":"노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1341","label":"자오 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1571"},{"slot":3,"fromAgentId":"1211","toAgentId":"1341"}]}]},{"id":"guide-1061-1071-1481","picks":["1481","1071"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 카이사르가 실드로 공격 중단을 막고 공격력을 보탠다.","sources":[{"id":"party-corin-caesar-dialyn","label":"LootBar · 코린·카이사르·다이아린 운용","url":"https://lootbar.gg/blog/en/zenless-zone-zero-corin-build-guide.html","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1071","label":"카이사르 킹 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1071.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"},{"slot":3,"fromAgentId":"1211","toAgentId":"1071"}]}]},{"id":"guide-1031-1061-1351","picks":["1351","1031"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"펄크라가 대기 중 여진으로 그로기를 쌓는다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","sources":[{"id":"party-corin-pulchra","label":"HoyoBuild · 펄크라의 대기 중 격파 편성","url":"https://hoyobuild.com/en/zzz/characters/pulchra","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1351","label":"펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1031","label":"니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1351"},{"slot":3,"fromAgentId":"1211","toAgentId":"1031"}]}]}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"corin-caesar","picks":["1071","1211"],"flexible":true}]}],"teams":{"corin-house":{"name":"코린 그로기 집중","members":["1061","1141","1211"]},"guide-1061-1141-1341":{"name":"코린 그로기 집중","members":["1061","1141","1341"]},"guide-1061-1481-1491":{"name":"코린 그로기 집중","members":["1061","1481","1491"]},"guide-1061-1491-1571":{"name":"코린 그로기 집중","members":["1061","1571","1491"]},"guide-1061-1361-1491":{"name":"코린 그로기 집중","members":["1061","1361","1491"]},"guide-1061-1311-1481":{"name":"코린 그로기 집중","members":["1061","1481","1311"]},"guide-1061-1341-1571":{"name":"코린 그로기 집중","members":["1061","1571","1341"]},"guide-1061-1071-1481":{"name":"코린 그로기 집중","members":["1061","1481","1071"]},"guide-1031-1061-1351":{"name":"코린 그로기 집중","members":["1061","1351","1031"]},"corin-caesar":{"name":"코린과 카이사르","members":["1061","1071","1211"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1061":{"name":"코린 위크스","portrait":"../../../../site/assets/zzz/agents/1061.webp"},"1071":{"name":"카이사르 킹","portrait":"../../../../site/assets/zzz/agents/1071.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="corin-house">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="10"><script type="application/json" data-zzz-formation-data>{"agent":"1061","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1061"],"entries":[{"id":"corin-house","picks":["1141","1211"],"flexible":false},{"id":"guide-1061-1141-1341","picks":["1141","1341"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"장막과 피해 지원이 필요할 때 자오를 편성한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1141","label":"본 리카온 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1341","label":"자오 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1341"}]}]},{"id":"guide-1061-1481-1491","picks":["1481","1491"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"guide-1061-1491-1571","picks":["1571","1491"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1571","label":"노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1571"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"guide-1061-1361-1491","picks":["1361","1491"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1361","label":"「트리거」 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1361"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"guide-1061-1311-1481","picks":["1481","1311"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1311","label":"아스트라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"},{"slot":3,"fromAgentId":"1211","toAgentId":"1311"}]}]},{"id":"guide-1061-1341-1571","picks":["1571","1341"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 자오가 에테르 장막을 열고 동료의 피해를 높인다.","sources":[{"id":"icy-party-1061","label":"Icy Veins · 코린 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1571","label":"노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1341","label":"자오 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1571"},{"slot":3,"fromAgentId":"1211","toAgentId":"1341"}]}]},{"id":"guide-1061-1071-1481","picks":["1481","1071"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 카이사르가 실드로 공격 중단을 막고 공격력을 보탠다.","sources":[{"id":"party-corin-caesar-dialyn","label":"LootBar · 코린·카이사르·다이아린 운용","url":"https://lootbar.gg/blog/en/zenless-zone-zero-corin-build-guide.html","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1071","label":"카이사르 킹 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1071.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"},{"slot":3,"fromAgentId":"1211","toAgentId":"1071"}]}]},{"id":"guide-1031-1061-1351","picks":["1351","1031"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","fromTeamName":"코린 그로기 집중","condition":"펄크라가 대기 중 여진으로 그로기를 쌓는다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","sources":[{"id":"party-corin-pulchra","label":"HoyoBuild · 펄크라의 대기 중 격파 편성","url":"https://hoyobuild.com/en/zzz/characters/pulchra","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"party-corin-house","label":"GosuGamers · 하우스키핑 편성","url":"https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"skill-1061","label":"코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1351","label":"펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1031","label":"니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1351"},{"slot":3,"fromAgentId":"1211","toAgentId":"1031"}]}]}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1061"],"entries":[{"id":"corin-caesar","picks":["1071","1211"],"flexible":true}]}],"teams":{"corin-house":{"name":"코린 그로기 집중","members":["1061","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1061-1141-1341":{"name":"코린 그로기 집중","members":["1061","1141","1341"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1061-1481-1491":{"name":"코린 그로기 집중","members":["1061","1481","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1061-1491-1571":{"name":"코린 그로기 집중","members":["1061","1571","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1061-1361-1491":{"name":"코린 그로기 집중","members":["1061","1361","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1061-1311-1481":{"name":"코린 그로기 집중","members":["1061","1481","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1061-1341-1571":{"name":"코린 그로기 집중","members":["1061","1571","1341"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1061-1071-1481":{"name":"코린 그로기 집중","members":["1061","1481","1071"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1031-1061-1351":{"name":"코린 그로기 집중","members":["1061","1351","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"corin-caesar":{"name":"코린과 카이사르","members":["1061","1071","1211"],"roleKinds":["damage","support","support"],"specialties":["강공","방어","지원"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1061":{"name":"코린 위크스","portrait":"../../../../site/assets/zzz/agents/1061.webp"},"1071":{"name":"카이사르 킹","portrait":"../../../../site/assets/zzz/agents/1071.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="corin-house">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1141">
         <div class="zzz-team-person" data-zzz-team-primary="1141">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1141/index.html" data-party-member="roster:2:1141"><img src="../../../../site/assets/zzz/agents/1141.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>그로기 약체화</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1211">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -915,27 +1029,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">리카온이 그로기 약체화 배율을 올리고, 리나가 인형을 내보낸 시간에 코린의 전기톱을 길게 누른다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">본 리카온 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1211.json" target="_blank" rel="noopener noreferrer">알렉산드리나 세바스티안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams" target="_blank" rel="noopener noreferrer">GosuGamers · 하우스키핑 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><div class="zzz-formation-seat-details">
+        <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">본 리카온 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1211.json" target="_blank" rel="noopener noreferrer">알렉산드리나 세바스티안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams" target="_blank" rel="noopener noreferrer">GosuGamers · 하우스키핑 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1141-6.json" target="_blank" rel="noopener noreferrer">본 리카온 · 잠재력 6단계 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/lycaon" target="_blank" rel="noopener noreferrer">본 리카온 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="corin-house"><article class="zzz-team zzz-team--current-formation" data-zzz-team="corin-house">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1141">
         <div class="zzz-team-person" data-zzz-team-primary="1141">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1141/index.html" data-party-member="roster:2:1141"><img src="../../../../site/assets/zzz/agents/1141.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>그로기 약체화</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1211">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -944,27 +1064,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">리카온이 그로기 약체화 배율을 올리고, 리나가 인형을 내보낸 시간에 코린의 전기톱을 길게 누른다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">본 리카온 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1211.json" target="_blank" rel="noopener noreferrer">알렉산드리나 세바스티안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams" target="_blank" rel="noopener noreferrer">GosuGamers · 하우스키핑 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><div class="zzz-formation-seat-details">
+        <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">본 리카온 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1211.json" target="_blank" rel="noopener noreferrer">알렉산드리나 세바스티안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.gosugamers.net/zenless-zone-zero/news/72412-zenless-zone-zero-the-unlucky-and-f2p-player-s-guide-to-building-teams" target="_blank" rel="noopener noreferrer">GosuGamers · 하우스키핑 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1141-6.json" target="_blank" rel="noopener noreferrer">본 리카온 · 잠재력 6단계 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/lycaon" target="_blank" rel="noopener noreferrer">본 리카온 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1061-1141-1341"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1061-1141-1341">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1141">
         <div class="zzz-team-person" data-zzz-team-primary="1141">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1141/index.html" data-party-member="roster:2:1141"><img src="../../../../site/assets/zzz/agents/1141.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>그로기 약체화</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1341">
         <div class="zzz-team-person" data-zzz-team-primary="1341">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1341/index.html" data-party-member="roster:3:1341"><img src="../../../../site/assets/zzz/agents/1341.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>자오</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -973,27 +1099,38 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p><p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1341" data-zzz-slot-from="3" data-zzz-slot-target="1">
+          빠른 지원 · <strong>3번 자오</strong> → 뒷자리 <strong>1번 코린 위크스</strong> (순환)
+        </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">본 리카온 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json" target="_blank" rel="noopener noreferrer">자오 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>자오</strong> · 장막 중 궁극기 후 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">본 리카온 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json" target="_blank" rel="noopener noreferrer">자오 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1141-6.json" target="_blank" rel="noopener noreferrer">본 리카온 · 잠재력 6단계 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/lycaon" target="_blank" rel="noopener noreferrer">본 리카온 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://hoyobuild.com/en/zzz/characters/zhao" target="_blank" rel="noopener noreferrer">자오 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1061-1481-1491"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1061-1481-1491">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1491">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1002,27 +1139,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 다이아린</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1061-1491-1571"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1061-1491-1571">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1571">
         <div class="zzz-team-person" data-zzz-team-primary="1571">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>창조물·격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1491">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1031,27 +1174,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 노르마·할로웰</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>노르마·할로웰</strong> · 동행하는 모자를 쓴 상태에서 일반 공격 홀드 · 모자 트릭 적중 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">기본 5초당 1회. 약실 예열 80% 이상이면 재사용 대기시간 없이 콤보 스킬로 전환합니다.</p>
+        <p class="zzz-formation-seat-placement">딜러에게 넘기려면 노르마를 그 딜러 바로 뒤에 둡니다.</p></div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/norma" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1061-1361-1491"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1061-1361-1491">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1361">
         <div class="zzz-team-person" data-zzz-team-primary="1361">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1361/index.html" data-party-member="roster:2:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·여진</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1491">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1060,27 +1209,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1361" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 「트리거」</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json" target="_blank" rel="noopener noreferrer">「트리거」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>「트리거」</strong> · 저격 마무리·강화 특수·궁극기 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json" target="_blank" rel="noopener noreferrer">「트리거」 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1061-1311-1481"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1061-1311-1481">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1311">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1089,27 +1244,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 다이아린</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json" target="_blank" rel="noopener noreferrer">아스트라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json" target="_blank" rel="noopener noreferrer">아스트라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1061-1341-1571"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1061-1341-1571">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1571">
         <div class="zzz-team-person" data-zzz-team-primary="1571">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>창조물·격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1341">
         <div class="zzz-team-person" data-zzz-team-primary="1341">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1341/index.html" data-party-member="roster:3:1341"><img src="../../../../site/assets/zzz/agents/1341.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>자오</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1118,27 +1279,38 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 노르마·할로웰</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p><p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1341" data-zzz-slot-from="3" data-zzz-slot-target="1">
+          빠른 지원 · <strong>3번 자오</strong> → 뒷자리 <strong>1번 코린 위크스</strong> (순환)
+        </p>
       <p class="zzz-team-reason">노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json" target="_blank" rel="noopener noreferrer">자오 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>노르마·할로웰</strong> · 동행하는 모자를 쓴 상태에서 일반 공격 홀드 · 모자 트릭 적중 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">기본 5초당 1회. 약실 예열 80% 이상이면 재사용 대기시간 없이 콤보 스킬로 전환합니다.</p>
+        <p class="zzz-formation-seat-placement">딜러에게 넘기려면 노르마를 그 딜러 바로 뒤에 둡니다.</p></div><div class="zzz-formation-seat-details">
+        <p><strong>자오</strong> · 장막 중 궁극기 후 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/corin-wickes-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 코린 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json" target="_blank" rel="noopener noreferrer">자오 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/norma" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://hoyobuild.com/en/zzz/characters/zhao" target="_blank" rel="noopener noreferrer">자오 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1061-1071-1481"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1061-1071-1481">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1071">
         <div class="zzz-team-person" data-zzz-team-primary="1071">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1071/index.html" data-party-member="roster:3:1071"><img src="../../../../site/assets/zzz/agents/1071.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>카이사르 킹</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1147,27 +1319,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 다이아린</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">카이사르가 실드로 공격 중단을 막고 공격력을 보탠다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://lootbar.gg/blog/en/zenless-zone-zero-corin-build-guide.html" target="_blank" rel="noopener noreferrer">LootBar · 코린·카이사르·다이아린 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1071.json" target="_blank" rel="noopener noreferrer">카이사르 킹 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">카이사르가 실드로 공격 중단을 막고 공격력을 보탠다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://lootbar.gg/blog/en/zenless-zone-zero-corin-build-guide.html" target="_blank" rel="noopener noreferrer">LootBar · 코린·카이사르·다이아린 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1071.json" target="_blank" rel="noopener noreferrer">카이사르 킹 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1031-1061-1351"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1031-1061-1351">
       <h4>코린 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>그로기 중 전기톱 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1351">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1351/index.html" data-party-member="roster:2:1351"><img src="../../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1031">
         <div class="zzz-team-person" data-zzz-team-primary="1031">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1031/index.html" data-party-member="roster:3:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1176,27 +1354,33 @@
 
       </li></ol>
 
+      <p class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1351" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 펄크라 페리니</strong> → 앞자리 <strong>1번 코린 위크스</strong>
+        </p>
       <p class="zzz-team-reason">펄크라가 대기 중 여진으로 그로기를 쌓는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://hoyobuild.com/en/zzz/characters/pulchra" target="_blank" rel="noopener noreferrer">HoyoBuild · 펄크라의 대기 중 격파 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json" target="_blank" rel="noopener noreferrer">펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json" target="_blank" rel="noopener noreferrer">니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details">
+        <p><strong>펄크라 페리니</strong> · 직접 조작 중 사냥꾼의 걸음 강공격 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://hoyobuild.com/en/zzz/characters/pulchra" target="_blank" rel="noopener noreferrer">HoyoBuild · 펄크라의 대기 중 격파 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1061.json" target="_blank" rel="noopener noreferrer">코린 위크스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json" target="_blank" rel="noopener noreferrer">펄크라 페리니 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json" target="_blank" rel="noopener noreferrer">니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="corin-caesar"><article class="zzz-team zzz-team--current-formation" data-zzz-team="corin-caesar">
       <h4>코린과 카이사르</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1061">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1061">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1061.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코린 위크스</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>전기톱 집중 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1071">
         <div class="zzz-team-person" data-zzz-team-primary="1071">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1071/index.html" data-party-member="roster:2:1071"><img src="../../../../site/assets/zzz/agents/1071.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>카이사르 킹</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>패링·실드</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1211">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1204,6 +1388,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">카이사르가 패링으로 그로기를 보태고 실드로 코린의 긴 공격을 보호한다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1217,7 +1402,7 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=778768677661" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=e22e525a3f22" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

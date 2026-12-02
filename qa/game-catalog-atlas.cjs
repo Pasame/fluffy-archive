@@ -8,6 +8,7 @@ const { loadAgentProfiles } = require('../site/zzz-agent-profile-data.cjs');
 const { loadCatalogAssets } = require('../site/zzz-catalog-icons.cjs');
 const { catalogLayout, verifyStarRailReturn, verifyAnchoredParties } = require('./character-guides.cjs');
 const { verifyGuideSkills } = require('./guide-skills.cjs');
+const { formation, assertCanonicalRoster } = require('./zzz-formation-flow.cjs');
 
 async function loadImages(images) {
   return images.evaluateAll(async nodes => {
@@ -252,9 +253,10 @@ async function verifyGameAtlas(browser, home) {
         const beforeFilters = await filterOffsets();
         await activate(tile);
         await page.locator('[data-zzz-agent-profile="1611"]').waitFor();
-        const group = page.locator('#recommended-teams [data-zzz-formation-active] [data-zzz-team="claret-sharp"]');
-        const members = await group.locator('[data-zzz-team-primary]').evaluateAll(nodes => nodes.map(node => node.dataset.zzzTeamPrimary));
-        assert.equal(members.length, 3);
+        const selection = formation(page);
+        const members = ['1611', '1621', '1211'];
+        await selection.expect('claret-sharp', members);
+        await assertCanonicalRoster(selection, address, members, '1611');
         const bossLink = page.locator('[data-agent-boss="kusarikku"]');
         await bossLink.scrollIntoViewIfNeeded();
         await bossLink.focus();
