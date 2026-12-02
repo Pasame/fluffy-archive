@@ -99,7 +99,7 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
         await cinema.locator(':scope > summary').press('Enter')
         for (const item of profile.cinema) {
           const actual = await cinema.locator(`[data-mindscape="${item.level}"]`).innerText()
-          if (item.verified === false) assert.ok(actual.includes('—'))
+          if (item.verified === false) assert.ok(actual.includes(item.name) && actual.includes('미공개'))
           else assert.ok(actual.includes(item.name) && actual.includes(item.effect))
         }
         for (const id of profile.teamIds) assert.ok(await body.locator(`[data-zzz-team="${id}"]`).count(), id)

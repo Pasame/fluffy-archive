@@ -23,7 +23,7 @@ async function verifyZzzAgents(page, width, home) {
   const cards = page.locator('[data-agent]');
   const visible = page.locator('[data-agent]:visible');
   const visibleNames = () => visible.locator('.zzz-agent-name').allTextContents();
-  const photos = await cards.locator('img').evaluateAll(async images => Promise.all(images.map(async image => {
+  const photos = await cards.locator('img.zzz-agent-portrait').evaluateAll(async images => Promise.all(images.map(async image => {
     await image.decode();
     return image.naturalWidth > 0 && image.naturalHeight > 0;
   })));
@@ -33,7 +33,7 @@ async function verifyZzzAgents(page, width, home) {
   assert.deepEqual((await visibleNames()).sort(), releaseNames.sort());
   assert.ok(await fits());
   const verifyFirstCard = async () => {
-    for (const target of [cards.first(), cards.first().locator('img'), cards.first().locator('.zzz-agent-name')]) {
+    for (const target of [cards.first(), cards.first().locator('.zzz-agent-portrait'), cards.first().locator('.zzz-agent-name')]) {
       const box = await target.boundingBox();
       assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width &&
         box.y + box.height <= page.viewportSize().height, '첫 화면에서 카드 전체, 얼굴과 실제 이름 선택');
@@ -49,48 +49,43 @@ async function verifyZzzAgents(page, width, home) {
     `});
     assert.ok(await page.locator('.game-title h1').evaluate(title => title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight)));
     await verifyFirstCard();
-    for (const target of await page.locator('.catalog-tabs button, .character-search input, .zzz-filters summary, .character-sort select').all()) {
+    for (const target of await page.locator('.catalog-tabs button, .catalog-tabs a, .character-search input, #catalog-agents fieldset button, .character-sort select').all()) {
       assert.ok((await target.boundingBox()).height >= 44, '320px 조작 영역은 44px 이상');
     }
     await twoLineHeader.evaluate(style => style.remove());
   }
   await maybeCapture('catalog');
 
-  const dialog = page.getByRole('dialog');
   for (const agent of agents) {
-    const tile = page.locator(`[data-agent="${agent.id}"]`);
-    if (touch) await tile.tap();
-    else await tile.press('Enter');
-    assert.equal(await dialog.getByRole('heading', { level: 2 }).innerText(), agent.name);
-    const fields = await dialog.locator('dl div').evaluateAll(rows =>
-      Object.fromEntries(rows.map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent])));
-    assert.deepEqual(fields, {
-      등급: agent.id === '1551' ? '전용 등급 (∞)' : agent.rank + '급',
-      속성: agent.element, 특성: agent.specialty, 소속: agent.faction, '한국 출시일': agent.released,
-    }, agent.name);
-    const image = dialog.locator('[data-agent-face] img');
-    assert.ok(await image.evaluate(async img => {
-      await img.decode();
-      return img.naturalWidth > 0 && img.naturalHeight > 0;
-    }));
-    assert.equal(new URL(await image.getAttribute('src'), page.url()).pathname.endsWith('/' + agent.portrait), true);
-    const guide = dialog.locator('[data-agent-guide]');
-    assert.equal(await guide.isVisible(), Boolean(agent.guide));
-    assert.equal(await dialog.locator('[data-agent-rank-note]').isVisible(), Boolean(agent.rankNote));
-    assert.ok(await fits());
+    const tile = page.locator('[data-agent="' + agent.id + '"]');
+    const destination = '/games/zzz/agents/' + agent.id + '/index.html';
+    const catalogUrl = page.url();
+    await Promise.all([
+      page.waitForURL(url => url.pathname.endsWith(destination)),
+      touch ? tile.tap() : tile.press('Enter'),
+    ]);
+    const profile = page.locator('[data-zzz-agent-profile="' + agent.id + '"]');
+    assert.equal(await profile.locator('h1').innerText(), agent.name);
+    const grade = agent.rank === '∞' ? '전용 등급 (∞)' : agent.rank + '급';
+    assert.deepEqual(await profile.locator('.zzz-profile-meta .zzz-meta-label').allTextContents(),
+      [grade, '속성 ' + agent.element, '특성 ' + agent.specialty]);
+    const facts = await profile.locator('.zzz-profile-facts').innerText();
+    assert.ok(facts.includes(agent.faction) && facts.includes(agent.released), agent.name);
+    const face = profile.locator('.zzz-profile-heading > img');
+    assert.ok(await face.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    assert.ok(new URL(await face.getAttribute('src'), page.url()).pathname.endsWith('/' + agent.portrait));
+    const guide = profile.locator('a[href*="/guides/zzz-first-squad/"]');
+    assert.equal(await guide.count() > 0, Boolean(agent.guide), agent.name);
+    if (agent.rankNote) assert.ok((await profile.textContent()).includes(agent.rankNote));
+    assert.ok(await fits(), agent.name);
     if (agent.id === '1011') await maybeCapture('detail');
     if (agent.guide) {
-      await follow(guide, '/guides/' + agent.guide + '/index.html');
+      await follow(guide.first(), '/guides/' + agent.guide + '/index.html');
       assert.equal(await page.locator('h1').innerText(), '교활한 토끼굴로 배우는 첫 편성과 W-엔진');
       await page.goBack();
-      // Some browsers restore an open dialog from the back/forward cache.
-      if (await dialog.isVisible()) await page.keyboard.press('Escape');
-    } else {
-      const close = dialog.getByRole('button', { name: '닫기' });
-      if (touch) await close.tap();
-      else await close.press('Escape');
-      assert.equal(await tile.evaluate(el => el === document.activeElement), true);
     }
+    await Promise.all([page.waitForURL(catalogUrl), page.goBack()]);
+    await page.waitForFunction(id => document.activeElement?.dataset.agent === id, agent.id);
   }
 
   const search = page.getByRole('searchbox', { name: '에이전트 이름 또는 초성 검색' });
@@ -117,12 +112,14 @@ async function verifyZzzAgents(page, width, home) {
     assert.deepEqual((await visibleNames()).sort(), expected.sort(), query);
   }
   await activate(clear);
-  await activate(page.locator('.zzz-filters summary'));
-  const facet = name => page.locator('.zzz-filters').getByRole('button', { name, exact: true });
+  const facet = name => page.locator('#catalog-agents fieldset').getByRole('button', { name, exact: true });
   await activate(facet('전기'));
   await activate(facet('격파'));
   assert.deepEqual((await visibleNames()).sort(), ['엔비 데마라', '청의', '「트리거」'].sort());
+  await activate(page.locator('[data-character-rarity="A"]'));
+  assert.deepEqual(await visibleNames(), ['엔비 데마라']);
   await page.reload();
+  assert.equal(await page.locator('[data-character-rarity="A"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await facet('전기').getAttribute('aria-pressed'), 'true');
   assert.equal(await facet('격파').getAttribute('aria-pressed'), 'true');
   await activate(facet('바람'));
@@ -138,16 +135,16 @@ async function verifyZzzAgents(page, width, home) {
     assert.deepEqual(await visibleNames(), [name]);
   }
   await activate(clear);
-  // Exercise native keyboard entry and both ways back at every width.
-  const firstCard = visible.first();
-  await firstCard.press('Enter');
-  const close = dialog.getByRole('button', { name: '닫기' });
-  assert.ok(await close.evaluate(el => el === document.activeElement));
-  await close.press('Escape');
-  assert.ok(await firstCard.evaluate(el => el === document.activeElement));
-  await firstCard.press('Space');
-  await close.press('Enter');
-  assert.ok(await firstCard.evaluate(el => el === document.activeElement));
+  await activate(page.locator('[data-character-rarity="∞"]'));
+  assert.deepEqual(await visibleNames(), ['피로이스']);
+  const special = visible.first();
+  await special.press('Enter');
+  await page.waitForURL(url => url.pathname.endsWith('/agents/1551/index.html'));
+  const back = page.locator('[data-zzz-catalog-return]');
+  await back.focus();
+  await back.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.dataset.agent === '1551');
+  assert.equal(await page.locator('[data-character-rarity="∞"]').getAttribute('aria-pressed'), 'true');
   await activate(page.getByRole('button', { name: '입문 가이드' }));
   await follow(page.locator('#catalog-guide .doc-card'), '/guides/zzz-first-squad/index.html');
   assert.equal(await page.locator('h1').innerText(), '교활한 토끼굴로 배우는 첫 편성과 W-엔진');

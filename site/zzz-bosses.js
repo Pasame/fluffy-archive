@@ -1,41 +1,41 @@
 (() => {
-  const link = document.querySelector('[data-zzz-catalog-return]');
-  if (!link) return;
-
-  // Reuse the entry holding the catalogue filters and open agent. Direct links
-  // and new tabs can always follow the normal archive URL.
-  const catalog = new URL(link.href);
-  const path = url => url.pathname.replace(/\/index\.html$/, '/');
-  const from = document.referrer ? new URL(document.referrer) : null;
-  const fromCatalog = from && from.origin === catalog.origin && path(from) === path(catalog);
-  if (!window.navigation?.currentEntry && fromCatalog && history.length > 1) {
-    // Keep the catalogue one Back away on browsers without history entry traversal.
-    document.querySelector('.zzz-boss-page').addEventListener('click', event => {
-      const anchor = event.target.closest('a[href^="#"]');
-      if (!anchor || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      location.replace(anchor.href);
-    });
-  }
-  link.addEventListener('click', event => {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const navigation = window.navigation;
-    if (navigation?.currentEntry) {
-      const entries = navigation.entries().slice(0, navigation.currentEntry.index).reverse();
-      for (const entry of entries) {
-        if (!entry.url) break;
-        const previous = new URL(entry.url);
-        if (previous.origin !== catalog.origin) break;
-        if (path(previous) === path(location)) continue;
-        if (path(previous) === path(catalog)) {
-          event.preventDefault();
-          navigation.traverseTo(entry.key);
-        }
-        break;
-      }
-    } else if (fromCatalog && history.length > 1) {
-      event.preventDefault();
-      history.back();
-    }
+  const search = document.querySelector('[data-zzz-boss-search]');
+  if (!search) return;
+  const count = document.querySelector('[data-zzz-boss-count]');
+  const empty = document.querySelector('[data-zzz-boss-empty]');
+  const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu, '');
+  const initials = value => value.replace(/[가-힣]/g, char =>
+    String.fromCharCode(0x1100 + Math.floor((char.charCodeAt(0) - 0xac00) / 588)));
+  const cards = [...document.querySelectorAll('[data-zzz-boss-card]')].map(card => {
+    const names = (card.dataset.search || '').split('|').map(normalize);
+    return { card, names, initials: names.map(initials) };
   });
+
+  function filter() {
+    const query = normalize(search.value);
+    const choseong = /[\u1100-\u1112]/.test(query);
+    let shown = 0;
+    for (const { card, names, initials: namesByInitial } of cards) {
+      card.hidden = !names.some(name => name.includes(query))
+        && !(choseong && namesByInitial.some(name => name.includes(query)));
+      if (!card.hidden) shown++;
+    }
+    count.textContent = `${shown}종`;
+    empty.hidden = shown > 0;
+  }
+
+  function restore() {
+    search.value = (new URLSearchParams(location.search).get('q') || '').slice(0, 80);
+    filter();
+  }
+
+  search.addEventListener('input', () => {
+    filter();
+    const url = new URL(location.href);
+    if (search.value.trim()) url.searchParams.set('q', search.value.trim());
+    else url.searchParams.delete('q');
+    try { history.replaceState(history.state, '', url); } catch { /* Filtering also works on restricted local files. */ }
+  });
+  window.addEventListener('popstate', restore);
+  restore();
 })();

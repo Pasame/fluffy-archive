@@ -3,6 +3,7 @@ const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const { verifyZzzAgents } = require('./qa/zzz-agents.cjs');
 const { verifyZzzLibrary } = require('./qa/zzz-library.cjs');
 const { verifyZzzRecommendations } = require('./qa/zzz-recommendations.cjs');
+const { verifyGameAtlas } = require('./qa/game-catalog-atlas.cjs');
 const engine = require('./engine.js');
 const state = require('./state.js');
 // Run with an existing Playwright installation; no production dependency is needed.
@@ -660,6 +661,7 @@ async function verifyGuidePreview(browser) {
   console.log('PASS offline archive tool entry points, exact gear links, keyboard replacements and three viewports');
   await verifyZzzLibrary(browser, qaContext, testUrl);
   await verifyZzzRecommendations(browser);
+  await verifyGameAtlas(browser, testUrl('index.html'));
   console.log('PASS ZZZ party slots, boss matchups, mobile return state and schedule-only entry');
   await verifyGuidePreview(browser);
   console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');

@@ -1,98 +1,104 @@
 (() => {
-  const catalog = document.querySelector('.zzz-catalog');
-  const dialog = document.getElementById('agent-detail');
-  const filters = catalog.querySelector('.zzz-filters');
-  const grid = catalog.querySelector('[data-character-grid]');
-  const recommendations = dialog.querySelector('[data-agent-recommendations]');
-  const params = new URLSearchParams(location.search);
-  filters.open = params.has('element') || params.has('path');
+  const base = new URL('../games/zzz/', document.currentScript.src);
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const here = new URL(location.href);
+  function section(url) {
+    if (!url || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (!relative) return 'catalog';
+    if (relative === 'bosses/') return 'boss';
+    return /^agents\/\d+\/$/.test(relative) ? 'agent' : '';
+  }
+  const current = section(here);
+  if (!current) return;
 
-  function showRecommendations(agentId) {
-    const template = document.getElementById('zzz-agent-recommendations-' + agentId);
-    const content = template?.content.cloneNode(true);
-    for (const reference of content?.querySelectorAll('[data-zzz-team-ref]') || []) {
-      const team = document.getElementById('zzz-team-template-' + reference.dataset.zzzTeamRef);
-      if (!team) continue;
-      const card = team.content.cloneNode(true);
-      const primary = card.querySelector('[data-zzz-team-primary="' + agentId + '"]');
-      if (!primary) card.querySelector('.zzz-team-context').hidden = false;
-      const alternatives = card.querySelectorAll('[data-zzz-team-alternative="' + agentId + '"]');
-      for (const member of primary ? [primary, ...alternatives] : alternatives) {
-        member.classList.add('zzz-team-current');
-        member.querySelector('[data-zzz-team-current]').hidden = false;
-        const detail = member.closest('details');
-        if (detail) detail.open = true;
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+  const filterRows = [...document.querySelectorAll('[data-character-filter-row]')];
+
+  // Each history entry keeps its own focus, expanded sections and page position.
+  const transferKey = 'fluffy-archive:zzz:next-page';
+  let arriving;
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    if (transfer?.to === path(here)) arriving = transfer.from;
+    sessionStorage.removeItem(transferKey);
+  } catch { /* Private and offline browsing can disable storage. */ }
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      if (!entries[i].url) return;
+      const url = new URL(entries[i].url);
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      if (section(url)) return { url, key: entries[i].key };
+      return;
+    }
+  }
+  const prior = previousDocument();
+  const source = arriving || history.state?.zzzFrom || prior?.url.href || document.referrer;
+  const from = source && URL.canParse(source) ? new URL(source) : null;
+  const fromSection = section(from);
+  const back = document.querySelector('[data-zzz-catalog-return]');
+  if (back && fromSection && fromSection !== current) {
+    writeState({ zzzFrom: from.href });
+    back.href = from.href;
+    if (fromSection === 'agent') back.textContent = '← 에이전트 육성';
+    if (fromSection === 'boss') back.textContent = '← 보스 도감';
+  }
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = new URL(link.href);
+    if (!section(dest)) return;
+    if (link === back && fromSection && fromSection !== current) {
+      const entry = previousDocument();
+      if (entry && path(entry.url) === path(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key);
+      } else if (!entry && history.length > 1) {
+        event.preventDefault();
+        history.back();
       }
-      reference.replaceWith(card);
+      return;
     }
-    recommendations.replaceChildren(...(content ? [content] : []));
-    recommendations.hidden = !content;
-  }
-
-  let displayedAgent;
-  function showDetail(tile) {
-    const data = tile.dataset;
-    dialog.querySelector('h2').textContent = tile.querySelector('.zzz-agent-name').textContent;
-    const face = tile.querySelector('img').cloneNode();
-    dialog.querySelector('[data-agent-face]').replaceChildren(face);
-    for (const field of dialog.querySelectorAll('[data-agent-field]')) {
-      field.textContent = data[field.dataset.agentField];
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !previousDocument()) {
+        // Older browsers can still return to the previous document in one Back action.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
     }
-    const note = dialog.querySelector('[data-agent-rank-note]');
-    note.textContent = data.rankNote || '';
-    note.hidden = !data.rankNote;
-    const guide = dialog.querySelector('[data-agent-guide]');
-    guide.hidden = !data.guideHref;
-    if (data.guideHref) guide.setAttribute('href', data.guideHref);
-    else guide.removeAttribute('href');
-    guide.textContent = data.guideTitle || '';
-    showRecommendations(data.agent);
-    displayedAgent = data.agent;
-    // Native dialog dismissal returns to this tile, including touch browsers that do not focus a tap.
-    if (!dialog.open) {
-      tile.focus({ preventScroll: true });
-      dialog.showModal();
-    }
-    dialog.scrollTop = 0;
-  }
 
-  grid.addEventListener('click', event => {
-    const tile = event.target.closest('[data-agent]');
-    if (tile) showDetail(tile);
-  });
-
-  function saveBossReturn(value) {
-    const state = { ...history.state };
-    if (value) state.zzzBossReturn = value;
-    else delete state.zzzBossReturn;
-    try { history.replaceState(state, ''); } catch { /* Restricted local-file history may be unavailable. */ }
-  }
-
-  recommendations.addEventListener('click', event => {
-    const link = event.target.closest('[data-agent-boss]');
-    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    saveBossReturn({
-      agentId: displayedAgent,
-      bossId: link.dataset.agentBoss,
-      pageScroll: window.scrollY,
-      scroll: dialog.scrollTop,
-      expanded: [...recommendations.querySelectorAll('details')].map(detail => detail.open),
-    });
+    writeState({ zzzReturn: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      filterScroll: filterRows.map(row => row.scrollLeft),
+    } });
+    try { sessionStorage.setItem(transferKey, JSON.stringify({ to: path(dest), from: location.href })); }
+    catch { /* The browser's own Back action remains available. */ }
   });
 
   window.addEventListener('pageshow', () => {
-    const state = history.state?.zzzBossReturn;
-    if (!state) return;
-    saveBossReturn(null);
-    const tile = [...grid.querySelectorAll('[data-agent]')].find(button => button.dataset.agent === state.agentId);
-    if (!tile || tile.closest('[hidden]')) return;
-    if (!dialog.open || displayedAgent !== state.agentId) showDetail(tile);
-    [...recommendations.querySelectorAll('details')].forEach((detail, index) => {
-      detail.open = Boolean(state.expanded[index]);
+    const saved = history.state?.zzzReturn;
+    if (!saved) return;
+    const links = [...document.links];
+    const link = links[saved.index]?.href === saved.href ? links[saved.index] : links.find(anchor => anchor.href === saved.href);
+    writeState({ zzzReturn: null });
+    if (!link) return;
+    document.querySelectorAll('details').forEach((detail, i) => { detail.open = Boolean(saved.open[i]); });
+    filterRows.forEach((row, i) => {
+      const x = saved.filterScroll?.[i];
+      if (Number.isFinite(x)) row.scrollLeft = x;
     });
-    const link = [...recommendations.querySelectorAll('[data-agent-boss]')].find(anchor => anchor.dataset.agentBoss === state.bossId);
-    if (link) link.focus({ preventScroll: true });
-    window.scrollTo({ top: state.pageScroll, behavior: 'instant' });
-    dialog.scrollTop = state.scroll;
+    link.focus({ preventScroll: true });
+    window.scrollTo({ top: saved.scroll, behavior: 'instant' });
   });
 })();

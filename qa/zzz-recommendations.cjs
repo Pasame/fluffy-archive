@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const prefix = '/fluffy-archive/';
 const catalogPath = prefix + 'games/zzz/index.html';
 const bossPath = prefix + 'games/zzz/bosses/index.html';
+const agentPath = prefix + 'games/zzz/agents/1631/index.html';
 const origins = {
   recommendations: 'https://zzz-recommendations.test',
   schedules: 'https://zzz-schedules.test',
@@ -33,6 +34,16 @@ function buildPages(variant) {
   const site = path.join(work, 'site');
   try {
     fs.mkdirSync(site);
+    const catalog = require('../site/zzz-catalog-assets.json');
+    // Five equipment images are shared with the calendar. Mirror every real catalog path.
+    const files = new Set(['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks']
+      .flatMap(kind => Object.values(catalog[kind]).map(asset => asset.path)));
+    for (const relative of files) {
+      assert.ok(relative.startsWith('site/assets/') && !relative.includes('\\') && path.posix.normalize(relative) === relative);
+      const destination = path.join(work, relative);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.copyFileSync(path.join(root, relative), destination);
+    }
     for (const file of fs.readdirSync(path.join(root, 'site'), { withFileTypes: true })) {
       if (file.isFile() && /\.(css|js|json)$/.test(file.name) && (file.name !== 'zzz-boss-teams.json' || variant === 'recommendations')) {
         fs.copyFileSync(path.join(root, 'site', file.name), path.join(site, file.name));
@@ -43,7 +54,7 @@ function buildPages(variant) {
     if (variant === 'schedules') calendar.events.push(...schedules);
     fs.writeFileSync(path.join(site, 'calendar.json'), JSON.stringify(calendar));
     buildArchive(work, require('../art.json'));
-    return new Map([catalogPath, bossPath].map(url =>
+    return new Map([catalogPath, bossPath, agentPath].map(url =>
       [url, fs.readFileSync(path.join(work, url.slice(prefix.length)), 'utf8')]));
   } finally {
     assert.equal(path.dirname(path.resolve(work)), temp);
@@ -84,6 +95,7 @@ async function verifyZzzRecommendations(browser) {
       }
       await servePages(context, pages);
       const page = await context.newPage();
+      page.setDefaultNavigationTimeout(20000);
       const activate = control => touch ? control.tap() : control.click();
       const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
       const pageErrors = [];
@@ -95,32 +107,33 @@ async function verifyZzzRecommendations(browser) {
       const sort = page.locator('[data-character-sort]');
       await search.fill('ㅅㅂ');
       await sort.selectOption('name-desc');
-      await activate(page.locator('.zzz-filters summary'));
       const wind = page.locator('[data-character-element="바람"]');
       await activate(wind);
       const tile = page.locator('[data-agent="1631"]');
-      const dialog = page.locator('#agent-detail');
-      const recommendations = dialog.locator('[data-agent-recommendations]');
+      const profile = page.locator('[data-zzz-agent-profile="1631"]');
+      const recommendations = profile.locator('#recommended-teams');
+      const catalogUrl = page.url();
       const names = () => page.locator('[data-agent]:visible .zzz-agent-name').allTextContents();
       const beforeNames = await names();
       if (touch) await activate(tile);
       else await tile.press('Enter');
-      await dialog.waitFor({ state: 'visible' });
-      assert.equal(await dialog.getByRole('heading', { level: 2 }).innerText(), agent('1631').name);
+      await page.waitForURL(origins.recommendations + agentPath);
+      assert.equal(await profile.locator('h1').innerText(), agent('1631').name);
       const starter = recommendations.locator('[data-zzz-team="severian-roxy"]');
       assert.equal(await starter.count(), 1);
       assert.equal(await starter.locator('.zzz-team-members > li').count(), 3);
       const current = starter.locator('.zzz-team-person.zzz-team-current strong');
       assert.equal(await current.evaluate(el => el.firstChild.textContent), agent('1631').name);
       assert.match(await current.textContent(), /현재 보고 있는 에이전트/);
+      await starter.scrollIntoViewIfNeeded();
       assert.ok(await starter.locator('.zzz-team-members > li > div img').evaluateAll(async images => {
-        await Promise.all(images.map(image => image.decode()));
+        await Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }));
         return images.every(image => image.naturalWidth > 0 && new URL(image.src).pathname.startsWith('/fluffy-archive/site/assets/'));
       }));
       const more = recommendations.locator('.zzz-other-teams');
       assert.equal(await recommendations.locator('[data-zzz-team]:visible').count(), 2);
       assert.ok(await fits());
-      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+      assert.ok(await profile.evaluate(el => el.scrollWidth <= el.clientWidth));
 
       if (width === 320) {
         await activate(starter.locator('.zzz-team-alternatives > summary'));
@@ -137,15 +150,11 @@ async function verifyZzzRecommendations(browser) {
         assert.ok((await evidence.getByRole('link').evaluateAll(links => links.map(a => a.href))).includes(source.url));
       }
 
-      const link = dialog.locator(bossSelector);
+      const link = profile.locator(bossSelector);
       await link.scrollIntoViewIfNeeded();
-      assert.ok(await dialog.getByRole('button', { name: '닫기' }).evaluate(button => {
-        const b = button.getBoundingClientRect();
-        return b.top >= 0 && b.bottom <= innerHeight;
-      }));
       const urlBefore = page.url();
-      const previousScroll = await dialog.evaluate(el => [window.scrollY, el.scrollTop]);
-      if (width === 320) assert.ok(previousScroll[1] > 0, '긴 상세의 스크롤 복귀를 검증한다');
+      const previousScroll = await page.evaluate(() => window.scrollY);
+      if (width === 320) assert.ok(previousScroll > 0, '긴 육성 상세의 문서 위치를 복원한다');
       await Promise.all([
         page.waitForURL(origins.recommendations + bossPath + '#infernal-revenant'),
         activate(link),
@@ -190,27 +199,23 @@ async function verifyZzzRecommendations(browser) {
         await page.goBack();
       }
       await page.waitForURL(urlBefore);
-      await dialog.waitFor({ state: 'visible' });
       await page.waitForFunction(selector => document.activeElement?.matches(selector), bossSelector);
+      assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - previousScroll) < 8, '보스에서 돌아올 때 육성 상세의 스크롤을 유지한다');
+      if (width === 320) assert.ok(await recommendations.locator('[data-zzz-team]:visible').count() >= 3);
+      await activate(page.locator('[data-zzz-catalog-return]'));
+      await page.waitForURL(catalogUrl);
+      await page.waitForFunction(() => document.activeElement?.dataset.agent === '1631');
       assert.equal(await sort.inputValue(), 'name-desc');
       assert.equal(await search.inputValue(), 'ㅅㅂ');
       assert.equal(await wind.getAttribute('aria-pressed'), 'true');
       assert.deepEqual(await names(), beforeNames);
-      const afterScroll = await dialog.evaluate(el => [window.scrollY, el.scrollTop]);
-      afterScroll.forEach((value, index) => assert.ok(Math.abs(value - previousScroll[index]) < 8, '뒤로 갈 때 목록과 상세의 스크롤을 유지한다'));
-      if (width === 320) assert.ok(await recommendations.locator('[data-zzz-team]:visible').count() >= 3);
-      const close = dialog.getByRole('button', { name: '닫기' });
-      if (touch) await activate(close);
-      else await close.press('Escape');
-      await dialog.waitFor({ state: 'hidden' });
-      assert.ok(await tile.evaluate(el => el === document.activeElement));
       assert.deepEqual(pageErrors, []);
 
       if (width === 390) {
         await page.goto(origins.schedules + catalogPath);
-        const calendar = page.getByRole('link', { name: /강습전·시유 방어전 일정/ });
+        const calendar = page.getByRole('link', { name: '보스 도감', exact: true });
         await Promise.all([page.waitForURL(origins.schedules + bossPath), activate(calendar)]);
-        assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), '강습전·시유 방어전');
+        assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /보스 도감|강습전·시유 방어전/);
         assert.deepEqual(await page.locator('.zzz-endgame-schedules h2').allTextContents(), schedules.map(item => item.title));
         const urls = await page.getByRole('link', { name: /공식 회차 공지/ }).evaluateAll(links => links.map(link => link.href));
         assert.deepEqual(urls, schedules.map(item => new URL(item.sourceUrl).href));
@@ -219,8 +224,8 @@ async function verifyZzzRecommendations(browser) {
         await page.goto(origins.empty + catalogPath);
         assert.equal(await page.locator('.info-board a[href*="/bosses/"]').count(), 0);
         await page.goto(origins.empty + bossPath + '#infernal-revenant');
-        assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), '보스별 추천');
-        assert.ok(await page.getByRole('link', { name: /젠레스 존 제로 자료실/ }).isVisible());
+        assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /보스 도감|보스별 추천/);
+        assert.ok(await page.locator('[data-zzz-catalog-return]').isVisible());
         assert.equal(await page.locator('[data-zzz-team], .zzz-boss-index').count(), 0);
       }
     } finally {
