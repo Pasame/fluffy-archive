@@ -145,7 +145,7 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   assert.match(html, /추천 형상<\/h3>[\s\S]*?<dt>M2<\/dt><dd>추천 이유<\/dd>/);
   const stages = [...html.matchAll(/data-mindscape="(\d)"/g)].map(match => Number(match[1]));
   assert.deepEqual(stages, [1, 2, 3, 4, 5, 6]);
-  assert.match(html, /<details class="zzz-mindscape-step" data-mindscape="2">[\s\S]*?시네마 이름[\s\S]*?추천<\/span>[\s\S]*?<p>효과 설명<\/p>/);
+  assert.match(html, /<details class="zzz-mindscape-step" data-mindscape="2">\s*<summary>[\s\S]*?효과 설명[\s\S]*?추천<\/span>[\s\S]*?<\/summary>\s*<p><strong>시네마 이름<\/strong> · 효과 설명<\/p>/);
   assert.doesNotMatch(html, /미확인 엔진|비공개 엔진/);
 });
 

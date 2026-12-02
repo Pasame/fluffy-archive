@@ -24,104 +24,145 @@
   const base = new URL(script.dataset.archiveBase, document.baseURI);
   const game = script.dataset.catalogGame;
   const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
+
   function section(url) {
-    if (!url || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'character' : '';
+    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
     if (relative === 'games/zzz/bosses/') return 'boss';
     return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
   }
   const current = section(here);
   if (!current) return;
 
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
   function writeState(values) {
     try { history.replaceState({ ...history.state, ...values }, ''); }
     catch { /* Static files can restrict history APIs. */ }
   }
-  const filterRows = () => [...document.querySelectorAll('[data-character-filter-row]')];
+
   const returnKey = game + 'Return';
   const fromKey = game + 'From';
-  let savedOnLoad = history.state?.[returnKey];
-
-  // Each history entry keeps its own focus, expanded sections and page position.
   const transferKey = 'fluffy-archive:' + game + ':next-page';
-  let arriving;
-  try {
-    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
-    if (transfer?.to === path(here)) arriving = transfer.from;
-    sessionStorage.removeItem(transferKey);
-  } catch { /* Private and offline browsing can disable storage. */ }
+  let savedOnLoad = history.state?.[returnKey];
 
   function previousDocument() {
     const navigation = window.navigation;
-    if (!navigation?.currentEntry) return;
+    if (!navigation?.currentEntry) return null;
     const entries = navigation.entries();
     for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
-      if (!entries[i].url) return;
-      const url = new URL(entries[i].url);
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
       if (path(url) === path(here) && url.origin === here.origin) continue;
-      if (section(url)) return { url, key: entries[i].key };
-      return;
+      return { url, key: entries[i].key };
     }
+    return null;
   }
-  const prior = previousDocument();
-  const source = arriving || history.state?.[fromKey] || prior?.url.href || document.referrer;
-  let from;
-  try { if (source) from = new URL(source); }
-  catch { /* Invalid sources leave the static return link in place. */ }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind } = transfer;
+      source = { href, key, kind };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
   const fromSection = section(from);
-  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return]';
-  const returnsToSource = game === 'hsr'
-    ? current === 'character' && fromSection === 'catalog'
-    : fromSection && fromSection !== current;
-  if (returnsToSource) {
-    const label = { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
-    function setReturnLink() {
+  if (fromSection) {
+    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+    const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
-      writeState({ [fromKey]: from.href });
+      writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
-    }
+    };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
-    } else {
-      setReturnLink();
-    }
+    } else setReturnLink();
   }
+
+  if (current === 'agent') {
+    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
+    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
+    function readTeamLocation() {
+      const fieldset = teamSwitch();
+      if (!fieldset) return;
+      const requested = new URLSearchParams(location.search).get('team');
+      const options = teamOptions(fieldset);
+      const selected = options.find(option => option.value === requested) || options[0];
+      if (selected) selected.checked = true;
+    }
+    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
+    else readTeamLocation();
+    window.addEventListener('popstate', readTeamLocation);
+    document.addEventListener('change', event => {
+      const input = event.target;
+      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
+      const fieldset = input.closest('[data-zzz-team-main-switch]');
+      if (!fieldset) return;
+      const url = new URL(location.href);
+      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
+      else url.searchParams.set('team', input.value);
+      try { history.replaceState(history.state, '', url); }
+      catch { /* The radio still switches the team on restricted local files. */ }
+    });
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
-    if (!link) return;
-    const isReturn = returnsToSource && link.matches(returnSelector);
-    if (isReturn) link.href = from.href;
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
-        event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-    const dest = new URL(link.href);
-    if (!section(dest)) return;
-    if (isReturn) {
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
       const entry = previousDocument();
-      if (entry && path(entry.url) === path(from)) {
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
-        window.navigation.traverseTo(entry.key);
-      } else if (!entry && history.length > 1) {
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
         event.preventDefault();
         history.back();
       }
       return;
     }
     if (path(dest) === path(here)) {
-      if (link.hash && dest.search === location.search && fromSection && !previousDocument()) {
-        // Older browsers can still return to the previous document in one Back action.
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
         event.preventDefault();
         location.replace(dest.href);
       }
       return;
     }
 
-    if (game === 'hsr' && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const member = link.dataset.partyMember;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
+    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
+        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
     writeState({ [returnKey]: {
@@ -129,40 +170,62 @@
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
       teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
-      filterScroll: filterRows().map(row => row.scrollLeft),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
-    try { sessionStorage.setItem(transferKey, JSON.stringify({ to: path(dest), from: location.href })); }
-    catch { /* The browser's own Back action remains available. */ }
+    try {
+      sessionStorage.setItem(transferKey, JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
   });
 
+  const visible = element => element?.getClientRects().length;
   window.addEventListener('pageshow', event => {
     const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
     savedOnLoad = null;
     if (!saved) return;
-    const links = [...document.links];
-    const link = links[saved.index]?.href === saved.href ? links[saved.index] : links.find(anchor => anchor.href === saved.href);
     writeState({ [returnKey]: null });
-    if (!link) return;
     for (const id of saved.teamChoices || []) {
       const choice = document.getElementById(id);
       if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
     }
-    document.querySelectorAll('details').forEach((detail, i) => { detail.open = Boolean(saved.open[i]); });
-    filterRows().forEach((row, i) => {
-      const x = saved.filterScroll?.[i];
-      if (Number.isFinite(x)) row.scrollLeft = x;
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
-    link.focus({ preventScroll: true });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const target = link || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
     // Late layout changes can move the link even when the old scroll offset is restored.
-    const top = Number.isFinite(saved.linkTop) && link.getClientRects().length
+    const top = link && Number.isFinite(saved.linkTop)
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
-      : saved.scroll;
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=6b735211e200">
-    <script src="../../site/app.js?v=ee16ea2c5ced" defer></script>
+    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
+    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -172,7 +235,7 @@
           <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
         </a>
         <nav aria-label="주 메뉴">
-          <a href="../../index.html#games">게임</a>
+          <a href="../../index.html#games" aria-current="page">게임</a>
           <a href="../../index.html#tools">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -193,7 +256,7 @@
       <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>지식</span></span></span></span>
 
 
-      <p class="profile-role">화염 · 지식. 동료의 약점 격파를 추가 공격으로 잇는 화염 광역 딜러</p>
+      <p class="profile-role">동료의 약점 격파를 추가 공격으로 잇는 화염 광역 딜러</p>
     </div>
   </header>
       <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
@@ -301,7 +364,7 @@
       </div></dl>
     </details>
   </div>
-        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>대공 추가 공격 피해 +20% · 타격으로 공격력 중첩. 츠가냐 적 처치당 치피 +4%(최대 40%).</p></details></div><div id="build-relic-himeko-team-fua" data-build-panel="himeko-team-fua" hidden><p class="set-names">재와 뼈마저 불사르는 대공 4 · 질주하는 늑대의 도람 왕조 2</p>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>대공 추가 공격 피해 +20% · 타격으로 공격력 중첩. 츠가냐 적 처치당 치피 +4%(최대 40%).</p></details></div><div id="build-relic-himeko-team-fua" data-build-panel="himeko-team-fua"><p class="set-names">재와 뼈마저 불사르는 대공 4 · 질주하는 늑대의 도람 왕조 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
     <img src="../../site/assets/hsr/relics/115_0.png" alt="재와 뼈마저 불사르는 대공 · 머리" width="128" height="128" loading="lazy">
@@ -353,7 +416,7 @@
       </div></dl>
     </details>
   </div>
-        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>동료 추가 공격이 도람을 예열 → 5스택 추가 공격 피해 +25% · 치피 +25%.</p></details></div><div id="build-relic-himeko-super-break" data-build-panel="himeko-super-break" hidden><p class="set-names">곤충 재앙을 잠재우는 철기군 4 · 겁화 연등의 연마궁 2</p>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>동료 추가 공격이 도람을 예열 → 5스택 추가 공격 피해 +25% · 치피 +25%.</p></details></div><div id="build-relic-himeko-super-break" data-build-panel="himeko-super-break"><p class="set-names">곤충 재앙을 잠재우는 철기군 4 · 겁화 연등의 연마궁 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
     <img src="../../site/assets/hsr/relics/119_0.png" alt="곤충 재앙을 잠재우는 철기군 · 머리" width="128" height="128" loading="lazy">
@@ -411,7 +474,7 @@
         <tbody><tr id="build-himeko-fiction-stat-row-1"><th scope="row" id="build-himeko-fiction-stat-row-1-label">공격력</th><td id="build-himeko-fiction-stat-row-1-value" data-tier="추천 스탯">3300<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-himeko-fiction-stat-ref-1" href="#build-himeko-fiction-stat-note-1" aria-label="공격력 · 추천 스탯 각주 1" aria-describedby="build-himeko-fiction-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-himeko-fiction-stat-tooltip-1" role="tooltip">공격력 신발·화염 피해 구체·공격력 매듭.</span></span></td><td id="build-himeko-fiction-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-himeko-fiction-stat-row-1-final" data-tier="종결">3300</td></tr><tr id="build-himeko-fiction-stat-row-2"><th scope="row" id="build-himeko-fiction-stat-row-2-label">치명타 확률</th><td id="build-himeko-fiction-stat-row-2-value" data-tier="추천 스탯">85%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-himeko-fiction-stat-ref-2" href="#build-himeko-fiction-stat-note-2" aria-label="치명타 확률 · 추천 스탯 각주 2" aria-describedby="build-himeko-fiction-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-himeko-fiction-stat-tooltip-2" role="tooltip">행적 치명타 확률 15% 참고.</span></span></td><td id="build-himeko-fiction-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-himeko-fiction-stat-row-2-final" data-tier="종결">85%</td></tr><tr id="build-himeko-fiction-stat-row-3"><th scope="row" id="build-himeko-fiction-stat-row-3-label">치명타 피해</th><td id="build-himeko-fiction-stat-row-3-value" data-tier="추천 스탯">110%</td><td id="build-himeko-fiction-stat-row-3-nearFinal" data-tier="준종결">—</td><td id="build-himeko-fiction-stat-row-3-final" data-tier="종결">130%</td></tr></tbody>
       </table>
       <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>종결은 명함·전용 광추·대공·츠가냐 기준입니다. 공개 가이드에서 이 세팅의 준종결 수치를 확인하지 못했습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A246:P249" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A99:F102" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/himeko" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 실전 권장 스탯 ↗</a></li></ul></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-himeko-fiction-stat-note-1" tabindex="-1"><strong>공격력 · 추천 스탯</strong> 공격력 신발·화염 피해 구체·공격력 매듭. <a href="#build-himeko-fiction-stat-ref-1" aria-label="공격력 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-himeko-fiction-stat-note-2" tabindex="-1"><strong>치명타 확률 · 추천 스탯</strong> 행적 치명타 확률 15% 참고. <a href="#build-himeko-fiction-stat-ref-2" aria-label="치명타 확률 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-himeko-team-fua" data-build-panel="himeko-team-fua" hidden><ul class="build-conditions" aria-label="세팅 조건"><li>추가 공격 파티</li></ul>
+      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-himeko-fiction-stat-note-1" tabindex="-1"><strong>공격력 · 추천 스탯</strong> 공격력 신발·화염 피해 구체·공격력 매듭. <a href="#build-himeko-fiction-stat-ref-1" aria-label="공격력 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-himeko-fiction-stat-note-2" tabindex="-1"><strong>치명타 확률 · 추천 스탯</strong> 행적 치명타 확률 15% 참고. <a href="#build-himeko-fiction-stat-ref-2" aria-label="치명타 확률 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-himeko-team-fua" data-build-panel="himeko-team-fua"><ul class="build-conditions" aria-label="세팅 조건"><li>추가 공격 파티</li></ul>
       <p class="build-summary">추가 공격 동료로 도람을 예열합니다.</p>
       <table class="stat-tier-table">
         <caption class="sr-only">히메코 대공 · 추가 공격 파티 추천 스탯·준종결·종결 비교</caption>
@@ -419,7 +482,7 @@
         <tbody><tr id="build-himeko-team-fua-stat-row-1"><th scope="row" id="build-himeko-team-fua-stat-row-1-label">공격력</th><td id="build-himeko-team-fua-stat-row-1-value" data-tier="추천 스탯">3300<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-himeko-team-fua-stat-ref-1" href="#build-himeko-team-fua-stat-note-1" aria-label="공격력 · 추천 스탯 각주 1" aria-describedby="build-himeko-team-fua-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-himeko-team-fua-stat-tooltip-1" role="tooltip">공격력 신발·화염 피해 구체·공격력 매듭.</span></span></td><td id="build-himeko-team-fua-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-himeko-team-fua-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-himeko-team-fua-stat-row-2"><th scope="row" id="build-himeko-team-fua-stat-row-2-label">치명타 확률</th><td id="build-himeko-team-fua-stat-row-2-value" data-tier="추천 스탯">85%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-himeko-team-fua-stat-ref-2" href="#build-himeko-team-fua-stat-note-2" aria-label="치명타 확률 · 추천 스탯 각주 2" aria-describedby="build-himeko-team-fua-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-himeko-team-fua-stat-tooltip-2" role="tooltip">행적 치명타 확률 15% 참고.</span></span></td><td id="build-himeko-team-fua-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-himeko-team-fua-stat-row-2-final" data-tier="종결">—</td></tr><tr id="build-himeko-team-fua-stat-row-3"><th scope="row" id="build-himeko-team-fua-stat-row-3-label">치명타 피해</th><td id="build-himeko-team-fua-stat-row-3-value" data-tier="추천 스탯">110%</td><td id="build-himeko-team-fua-stat-row-3-nearFinal" data-tier="준종결">—</td><td id="build-himeko-team-fua-stat-row-3-final" data-tier="종결">—</td></tr></tbody>
       </table>
       <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>공개 가이드에서 이 세팅의 준종결 또는 종결 수치를 확인하지 못했습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A246:P249" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/himeko" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 실전 권장 스탯 ↗</a></li></ul></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-himeko-team-fua-stat-note-1" tabindex="-1"><strong>공격력 · 추천 스탯</strong> 공격력 신발·화염 피해 구체·공격력 매듭. <a href="#build-himeko-team-fua-stat-ref-1" aria-label="공격력 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-himeko-team-fua-stat-note-2" tabindex="-1"><strong>치명타 확률 · 추천 스탯</strong> 행적 치명타 확률 15% 참고. <a href="#build-himeko-team-fua-stat-ref-2" aria-label="치명타 확률 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-himeko-super-break" data-build-panel="himeko-super-break" hidden><ul class="build-conditions" aria-label="세팅 조건"><li>조화가 침묵한 후</li><li>준종결 격특 전투 중</li></ul>
+      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-himeko-team-fua-stat-note-1" tabindex="-1"><strong>공격력 · 추천 스탯</strong> 공격력 신발·화염 피해 구체·공격력 매듭. <a href="#build-himeko-team-fua-stat-ref-1" aria-label="공격력 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-himeko-team-fua-stat-note-2" tabindex="-1"><strong>치명타 확률 · 추천 스탯</strong> 행적 치명타 확률 15% 참고. <a href="#build-himeko-team-fua-stat-ref-2" aria-label="치명타 확률 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-himeko-super-break" data-build-panel="himeko-super-break"><ul class="build-conditions" aria-label="세팅 조건"><li>조화가 침묵한 후</li><li>준종결 격특 전투 중</li></ul>
       <p class="build-summary">치명타 대신 속도와 격파 특수효과를 올립니다.</p>
       <table class="stat-tier-table">
         <caption class="sr-only">히메코 철기군 · 슈퍼 격파 추천 스탯·준종결·종결 비교</caption>
@@ -429,17 +492,24 @@
       <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>시트 장비는 「조화가 침묵한 후」입니다. 이 세팅의 별도 종결 수치는 확인하지 못했습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A246:P249" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/himeko" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 실전 권장 스탯 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/relic_sets.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 유물 세트 효과 ↗</a></li></ul></details>
       <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-himeko-super-break-stat-note-1" tabindex="-1"><strong>격파 특수효과 · 준종결</strong> 자체 계산 · 철기군 4세트가 슈퍼 격파 피해의 방어력을 추가로 15% 무시하는 발동점입니다. 원본 시트에도 전투 내 목표로 명시됩니다. <a href="#build-himeko-super-break-stat-ref-1" aria-label="격파 특수효과 · 준종결 스탯으로 돌아가기">↑</a></li></ol></div></div>
         </section>
-        <details class="profile-operations" id="operations">
+        <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
-          <h3>약점 격파를 연쇄시키기</h3><p>동료와 적 약점을 격파 → 충전 3pt가 차면 광역 추가 공격.</p><ul><li>정예 적 격파 → 충전 3pt. 화염 약점을 상대할 때 화염 딜러나 격파 효율 지원 편성.</li></ul><h3>행적 육성 순서</h3><p>전투 스킬 → 필살기 → 특성 → 일반 공격</p><ul><li>추가 공격 위주 허구 이야기에서는 특성도 먼저 투자.</li></ul>
-          <a class="text-link" href="../../tools/aha/index.html">아하 속도 계산기 →</a>
+          <div class="skill-guide"><div class="guide-flow"><h3>전투 흐름</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/flow-users.svg" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>아군이 적의 약점을 격파</strong></span></li><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1003_talent.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>충전이 차면 광역 추가 공격</strong><small>자동</small></span></li><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1003_skill.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>인접 적을 포함해 화염 강인성 감소</strong></span></li><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1003_ultimate.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>광역 필살기를 처치에 맞춰 에너지 회복</strong></span></li></ol>
+      </div><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li class="skill-max"><span class="skill-icon"><img src="../../site/assets/skills/hsr/1003_skill.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">전투 스킬
+      <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li class="skill-max"><span class="skill-icon"><img src="../../site/assets/skills/hsr/1003_ultimate.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">필살기
+      <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li class="skill-max"><span class="skill-icon"><img src="../../site/assets/skills/hsr/1003_talent.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">특성
+      <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">4순위</span><ul><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1003_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
+      </span></li></ul></li></ol></div></div>
+          <details class="equipment-reason"><summary>운영 자세히</summary><h3>약점 격파를 연쇄시키기</h3><p>동료와 적 약점을 격파 → 충전 3pt가 차면 광역 추가 공격.</p><ul><li>정예 적 격파 → 충전 3pt. 화염 약점을 상대할 때 화염 딜러나 격파 효율 지원 편성.</li></ul><h3>행적 육성 순서</h3><p>전투 스킬 → 필살기 → 특성 → 일반 공격</p><ul><li>추가 공격 위주 허구 이야기에서는 특성도 먼저 투자.</li></ul></details>
+          <details class="equipment-reason"><summary>스킬·운용 근거</summary><ul><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">4.7 한국어 게임 스킬 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">4.7 행적 강화 데이터 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/himeko" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://www.ejk.gg/hsr/characters/himeko" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a></li></ul></details>
+
 
   </details>
         <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">명함으로 격파 연쇄 가능. 4돌은 히메코가 스킬로 직접 격파할 때 충전 1pt 추가.</p><div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>추가 공격 → 속도 +20%</span><span class="recommend-tag">추천</span></summary><p>기세 몰이 발동 후 2턴.</p></details><details><summary><span class="eidolon-number">2</span><span>적 HP ≤ 50% → 피해 +15%</span></summary><p>체력이 낮은 적에 대한 피해 증가.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>스킬·일반 공격 레벨 상한 각각 15·10.</p></details><details><summary><span class="eidolon-number">4</span><span>스킬로 직접 격파 → 충전 +1</span><span class="recommend-tag">추천</span></summary><p>히메코의 전투 스킬로 격파한 경우만 추가 충전.</p></details><details><summary><span class="eidolon-number">5</span><span>필살기·특성 +2</span></summary><p>필살기·특성 레벨 상한 각각 15.</p></details><details><summary><span class="eidolon-number">6</span><span>필살기 추가 2회 타격</span></summary><p>임의의 적에게 각각 기존 배율의 40% 화염 피해.</p></details></div></section>
-        <section class="visual-section" id="parties"><h2>추천 편성</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-himeko-team/index.html?member=1003" data-party="followup" data-party-search="히메코·헤르타 허구 이야기 파티 히메코 · 헤르타 히메코 헤르타 로빈 갤러거">
-      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1003.png" alt="히메코" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="로빈 대체: 아스타" data-replacement-badge="1309"><img class="alternative-face" src="../../site/assets/hsr/characters/1009.png" alt="로빈 대체: 아스타" loading="lazy" width="256" height="256"></span><span title="로빈 대체: 완·매" data-replacement-badge="1309"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="로빈 대체: 완·매" loading="lazy" width="256" height="256"></span><span title="로빈 대체: 망귀인" data-replacement-badge="1309"><img class="alternative-face" src="../../site/assets/hsr/characters/1225.png" alt="로빈 대체: 망귀인" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="갤러거 대체: 영사" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="갤러거 대체: 영사" loading="lazy" width="256" height="256"></span></span></span></div>
-      <strong>히메코 · 헤르타</strong><span>허구 이야기 <span aria-hidden="true">→</span></span>
+        <section class="visual-section" id="parties"><h2>추천 편성</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-himeko-team/index.html?member=1003" data-party="followup" data-party-open data-party-search="히메코·헤르타 허구 이야기 파티 히메코 · 헤르타 히메코 헤르타 로빈 갤러거">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1003.png" alt="히메코" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"></div>
+      <strong>히메코 · 헤르타</strong><span>허구 이야기 · 대체 후보 4명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 데이터 · Prydwen 장비 참고 · 자료실 편성 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/himeko" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬과 추가 행적 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 추가 행적 효과 ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A246:P249" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A99:F102" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 성혼 효과 ↗</a></li></ul></details>
       </article></div></main>

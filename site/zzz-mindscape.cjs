@@ -15,12 +15,12 @@ function mindscape(levels, note, { escape, sourceLinks }) {
     if (!item) return `<div class="zzz-mindscape-missing" data-mindscape="${level}">${number}<span>형상 자료 미확인</span></div>`;
     return `<details class="zzz-mindscape-step" data-mindscape="${level}">
       <summary>
-        ${number}<span>${escape(item.name)}</span>
+        ${number}<span>${escape(item.effect ? (item.short || item.effect.split(/(?<=다\.)\s/)[0]) : item.name)}</span>
         ${item.effect && item.recommended ? '<span class="recommend-tag">추천</span>' : ''}
         ${item.effect ? '' : '<span class="zzz-mindscape-status">효과 미공개</span>'}
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
-      ${item.effect ? `<p>${escape(item.effect)}</p>` : ''}
+      ${item.effect ? `<p><strong>${escape(item.name)}</strong> · ${escape(item.effect)}</p>` : ''}
       ${sourceLinks(item.sources, escape)}
     </details>`;
   });

@@ -36,8 +36,8 @@ function profileNavigation(sections, extraClass = '') {
   return `<nav class="profile-nav${extraClass ? ` ${extraClass}` : ''}" aria-label="육성 상세 바로가기">${Object.values(sections).map(({ id, label }) => `<a href="#${id}">${label}</a>`).join('')}</nav>`;
 }
 
-function profileOperations({ id, label }, content, extraClass = '') {
-  return `<details class="profile-operations${extraClass ? ` ${extraClass}` : ''}" id="${id}">
+function profileOperations({ id, label }, content, extraClass = '', open = false) {
+  return `<details${open ? ' open' : ''} class="profile-operations${extraClass ? ` ${extraClass}` : ''}" id="${id}">
     <summary>${label}</summary>
     ${content || '<p class="profile-guide-empty">확인된 운영 자료가 없습니다.</p>'}
   </details>`;

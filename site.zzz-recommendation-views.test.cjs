@@ -14,6 +14,18 @@ const escape = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
 
+function formationProfileIds(card, prefix) {
+  assert.doesNotMatch(card, /<(?:summary|button)\b[^>]*>(?:(?!<\/(?:summary|button)>)[\s\S])*?<a[^>]+data-party-member=/);
+  return [...card.matchAll(/<a class="zzz-team-(?:person-link|alt-person)" href="([^"]*)" data-party-member="([^"]+)">([\s\S]*?)<\/a>/g)]
+    .map(([, href, key, content]) => {
+      const id = key.split(':').at(-1);
+      const agent = roster.agents.find(person => person.id === id);
+      assert.equal(href, `${prefix}games/zzz/agents/${id}/index.html`, key);
+      assert.ok(content.includes(`<strong>${escape(agent.name)}</strong>`) && content.includes('<img'), key);
+      return id;
+    });
+}
+
 function fixture() {
   const member = (agentId, role) => ({ agentId, role });
   const team = (id, members) => ({ id, name: id, scope: 'general', rationale: '편성 조건을 확인한다.', members, sources: ['team-source'] });
@@ -249,6 +261,15 @@ test('개인 정적 추천은 64명 전체에서 현재 에이전트를 포함�
     for (const [index, [card, teamId]] of rendered.entries()) {
       const model = models[index];
       const key = `${agent.id}/${teamId}`;
+      const people = [
+        ...model.members.map(member => member.agentId),
+        ...model.members.flatMap(member => member.alternatives.map(option => option.agentId)),
+        ...model.variants.flatMap(option => option.reordered
+          ? option.targetMembers.map(member => member.agentId) : option.changes.map(change => change.toAgentId)),
+      ];
+      assert.deepEqual(formationProfileIds(card, options.prefix).sort(), people.filter(id => id !== agent.id).sort(), key);
+      assert.equal([...card.matchAll(/class="zzz-team-current-marker">현재 캐릭터/g)].length,
+        people.filter(id => id === agent.id).length, key);
       const base = original.get(teamId);
       const ordered = [...card.matchAll(/data-zzz-team-primary="([^"]+)"/g)].map(match => match[1]);
       assert.equal(ordered.length, 3, key);
@@ -479,6 +500,11 @@ test('보스 이름 카드와 시유 지점은 정적 해시로 접근할 수 �
   const iconFile = path.join(__dirname, 'site/zzz-catalog-assets.json');
   const catalogAssets = fs.existsSync(iconFile) ? JSON.parse(fs.readFileSync(iconFile, 'utf8')) : {};
   const html = bossPage({ recommendations, agents: roster.agents, prefix: '../../../', escape, catalogAssets });
+  for (const [card] of renderCards(html)) {
+    const shown = [...card.matchAll(/data-zzz-team-(?:primary|target-member)="(\d+)"|data-zzz-team-alternative="(\d+)"/g)]
+      .map(([, shownMember, alternative]) => shownMember || alternative);
+    assert.deepEqual(formationProfileIds(card, '../../../').sort(), shown.sort());
+  }
   assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'guide']);
   assert.equal([...html.matchAll(/data-zzz-catalog-return/g)].length, 1);
   assert.match(html, /data-zzz-boss-search/);

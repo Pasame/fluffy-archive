@@ -359,6 +359,23 @@ assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.20
 const replacesYao = '1505,8010,1511,1503';
 const replacesAha = '1505,1502,8010,1503';
 const replacesYaoAndPearl = '1505,8010,1511,1217';
+const replacesAhaAndPearl = '1505,1502,8010,1217';
+const shared = previewFixture(partyData);
+const sharedPage = runPage({ query: '?member=8010&slot=1511&lineup=' + replacesAhaAndPearl, hash: '#source', previews: [shared] });
+assert.equal(shared.selected().join(','), replacesAhaAndPearl, 'a pasted formation restores the extra substitution as well as the locked slot');
+shared.pick('1503', '1415');
+assert.equal(sharedPage.url().searchParams.get('lineup'), '1505,1502,8010,1415');
+assert.equal(sharedPage.url().searchParams.get('member'), '8010');
+assert.equal(sharedPage.url().searchParams.get('slot'), '1511');
+assert.equal(sharedPage.url().hash, '#source');
+shared.fields['[data-party-reset]'].events.click();
+assert.equal(shared.selected().join(','), replacesAha);
+assert.equal(sharedPage.url().searchParams.has('lineup'), false, 'reset leaves only the original locked formation');
+for (const lineup of [replacesYaoAndPearl, '1004,1502,8010,1217', '1505,8010,8010,1217', '1505,1502,8010,9999', '1505,1502,8010']) {
+  const invalid = previewFixture(partyData);
+  runPage({ query: '?member=8010&slot=1511&lineup=' + lineup, previews: [invalid] });
+  assert.equal(invalid.selected().join(','), replacesAha, 'malformed, duplicate or unauthorized substitutions are ignored atomically');
+}
 for (const slot of ['1502', '1511']) {
   const pinned = previewFixture(partyData, undefined, undefined, [replacesYao, replacesAha]);
   runPage({ query: '?member=8010&slot=' + slot, previews: [pinned] });

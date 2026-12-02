@@ -18,8 +18,214 @@
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1315.png">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="../../site/styles.css?v=6b735211e200">
-    <script src="../../site/app.js?v=ee16ea2c5ced" defer></script>
+    <script data-archive-base="../../" data-catalog-game="hsr">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
+
+  function section(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'games/' + game + '/') return 'catalog';
+    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
+    if (relative === 'games/zzz/bosses/') return 'boss';
+    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+  }
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  let savedOnLoad = history.state?.[returnKey];
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind } = transfer;
+      source = { href, key, kind };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  if (current === 'agent') {
+    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
+    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
+    function readTeamLocation() {
+      const fieldset = teamSwitch();
+      if (!fieldset) return;
+      const requested = new URLSearchParams(location.search).get('team');
+      const options = teamOptions(fieldset);
+      const selected = options.find(option => option.value === requested) || options[0];
+      if (selected) selected.checked = true;
+    }
+    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
+    else readTeamLocation();
+    window.addEventListener('popstate', readTeamLocation);
+    document.addEventListener('change', event => {
+      const input = event.target;
+      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
+      const fieldset = input.closest('[data-zzz-team-main-switch]');
+      if (!fieldset) return;
+      const url = new URL(location.href);
+      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
+      else url.searchParams.set('team', input.value);
+      try { history.replaceState(history.state, '', url); }
+      catch { /* The radio still switches the team on restricted local files. */ }
+    });
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
+    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
+        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const scope = member && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    writeState({ [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem(transferKey, JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    writeState({ [returnKey]: null });
+    for (const id of saved.teamChoices || []) {
+      const choice = document.getElementById(id);
+      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
+    }
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const target = link || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
+    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -29,7 +235,7 @@
           <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
         </a>
         <nav aria-label="주 메뉴">
-          <a href="../../index.html#games">게임</a>
+          <a href="../../index.html#games" aria-current="page">게임</a>
           <a href="../../index.html#tools">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -41,7 +247,7 @@
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><a class="back-link" href="../../games/hsr/index.html?view=party&category=break">← 격파 파티</a>
+    <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=break">← 격파 파티</a>
       <article class="visual-article" data-party-preview="hsr-boothill-duel">
         <script type="application/json" data-preview-data>{"members":[{"id":"1315","name":"부트힐","role":"단일 물리 격파","guideId":"hsr-boothill"},{"id":"1225","name":"망귀인","role":"추가 강인성·기도","guideId":"hsr-tingyun-fugue"},{"id":"1313","name":"선데이","role":"행동 당김·에너지","guideId":"hsr-sunday"},{"id":"1301","name":"갤러거","role":"치유·화염 강인성 감소","guideId":"hsr-gallagher"}],"alternatives":[{"id":"1321","name":"달리아","replaces":"1225","reason":"미격파 대상에 슈퍼 격파가 필요하거나 춤 파트너를 부트힐로 배치할 때."},{"id":"1303","name":"완·매","replaces":"1313","reason":"행동 당김 대신 약점 격파 효율과 격파 상태 연장을 우선할 때."},{"id":"1101","name":"브로냐","replaces":"1313","reason":"부트힐보다 느리게 세팅해 연속 강화 일반 공격 기회를 늘립니다."},{"id":"1222","name":"영사","replaces":"1301","reason":"화염 약점과 포인트 여유가 있는 전투에서 광역 강인성을 깎습니다."}],"coreMemberIds":["1315"]}</script>
         <header class="party-header"><h1>부트힐</h1><p data-base-summary>추가 강인성과 행동 당김으로 첫 포켓 스택과 보스 격파를 앞당깁니다.</p></header>
@@ -49,52 +255,60 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1315"><div class="roster-member" data-member-preview="1315">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256"></span><strong>부트힐</strong><span>단일 물리 격파</span>
-        <a class="text-link" href="../../guides/hsr-boothill/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-boothill/index.html" data-party-member="1315:roster:1315"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="" loading="lazy" width="256" height="256"><strong>부트힐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>단일 물리 격파</span>
+
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1225"><div class="roster-member" data-member-preview="1225">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><span class="portrait-options"><button type="button" class="replacement-badge" title="망귀인 대체: 달리아" aria-label="망귀인 대체: 달리아 선택" data-party-option="1321" data-slot="1225" aria-pressed="false" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/1321.png" alt="망귀인 대체: 달리아" loading="lazy" width="256" height="256"></button></span></span><strong>망귀인</strong><span>추가 강인성·기도</span>
-        <a class="text-link" href="../../guides/hsr-tingyun-fugue/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun-fugue/index.html" data-party-member="1225:roster:1225"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256"><strong>망귀인</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>추가 강인성·기도</span>
+        <div class="portrait-options" role="group" aria-label="망귀인 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="망귀인 대신 달리아로 교체" aria-label="망귀인 대신 달리아로 교체" data-party-option="1321" data-slot="1225" aria-pressed="false" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1321" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><strong>달리아</strong><span>망귀인 대체</span>
-          <a class="text-link" href="../../guides/hsr-the-dahlia/index.html">육성 보기 →</a></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-dahlia/index.html" data-party-member="1225:roster:1321"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>망귀인 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">망귀인 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1225" data-slot="1225" aria-pressed="true">망귀인로 복원</button>
           <ul><li data-replaces="1225">
-              <button type="button" class="replacement-character" data-party-option="1321" data-slot="1225" aria-pressed="false" aria-label="망귀인 대신 달리아 선택"><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아</strong></button>
-              <details><summary>교체 조건</summary><p>미격파 대상에 슈퍼 격파가 필요하거나 춤 파트너를 부트힐로 배치할 때.</p><a class="text-link" href="../../guides/hsr-the-dahlia/index.html">육성 보기 →</a></details>
-            </li></ul>
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-dahlia/index.html" data-party-member="1225:candidate:1321"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1321" data-slot="1225" aria-pressed="false" aria-label="망귀인 대신 달리아로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>미격파 대상에 슈퍼 격파가 필요하거나 춤 파트너를 부트힐로 배치할 때.</p></details>
+          </li></ul>
         </details></div><div class="roster-slot" data-member-id="1313"><div class="roster-member" data-member-preview="1313">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><span class="portrait-options"><button type="button" class="replacement-badge" title="선데이 대체: 완·매" aria-label="선데이 대체: 완·매 선택" data-party-option="1303" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="선데이 대체: 완·매" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="선데이 대체: 브로냐" aria-label="선데이 대체: 브로냐 선택" data-party-option="1101" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1101.png" alt="선데이 대체: 브로냐" loading="lazy" width="256" height="256"></button></span></span><strong>선데이</strong><span>행동 당김·에너지</span>
-        <a class="text-link" href="../../guides/hsr-sunday/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1313:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·에너지</span>
+        <div class="portrait-options" role="group" aria-label="선데이 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="선데이 대신 완·매로 교체" aria-label="선데이 대신 완·매로 교체" data-party-option="1303" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="선데이 대신 브로냐로 교체" aria-label="선데이 대신 브로냐로 교체" data-party-option="1101" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1303" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256"><strong>완·매</strong><span>선데이 대체</span>
-          <a class="text-link" href="../../guides/hsr-ruan-mei/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1101" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="브로냐" loading="lazy" width="256" height="256"><strong>브로냐</strong><span>선데이 대체</span>
-          <a class="text-link" href="../../guides/hsr-bronya/index.html">육성 보기 →</a></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1313:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>선데이 대체</span></div><div class="roster-member" data-member-preview="1101" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>선데이 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">선데이 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1313" data-slot="1313" aria-pressed="true">선데이로 복원</button>
           <ul><li data-replaces="1313">
-              <button type="button" class="replacement-character" data-party-option="1303" data-slot="1313" aria-pressed="false" aria-label="선데이 대신 완·매 선택"><img class="" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong></button>
-              <details><summary>교체 조건</summary><p>행동 당김 대신 약점 격파 효율과 격파 상태 연장을 우선할 때.</p><a class="text-link" href="../../guides/hsr-ruan-mei/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1313">
-              <button type="button" class="replacement-character" data-party-option="1101" data-slot="1313" aria-pressed="false" aria-label="선데이 대신 브로냐 선택"><img class="" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256"><strong>브로냐</strong></button>
-              <details><summary>교체 조건</summary><p>부트힐보다 느리게 세팅해 연속 강화 일반 공격 기회를 늘립니다.</p><a class="text-link" href="../../guides/hsr-bronya/index.html">육성 보기 →</a></details>
-            </li></ul>
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1313:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1303" data-slot="1313" aria-pressed="false" aria-label="선데이 대신 완·매로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>행동 당김 대신 약점 격파 효율과 격파 상태 연장을 우선할 때.</p></details>
+          </li><li data-replaces="1313">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:candidate:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1101" data-slot="1313" aria-pressed="false" aria-label="선데이 대신 브로냐로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>부트힐보다 느리게 세팅해 연속 강화 일반 공격 기회를 늘립니다.</p></details>
+          </li></ul>
         </details></div><div class="roster-slot" data-member-id="1301"><div class="roster-member" data-member-preview="1301">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"><span class="portrait-options"><button type="button" class="replacement-badge" title="갤러거 대체: 영사" aria-label="갤러거 대체: 영사 선택" data-party-option="1222" data-slot="1301" aria-pressed="false" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="갤러거 대체: 영사" loading="lazy" width="256" height="256"></button></span></span><strong>갤러거</strong><span>치유·화염 강인성 감소</span>
-        <a class="text-link" href="../../guides/hsr-gallagher/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1301:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·화염 강인성 감소</span>
+        <div class="portrait-options" role="group" aria-label="갤러거 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="갤러거 대신 영사로 교체" aria-label="갤러거 대신 영사로 교체" data-party-option="1222" data-slot="1301" aria-pressed="false" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1222" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"><strong>영사</strong><span>갤러거 대체</span>
-          <a class="text-link" href="../../guides/hsr-lingsha/index.html">육성 보기 →</a></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>갤러거 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">갤러거 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1301" data-slot="1301" aria-pressed="true">갤러거로 복원</button>
           <ul><li data-replaces="1301">
-              <button type="button" class="replacement-character" data-party-option="1222" data-slot="1301" aria-pressed="false" aria-label="갤러거 대신 영사 선택"><img class="" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"><strong>영사</strong></button>
-              <details><summary>교체 조건</summary><p>화염 약점과 포인트 여유가 있는 전투에서 광역 강인성을 깎습니다.</p><a class="text-link" href="../../guides/hsr-lingsha/index.html">육성 보기 →</a></details>
-            </li></ul>
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:candidate:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1222" data-slot="1301" aria-pressed="false" aria-label="갤러거 대신 영사로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>화염 약점과 포인트 여유가 있는 전투에서 광역 강인성을 깎습니다.</p></details>
+          </li></ul>
         </details></div></div>
           <p class="party-note" data-base-note>선데이 턴을 부트힐 바로 뒤에 배치하면 대치가 끝나기 전 공격 횟수를 늘릴 수 있습니다.</p>
         </section>

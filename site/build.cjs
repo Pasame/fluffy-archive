@@ -1,9 +1,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const characterFilters = require('./character-filters.json');
 const gameImages = require('./game-images.json');
-const { createVisuals, characterRarityStars } = require('./visual.cjs');
+const { profileNavigation } = require('./character-guide.cjs');
+const hsrSkillBook = require('./skill-guides/hsr.json');
+const zzzSkillBook = require('./skill-guides/zzz.json');
+const zzzPotential = require('./zzz-potential.json');
+const { createVisuals } = require('./visual.cjs');
 const { agentCatalog, agentSourceBoard } = require('./zzz-agents.cjs');
 const zzzRoster = require('./zzz-agents.json');
 const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
@@ -91,7 +94,7 @@ function buildArchive(root, art) {
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
   const partyGroups = JSON.parse(fs.readFileSync(path.join(root, 'site/party-groups.json'), 'utf8'));
-  const visual = createVisuals({ profiles, assets, docs, escape, partyGroups });
+  const visual = createVisuals({ profiles, assets, docs, escape, partyGroups, skillBook: hsrSkillBook });
   const ids = new Set();
   const partyKeys = new Set();
   for (const doc of docs) {
@@ -219,6 +222,7 @@ function buildArchive(root, art) {
   const card = (doc, prefix, searchable = false) => {
     const game = games.find(item => item.id === doc.game);
     const profile = profiles.find(item => item.id === doc.id);
+    const characterName = doc.kind === 'character' ? (profile?.name || doc.upcoming?.name || doc.title) : '';
     const equipmentNames = profile ? [
       ...profile.cones.map(cone => cone.name),
       ...profile.relicBuilds.flatMap(build => [
@@ -231,7 +235,7 @@ function buildArchive(root, art) {
         ...build.relicBuild.cavernSets.map(set => assets.relicSets[set.id].name),
         assets.relicSets[build.relicBuild.planarSet].name,
       ] : []),
-    ] : [];
+    ] : doc.equipmentNames || [];
     const equipmentDetails = profile ? profile.cones.flatMap(cone => [cone.short, cone.detail]) : [];
     const sectionText = (doc.sections || []).flatMap(section => [
       section.title,
@@ -239,7 +243,7 @@ function buildArchive(root, art) {
       ...(section.bullets || []),
     ]);
     const searchableText = dedupeSearchText([
-      doc.title,
+      doc.title, characterName,
       game.name,
       game.short,
       kinds[doc.kind],
@@ -250,7 +254,7 @@ function buildArchive(root, art) {
       ...equipmentDetails,
     ]);
     const searchAttributes = searchable
-      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search="${escape(searchableText)}"`
+      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"`
       : '';
     const actionLabel = doc.kind === 'tool' ? '도구 열기' : '읽어보기';
     return `
@@ -258,7 +262,7 @@ function buildArchive(root, art) {
         <div class="doc-top">
           <span class="eyebrow">${escape(game.name)} · ${kinds[doc.kind]}</span>${imageFor(doc, prefix)}
         </div>
-        <h3>${escape(doc.title)}</h3>
+        <h3>${escape((searchable && characterName) || doc.title)}</h3>
         <p>${escape(doc.summary)}</p>
         <span class="doc-more">${actionLabel} <span aria-hidden="true">↗</span></span>
       </a>`;
@@ -311,7 +315,8 @@ function buildArchive(root, art) {
 ${catalogNavigationScript}
     </script>` : ''}
     <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
-${pageStyles}</style>` : ''}${legacyScript}
+${pageStyles}</style>` : ''}${legacyScript}${catalogGame === 'hsr' ? `
+    <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>` : ''}
     <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>
 ${toolAssets}  </head>
   <body>
@@ -518,7 +523,7 @@ ${toolAssets}  </head>
       prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',
       pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles].join('\n'),
       catalogGame: 'zzz',
-      body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor,
+      body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor, skillBook: zzzSkillBook, potential: zzzPotential[agent.id],
         prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, ''),
     }));
   }
@@ -538,7 +543,7 @@ ${toolAssets}  </head>
         ogImage: representativeImage(doc, true),
         ogType: 'article',
         prefix: '../../',
-        catalogGame: profile ? 'hsr' : undefined,
+        active: 'games', catalogGame: 'hsr',
         body: doc.party ? visual.partyDetail(doc, '../../') : visual.characterDetail(doc, '../../'),
       }));
       continue;
@@ -553,19 +558,14 @@ ${toolAssets}  </head>
         ? `<ul>${section.bullets.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`
         : '';
       return `
-        <section class="article-section" id="section-${index + 1}">
+        <section class="${doc.upcoming ? 'visual-section' : 'article-section'}" id="section-${index + 1}">
           <h2>${escape(section.title)}</h2>
           ${paragraphs}
           ${bullets}
         </section>`;
     }).join('');
     const preview = doc.upcoming;
-    const facts = preview ? [
-      ['출시 상태', `${preview.version} 버전 미출시`],
-      ['성급', preview.rarity],
-      ['속성', characterFilters[doc.game].elements[preview.element]],
-      ['운명의 길', characterFilters[doc.game].paths[preview.path]],
-    ] : doc.quickFacts;
+    const facts = doc.quickFacts;
     const quickFacts = facts?.length ? `
       <section class="quick-facts" aria-label="핵심 요약">
         <h2>먼저 확인하세요</h2>
@@ -573,7 +573,7 @@ ${toolAssets}  </head>
           ${facts.map(([label, value]) => `
             <div>
               <dt>${escape(label)}</dt>
-              <dd>${preview && label === '성급' ? characterRarityStars(value) : escape(value)}</dd>
+              <dd>${escape(value)}</dd>
             </div>`).join('')}
         </dl>
       </section>` : '';
@@ -589,6 +589,19 @@ ${toolAssets}  </head>
         <div class="doc-grid">${related.map(entry => card(entry, '../../')).join('')}</div>
       </section>` : '';
 
+    if (preview) {
+      const navigation = doc.sections.map((section, index) => ({ id: `section-${index + 1}`, label: section.title }));
+      write(`guides/${doc.id}/index.html`, layout({
+        title: doc.title, description: doc.summary, canonicalPath: `guides/${doc.id}/index.html`,
+        ogImage: representativeImage(doc, true), ogType: 'article', prefix: '../../', active: 'games', catalogGame: doc.game,
+        body: `<article class="character-guide"><a class="back-link" data-catalog-return href="../../games/${doc.game}/index.html?view=character">← 캐릭터 육성</a>
+          ${visual.characterPreviewHeading(doc, '../../')}
+          <p class="profile-stat-condition">${escape(preview.version)} 버전 미출시 · 육성 정보 공개 대기</p>
+          ${profileNavigation(navigation)}<div class="visual-article character-guide-sections">${sections}
+          <details class="article-sources"><summary>출처와 확인 범위</summary><p>${escape(doc.basis)}</p><ul>${sources}</ul></details></div></article>${relatedSection}`,
+      }));
+      continue;
+    }
     write(`guides/${doc.id}/index.html`, layout({
       title: doc.title,
       description: doc.summary,
@@ -596,12 +609,11 @@ ${toolAssets}  </head>
       ogImage: representativeImage(doc, true),
       ogType: 'article',
       prefix: '../../',
-      catalogGame: preview ? doc.game : undefined,
       body: `
         <div class="article-header">
-          <a class="back-link"${preview ? ' data-catalog-return' : ''} href="../../games/${doc.game}/index.html${preview ? '?view=character' : ''}">← ${preview ? '캐릭터 육성' : game.name}</a>
-          ${preview ? visual.characterPreviewHeading(doc, '../../') : `<p class="eyebrow">${kinds[doc.kind]}</p>
-          <h1>${escape(doc.title)}</h1>`}
+          <a class="back-link" href="../../games/${doc.game}/index.html">← ${game.name}</a>
+          <p class="eyebrow">${kinds[doc.kind]}</p>
+          <h1>${escape(doc.title)}</h1>
           <p class="article-summary">${escape(doc.summary)}</p>
           <div class="article-meta">
             <span>확인 ${escape(doc.updated)}</span>
@@ -643,6 +655,7 @@ ${toolAssets}  </head>
       ogImage: representativeImage(group, true),
       ogType: 'article',
       prefix: '../../',
+      active: 'games', catalogGame: 'hsr',
       body: visual.partyGroupDetail(group.partyGroup, '../../'),
     }));
   }
@@ -651,12 +664,19 @@ ${toolAssets}  </head>
     <option value="${game.id}">${game.name}</option>`).join('');
   const kindOptions = Object.entries(kinds).map(([key, value]) => `
     <option value="${key}">${value}</option>`).join('');
-  const searchEntries = [...entries, ...zzzRoster.agents.map(agent => ({
-    id: `zzz-agent-${agent.id}`, game: 'zzz', kind: 'character', title: agent.name, href: agentProfilePath(agent.id),
-    portrait: agent.portrait,
-    summary: [agent.element, agent.specialty, agent.faction, agent.releaseStatus === 'upcoming' && `${agent.releaseVersion} 미출시`].filter(Boolean).join(' · '),
-    tags: [...(agent.aliases || []), agent.rank, agent.internalRank, agent.baseElement].filter(Boolean),
-  }))];
+  const agentEntries = zzzRoster.agents.map(agent => {
+    const profile = agentProfiles.get(agent.id);
+    return {
+      id: `zzz-agent-${agent.id}`, game: 'zzz', kind: 'character', title: agent.name, href: agentProfilePath(agent.id),
+      portrait: agent.portrait,
+      searchAliases: agent.aliases || [],
+      equipmentNames: [...(profile?.weaponOptions || []).map(option => option.name),
+        ...(profile?.discBuilds || []).flatMap(build => [build.name, ...build.sets, ...(build.setItems || []).map(set => set.name)])],
+      summary: [agent.element, agent.specialty, agent.faction, agent.releaseStatus === 'upcoming' && `${agent.releaseVersion} 미출시`].filter(Boolean).join(' · '),
+      tags: [...(agent.aliases || []), agent.rank, agent.internalRank, agent.baseElement].filter(Boolean),
+    };
+  });
+  const searchEntries = [...entries, ...agentEntries];
 
   write('search/index.html', layout({
     title: '자료 검색',

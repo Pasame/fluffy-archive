@@ -1,6 +1,7 @@
 const { loadAgentProfiles, statTiers } = require('./zzz-agent-profile-data.cjs');
 const { mindscape } = require('./zzz-mindscape.cjs');
-const { agentClassification, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
+const { agentClassification } = require('./zzz-catalog-icons.cjs');
+const { skillGuide, skillSources, zzzPotentialSwitch } = require('./skill-guide.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
 const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileSubstats, sameOrder } = require('./character-guide.cjs');
 
@@ -36,7 +37,7 @@ function engineIdentity(option, { prefix, escape }) {
 
 function optionButtons(group, label, options, context, { artwork = false, statChoices = false, statOnly = false } = {}) {
   const { escape } = context;
-  return `<div class="${artwork ? 'weapon-grid' : 'zzz-profile-options'}" role="group" aria-label="${label}" ${statOnly ? 'data-profile-stat-options' : 'data-profile-options'} hidden>
+  return `<div class="${artwork ? 'weapon-grid' : 'filter-chips build-choices zzz-profile-options'}" role="group" aria-label="${label}" ${statOnly ? 'data-profile-stat-options' : 'data-profile-options'} hidden>
       ${options.map(option => `<button type="button"${artwork ? ' class="weapon-choice"' : ''} ${statOnly ? 'data-profile-stat-option' : 'data-profile-option'}="${escape(option.id)}" aria-controls="${group}-${escape(option.id)}${statChoices ? ` target-${escape(option.id)}` : ''}" aria-pressed="false">
         ${artwork ? engineIdentity(option, context) : escape(option.name)}
       </button>`).join('')}
@@ -51,7 +52,7 @@ function choiceSection(group, label, options, context, render, { artwork = false
       ${render(option, context)}
     </article>`).join('');
   return `<div data-profile-choice="${group}">
-    ${optionButtons(group, label, options, context, { artwork, statChoices })}
+    ${artwork || options.length > 1 ? optionButtons(group, label, options, context, { artwork, statChoices }) : ''}
     ${group === 'disc' ? `<div id="substats" class="profile-substat-anchor">${panels}</div>` : panels}
   </div>`;
 }
@@ -111,10 +112,10 @@ function setup(profile, context, statChoices) {
       </div>`).join('')}` : statTable(stats, escape)}`;
 }
 
-function playNotes(profile, escape) {
+function playNotes(profile, escape, visual) {
   const tips = profile?.guideTips || [];
   if (!profile?.skills?.length && !profile?.summary && !tips.length && !profile?.sources?.length) return '';
-  return `${profile.skills?.length ? `<p><strong>스킬 우선순위</strong> ${profile.skills.map(escape).join(' → ')}</p>` : ''}
+  return `${!visual && profile.skills?.length ? `<p><strong>스킬 우선순위</strong> ${profile.skills.map(escape).join(' → ')}</p>` : ''}
     ${profile.summary ? `<p>${escape(profile.summary)}</p>` : ''}
     ${tips.length ? `<ul class="zzz-profile-tips">${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>` : ''}
     ${sourceLinks(profile.sources, escape)}`;
@@ -168,13 +169,25 @@ function discs(build, { prefix, escape }) {
     </details>`;
 }
 
-function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, prefix, escape, scriptVersion, catalogAssets }) {
+function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, prefix, escape, scriptVersion, catalogAssets, skillBook, potential }) {
   const guide = docs.find(doc => doc.game === 'zzz' && (doc.id === agent.guide || doc.id === profile?.guideId));
   const context = { prefix, escape };
   const upcoming = agent.releaseStatus === 'upcoming';
   const releaseDateTime = upcoming && agent.releaseAt ? agent.releaseAt : agent.released;
   const releaseDate = upcoming && agent.releaseAt ? agent.releaseAt.slice(0, 16).replace('T', ' ') + ' KST' : agent.released;
   const statChoices = profile?.discBuilds?.length > 1 && profile.stats?.some(stat => stat.profileId);
+  const entry = skillBook?.characters[agent.id];
+  const visualGuide = potential && entry
+    ? `<div class="operation-after">${skillGuide(skillBook, entry, prefix, escape, { flows: potential.flows })}</div>
+       <div class="operation-before">${skillGuide(skillBook, entry, prefix, escape, { skills: entry.beforeSkills || [] })}</div>`
+    : skillGuide(skillBook, entry, prefix, escape);
+  const notes = playNotes(profile, escape, Boolean(visualGuide));
+  const operationContent = `${visualGuide}${visualGuide && notes ? `<details class="equipment-reason${potential ? ' operation-after' : ''}"><summary>운영 자세히</summary>${notes}</details>` : notes}${skillSources(entry, escape)}`;
+  const available = {
+    weapons: profile?.weaponOptions?.length, equipment: profile?.discBuilds?.length, stats: profile?.stats?.length,
+    operations: operationContent, upgrades: profile?.cinema?.length, teams: teamHtml,
+  };
+  const visibleSections = upcoming ? Object.fromEntries(Object.entries(sections).filter(([key]) => available[key])) : sections;
   const contents = {
     weapons: choiceSection('w-engine', 'W-엔진 선택', profile?.weaponOptions, context, weapon, { artwork: true }),
     equipment: choiceSection('disc', '드라이브 디스크 세팅 선택', profile?.discBuilds, context, discs, { statChoices }),
@@ -184,7 +197,6 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
   };
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 에이전트 도감</a>
-    ${zzzCatalogTabs({ active: 'agents', prefix })}
     ${profileHeading({
       name: agent.name,
       portrait: `<img class="profile-portrait" src="${prefix}${escape(agent.portrait)}" alt="" width="100" height="100" decoding="async">`,
@@ -199,13 +211,15 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
       roleClass: 'zzz-profile-role',
     }, escape)}
     ${agent.rankNote ? `<p class="zzz-rank-note">${escape(agent.rankNote)}</p>` : ''}
-    ${profileNavigation(sections, 'zzz-profile-nav')}
-    ${Object.entries(sections).map(([key, { id, label }]) => key === 'operations'
-      ? profileOperations(sections.operations, playNotes(profile, escape), 'zzz-profile-operations')
+    ${profileNavigation(visibleSections, 'zzz-profile-nav')}
+    ${potential ? zzzPotentialSwitch(agent.id, potential, escape) : ''}
+    ${Object.entries(visibleSections).map(([key, { id, label }]) => key === 'operations'
+      ? profileOperations(sections.operations, operationContent, 'zzz-profile-operations', Boolean(visualGuide))
       : `<section class="zzz-profile-section" id="${id}" aria-labelledby="heading-${id}">
       <h2 id="heading-${id}">${label}</h2>
       ${contents[key]}
     </section>`).join('')}
+    ${upcoming && Object.keys(visibleSections).length < Object.keys(sections).length ? `<p class="profile-stat-condition">공개 대기 · ${Object.entries(sections).filter(([key]) => !available[key]).map(([, section]) => section.label).join(' · ')}</p>` : ''}
     ${guide && hrefFor ? `<section class="zzz-profile-section" aria-labelledby="zzz-profile-related">
       <h2 id="zzz-profile-related">관련 가이드</h2>
       <a class="text-link" href="${prefix}${escape(hrefFor(guide))}">${escape(guide.title)} <span aria-hidden="true">→</span></a>

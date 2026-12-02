@@ -7,6 +7,7 @@ const roster = require('../site/zzz-agents.json');
 const { loadAgentProfiles } = require('../site/zzz-agent-profile-data.cjs');
 const { loadCatalogAssets } = require('../site/zzz-catalog-icons.cjs');
 const { catalogLayout, verifyStarRailReturn, verifyAnchoredParties } = require('./character-guides.cjs');
+const { verifyGuideSkills } = require('./guide-skills.cjs');
 
 async function loadImages(images) {
   return images.evaluateAll(async nodes => {
@@ -211,7 +212,7 @@ async function verifyGameAtlas(browser, home) {
         if (width === 320 && colorScheme === 'light') await loadImages(cards.locator('img'));
         await page.locator('[data-game-filter]').selectOption('hsr');
         await page.locator('[data-query]').fill('엘렌 조');
-        const preview = page.locator('a[data-entry]:visible').filter({ hasText: '엘렌 조 출시 예고' });
+        const preview = page.locator('a[data-entry]:visible').filter({ has: page.getByRole('heading', { name: '엘렌 조', exact: true }) });
         assert.equal(await preview.count(), 1);
         const [portrait] = await loadImages(preview.locator('img'));
         await activate(preview);
@@ -322,6 +323,7 @@ async function verifyGameAtlas(browser, home) {
         await verifyAnchoredParties(page, address, activate, width < 768);
         await fits('캐릭터 고정 편성');
         await screenshot('robin-lineup');
+        await verifyGuideSkills(page, address, activate, screenshot);
         assert.deepEqual(errors, []);
         report.push({ width, height, colorScheme, equipmentChecked, firstNameBottom: Math.round(bounds.y + bounds.height) });
       } finally {
