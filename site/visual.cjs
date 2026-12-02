@@ -182,7 +182,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
                 ${Object.entries(filters.paths).map(([key, name]) => `<button type="button" data-character-path="${key}" aria-pressed="false">${image('filters', 'path-' + key, prefix)}<span>${name}</span></button>`).join('')}
               </div></fieldset>
               <fieldset class="character-facet"><legend>성급</legend><div class="facet-options" data-character-filter-row="rarity">
-                ${[5, 4].map(rarity => `<button type="button" data-character-rarity="${rarity}" aria-pressed="false"><span aria-hidden="true">${characterRarityStars(rarity)}</span><span>${rarity}성</span></button>`).join('')}
+                ${[5, 4].map(rarity => `<button type="button" data-character-rarity="${rarity}" aria-pressed="false" aria-label="${rarity}성">${characterRarityStars(rarity)}</button>`).join('')}
               </div></fieldset>
           </div>` : '';
           content = `<div class="search-box character-search"><label class="sr-only" for="character-query">캐릭터 검색</label><span aria-hidden="true">⌕</span><input id="character-query" type="search" placeholder="캐릭터 이름 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
