@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,12 +205,13 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../site/app.js?v=953f6f8df8c3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -262,7 +248,7 @@
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1502"><div class="roster-member" data-member-preview="1502">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yao-guang/index.html" data-party-member="1502:roster:1502"><img class="member-face" src="../../site/assets/hsr/characters/1502.png" alt="" loading="lazy" width="256" height="256"><strong>효광</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>아하 보너스 턴</span>
-        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 대신 개척자(환락)로 교체" aria-label="효광 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 자리 교체 · 개척자(환락)" aria-label="효광 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>효광 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
@@ -271,13 +257,13 @@
           <ul><li data-replaces="1502">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락과 아하 승격 유지. 치명타 피해·즉시 환락 스킬 지원, 효광의 추가 아하 타임·저항 관통 상실.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1511"><div class="roster-member" data-member-preview="1511">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aha/index.html" data-party-member="1511:roster:1511"><img class="member-face" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256"><strong>에이언즈★아하</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>승격·초과 에너지</span>
-        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 대신 개척자(환락)로 교체" aria-label="에이언즈★아하 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 개척자(환락)" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
@@ -286,13 +272,13 @@
           <ul><li data-replaces="1511">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락 유지. 에바네시아에게 즉시 환락 스킬·치명타 피해 지원, 승격의 초과 에너지·필살기 강화 상실.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1503"><div class="roster-member" data-member-preview="1503">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pearl/index.html" data-party-member="1503:roster:1503"><img class="member-face" src="../../site/assets/hsr/characters/1503.png" alt="" loading="lazy" width="256" height="256"><strong>펄</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>저본·회복</span>
-        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 대신 곽향로 교체" aria-label="펄 대신 곽향로 교체" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 키레네로 교체" aria-label="펄 대신 키레네로 교체" data-party-option="1415" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 트리비로 교체" aria-label="펄 대신 트리비로 교체" data-party-option="1403" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 천야•블레이드로 교체" aria-label="펄 대신 천야•블레이드로 교체" data-party-option="1507" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 웰트로 교체" aria-label="펄 대신 웰트로 교체" data-party-option="1004" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 자리 교체 · 곽향" aria-label="펄 자리 교체 · 곽향" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 키레네" aria-label="펄 자리 교체 · 키레네" data-party-option="1415" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 트리비" aria-label="펄 자리 교체 · 트리비" data-party-option="1403" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 천야•블레이드" aria-label="펄 자리 교체 · 천야•블레이드" data-party-option="1507" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 웰트" aria-label="펄 자리 교체 · 웰트" data-party-option="1004" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1217" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><div class="roster-member" data-member-preview="1415" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1503:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><div class="roster-member" data-member-preview="1403" hidden>
@@ -305,31 +291,31 @@
           <ul class="many-alternatives" tabindex="0" aria-label="펄 대체 후보 목록"><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:candidate:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 대신 곽향로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 곽향">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>치유·해제와 팀 에너지 회복. 3환락이 되어 펄의 저본 보너스 턴·환락 자원 공급 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1503:candidate:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1503" aria-pressed="false" aria-label="펄 대신 키레네로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 키레네">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>전담 생존 없는 단기전·고투자 사례. 첫 필살기로 에바네시아 연속 필살기 지원. 추억 예열 필요, 펄의 치유·피해 상쇄 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1503:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1503" aria-pressed="false" aria-label="펄 대신 트리비로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 트리비">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>무생존 단기전. 저항 관통·취약, 1돌 확정 피해. 3환락으로 펄의 치유·저본 보너스 턴 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1503:candidate:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1507" data-slot="1503" aria-pressed="false" aria-label="펄 대신 천야•블레이드로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1507" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 천야•블레이드">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>무생존 단기전. 전신살화로 적 방어력 감소·받는 피해 증가. 3환락으로 펄의 치유·저본 보너스 턴 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-welt/index.html" data-party-member="1503:candidate:1004"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256"><strong>웰트</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1004" data-slot="1503" aria-pressed="false" aria-label="펄 대신 웰트로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1004" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 웰트">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>강화 활성화·4돌 권장. 감속·행동 지연과 방어력 감소, 4돌 무중력 적 저항 감소. 3환락으로 펄의 치유 상실.</p></details>
           </li></ul>
@@ -454,7 +440,7 @@
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1502"><div class="roster-member" data-member-preview="1502">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yao-guang/index.html" data-party-member="1502:roster:1502"><img class="member-face" src="../../site/assets/hsr/characters/1502.png" alt="" loading="lazy" width="256" height="256"><strong>효광</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>웃음·환락도</span>
-        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 대신 스파키로 교체" aria-label="효광 대신 스파키로 교체" data-party-option="1501" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="효광 대신 개척자(환락)로 교체" aria-label="효광 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 자리 교체 · 스파키" aria-label="효광 자리 교체 · 스파키" data-party-option="1501" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="효광 자리 교체 · 개척자(환락)" aria-label="효광 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1501" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparxie/index.html" data-party-member="1502:roster:1501"><img class="member-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"><strong>스파키</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>효광 대체</span></div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>효광 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
@@ -464,19 +450,19 @@
           <ul><li data-replaces="1502">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparxie/index.html" data-party-member="1502:candidate:1501"><img class="member-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"><strong>스파키</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1501" data-slot="1502" aria-pressed="false" aria-label="효광 대신 스파키로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1501" data-slot="1502" aria-pressed="false" aria-label="효광 자리 교체 · 스파키">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>은랑 메인·스파키 서브딜. 연속 스킬 포인트 소비로 웃음·보급상자 공급, 4환락·아하 승격 유지. 효광 추가 아하 타임 상실.</p></details>
           </li><li data-replaces="1502">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락·아하 승격 유지. 은랑의 환락 스킬과 히든 스코어 공급을 지원. 효광의 추가 아하 타임·저항 관통 상실.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1511"><div class="roster-member" data-member-preview="1511">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aha/index.html" data-party-member="1511:roster:1511"><img class="member-face" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256"><strong>에이언즈★아하</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>승격·사도</span>
-        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 대신 개척자(환락)로 교체" aria-label="에이언즈★아하 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="에이언즈★아하 대신 스파키로 교체" aria-label="에이언즈★아하 대신 스파키로 교체" data-party-option="1501" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 개척자(환락)" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 스파키" aria-label="에이언즈★아하 자리 교체 · 스파키" data-party-option="1501" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><div class="roster-member" data-member-preview="1501" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparxie/index.html" data-party-member="1511:roster:1501"><img class="member-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"><strong>스파키</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
@@ -486,19 +472,19 @@
           <ul><li data-replaces="1511">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락 유지. 은랑에 치명타 피해·즉시 환락 스킬 지원. 승격의 히든 스코어 상한 확대·추가 수급 상실.</p></details>
           </li><li data-replaces="1511">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparxie/index.html" data-party-member="1511:candidate:1501"><img class="member-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"><strong>스파키</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1501" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 대신 스파키로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1501" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 자리 교체 · 스파키">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락과 효광의 추가 아하 타임 유지. 은랑 결계에서 웃음·보급상자 공급. 아하 승격의 히든 스코어 강화 상실.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1503"><div class="roster-member" data-member-preview="1503">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pearl/index.html" data-party-member="1503:roster:1503"><img class="member-face" src="../../site/assets/hsr/characters/1503.png" alt="" loading="lazy" width="256" height="256"><strong>펄</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>저본·회복</span>
-        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 대신 곽향로 교체" aria-label="펄 대신 곽향로 교체" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 히아킨로 교체" aria-label="펄 대신 히아킨로 교체" data-party-option="1409" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 스파키로 교체" aria-label="펄 대신 스파키로 교체" data-party-option="1501" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 자리 교체 · 곽향" aria-label="펄 자리 교체 · 곽향" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 히아킨" aria-label="펄 자리 교체 · 히아킨" data-party-option="1409" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 스파키" aria-label="펄 자리 교체 · 스파키" data-party-option="1501" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1217" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><div class="roster-member" data-member-preview="1409" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1503:roster:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><div class="roster-member" data-member-preview="1501" hidden>
@@ -509,19 +495,19 @@
           <ul><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:candidate:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 대신 곽향로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 곽향">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>치유·해제와 효광 등 에너지형 동료의 필살기 지원. 3환락이며 은랑은 히든 스코어로 필살기를 충전한다.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1503:candidate:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1409" data-slot="1503" aria-pressed="false" aria-label="펄 대신 히아킨로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1409" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 히아킨">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>생존이 필요할 때 파티 치유로 교체. 3환락이며 펄의 저본 보너스 턴·히든 스코어 수급 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparxie/index.html" data-party-member="1503:candidate:1501"><img class="member-face" src="../../site/assets/hsr/characters/1501.png" alt="" loading="lazy" width="256" height="256"><strong>스파키</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1501" data-slot="1503" aria-pressed="false" aria-label="펄 대신 스파키로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1501" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 스파키">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>무생존 단기전. 은랑 메인·스파키 서브딜로 웃음과 보급상자 수급. 4환락·승격 유지, 펄 치유·저본 상실.</p></details>
           </li></ul>
@@ -601,7 +587,7 @@
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1502"><div class="roster-member" data-member-preview="1502">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yao-guang/index.html" data-party-member="1502:roster:1502"><img class="member-face" src="../../site/assets/hsr/characters/1502.png" alt="" loading="lazy" width="256" height="256"><strong>효광</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>웃음 즉시 집계</span>
-        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 대신 개척자(환락)로 교체" aria-label="효광 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="효광 대신 스파클로 교체" aria-label="효광 대신 스파클로 교체" data-party-option="1306" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 자리 교체 · 개척자(환락)" aria-label="효광 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="효광 자리 교체 · 스파클" aria-label="효광 자리 교체 · 스파클" data-party-option="1306" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>효광 대체</span></div><div class="roster-member" data-member-preview="1306" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1502:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>효광 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
@@ -611,19 +597,19 @@
           <ul><li data-replaces="1502">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락·아하 승격 유지. 스파키의 환락 스킬을 즉시 발동해 킬링 포인트 보조. 효광의 추가 아하 타임·저항 관통 상실.</p></details>
           </li><li data-replaces="1502">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1502:candidate:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1502" aria-pressed="false" aria-label="효광 대신 스파클로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1502" aria-pressed="false" aria-label="효광 자리 교체 · 스파클">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>전투 스킬 포인트 상한·회복과 행동 게이지 지원. 3환락이라 펄의 보너스 턴이 사라지고 효광의 추가 아하 타임을 잃는다.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1511"><div class="roster-member" data-member-preview="1511">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aha/index.html" data-party-member="1511:roster:1511"><img class="member-face" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256"><strong>에이언즈★아하</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>승격·사도</span>
-        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 대신 개척자(환락)로 교체" aria-label="에이언즈★아하 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="에이언즈★아하 대신 스파클로 교체" aria-label="에이언즈★아하 대신 스파클로 교체" data-party-option="1306" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 개척자(환락)" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 스파클" aria-label="에이언즈★아하 자리 교체 · 스파클" data-party-option="1306" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><div class="roster-member" data-member-preview="1306" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1511:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
@@ -633,19 +619,19 @@
           <ul><li data-replaces="1511">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락 유지. 즉시 환락 스킬과 치명타 피해 지원. 아하 승격의 스킬 배율 증가·팀 방어력 무시 상실.</p></details>
           </li><li data-replaces="1511">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1511:candidate:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 대신 스파클로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 자리 교체 · 스파클">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>전투 스킬 포인트와 행동 게이지 지원. 3환락으로 펄 보너스 턴과 스파키의 승격 효과를 잃는다.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1503"><div class="roster-member" data-member-preview="1503">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pearl/index.html" data-party-member="1503:roster:1503"><img class="member-face" src="../../site/assets/hsr/characters/1503.png" alt="" loading="lazy" width="256" height="256"><strong>펄</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>회복·행동 지원</span>
-        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 대신 곽향로 교체" aria-label="펄 대신 곽향로 교체" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 스파클로 교체" aria-label="펄 대신 스파클로 교체" data-party-option="1306" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 자리 교체 · 곽향" aria-label="펄 자리 교체 · 곽향" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 스파클" aria-label="펄 자리 교체 · 스파클" data-party-option="1306" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1217" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><div class="roster-member" data-member-preview="1306" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1503:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
@@ -655,13 +641,13 @@
           <ul><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:candidate:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 대신 곽향로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 곽향">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>치유·해제와 팀 에너지 회복으로 효광·스파키 필살기 지원. 3환락이며 펄 저본 보너스 턴 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1503:candidate:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1503" aria-pressed="false" aria-label="펄 대신 스파클로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 스파클">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>무생존 단기전. 스킬 포인트 수급·행동 게이지를 더하고 효광과 아하 유지. 펄의 치유·보너스 턴 상실.</p></details>
           </li></ul>
@@ -741,7 +727,7 @@
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1502"><div class="roster-member" data-member-preview="1502">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yao-guang/index.html" data-party-member="1502:roster:1502"><img class="member-face" src="../../site/assets/hsr/characters/1502.png" alt="" loading="lazy" width="256" height="256"><strong>효광</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>아하 보너스 턴</span>
-        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 대신 개척자(환락)로 교체" aria-label="효광 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="효광 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="효광 자리 교체 · 개척자(환락)" aria-label="효광 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1502" aria-pressed="false" data-replacement-badge="1502"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>효광 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
@@ -750,13 +736,13 @@
           <ul><li data-replaces="1502">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1502:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1502" aria-pressed="false" aria-label="효광 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락·승격과 펄 보너스 턴 유지. 웨이브에 즉시 환락 스킬·치명타 피해 지원. 효광 추가 아하 타임 상실.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1511"><div class="roster-member" data-member-preview="1511">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aha/index.html" data-party-member="1511:roster:1511"><img class="member-face" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256"><strong>에이언즈★아하</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>사도·환락만상</span>
-        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 대신 개척자(환락)로 교체" aria-label="에이언즈★아하 대신 개척자(환락)로 교체" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 개척자(환락)" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)" data-party-option="8010" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="8010" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:roster:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
@@ -765,13 +751,13 @@
           <ul><li data-replaces="1511">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-elation/index.html" data-party-member="1511:candidate:8010"><img class="member-face" src="../../site/assets/hsr/characters/8010.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(환락)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 대신 개척자(환락)로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="8010" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 자리 교체 · 개척자(환락)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>4환락과 효광의 추가 아하 타임 유지. 웨이브에 즉시 환락 스킬 지원, 아하의 승격·확정 피해 합산 상실.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1503"><div class="roster-member" data-member-preview="1503">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pearl/index.html" data-party-member="1503:roster:1503"><img class="member-face" src="../../site/assets/hsr/characters/1503.png" alt="" loading="lazy" width="256" height="256"><strong>펄</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>회복·미학의 저본</span>
-        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 대신 곽향로 교체" aria-label="펄 대신 곽향로 교체" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 히아킨로 교체" aria-label="펄 대신 히아킨로 교체" data-party-option="1409" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 대신 단항•등황로 교체" aria-label="펄 대신 단항•등황로 교체" data-party-option="1414" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="펄 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="펄 자리 교체 · 곽향" aria-label="펄 자리 교체 · 곽향" data-party-option="1217" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 히아킨" aria-label="펄 자리 교체 · 히아킨" data-party-option="1409" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="펄 자리 교체 · 단항•등황" aria-label="펄 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1503" aria-pressed="false" data-replacement-badge="1503"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1217" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><div class="roster-member" data-member-preview="1409" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1503:roster:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>펄 대체</span></div><div class="roster-member" data-member-preview="1414" hidden>
@@ -782,19 +768,19 @@
           <ul><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1503:candidate:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 대신 곽향로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1217" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 곽향">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>치유·해제와 팀 에너지 회복으로 효광과 웨이브의 필살기 지원. 3환락이며 펄 저본 보너스 턴 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1503:candidate:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1409" data-slot="1503" aria-pressed="false" aria-label="펄 대신 히아킨로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1409" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 히아킨">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>팀 치유와 이카의 잦은 공격으로 열의 수급 지원. 3환락이며 펄 저본 보너스 턴 상실.</p></details>
           </li><li data-replaces="1503">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1503:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1503" aria-pressed="false" aria-label="펄 대신 단항•등황로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1503" aria-pressed="false" aria-label="펄 자리 교체 · 단항•등황">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>실드·해제와 용령 공격으로 생존과 열의 수급 지원. 3환락이며 펄 저본 보너스 턴 상실.</p></details>
           </li></ul>

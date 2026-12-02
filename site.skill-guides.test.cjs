@@ -9,6 +9,11 @@ const zzz = require('./site/skill-guides/zzz.json');
 const potential = require('./site/zzz-potential.json');
 const hsrUpgrades = require('./site/character-upgrades.json').characters;
 const { skillGuide } = require('./site/skill-guide.cjs');
+const { createVisuals } = require('./site/visual.cjs');
+const profiles = require('./site/profiles.json');
+const partyGroups = require('./site/party-groups.json');
+const hsrAssets = require('./site/assets-manifest.json');
+const encode = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 const read = relative => fs.readFileSync(path.join(__dirname, relative), 'utf8');
 
 function checkBook(book, ids) {
@@ -49,7 +54,6 @@ test('스타레일·젠레스의 모든 캐릭터와 실제 로컬 스킬 아이
       assert.ok(html.includes('class="skill-flow"') && html.includes('class="skill-priority"'));
     }
   }
-  const profiles = require('./site/profiles.json');
   for (const profile of profiles.filter(p => hsrUpgrades[p.characterId] && hsrUpgrades[p.characterId].kind !== 'affinitive')) {
     assert.ok(hsr.characters[profile.id].beforeFlows.length);
     assert.notDeepEqual(hsr.characters[profile.id].beforeFlows, hsr.characters[profile.id].flows);
@@ -93,4 +97,55 @@ test('동순위, 순위 미지정 만렙, 조건부 발동은 이미지 옆에 �
   assert.match(html, /1순위[\s\S]+순위 미지정[\s\S]+만렙 추천/);
   assert.match(html, /대기 중 자동/);
   assert.doesNotMatch(html, /null순위|undefined/);
+});
+
+test('스타레일 상세에서 기연 EX와 일반 성혼을 분리하고, 정련 미확인 우선순위와 출처 범위를 보존한다', () => {
+  const visual = createVisuals({ docs, profiles, partyGroups, assets: hsrAssets, escape: encode, skillBook: hsr });
+  const detail = id => visual.characterDetail(docs.find(doc => doc.id === id), '../../');
+  for (const profile of profiles.filter(profile => hsrUpgrades[profile.characterId])) {
+    const upgrade = hsrUpgrades[profile.characterId];
+    const html = detail(profile.id);
+    const operations = html.slice(html.indexOf('id="operations"'), html.indexOf('id="eidolons"'));
+    assert.match(html, /class="profile-role"/, profile.id);
+    if (upgrade.kind === 'affinitive') {
+      assert.doesNotMatch(operations, /EX|역린 보유 상한|신군 상한 30단|공격력 300%의 번개/);
+      assert.match(html, /class="investment-note operation-before">일반 성혼/);
+      if (profile.eidolons.some(eidolon => eidolon.short === eidolon.detail)) assert.match(html, /class="eidolon-static"/);
+    } else {
+      assert.match(operations, /class="operation-before">[\s\S]*정련 미적용 스킬 우선순위는 확인되지 않았습니다./);
+    }
+    const referenceUrls = [...html.matchAll(/href="(https:[^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(referenceUrls).size, referenceUrls.length, profile.id);
+    assert.match(html, /id="profile-source-list"[\s\S]*스킬·운용/);
+    const equipment = html.slice(html.indexOf('id="cones"'), html.indexOf('id="targets"'));
+    assert.doesNotMatch(equipment, /href="https:/, profile.id);
+  }
+  assert.match(detail('hsr-topaz'), /2500[\s\S]*?<small class="stat-value-context">화염 구체 기준<\/small>/);
+});
+
+test('스타레일 목록 검색과 상세에서 실제 기본 멤버와 교체 자리를 연결한다', () => {
+  const visual = createVisuals({ docs, profiles, partyGroups, assets: hsrAssets, escape: encode, skillBook: hsr });
+  const [group] = partyGroups;
+  const firstVariant = docs.find(doc => doc.id === group.variants[0]);
+  const catalog = visual.gameCatalog([
+    { id: group.id, title: group.title, kind: 'party', party: { category: group.category }, partyGroup: group },
+    ...docs.filter(doc => doc.party && doc.party.category !== group.category).slice(0, 1),
+  ], '../../', { party: '파티 편성' });
+  const rows = [...catalog.matchAll(/data-party-variants="([^"]+)"/g)].map(([, json]) =>
+    JSON.parse(json.replaceAll('&quot;', '"').replaceAll('&amp;', '&')));
+  assert.equal(rows.length, 2);
+  const grouped = rows.find(variants => variants[0].href.includes(group.id));
+  assert.equal(grouped.slice(0, group.variants.length).filter(row => !row.label).length, group.variants.length);
+  const searchable = grouped.find(row => row.label === '펄 대체 · 곽향' && row.href.includes(firstVariant.id));
+  assert.ok(searchable, firstVariant.id);
+  assert.match(searchable.href, /member=1217&slot=1503$/);
+  assert.match(searchable.search, /곽향/);
+  assert.doesNotMatch(searchable.search, /펄/);
+  assert.equal((catalog.match(/data-party-match/g) || []).length, 2);
+  const profile = visual.characterDetail(docs.find(doc => doc.id === 'hsr-huohuo'), '../../');
+  assert.match(profile, /메인 딜러 선택/);
+  assert.match(profile, /이 캐릭터와 자리를 고정한 편성/);
+  assert.match(profile, /기본 멤버/);
+  assert.match(profile, /펄 대체/);
+  assert.match(profile, /party=hsr-evanescia-elation&amp;member=1217&amp;slot=1503/);
 });

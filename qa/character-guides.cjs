@@ -70,6 +70,28 @@ async function verifyStarRailReturn(page, activate) {
 async function verifyAnchoredParties(page, address, activate, touch) {
   const roundtrip = page.viewportSize().width === 390 && await page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches);
   const checkFocus = selector => page.waitForFunction(selector => document.activeElement?.matches(selector), selector);
+  const openLink = async link => {
+    const href = await link.evaluate(node => node.href);
+    await Promise.all([page.waitForURL(href), activate(link)]);
+  };
+  if (roundtrip) {
+    await page.goto(address('guides/hsr-huohuo/index.html#parties'));
+    const byLead = page.locator('#parties .profile-party-by-lead');
+    const evanescia = byLead.locator('details').filter({ has: page.locator('summary', { hasText: /^에바네시아/ }) });
+    await activate(evanescia.locator('summary'));
+    const option = evanescia.locator('a[href*="party=hsr-evanescia-elation"][href*="slot=1503"]');
+    assert.match(await option.innerText(), /펄 대체[\s\S]*?곽향/);
+    await openLink(option);
+    assert.equal(new URL(page.url()).searchParams.get('member'), '1217');
+
+    await page.goto(address('games/hsr/index.html?view=party&category=elation&pq=%EA%B3%BD%ED%96%A5'));
+    const result = page.locator('#catalog-party a[data-party-open]:visible').filter({ hasText: '환락 하이퍼캐리' });
+    assert.equal(await result.locator('[data-party-match]').innerText(), '펄 대체 · 곽향');
+    await openLink(result);
+    assert.equal(new URL(page.url()).searchParams.get('member'), '1217');
+    assert.equal(new URL(page.url()).searchParams.get('slot'), '1503');
+    assert.equal(await page.locator('[data-member-id="1503"]:visible [data-member-preview]:visible').getAttribute('data-member-preview'), '1217');
+  }
   await page.goto(address('guides/hsr-trailblazer-elation/index.html#parties'));
   const routes = page.locator('#parties a[href*="party=hsr-evanescia-elation"]');
   assert.equal(await routes.count(), 2, '환락 개척자는 효광과 아하 각각의 자리에 들어갈 수 있다');
@@ -116,28 +138,40 @@ async function verifyAnchoredParties(page, address, activate, touch) {
   assert.equal(await sustain.locator('[data-member-preview]:visible').getAttribute('data-member-preview'), '1503');
 
   await page.goto(address('games/zzz/agents/1661/index.html#recommended-teams'));
-  const choices = page.locator('[data-zzz-team-main-switch="robin-shatter"]');
-  const current = choices.locator('[data-zzz-team-branch]:visible');
+  const choices = page.locator('[data-zzz-formation]');
+  const current = choices.locator('[data-zzz-formation-active] [data-zzz-team]');
   const members = box => box.locator('[data-zzz-team-primary]').evaluateAll(nodes => nodes.map(node => node.dataset.zzzTeamPrimary));
   assert.deepEqual(await members(current), ['1601', '1621', '1661']);
-  const firstReason = await current.locator('article > .zzz-team-reason').first().innerText();
-  const claret = choices.locator('[data-zzz-team-main-option="1611"]');
+  const firstReason = await current.locator(':scope > .zzz-team-reason').innerText();
+  const claret = choices.locator('[data-formation-focus="pick:lead:1611"]');
   if (touch) {
-    await choices.locator('label[for="' + await claret.getAttribute('id') + '"]').tap();
+    await claret.tap();
   } else {
-    await choices.locator('input:checked').focus();
+    await choices.locator('[data-formation-focus="pick:lead:1601"]').focus();
     await page.keyboard.press('ArrowRight');
+    await checkFocus('[data-formation-focus="pick:lead:1611"]');
+    await page.keyboard.press('Enter');
   }
-  assert.ok(await claret.isChecked());
+  assert.equal(await claret.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await members(current), ['1611', '1621', '1661']);
-  assert.notEqual(await current.locator('article > .zzz-team-reason').first().innerText(), firstReason);
-  assert.ok(await current.locator('[data-zzz-alternative-team="claret-norma-robin"]').count());
-  assert.equal(await page.locator('#recommended-teams [data-zzz-replaces="1661"]').count(), 0);
-  assert.deepEqual(await members(page.locator('[data-zzz-team="sunbringer-claret-robin"]:visible')), ['1601', '1611', '1661']);
+  assert.notEqual(await current.locator(':scope > .zzz-team-reason').innerText(), firstReason);
+  const stun = choices.locator('[data-zzz-formation-open="stun"]');
+  await activate(stun);
+  assert.ok(await choices.locator('[data-formation-focus="pick:stun:1571"]').isVisible());
+  assert.match(await stun.innerText(), /4명/);
+  assert.equal(await current.locator('[data-zzz-team-primary="1661"] a[href]').count(), 0);
   const sharedZzz = page.url();
-  assert.equal(new URL(sharedZzz).searchParams.get('team'), await claret.getAttribute('value'));
+  assert.equal(new URL(sharedZzz).searchParams.get('team'), 'claret-roxy-robin');
+  assert.equal(new URL(sharedZzz).searchParams.get('formation'), 'claret-roxy-robin');
+  const doubleShatter = choices.locator('[data-formation-focus="group:double-shatter"]');
+  await activate(doubleShatter);
+  assert.deepEqual(await members(current), ['1601', '1611', '1661']);
+  assert.equal(await choices.locator('[data-zzz-team]:visible').count(), 1);
+  await activate(choices.locator('[data-formation-focus="group:lead-shatter"]'));
+  assert.deepEqual(await members(current), ['1611', '1621', '1661'], '같은 방문에서 방금 선택한 주력을 유지한다');
+  if ((await stun.getAttribute('aria-expanded')) !== 'true') await activate(stun);
   if (roundtrip) {
-    const selector = '[data-zzz-team-branch="1"] [data-party-member="roster:2:1621"]';
+    const selector = '[data-zzz-formation-active] [data-party-member="roster:2:1621"]';
     const companion = page.locator(selector);
     await companion.scrollIntoViewIfNeeded();
     const originalTop = (await companion.boundingBox()).y;
@@ -149,14 +183,19 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     await page.waitForURL(sharedZzz);
     await checkFocus(selector);
     assert.ok(Math.abs((await companion.boundingBox()).y - originalTop) <= 8);
-    assert.ok(await claret.isChecked());
+    assert.equal(await claret.getAttribute('aria-pressed'), 'true');
+    assert.equal(await stun.getAttribute('aria-expanded'), 'true');
     const isolated = await page.context().newPage();
     try {
       await isolated.goto(sharedHsr);
       const selected = isolated.locator('[data-party-preview]:visible [data-member-preview]:visible');
       assert.deepEqual(await selected.evaluateAll(nodes => nodes.map(node => node.dataset.memberPreview)), ['1505', '1502', '8010', '1217']);
       await isolated.goto(sharedZzz);
-      assert.deepEqual(await members(isolated.locator('[data-zzz-team-branch]:visible')), ['1611', '1621', '1661']);
+      assert.deepEqual(await members(isolated.locator('[data-zzz-formation-active] [data-zzz-team]')), ['1611', '1621', '1661']);
+      const legacyZzz = new URL(sharedZzz);
+      legacyZzz.searchParams.delete('formation');
+      await isolated.goto(legacyZzz.href);
+      assert.deepEqual(await members(isolated.locator('[data-zzz-formation-active] [data-zzz-team]')), ['1611', '1621', '1661']);
       await isolated.goto(address('games/zzz/agents/1621/index.html'));
       assert.match(await isolated.locator('[data-zzz-catalog-return]').innerText(), /에이전트 도감/);
     } finally {
@@ -173,7 +212,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
       await newTab.waitForURL(address('games/zzz/agents/1621/index.html'));
       assert.match(await newTab.locator('[data-zzz-catalog-return]').innerText(), /에이전트 도감/);
       assert.equal(page.url(), sharedZzz);
-      assert.ok(await claret.isChecked());
+      assert.equal(await claret.getAttribute('aria-pressed'), 'true');
     } finally {
       await newTab.close();
     }

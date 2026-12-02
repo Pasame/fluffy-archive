@@ -1,23 +1,15 @@
 const { loadAgentProfiles, statTiers } = require('./zzz-agent-profile-data.cjs');
 const { mindscape } = require('./zzz-mindscape.cjs');
 const { agentClassification } = require('./zzz-catalog-icons.cjs');
-const { skillGuide, skillSources, zzzPotentialSwitch } = require('./skill-guide.cjs');
+const { skillGuide, zzzPotentialSwitch } = require('./skill-guide.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
-const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileSubstats, sameOrder } = require('./character-guide.cjs');
+const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, sameOrder, statContext } = require('./character-guide.cjs');
 
 const sections = guideSections.zzz;
 
 function agentProfilePath(id) {
   if (typeof id !== 'string' || !/^\d+$/.test(id)) throw new Error('젠레스 에이전트의 게임 ID가 필요합니다.');
   return `games/zzz/agents/${id}/index.html`;
-}
-
-function sourceLinks(sources, escape) {
-  if (!sources?.length) return '';
-  return `<details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul>${sources.map(({ label, url }) => `<li><a class="text-link" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul>
-  </details>`;
 }
 
 function itemImage(item, prefix, escape, size, label = '') {
@@ -57,23 +49,10 @@ function choiceSection(group, label, options, context, render, { artwork = false
   </div>`;
 }
 
-function statSourceLinks(stats, escape) {
-  const byUrl = new Map();
-  for (const stat of stats) {
-    for (const source of stat.sources || []) {
-      if (!byUrl.has(source.url)) byUrl.set(source.url, { ...source, names: new Set() });
-      byUrl.get(source.url).names.add(stat.name);
-    }
-  }
-  if (!byUrl.size) return '';
-  return `<details class="zzz-profile-sources zzz-stat-sources">
-    <summary>목표 스탯 출처</summary>
-    <ul>${[...byUrl.values()].map(({ label, url, names }) => `<li><a class="text-link" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} <span aria-hidden="true">↗</span></a><small>${[...names].map(escape).join(' · ')}</small></li>`).join('')}</ul>
-  </details>`;
-}
-
-function statTable(stats, escape, build = null) {
-  if (!stats.length) return '<p class="zzz-profile-empty">이 세팅의 목표 스탯 자료가 없습니다.</p>';
+function statTable(stats, { escape, references, upcoming }, build = null, otherBuilds = []) {
+  if (!stats.length) return `<p class="zzz-profile-empty">이 세팅의 목표 스탯 자료가 없습니다.</p>${otherBuilds.map(option =>
+    `<a class="text-link" href="?disc=${escape(encodeURIComponent(option.id))}#setup">${escape(option.name)} 목표 스탯 보기 →</a>`).join('')}`;
+  for (const stat of stats) references.add(stat.sources, `목표 스탯 · ${build ? build.name + ' · ' : ''}${stat.name}`);
   const prefix = build ? `zzz-target-${escape(build.id)}-stat` : 'zzz-target-stat';
   const notes = [];
   function mark(value, text, label) {
@@ -93,32 +72,38 @@ function statTable(stats, escape, build = null) {
         const common = Object.values(annotations).includes(stat.condition) ? '' : stat.condition;
         return `<tr role="row">
           <th scope="row">${mark(stat.name, common, stat.name)}</th>
-          ${statTiers.map(([key, title]) => `<td data-tier="${title}">${mark(stat[key] || '—', annotations[key], `${stat.name} · ${title}`)}</td>`).join('')}
+          ${statTiers.map(([key, title]) => {
+            const calculated = stat.calculated?.includes(key)
+              ? (upcoming ? '출시 전 자체 계산' : true)
+              : false;
+            const context = statContext(stat.inlineConditions?.[key], escape, calculated);
+            return `<td data-tier="${title}">${mark(stat[key] || '—', annotations[key], `${stat.name} · ${title}`)}${context}</td>`;
+          }).join('')}
         </tr>`;
       }).join('')}</tbody>
     </table>
-    ${statSourceLinks(stats, escape)}
+    ${stats.some(stat => stat.sources?.length) ? '<a class="text-link" href="#profile-source-list">목표 스탯 출처 ↓</a>' : ''}
     ${notes.length ? `<div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol>${notes.map(({ note, reference, label, text }) => `<li id="${note}" tabindex="-1"><strong>${escape(label)}</strong> ${escape(text)} <a href="#${reference}" aria-label="${escape(label)} 스탯으로 돌아가기">↑</a></li>`).join('')}</ol></div>` : ''}`;
 }
 
 function setup(profile, context, statChoices) {
   const { escape } = context;
   const stats = profile?.stats || [];
-  if (!stats.length) return statTable(stats, escape);
+  if (!stats.length) return statTable(stats, context);
   return `<p class="profile-stat-condition">${statChoices ? '선택한 세팅 기준 · ' : ''}—는 확인된 수치 없음</p>${statChoices
     ? `${optionButtons('disc', '목표 스탯 세팅 선택', profile.discBuilds, context, { statChoices, statOnly: true })}${profile.discBuilds.map(build => `<div class="zzz-profile-target" id="target-${escape(build.id)}" data-profile-stat-panel="${escape(build.id)}">
         <h3>${escape(build.name)} 목표 스탯</h3>
-        ${statTable(stats.filter(stat => !stat.profileId || stat.profileId === build.id), escape, build)}
-      </div>`).join('')}` : statTable(stats, escape)}`;
+         ${statTable(stats.filter(stat => !stat.profileId || stat.profileId === build.id), context, build,
+           profile.discBuilds.filter(option => option.id !== build.id && stats.some(stat => stat.profileId === option.id)))}
+       </div>`).join('')}` : statTable(stats, context)}`;
 }
 
 function playNotes(profile, escape, visual) {
   const tips = profile?.guideTips || [];
-  if (!profile?.skills?.length && !profile?.summary && !tips.length && !profile?.sources?.length) return '';
-  return `${!visual && profile.skills?.length ? `<p><strong>스킬 우선순위</strong> ${profile.skills.map(escape).join(' → ')}</p>` : ''}
-    ${profile.summary ? `<p>${escape(profile.summary)}</p>` : ''}
-    ${tips.length ? `<ul class="zzz-profile-tips">${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>` : ''}
-    ${sourceLinks(profile.sources, escape)}`;
+  if ((!profile?.skills?.length || visual) && !profile?.summary && !tips.length) return '';
+  return `${!visual && profile?.skills?.length ? `<p><strong>스킬 우선순위</strong> ${profile.skills.map(escape).join(' → ')}</p>` : ''}
+    ${profile?.summary ? `<p>${escape(profile.summary)}</p>` : ''}
+    ${tips.length ? `<ul class="zzz-profile-tips">${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>` : ''}`;
 }
 
 function weapon(option, { escape }) {
@@ -171,18 +156,25 @@ function discs(build, { prefix, escape }) {
 
 function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, prefix, escape, scriptVersion, catalogAssets, skillBook, potential }) {
   const guide = docs.find(doc => doc.game === 'zzz' && (doc.id === agent.guide || doc.id === profile?.guideId));
-  const context = { prefix, escape };
   const upcoming = agent.releaseStatus === 'upcoming';
+  const references = profileReferences(escape);
+  const context = { prefix, escape, references, upcoming };
   const releaseDateTime = upcoming && agent.releaseAt ? agent.releaseAt : agent.released;
   const releaseDate = upcoming && agent.releaseAt ? agent.releaseAt.slice(0, 16).replace('T', ' ') + ' KST' : agent.released;
   const statChoices = profile?.discBuilds?.length > 1 && profile.stats?.some(stat => stat.profileId);
   const entry = skillBook?.characters[agent.id];
+  references.add(profile?.sources, '육성 개요');
+  references.add(entry?.sources, '스킬·운용');
   const visualGuide = potential && entry
     ? `<div class="operation-after">${skillGuide(skillBook, entry, prefix, escape, { flows: potential.flows })}</div>
-       <div class="operation-before">${skillGuide(skillBook, entry, prefix, escape, { skills: entry.beforeSkills || [] })}</div>`
+        <div class="operation-before">${skillGuide(skillBook, entry, prefix, escape, {
+          skills: entry.beforeSkills || [],
+          priorityNote: !entry.beforeSkills?.length ? '잠재력 미적용 스킬 우선순위는 확인되지 않았습니다.'
+            : entry.beforeSkills.length < entry.skills.length ? '잠재력 미적용 우선순위는 확인된 스킬만 표시했습니다.' : '',
+        })}</div>`
     : skillGuide(skillBook, entry, prefix, escape);
   const notes = playNotes(profile, escape, Boolean(visualGuide));
-  const operationContent = `${visualGuide}${visualGuide && notes ? `<details class="equipment-reason${potential ? ' operation-after' : ''}"><summary>운영 자세히</summary>${notes}</details>` : notes}${skillSources(entry, escape)}`;
+  const operationContent = `${visualGuide}${visualGuide && notes ? `<details class="equipment-reason${potential ? ' operation-after' : ''}"><summary>운영 자세히</summary>${notes}</details>` : notes}${(profile?.sources?.length || entry?.sources?.length) && (visualGuide || notes) ? '<a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>' : ''}`;
   const available = {
     weapons: profile?.weaponOptions?.length, equipment: profile?.discBuilds?.length, stats: profile?.stats?.length,
     operations: operationContent, upgrades: profile?.cinema?.length, teams: teamHtml,
@@ -192,7 +184,8 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
     weapons: choiceSection('w-engine', 'W-엔진 선택', profile?.weaponOptions, context, weapon, { artwork: true }),
     equipment: choiceSection('disc', '드라이브 디스크 세팅 선택', profile?.discBuilds, context, discs, { statChoices }),
     stats: setup(profile, context, statChoices),
-    upgrades: mindscape(profile?.cinema, profile?.cinemaNote, { escape, sourceLinks }),
+    upgrades: mindscape(profile?.cinema, profile?.cinemaNote, { escape,
+      sourceLinks: (sources, encode, item) => references.cite(sources, `형상 시네마 · M${item.level}`) }),
     teams: teamHtml || '<p class="zzz-profile-empty">확인된 편성이 없습니다.</p>',
   };
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
@@ -212,7 +205,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
     }, escape)}
     ${agent.rankNote ? `<p class="zzz-rank-note">${escape(agent.rankNote)}</p>` : ''}
     ${profileNavigation(visibleSections, 'zzz-profile-nav')}
-    ${potential ? zzzPotentialSwitch(agent.id, potential, escape) : ''}
+    ${potential ? zzzPotentialSwitch(agent.id, potential, escape, references) : ''}
     ${Object.entries(visibleSections).map(([key, { id, label }]) => key === 'operations'
       ? profileOperations(sections.operations, operationContent, 'zzz-profile-operations', Boolean(visualGuide))
       : `<section class="zzz-profile-section" id="${id}" aria-labelledby="heading-${id}">
@@ -220,6 +213,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
       ${contents[key]}
     </section>`).join('')}
     ${upcoming && Object.keys(visibleSections).length < Object.keys(sections).length ? `<p class="profile-stat-condition">공개 대기 · ${Object.entries(sections).filter(([key]) => !available[key]).map(([, section]) => section.label).join(' · ')}</p>` : ''}
+    ${references.render()}
     ${guide && hrefFor ? `<section class="zzz-profile-section" aria-labelledby="zzz-profile-related">
       <h2 id="zzz-profile-related">관련 가이드</h2>
       <a class="text-link" href="${prefix}${escape(hrefFor(guide))}">${escape(guide.title)} <span aria-hidden="true">→</span></a>

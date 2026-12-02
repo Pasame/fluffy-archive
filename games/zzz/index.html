@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,10 +205,11 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2"><style>
+    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -284,10 +270,10 @@
 .character-filter-icon :is(.zzz-icon--elements, .zzz-icon--specialties) { border-radius: 50%; }
 @media (max-width: 600px) {
   main { padding-top: 8px; }
-  .page-heading { padding-bottom: 14px; }
-  .page-heading .back-link { margin-bottom: 4px; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 14px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 4px; }
   .game-title .eyebrow { display: none; }
-  .game-title .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
+  .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
 @media (max-width: 400px) {
@@ -295,8 +281,8 @@
   .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
-  .page-heading { padding-bottom: 6px; }
-  .page-heading .back-link { margin-bottom: 0; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 0; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
   .zzz-catalog .catalog-tabs button { min-height: 44px; }
 }
@@ -304,7 +290,7 @@
   .zzz-catalog .catalog-tabs { margin-bottom: 3px; }
 }
 </style>
-    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../site/app.js?v=953f6f8df8c3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -327,7 +313,7 @@
       </div>
     </header>
     <main id="main" tabindex="-1">
-        <div class="page-heading">
+        <div class="page-heading catalog-page-heading">
           <a class="back-link" href="../../index.html#games">← 모든 게임</a>
           <div class="game-title">
             <img class="game-symbol" src="../../site/assets/games/zzz.jpg" alt="" width="64" height="64">

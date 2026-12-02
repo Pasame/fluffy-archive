@@ -599,6 +599,18 @@ for (const [index, agent] of zzzAgents.entries()) {
     assert.ok(alias.split(/\s+/).every(token => searchTokens.has(queryKey(encodeHtml(token)))), `${agent.name} alias in search`);
   }
 }
+const bossRoster = require('./site/zzz-boss-teams.json').bosses;
+const bossPortraits = require('./site/zzz-catalog-assets.json').bosses;
+for (const boss of bossRoster) {
+  const href = `games/zzz/bosses/index.html#${boss.id}`;
+  expectedSearchImages.set(href, [bossPortraits[boss.id]?.path || boss.image || gameImages.zzz.local]);
+  const opening = searchByPath.get(href)?.split('>')[0];
+  assert.match(opening, /data-kind="boss"/, boss.name);
+  if (boss.variant && boss.variant !== '기본') assert.ok(opening.includes(encodeHtml(boss.variant)), boss.id);
+}
+for (const catalog of require('./site/registered-catalog.cjs').loadRegisteredCatalogs(root, games).values()) {
+  for (const doc of catalog.entries) expectedSearchImages.set(doc.href, [doc.portrait]);
+}
 assert.deepEqual(new Set(searchByPath.keys()), new Set(expectedSearchImages.keys()), 'search lists all and only the expected canonical entries');
 for (const [href, expectedImages] of expectedSearchImages) {
   const actualImages = [...searchByPath.get(href).matchAll(/<img class="doc-avatar" src="([^"]+)" alt=""/g)].map(match => match[1]);

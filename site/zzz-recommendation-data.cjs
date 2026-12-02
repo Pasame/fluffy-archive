@@ -269,6 +269,7 @@ function agentGuideCatalog(teams, families, rawTeams, resolve, switches) {
       const original = choices.get(family.id).get(target.id);
       const option = {
         teamId: target.id, slots, targetMembers,
+        team: target,
         condition: direct?.condition ?? target.reason,
         sources: uniqueSources(direct?.sources ?? original?.sources, target.sources),
         ...(target.formationNote && { formationNote: target.formationNote }),
@@ -502,9 +503,12 @@ function loadRecommendations({
     result.bosses = raw.bosses.map(boss => selectBoss(boss, sources));
     if (data.bossCodex !== undefined) result.bossCodex = selectBossCodex(data.bossCodex, sources);
     const teams = new Map(result.teams.map(team => [team.id, team]));
-    const currentViews = new Map(currentTeams.teams.map(row => [row.id,
-      teams.get(row.id).scope === 'general' ? teams.get(row.id) : selectTeam(row, currentTeams, lookups, generalAvailable, rotationIds, generalSources),
-    ]));
+    const currentViews = new Map(currentTeams.teams.map(row => {
+      const recorded = teams.get(row.id);
+      if (recorded.scope === 'general') return [row.id, recorded];
+      const general = selectTeam(row, currentTeams, lookups, generalAvailable, rotationIds, generalSources);
+      return [row.id, { ...general, recordedScope: recorded.scope, recordedRotationId: recorded.rotationId }];
+    }));
     result.agentGuideTeams = agentGuideCatalog(currentViews, data.teamFamilies, currentTeams.teams, generalSources, data.agentTeamChoices);
     result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources, teams, verifiedAt));
     result.verifiedAt = verifiedAt;
@@ -515,6 +519,7 @@ function loadRecommendations({
     const starter = {
       id: starterGuideId, name: '교활한 토끼굴 입문 편성', scope: 'general', guideId: guide.id,
       reason: string(guide.summary, starterGuideId).split(/(?<=\.)\s/, 1)[0],
+      ...(guide.sources?.length ? { sources: guide.sources } : {}),
       members: starterIds.map(agentId => {
         const agent = agents.get(agentId);
         if (!agent) invalid(starterGuideId, `한국 출시 명단에 없는 에이전트 ${agentId}`);

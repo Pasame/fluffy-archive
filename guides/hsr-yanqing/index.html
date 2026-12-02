@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,12 +205,13 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../site/app.js?v=953f6f8df8c3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -363,8 +349,9 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-main-stat-row-1"><th scope="row" id="build-main-stat-row-1-label">공격력</th><td id="build-main-stat-row-1-value" data-tier="추천 스탯">3000</td><td id="build-main-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-main-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-main-stat-row-2"><th scope="row" id="build-main-stat-row-2-label">치명타 확률</th><td id="build-main-stat-row-2-value" data-tier="추천 스탯">80%</td><td id="build-main-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-main-stat-row-2-final" data-tier="종결">—</td></tr><tr id="build-main-stat-row-3"><th scope="row" id="build-main-stat-row-3-label">치명타 피해</th><td id="build-main-stat-row-3-value" data-tier="추천 스탯">160%</td><td id="build-main-stat-row-3-nearFinal" data-tier="준종결">—</td><td id="build-main-stat-row-3-final" data-tier="종결">—</td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트 수치를 보존했습니다. Prydwen은 자버프를 전제로 별도의 치명타 배분을 권장하며 종결을 단일 수치로 규정하지 않습니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A134:P137" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://foreverhan.tistory.com/1968" target="_blank" rel="noopener noreferrer">영원한 주말 · 연경 세팅 가이드 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/yanqing" target="_blank" rel="noopener noreferrer">Prydwen · 연경 후반 추천 스탯 ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트 수치를 보존했습니다. Prydwen은 자버프를 전제로 별도의 치명타 배분을 권장하며 종결을 단일 수치로 규정하지 않습니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-6">영원한 주말 · 연경 세팅 가이드</a> · <a class="text-link" href="#profile-source-1">Prydwen · 장비·스탯·편성 분석</a></p></details>
 </div>
+
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -376,16 +363,21 @@
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">4순위</span><ul><li class="skill-max"><span class="skill-icon"><img src="../../site/assets/skills/hsr/1209_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>실드를 먼저 두르고 스킬로 신검합일을 유지하세요. 연경이 피해를 받으면 신검합일이 풀립니다. 신검합일 상태에서 필살기를 써 치명타 피해 보너스를 챙기세요.</p><h3>행적 우선순위</h3><p>전투 스킬 &gt; 필살기 &gt; 특성 &gt; 일반 공격. 특성은 신검합일 중 치명타와 추가 공격의 핵심입니다.</p></details>
-          <details class="equipment-reason"><summary>스킬·운용 근거</summary><ul><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">4.7 한국어 게임 스킬 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">4.7 행적 강화 데이터 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/yanqing" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a></li><li><a href="https://www.ejk.gg/hsr/characters/yanqing" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a></li></ul></details>
+          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
-        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">성혼 1은 빙결이 유지되는 전투, 성혼 2는 필살기 회전에 유효합니다. 먼저 실드와 행동 지원을 갖추세요.</p><div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>빙결 대상에게 공격력 60% 추가 피해</span><span class="recommend-tag">추천</span></summary><p>연경이 적 공격 시 목표가 빙결 상태면 즉시 목표에게 연경 공격력의 60%만큼 얼음 속성 추가 피해를 가한다</p></details><details><summary><span class="eidolon-number">2</span><span>신검합일 중 에너지 회복효율 +10%</span><span class="recommend-tag">추천</span></summary><p>신검합일 효과 상태일 경우 에너지 회복효율이 추가로 10% 증가</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>전투 스킬 +2 · 일반 공격 +1</p></details><details><summary><span class="eidolon-number">4</span><span>HP 80% 이상 → 얼음 저항 관통 +12%</span></summary><p>현재 HP 백분율이 80% 이상일 경우, 자신의 얼음 속성 저항 관통이 12% 증가</p></details><details><summary><span class="eidolon-number">5</span><span>필살기 +2 · 특성 +2</span></summary><p>필살기 +2 · 특성 +2</p></details><details><summary><span class="eidolon-number">6</span><span>처치 → 신검합일·필살기 버프 +1턴</span></summary><p>적 처치 시 신검합일 또는 필살기의 버프 효과를 보유 중일 경우, 해당 버프 효과의 지속 시간이 모두 1턴 연장된다</p></details></div></section>
-        <section class="visual-section" id="parties"><h2>추천 편성</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-yanqing-shield/index.html?member=1209" data-party="hypercarry" data-party-open data-party-search="연경 실드 유지 파티 연경 연경 선데이 페라 어벤츄린">
+        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2>
+          <p class="investment-note">성혼 1은 빙결이 유지되는 전투, 성혼 2는 필살기 회전에 유효합니다. 먼저 실드와 행동 지원을 갖추세요.</p>
+
+          <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>빙결 대상에게 공격력 60% 추가 피해</span><span class="recommend-tag">추천</span></summary><p>연경이 적 공격 시 목표가 빙결 상태면 즉시 목표에게 연경 공격력의 60%만큼 얼음 속성 추가 피해를 가한다</p></details><details><summary><span class="eidolon-number">2</span><span>신검합일 중 에너지 회복효율 +10%</span><span class="recommend-tag">추천</span></summary><p>신검합일 효과 상태일 경우 에너지 회복효율이 추가로 10% 증가</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">4</span><span>HP 80% 이상 → 얼음 저항 관통 +12%</span></summary><p>현재 HP 백분율이 80% 이상일 경우, 자신의 얼음 속성 저항 관통이 12% 증가</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>필살기 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">6</span><span>처치 → 신검합일·필살기 버프 +1턴</span></summary><p>적 처치 시 신검합일 또는 필살기의 버프 효과를 보유 중일 경우, 해당 버프 효과의 지속 시간이 모두 1턴 연장된다</p></details></div></section>
+        <section class="visual-section" id="parties"><h2>이 캐릭터로 가능한 편성</h2><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><div class="party-grid"><a class="party-tile" href="../../guides/hsr-yanqing-shield/index.html?member=1209" data-party="hypercarry" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1209.png" alt="연경" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="페라" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
-      <strong>연경</strong><span>실드 유지 · 대체 후보 4명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+      <strong>연경</strong><span>기본 멤버 · 대체 후보 4명</span>
+      <span class="pinned-party-roster">연경 · 선데이 · 페라 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/yanqing" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A134:P137" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://foreverhan.tistory.com/1968" target="_blank" rel="noopener noreferrer">영원한 주말 · 연경 세팅 가이드 ↗</a></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/yanqing" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯 · 기본 세팅</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A134:P137" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 기본 세팅</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/1968" target="_blank" rel="noopener noreferrer">영원한 주말 · 연경 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯 · 기본 세팅</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/yanqing" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>

@@ -80,6 +80,25 @@ function renderCards(html) {
   return [...html.matchAll(/<article class="zzz-team" data-zzz-team="([^"]+)">[\s\S]*?<\/article>/g)];
 }
 
+
+function selection(html) {
+  const payload = JSON.parse(html.match(/data-zzz-formation-data>([^<]+)</)[1]);
+  const cards = new Map([...html.matchAll(/<template data-zzz-formation-template="([^"]+)">([\s\S]*?)<\/template>/g)]
+    .map(([, id, card]) => [id, card]));
+  const entries = new Map(payload.groups.flatMap(group => group.entries.map(entry => [entry.id, entry])));
+  const activeId = html.match(/data-zzz-formation-active>\s*<article[^>]* data-zzz-team="([^"]+)"/)[1];
+  return { payload, cards, entries, activeId };
+}
+
+function membersInCard(card) {
+  return [...card.matchAll(/data-zzz-team-primary="([^"]+)"/g)].map(match => match[1]);
+}
+
+function reasonInCard(card) {
+  return [...card.matchAll(/<p class="(?:zzz-team-reason|zzz-formation-reason-more)">([^<]*)<\/p>/g)]
+    .map(match => match[1]).slice(0, card.includes('class="zzz-formation-reason-more"') ? 2 : 1).join(' ');
+}
+
 function comparableMembers(members) {
   return members.map(({ agentId, role }) => ({ agentId, role }));
 }
@@ -244,6 +263,7 @@ test('실제 Cloud 원본의 편성·방부·전투·상성과 근거를 화면 
   }
 });
 
+
 test('개인 정적 추천은 64명 전체에서 현재 에이전트를 포함하는 실제 기본·대체 3인만 표시한다', () => {
   const recommendations = loadRecommendations();
   const options = { recommendations, agents: roster.agents, prefix: '../../../../', escape };
@@ -252,116 +272,122 @@ test('개인 정적 추천은 64명 전체에서 현재 에이전트를 포함�
   assert.equal(recommendations.agentGuideTeams.size, 64);
   for (const agent of roster.agents) {
     const html = agentRecommendationContent({ ...options, agent });
-    const models = profileCards(recommendations, agent.id);
-    const rendered = renderCards(html);
-    assert.deepEqual(rendered.map(match => match[1]), models.map(team => team.id), agent.name);
+    if (agent.releaseStatus === 'upcoming') {
+      assert.equal(html, '', agent.name);
+      continue;
+    }
+    const { payload, cards, entries, activeId } = selection(html);
     const exact = available.filter(team => team.members.some(member => member.agentId === agent.id));
-    const shown = new Set([...html.matchAll(/data-zzz-(?:team|alternative-team|team-variant)="([^"]+)"/g)].map(match => match[1]));
-    assert.deepEqual([...shown].sort(), exact.map(team => team.id).sort(), agent.name + ' 전체 공개 편성');
-    for (const [index, [card, teamId]] of rendered.entries()) {
-      const model = models[index];
-      const key = `${agent.id}/${teamId}`;
-      const people = [
-        ...model.members.map(member => member.agentId),
-        ...model.members.flatMap(member => member.alternatives.map(option => option.agentId)),
-        ...model.variants.flatMap(option => option.reordered
-          ? option.targetMembers.map(member => member.agentId) : option.changes.map(change => change.toAgentId)),
-      ];
-      assert.deepEqual(formationProfileIds(card, options.prefix).sort(), people.filter(id => id !== agent.id).sort(), key);
-      assert.equal([...card.matchAll(/class="zzz-team-current-marker">현재 캐릭터/g)].length,
-        people.filter(id => id === agent.id).length, key);
-      const base = original.get(teamId);
-      const ordered = [...card.matchAll(/data-zzz-team-primary="([^"]+)"/g)].map(match => match[1]);
-      assert.equal(ordered.length, 3, key);
-      assert.ok(ordered.includes(agent.id), key);
-      assert.deepEqual(ordered, base.members.map(member => member.agentId), key);
-      assert.deepEqual(comparableMembers(model.members), base.members, key);
-      assert.equal(model.reason, base.generalGuide?.rationale ?? base.rationale, key);
-      assert.match(card, new RegExp(`zzz-team-person zzz-team-current" data-zzz-team-primary="${agent.id}"`), key);
+    assert.deepEqual([...entries.keys()].sort(), exact.map(team => team.id).sort(), agent.name);
+    assert.deepEqual([...cards.keys()].sort(), [...entries.keys()].sort(), agent.name);
+    assert.equal(activeId, payload.groups[0].entries[0].id);
+    assert.doesNotMatch(html, /대체 멤버로 참여|data-zzz-team-ref=/);
+    for (const base of exact) {
+      const card = cards.get(base.id);
+      const key = agent.id + '/' + base.id;
+      const ordered = base.members.map(member => member.agentId);
+      assert.deepEqual(membersInCard(card), ordered, key);
+      assert.deepEqual(payload.teams[base.id].members, ordered, key);
+      assert.deepEqual(formationProfileIds(card, options.prefix).sort(), ordered.filter(id => id !== agent.id).sort(), key);
+      assert.equal([...card.matchAll(/class="zzz-team-current-marker">현재 캐릭터/g)].length, 1, key);
+      assert.ok(card.includes('zzz-team-person zzz-team-current" data-zzz-team-primary="' + agent.id + '"'), key);
+      for (const {role} of base.members) assert.ok(card.includes(escape(role)), key + '/' + role);
+      assert.equal(reasonInCard(card), escape(base.generalGuide?.rationale ?? base.rationale).replace(/\s+/g, ' '), key);
+      const note = base.generalGuide?.formationNote || base.formationNote;
+      if (note) assert.ok(card.includes(escape(note)), key);
+      for (const id of base.generalGuide?.sources ?? base.sources) {
+        const source = cloud.sources.find(item => item.id === id);
+        assert.ok(card.includes(escape(source.url)), key + '/' + id);
+      }
+    }
+    for (const base of profileCards(recommendations, agent.id)) {
+      const ordered = base.members.map(member => member.agentId);
+      assert.deepEqual(comparableMembers(base.members), original.get(base.id).members);
       const variants = [
-        ...model.members.flatMap((member, i) => member.alternatives.map(option => [option, [i + 1]])),
-        ...model.variants.map(option => [option, option.slots]),
+        ...base.members.flatMap((member, i) => member.alternatives.map(option => [option, [i + 1]])),
+        ...base.variants.map(option => [option, option.slots]),
       ];
-      const renderedVariants = [...card.matchAll(/data-zzz-(?:alternative-team|team-variant)="([^"]+)"/g)]
-        .map(match => match[1]).sort();
-      assert.deepEqual(renderedVariants, variants.map(([option]) => option.teamId).sort(), key);
       for (const [option, slots] of variants) {
         const target = original.get(option.teamId);
-        const where = `${key}/${target.id}`;
-        assert.ok(target.members.some(member => member.agentId === agent.id), where);
-        assert.deepEqual(option.targetMembers, target.members, where);
-        assert.deepEqual(option.slots, slots, where);
-        assert.deepEqual(slots, ordered.flatMap((memberId, i) => memberId === target.members[i].agentId ? [] : [i + 1]), where);
-        assert.ok(slots.length === 1 || slots.length === 2, where);
-        const direct = (base.generalGuide || base).alternatives?.find(link => link.teamId === target.id);
+        const where = agent.id + '/' + base.id + '/' + target.id;
+        const published = entries.get(target.id).transitions.find(item => item.fromTeamId === base.id);
+        const originalBase = original.get(base.id);
+        const direct = (originalBase.generalGuide || originalBase).alternatives?.find(link => link.teamId === target.id);
         const family = cloud.teamFamilies.find(row => row.variantTeamIds.includes(target.id) && row.variantTeamIds.includes(base.id));
-        const published = original.get(family?.primaryTeamId);
-        const sourceLink = (published?.generalGuide || published)?.alternatives?.find(link => link.teamId === target.id);
+        const familyBase = original.get(family?.primaryTeamId);
+        const sourceLink = (familyBase?.generalGuide || familyBase)?.alternatives?.find(link => link.teamId === target.id);
         const rationale = target.generalGuide?.rationale || target.rationale;
-        assert.equal(option.condition, direct?.condition ?? rationale, where);
+        assert.deepEqual(option.targetMembers, target.members, where);
+        assert.deepEqual(membersInCard(cards.get(target.id)), target.members.map(member => member.agentId), where);
+        assert.deepEqual(published.slots, slots, where);
+        assert.deepEqual(published.changes, slots.map(slot => ({
+          slot, fromAgentId: ordered[slot - 1], toAgentId: target.members[slot - 1].agentId,
+        })), where);
+        assert.equal(published.condition, direct?.condition ?? rationale, where);
         if (!direct && sourceLink && sourceLink.condition !== rationale) {
-          assert.equal(option.sourceCondition?.condition, sourceLink.condition, where);
+          assert.equal(published.sourceCondition?.condition, sourceLink.condition, where);
         }
-        const evidence = new Set(option.sources.map(source => source.id));
+        const evidence = new Set(published.sources.map(source => source.id));
         for (const id of [...(direct?.sources ?? sourceLink?.sources ?? []), ...(target.generalGuide?.sources ?? target.sources),
           ...(target.scope === 'rotation' ? [] : target.guideSources || [])]) assert.ok(evidence.has(id), where + '/' + id);
         if (slots.length === 2) {
-          assert.deepEqual(option.changes, slots.map(slot => ({
-            fromAgentId: ordered[slot - 1], toAgentId: target.members[slot - 1].agentId,
-          })), where);
           const both = ordered.filter(id => target.members.some(member => member.agentId === id)).length;
           assert.equal(option.reordered, both === 2, where);
         }
       }
     }
-    assert.equal(html.includes('class="zzz-other-teams"'), (recommendations.agentGuideTeams.get(agent.id)?.length || 0) > 2);
-    assert.doesNotMatch(html, /대체 멤버로 참여|<template\b|data-zzz-team-ref=/);
   }
 });
 
+
 test('선브링어의 격파와 지원 대체, 더블 단조, 무격파 2지원을 구분한다', () => {
-  const data = loadRecommendations();
-  const options = { recommendations: data, agents: roster.agents, prefix: '../../../../', escape };
-  const page = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === '1601') });
-  const cards = [...page.matchAll(/<article class="zzz-team" data-zzz-team="([^"]+)">[\s\S]*?<\/article>/g)];
-  assert.deepEqual(cards.slice(0, 2).map(match => match[1]), ['sunbringer-roxy-robin', 'sunbringer-claret-robin']);
-  assert.ok(cards.some(match => match[1] === 'sunbringer-rina-robin'));
-  assert.doesNotMatch(page, /data-zzz-team="sunbringer-(?:norma-robin|roxy-rina)"/);
-  const [primary] = cards[0];
-  assert.match(primary, /data-zzz-team-alternative="1571" data-zzz-replaces="1621"[^>]*data-zzz-alternative-team="sunbringer-norma-robin"/);
-  assert.match(primary, /data-zzz-team-alternative="1211" data-zzz-replaces="1661"[^>]*data-zzz-alternative-team="sunbringer-roxy-rina"/);
-  assert.doesNotMatch(primary, /data-zzz-team-alternative="1211" data-zzz-replaces="1621"/);
-  assert.match(cards[1][0], /잔흔[\s\S]*파상/);
+  const recommendations = loadRecommendations();
+  const options = { recommendations, agents: roster.agents, prefix: '../../../../', escape };
+  const html = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === '1601') });
+  const { payload, cards, entries, activeId } = selection(html);
+  assert.equal(activeId, 'sunbringer-roxy-robin');
+  const stunSupport = payload.groups.find(group => group.id === 'stun-support');
+  assert.deepEqual(stunSupport.axes.map(axis => axis.id), ['stun', 'support']);
+  assert.deepEqual(entries.get('sunbringer-roxy-robin').picks, ['1621', '1661']);
+  assert.deepEqual(entries.get('sunbringer-norma-robin').picks, ['1571', '1661']);
+  assert.deepEqual(entries.get('sunbringer-roxy-rina').picks, ['1621', '1211']);
+  assert.ok(!stunSupport.entries.some(entry => entry.picks[0] === '1211'));
+  assert.equal(payload.groups.find(group => group.id === 'dual-shatter').entries[0].id, 'sunbringer-claret-robin');
+  assert.equal(payload.groups.find(group => group.id === 'double-support').entries[0].id, 'sunbringer-rina-robin');
+  assert.match(cards.get('sunbringer-claret-robin'), /잔흔[\s\S]*파상/);
 });
+
 
 test('로빈의 첫 편성은 선브링어·클라렛을 선택하고 격파 후보와 근거를 실제 팀별로 바꾼다', () => {
   const recommendations = loadRecommendations();
   const options = { recommendations, agents: roster.agents, prefix: '../../../../', escape };
   const html = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === '1661') });
-  const [first, dual, doubleSupport] = recommendations.agentGuideTeams.get('1661');
-  assert.deepEqual(first.branches.map(({ leadId, label, team }) => [leadId, label, team.id]),
-    [['1601', '선브링어', 'sunbringer-roxy-robin'], ['1611', '클라렛', 'claret-roxy-robin']]);
-  assert.deepEqual([dual.id, doubleSupport.id], ['sunbringer-claret-robin', 'sunbringer-rina-robin']);
-  const rendered = renderCards(html);
-  for (const [i, { team, leadId }] of first.branches.entries()) {
-    assert.match(html, new RegExp(
-      `<input[^>]*type="radio"[^>]*value="${team.id}" aria-controls="zzz-team-choice-robin-shatter-panel-${i}" data-zzz-team-main-option="${leadId}"${i === 0 ? ' checked' : ''}>`));
-    assert.match(html, new RegExp(`<label for="zzz-team-choice-robin-shatter-${i}">[\\s\\S]*?${i === 0 ? '선브링어' : '클라렛'}</label>`));
-    const card = rendered[i][0];
-    assert.deepEqual(team.members.map(member => member.agentId), [leadId, '1621', '1661']);
-    assert.deepEqual(team.members.map(member => member.alternatives.map(option => option.agentId)),
-      [[], i === 0 ? ['1571', '1361', '1391', '1481', '1101', '1351'] : ['1571', '1101', '1361'], []]);
-    assert.ok(card.includes(escape(team.reason)));
+  const { activeId, payload, cards } = selection(html);
+  const [first, dual, noStun] = payload.groups;
+  assert.deepEqual(payload.groups.map(group => [group.id, group.entries.length]), [
+    ['lead-shatter', 11], ['double-shatter', 1], ['no-stun', 1],
+  ]);
+  assert.deepEqual(first.axes.map(axis => axis.id), ['lead', 'stun']);
+  assert.equal(activeId, 'sunbringer-roxy-robin');
+  assert.deepEqual(first.entries.slice(0, 2).map(item => [item.id, item.picks]), [
+    ['sunbringer-roxy-robin', ['1601', '1621']], ['claret-roxy-robin', ['1611', '1621']],
+  ]);
+  for (const [i, { id, picks: [lead] }] of first.entries.slice(0, 2).entries()) {
+    const card = cards.get(id);
+    const team = profileCards(recommendations, '1661').find(row => row.id === id);
+    const candidates = first.entries.filter(item => item.picks[0] === lead).map(item => item.picks[1]);
+    assert.deepEqual(candidates, i === 0 ? ['1621', '1571', '1361', '1391', '1481', '1101', '1351'] : ['1621', '1571', '1101', '1361']);
+    assert.deepEqual(membersInCard(card), [lead, '1621', '1661']);
+    assert.deepEqual(formationProfileIds(card, options.prefix), [lead, '1621']);
+    assert.equal(reasonInCard(card), escape(team.reason));
     assert.ok(card.includes(escape(team.sources[0].url)));
-    assert.doesNotMatch(card, /data-zzz-team-variant=|data-zzz-replaces="1661"|data-zzz-team-primary="1211"/);
+    assert.doesNotMatch(card, /data-zzz-team-primary="1211"/);
   }
-  assert.deepEqual(dual.members.map(member => member.agentId), ['1601', '1611', '1661']);
-  assert.match(html, /<\/fieldset>\s*<article class="zzz-team" data-zzz-team="sunbringer-claret-robin">/);
-  assert.match(rendered[2][0], /잔흔[\s\S]*파상/);
+  assert.deepEqual(membersInCard(cards.get(dual.entries[0].id)), ['1601', '1611', '1661']);
+  assert.deepEqual(membersInCard(cards.get(noStun.entries[0].id)), ['1601', '1211', '1661']);
+  assert.match(cards.get(dual.entries[0].id), /잔흔[\s\S]*파상/);
   const exact = cloud.teams.filter(team => team.members.some(member => member.agentId === '1661'));
-  assert.equal(exact.length, 13);
-  assert.deepEqual(profileCards(recommendations, '1661').map(team => team.id),
-    ['sunbringer-roxy-robin', 'claret-roxy-robin', 'sunbringer-claret-robin', 'sunbringer-rina-robin']);
+  assert.deepEqual([...cards.keys()].sort(), exact.map(team => team.id).sort());
 });
 
 test('주력 토글은 현재 에이전트가 있는 실제 대표 편성과 한 자리 차이만 허용한다', () => {
@@ -377,6 +403,7 @@ test('주력 토글은 현재 에이전트가 있는 실제 대표 편성과 한
   }
 });
 
+
 test('같은 운용은 대표 편성에 한 번 나오고 보스 기록과 다른 운용은 각각의 3인을 유지한다', () => {
   const data = fixture();
   data.teamFamilies = [{ primaryTeamId: 'fixture-team', variantTeamIds: ['fixture-single'] }];
@@ -386,18 +413,26 @@ test('같은 운용은 대표 편성에 한 번 나오고 보스 기록과 다�
   for (const agentId of ['1011', '1041']) {
     const html = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === agentId) });
     const promoted = agentId === '1041';
-    assert.deepEqual(renderCards(html).map(match => match[1]), [promoted ? 'fixture-single' : 'fixture-team']);
-    if (promoted) assert.doesNotMatch(html, /대체 멤버로 참여|data-zzz-team-(?:alternative|primary)="1081"/);
-    else assert.match(html, /data-zzz-team-alternative="1041" data-zzz-replaces="1081"/);
+    const { cards, entries, activeId } = selection(html);
+    assert.equal(activeId, promoted ? 'fixture-single' : 'fixture-team');
+    assert.deepEqual([...cards.keys()].sort(), promoted ? ['fixture-single'] : ['fixture-single', 'fixture-team']);
+    if (promoted) assert.doesNotMatch(html, /대체 멤버로 참여|data-zzz-team-primary="1081"/);
+    else assert.deepEqual(entries.get('fixture-single').transitions[0].changes, [
+      { slot: 1, fromAgentId: '1081', toAgentId: '1041' },
+    ]);
     assert.match(html, /data-agent-boss="fixture-boss"/);
   }
   const shared = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === '1031') });
-  assert.match(shared, /data-zzz-team="fixture-linked"/);
-  assert.match(bossPage(options), /data-zzz-team="fixture-single"/);
+  const before = selection(shared);
+  assert.deepEqual(membersInCard(before.cards.get('fixture-linked')), ['1061', '1071', '1031']);
+  assert.match(before.cards.get('fixture-linked'), /<details class="zzz-team-evidence"><summary>편성 근거<\/summary>[\s\S]*?https:\/\/example\.com\/team/);
+  assert.doesNotMatch(before.cards.get('fixture-linked'), /운용·근거|zzz-formation-reason-more/);
+  const battle = bossPage(options);
+  assert.match(battle, /data-zzz-team="fixture-single"/);
+  assert.match(battle, /data-zzz-team="fixture-single"[\s\S]*data-zzz-team-primary="1041"/);
   data.teamFamilies[0].variantTeamIds.push('fixture-linked');
-  const paired = profileCards(load(data), '1031')[0].variants[0];
-  assert.equal(paired.teamId, 'fixture-linked');
-  assert.deepEqual(paired.changes.map(change => change.toAgentId), ['1061', '1071']);
+  const paired = selection(agentRecommendationContent({ ...options, recommendations: load(data), agent: roster.agents.find(agent => agent.id === '1031') }));
+  assert.deepEqual(paired.entries.get('fixture-linked').transitions.find(item => item.fromTeamId === 'fixture-team').changes.map(change => change.toAgentId), ['1061', '1071']);
 });
 
 test('대표와 대체가 겹치는 묶음, 교체 자리가 확인되지 않은 편성은 거부한다', () => {
@@ -442,41 +477,50 @@ test('과거 회차의 세 명을 범용 공략에서도 다룰 때 각 화면�
   assert.throws(() => load(data), /별도의 범용 공략 근거/);
 });
 
+
 test('대체를 실제 원래 멤버 아래에 묶고 두 슬롯 변경은 별도 편성으로만 보여 준다', () => {
   const recommendations = load(fixture());
   const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
   const getAgent = id => roster.agents.find(agent => agent.id === id);
   const card = html => html.match(/<article class="zzz-team" data-zzz-team="fixture-team">[\s\S]*?<\/article>/)[0];
-  for (const html of [agentRecommendationContent({ ...options, agent: getAgent('1031') }), bossPage(options)]) {
-    const team = card(html);
-    const alone = team.match(/<details class="zzz-team-alternatives".*?>[\s\S]*?<\/details>/)[0];
-    assert.ok(alone.includes(`<summary>${escape(getAgent('1081').name)} 대체 1명</summary>`));
-    assert.match(alone, /data-zzz-team-alternative="1041" data-zzz-replaces="1081"/);
-    assert.ok(alone.includes(`src="../../../${getAgent('1041').portrait}"`));
-    assert.doesNotMatch(alone, /1061|1071|두 자리를 함께/);
-    const together = team.match(/<li data-zzz-team-variant="fixture-linked">[\s\S]*?두 자리를 함께 바꾼다\./)[0];
-    assert.match(together, /data-zzz-team-alternative="1061" data-zzz-replaces="1081"[\s\S]*data-zzz-team-alternative="1071" data-zzz-replaces="1011"/);
-    assert.ok(together.includes(`src="../../../${getAgent('1061').portrait}"`) && together.includes(`src="../../../${getAgent('1071').portrait}"`));
-    assert.doesNotMatch(together, /data-zzz-team-alternative="1041"/);
-  }
-  const alternativeProfile = agentRecommendationContent({ ...options, agent: getAgent('1061') });
-  assert.deepEqual(renderCards(alternativeProfile).map(match => match[1]), ['fixture-linked']);
-  assert.match(alternativeProfile, /zzz-team-person zzz-team-current" data-zzz-team-primary="1061"/);
-  const primaryProfile = card(agentRecommendationContent({ ...options, agent: getAgent('1081') }));
-  assert.doesNotMatch(primaryProfile, /fixture-single|fixture-linked|data-zzz-replaces="1081"/);
+  const team = card(bossPage(options));
+  const alone = team.match(/<details class="zzz-team-alternatives".*?>[\s\S]*?<\/details>/)[0];
+  assert.ok(alone.includes('<summary>' + escape(getAgent('1081').name) + ' 대체 1명</summary>'));
+  assert.match(alone, /data-zzz-team-alternative="1041" data-zzz-replaces="1081"/);
+  assert.ok(alone.includes('src="../../../' + getAgent('1041').portrait + '"'));
+  assert.doesNotMatch(alone, /1061|1071|두 자리를 함께/);
+  const together = team.match(/<li data-zzz-team-variant="fixture-linked">[\s\S]*?두 자리를 함께 바꾼다\./)[0];
+  assert.match(together, /data-zzz-team-alternative="1061" data-zzz-replaces="1081"[\s\S]*data-zzz-team-alternative="1071" data-zzz-replaces="1011"/);
+  assert.ok(together.includes('src="../../../' + getAgent('1061').portrait + '"') && together.includes('src="../../../' + getAgent('1071').portrait + '"'));
+  assert.doesNotMatch(together, /data-zzz-team-alternative="1041"/);
+
+  const { cards, entries } = selection(agentRecommendationContent({ ...options, agent: getAgent('1031') }));
+  assert.deepEqual(entries.get('fixture-single').transitions[0].slots, [1]);
+  assert.equal(entries.get('fixture-single').transitions[0].condition, '강공만 바꾼다.');
+  assert.deepEqual(entries.get('fixture-linked').transitions[0].slots, [1, 2]);
+  assert.equal(entries.get('fixture-linked').transitions[0].condition, '두 자리를 함께 바꾼다.');
+  assert.deepEqual(membersInCard(cards.get('fixture-linked')), ['1061', '1071', '1031']);
+  const alternativeProfile = selection(agentRecommendationContent({ ...options, agent: getAgent('1061') }));
+  assert.deepEqual([...alternativeProfile.cards.keys()], ['fixture-linked']);
+  assert.match(alternativeProfile.cards.get('fixture-linked'), /zzz-team-person zzz-team-current" data-zzz-team-primary="1061"/);
+  const primary = selection(agentRecommendationContent({ ...options, agent: getAgent('1081') }));
+  assert.deepEqual([...primary.cards.keys()], ['fixture-team']);
 });
+
 
 test('한 명이 바뀌고 고정 캐릭터의 자리가 이동하면 실제 순서와 교체 조건을 함께 읽을 수 있다', () => {
   const recommendations = loadRecommendations();
   const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
   const agent = roster.agents.find(agent => agent.id === '1171');
-  const html = agentRecommendationContent({ ...options, agent });
-  const base = renderCards(html).find(match => match[1] === 'jane-seth')[0];
-  const alternate = base.match(/data-zzz-team-variant="guide-1171-1261-1411" data-zzz-team-reorder[\s\S]*?<\/ol>/)[0];
-  assert.deepEqual([...alternate.matchAll(/data-zzz-team-position="(\d)" data-zzz-team-target-member="([^"]+)"/g)]
-    .map(([, slot, id]) => [slot, id]), [['1', '1261'], ['2', '1171'], ['3', '1411']]);
-  assert.match(alternate, /data-zzz-team-target-member="1171" class="zzz-team-current"[\s\S]*?3번에서 이동/);
-  assert.match(base, /2번 버니스 · 3번 유즈하 순서로 배치한다/);
+  const { cards, entries } = selection(agentRecommendationContent({ ...options, agent }));
+  const target = 'guide-1171-1261-1411';
+  assert.equal(membersInCard(cards.get('jane-seth'))[2], '1171');
+  assert.deepEqual(membersInCard(cards.get(target)), ['1261', '1171', '1411']);
+  assert.match(cards.get(target), /zzz-team-person zzz-team-current" data-zzz-team-primary="1171"/);
+  const transition = entries.get(target).transitions.find(item => item.fromTeamId === 'jane-seth');
+  assert.deepEqual(transition.slots, [2, 3]);
+  assert.deepEqual(transition.changes.map(change => change.toAgentId), ['1171', '1411']);
+  assert.match(transition.condition, /2번 버니스 · 3번 유즈하 순서로 배치한다/);
 });
 
 test('후보가 많으면 교체 조건은 후보별로 접고 리스트는 키보드로 스크롤할 수 있다', () => {
@@ -594,4 +638,80 @@ test('검증된 방부 초상은 회차 추천과 개인 육성에서 같은 게
     assert.match(html, /조건을 충족할 때 사용한다\./);
   }
   assert.match(bossPage({ ...args, catalogAssets: {} }), /<summary>방부 · 팬팬<\/summary>/);
+});
+
+test('새 편성 선택기는 모든 출시 프로필에서 원본 순서의 3인만 넣고 현재 편성 하나만 렌더한다', () => {
+  const recommendations = loadRecommendations();
+  const options = { recommendations, agents: roster.agents, prefix: '../../../../', escape };
+  const available = cloud.teams.filter(team => team.scope === 'general' || team.generalGuide);
+  for (const agent of roster.agents) {
+    const html = agentRecommendationContent({ ...options, agent });
+    if (agent.releaseStatus === 'upcoming') {
+      assert.doesNotMatch(html, /data-zzz-formation\b/, agent.name);
+      continue;
+    }
+    const payload = JSON.parse(html.match(/data-zzz-formation-data>([^<]+)</)[1]);
+    const expected = available.filter(team => team.members.some(member => member.agentId === agent.id));
+    const groups = payload.groups.flatMap(group => group.entries);
+    assert.deepEqual(groups.map(entry => entry.id).sort(), expected.map(team => team.id).sort(), agent.name);
+    const initial = html.split('<template ')[0];
+    assert.equal([...initial.matchAll(/data-zzz-team="/g)].length, 1, agent.name);
+    assert.equal([...initial.matchAll(/현재 캐릭터/g)].length, 1, agent.name);
+    for (const team of expected) {
+      const template = html.split('data-zzz-formation-template="' + team.id + '">')[1].split('</template>')[0];
+      const canonical = team.members.map(member => member.agentId);
+      assert.deepEqual(payload.teams[team.id].members, canonical, team.id);
+      assert.deepEqual([...template.matchAll(/data-zzz-team-primary="([^"]+)"/g)].map(match => match[1]), canonical, team.id);
+      assert.deepEqual(formationProfileIds(template, options.prefix).sort(), canonical.filter(id => id !== agent.id).sort(), team.id);
+    }
+  }
+});
+
+test('레미엘의 22개 근거 편성과 직접 3이상 조건을 분리하고 등록된 루멘과 실제 다음 자리를 표시한다', () => {
+  const recommendations = loadRecommendations();
+  const agent = roster.agents.find(agent => agent.id === '1581');
+  const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
+  const payload = JSON.parse(html.match(/data-zzz-formation-data>([^<]+)</)[1]);
+  assert.deepEqual(payload.groups.map(group => group.entries.length), [10, 10, 1, 1]);
+  assert.equal(Object.keys(payload.teams).length, 22);
+  assert.match(html, /별도 실전 기록[\s\S]*레미엘·피닉스·버니스[\s\S]*performance-explorer\/rotation\/da-3-3-phase-1/);
+  assert.ok(!Object.values(payload.teams).some(team => ['1581', '1641', '1171'].every(id => team.members.includes(id))));
+  assert.equal([...html.matchAll(/<select data-zzz-formation-manual-pick>/g)].length, 2);
+  assert.match(html, /추천 목록과 별개로 3이상 조건만 확인/);
+  const { cards } = selection(html);
+  const source = new Map(cloud.teams.map(team => [team.id, team]));
+  const segments = new Intl.Segmenter('ko', { granularity: 'sentence' });
+  for (const [id, card] of cards) {
+    const row = source.get(id);
+    const rationale = row.generalGuide?.rationale ?? row.rationale;
+    const first = segments.segment(rationale)[Symbol.iterator]().next().value.segment.trimEnd();
+    const visible = card.split('<details class="zzz-team-evidence">')[0];
+    assert.ok(visible.includes('<p class="zzz-team-reason">' + escape(first) + '</p>'), id);
+    assert.equal([...visible.matchAll(/루멘/g)].length, 1, id);
+    assert.ok(!visible.includes('루멘 피해에 적용한다'), id);
+    assert.equal(reasonInCard(card), escape(rationale), id);
+    assert.match(card, /<details class="zzz-team-evidence"><summary>운용·근거<\/summary>[\s\S]*?class="zzz-formation-reason-more"/);
+  }
+  for (const [group, element, name] of [
+    ['miyabi-nangong', '에테르', '남궁우'],
+    ['velina-nangong', '바람', '벨리나'],
+  ]) {
+    const id = payload.groups.find(row => row.id === group).entries[0].id;
+    const template = html.split('data-zzz-formation-template="' + id + '">')[1].split('</template>')[0];
+    assert.ok(template.includes('루멘 · <strong>' + element + '</strong>'), group);
+    assert.ok(template.includes('레미엘 바로 다음 · ' + name), group);
+  }
+});
+
+test('회차에서만 대체 가능한 노르마는 별도 링크로 정확한 전투에 도착하고 변형 라벨을 검색한다', () => {
+  const recommendations = loadRecommendations();
+  const agent = roster.agents.find(agent => agent.id === '1571');
+  const options = { recommendations, agents: roster.agents, prefix: '', escape };
+  const html = agentRecommendationContent({ ...options, agent });
+  assert.match(html, /href="games\/zzz\/bosses\/index.html#da-20261120-trial-1" data-agent-boss="da-20261120-trial-1" data-agent-boss-alternative[^>]*>[^<]*<small>교체 가능<\/small>/);
+  assert.doesNotMatch(html, /data-agent-boss="infernal-revenant"[^>]*>[^<]*추천 보기/);
+  const boss = bossPage(options);
+  const cards = [...boss.matchAll(/data-zzz-boss-card data-search="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(cards.filter(label => label.includes('전투 도감 변형')).length, 4);
+  assert.equal(cards.filter(label => label.includes('불 저항 없음')).length, 1);
 });

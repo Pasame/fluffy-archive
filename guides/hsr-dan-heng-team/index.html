@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,12 +205,13 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../site/app.js?v=953f6f8df8c3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,7 +245,7 @@
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1101"><div class="roster-member" data-member-preview="1101">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1101:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 전진·정화</span>
-        <div class="portrait-options" role="group" aria-label="브로냐 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="브로냐 대신 스파클로 교체" aria-label="브로냐 대신 스파클로 교체" data-party-option="1306" data-slot="1101" aria-pressed="false" data-replacement-badge="1101"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="브로냐 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="브로냐 자리 교체 · 스파클" aria-label="브로냐 자리 교체 · 스파클" data-party-option="1306" data-slot="1101" aria-pressed="false" data-replacement-badge="1101"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1306" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1101:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>브로냐 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
@@ -268,13 +254,13 @@
           <ul><li data-replaces="1101">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1101:candidate:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1101" aria-pressed="false" aria-label="브로냐 대신 스파클로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1306" data-slot="1101" aria-pressed="false" aria-label="브로냐 자리 교체 · 스파클">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>스파클의 행동 전진과 SP 보충. 단항의 필살기를 강화 스킬 버프 사이에 사용.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1207"><div class="roster-member" data-member-preview="1207">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yukong/index.html" data-party-member="1207:roster:1207"><img class="member-face" src="../../site/assets/hsr/characters/1207.png" alt="" loading="lazy" width="256" height="256"><strong>어공</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>공격력·치명타</span>
-        <div class="portrait-options" role="group" aria-label="어공 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="어공 대신 정운로 교체" aria-label="어공 대신 정운로 교체" data-party-option="1202" data-slot="1207" aria-pressed="false" data-replacement-badge="1207"><img class="alternative-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="어공 대신 아스타로 교체" aria-label="어공 대신 아스타로 교체" data-party-option="1009" data-slot="1207" aria-pressed="false" data-replacement-badge="1207"><img class="alternative-face" src="../../site/assets/hsr/characters/1009.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="어공 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="어공 자리 교체 · 정운" aria-label="어공 자리 교체 · 정운" data-party-option="1202" data-slot="1207" aria-pressed="false" data-replacement-badge="1207"><img class="alternative-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="어공 자리 교체 · 아스타" aria-label="어공 자리 교체 · 아스타" data-party-option="1009" data-slot="1207" aria-pressed="false" data-replacement-badge="1207"><img class="alternative-face" src="../../site/assets/hsr/characters/1009.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1202" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1207:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>어공 대체</span></div><div class="roster-member" data-member-preview="1009" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-asta/index.html" data-party-member="1207:roster:1009"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="" loading="lazy" width="256" height="256"><strong>아스타</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>어공 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
@@ -284,19 +270,19 @@
           <ul><li data-replaces="1207">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1207:candidate:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1202" data-slot="1207" aria-pressed="false" aria-label="어공 대신 정운로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1202" data-slot="1207" aria-pressed="false" aria-label="어공 자리 교체 · 정운">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>어공 대신 단일 에너지 지원. 축복을 단항에 유지.</p></details>
           </li><li data-replaces="1207">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-asta/index.html" data-party-member="1207:candidate:1009"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="" loading="lazy" width="256" height="256"><strong>아스타</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1009" data-slot="1207" aria-pressed="false" aria-label="어공 대신 아스타로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1009" data-slot="1207" aria-pressed="false" aria-label="어공 자리 교체 · 아스타">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>파티 속도로 단항 행동을 늘릴 때.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1105"><div class="roster-member" data-member-preview="1105">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-natasha/index.html" data-party-member="1105:roster:1105"><img class="member-face" src="../../site/assets/hsr/characters/1105.png" alt="" loading="lazy" width="256" height="256"><strong>나타샤</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·정화</span>
-        <div class="portrait-options" role="group" aria-label="나타샤 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="나타샤 대신 나찰로 교체" aria-label="나타샤 대신 나찰로 교체" data-party-option="1203" data-slot="1105" aria-pressed="false" data-replacement-badge="1105"><img class="alternative-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="나타샤 대신 갤러거로 교체" aria-label="나타샤 대신 갤러거로 교체" data-party-option="1301" data-slot="1105" aria-pressed="false" data-replacement-badge="1105"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="나타샤 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="나타샤 자리 교체 · 나찰" aria-label="나타샤 자리 교체 · 나찰" data-party-option="1203" data-slot="1105" aria-pressed="false" data-replacement-badge="1105"><img class="alternative-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="나타샤 자리 교체 · 갤러거" aria-label="나타샤 자리 교체 · 갤러거" data-party-option="1301" data-slot="1105" aria-pressed="false" data-replacement-badge="1105"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1203" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1105:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나타샤 대체</span></div><div class="roster-member" data-member-preview="1301" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1105:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나타샤 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
@@ -306,13 +292,13 @@
           <ul><li data-replaces="1105">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1105:candidate:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1203" data-slot="1105" aria-pressed="false" aria-label="나타샤 대신 나찰로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1203" data-slot="1105" aria-pressed="false" aria-label="나타샤 자리 교체 · 나찰">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>나타샤 대신 자동 치유·SP 수급.</p></details>
           </li><li data-replaces="1105">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1105:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1301" data-slot="1105" aria-pressed="false" aria-label="나타샤 대신 갤러거로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1301" data-slot="1105" aria-pressed="false" aria-label="나타샤 자리 교체 · 갤러거">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>아군 공격으로 만취 치유. 평타 SP 수급을 늘릴 때.</p></details>
           </li></ul>

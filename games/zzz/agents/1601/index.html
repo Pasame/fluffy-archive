@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,10 +205,11 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=cfd035ed72c2"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f1da36a67134"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -284,10 +270,10 @@
 .character-filter-icon :is(.zzz-icon--elements, .zzz-icon--specialties) { border-radius: 50%; }
 @media (max-width: 600px) {
   main { padding-top: 8px; }
-  .page-heading { padding-bottom: 14px; }
-  .page-heading .back-link { margin-bottom: 4px; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 14px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 4px; }
   .game-title .eyebrow { display: none; }
-  .game-title .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
+  .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
 @media (max-width: 400px) {
@@ -295,8 +281,8 @@
   .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
-  .page-heading { padding-bottom: 6px; }
-  .page-heading .back-link { margin-bottom: 0; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 0; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
   .zzz-catalog .catalog-tabs button { min-height: 44px; }
 }
@@ -313,43 +299,6 @@
   overflow-wrap: anywhere;
 }
 .zzz-team h4 { margin: 0 0 8px; font-size: .9375rem; }
-.zzz-team-main-switch {
-  margin: 0 0 10px;
-  min-inline-size: 0;
-  padding: 0;
-  border: 0;
-}
-.zzz-team-main-switch > legend {
-  margin-bottom: 4px;
-  padding: 0;
-  color: var(--muted);
-  font-size: .8125rem;
-  font-weight: 650;
-}
-.zzz-team-main-switch > label {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 6px;
-  margin: 0 4px 6px 0;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: .875rem;
-  cursor: pointer;
-}
-.zzz-team-main-switch > label > img { display: block; border-radius: 50%; object-fit: cover; }
-.zzz-team-main-switch > input:checked + label {
-  border-color: var(--accent);
-  background: var(--soft);
-  color: var(--accent);
-  font-weight: 650;
-}
-.zzz-team-main-switch > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
-.zzz-team-main-switch > input:nth-of-type(1):not(:checked) ~ [data-zzz-team-branch="0"],
-.zzz-team-main-switch > input:nth-of-type(2):not(:checked) ~ [data-zzz-team-branch="1"] { display: none; }
-.zzz-team-main-switch > [data-zzz-team-branch] > .zzz-team { margin-bottom: 0; }
 .zzz-team-scope { margin-inline-start: 8px; color: var(--muted); font-size: .8125rem; font-weight: normal; }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
 .zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
@@ -383,7 +332,7 @@
 .zzz-team-current-marker { color: var(--accent); font-size: .75rem; }
 .zzz-team a[data-party-member] strong { text-decoration: underline; text-underline-offset: .18em; }
 .zzz-team a[data-party-member]:hover { color: var(--accent); }
-.zzz-team summary, .zzz-other-teams > summary, .zzz-other-battles > summary,
+.zzz-team summary, .zzz-other-battles > summary,
 .zzz-boss summary, .zzz-stage-index > summary {
   display: list-item;
   min-height: 44px;
@@ -521,6 +470,106 @@
   .zzz-catalog-tabs > button, .zzz-catalog-tabs > a { padding-inline: 2px; font-size: .8125rem; }
 }
 
+.zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
+.zzz-formation-selector [hidden] { display: none !important; }
+[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-zzz-formation-groups] { margin-bottom: 8px; }
+.zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
+.zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
+.zzz-formation-button {
+  display: inline-flex;
+  min-block-size: var(--formation-control);
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .8125rem;
+  line-height: 1.3;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.zzz-formation-button[aria-expanded="true"], .zzz-formation-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.zzz-formation-gallery {
+  min-inline-size: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.zzz-formation-gallery legend { margin-block-end: 5px; padding: 0; color: var(--muted); font-size: .8125rem; }
+.zzz-formation-person-choice { padding-inline-start: 5px; }
+.zzz-formation-role-icon { flex: none; object-fit: contain; }
+.zzz-formation-person-choice img, .zzz-formation-pair-portraits img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--soft);
+}
+.zzz-formation-panel {
+  margin: 7px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-paired { display: grid; gap: 6px; }
+.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
+.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
+  min-block-size: var(--formation-control);
+  padding: 8px 3px;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.zzz-formation-manual { margin-top: 5px; }
+.zzz-formation-manual p { margin: 3px 0 6px; font-size: .8125rem; }
+.zzz-formation-manual-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.zzz-formation-manual-picks label { display: grid; gap: 3px; min-inline-size: 0; font-size: .8125rem; }
+.zzz-formation-manual-picks select { min-block-size: var(--formation-control); inline-size: 100%; }
+.zzz-formation-lumen { margin: 8px 0 0; font-size: .8125rem; }
+.zzz-formation-lumen span { color: var(--muted); }
+.zzz-team--current-formation .zzz-team-role { font-size: .75rem; }
+.zzz-team--current-formation .zzz-team-role > .zzz-icon { display: inline-flex; margin-inline-end: 2px; vertical-align: middle; }
+.zzz-team--current-formation .zzz-team-role > .zzz-icon img {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 0;
+  background: transparent;
+}
+.zzz-boss-links [data-agent-boss-alternative] small { color: var(--muted); }
+.zzz-manual-choice { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
+.zzz-manual-choice select { flex: 1; min-width: 0; }
+@media (max-width: 520px) {
+  [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zzz-team--current-formation { padding: 8px; }
+  .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+}
+
 .zzz-profile-back { justify-self: start; margin: 0; }
 .zzz-profile-heading > .profile-portrait { object-fit: cover; }
 .zzz-profile-facts {
@@ -602,7 +651,7 @@
 .zzz-mindscape-step[open] > summary .zzz-mindscape-toggle::after { content: '−'; }
 .zzz-mindscape-step > p { margin-block: 4px; }
 </style>
-    <script src="../../../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../../../site/app.js?v=953f6f8df8c3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -842,7 +891,7 @@
       </button>
     </div><div class="zzz-profile-target" id="target-monument-woodpecker" data-profile-stat-panel="monument-woodpecker">
         <h3>별의 비석 · 치명타 확률 목표 스탯</h3>
-        <table class="stat-tier-table zzz-stat-table" role="table">
+         <table class="stat-tier-table zzz-stat-table" role="table">
       <caption class="sr-only">별의 비석 · 치명타 확률 추천 스탯·준종결·종결 비교</caption>
       <thead role="rowgroup"><tr role="row"><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
       <tbody role="rowgroup"><tr role="row">
@@ -853,14 +902,11 @@
           <td data-tier="추천">—</td><td data-tier="준종결"><span class="zzz-stat-value">전투 중 100% 초과<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-woodpecker-stat-note-3" id="zzz-target-monument-woodpecker-stat-ref-3" aria-label="치명타 확률 · 준종결 각주 3" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-3">발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다.</span></span></span></td><td data-tier="종결"><span class="zzz-stat-value">128%<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-woodpecker-stat-note-4" id="zzz-target-monument-woodpecker-stat-ref-4" aria-label="치명타 확률 · 종결 각주 4" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-4">전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 이 세팅에는 딱따구리 일렉트로 2세트의 치명타 확률 +8%가 포함되어 있습니다.</span></span></span></td>
         </tr></tbody>
     </table>
-    <details class="zzz-profile-sources zzz-stat-sources">
-    <summary>목표 스탯 출처</summary>
-    <ul><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 60레벨 엔드게임 목표 <span aria-hidden="true">↗</span></a><small>방어력 · 치명타 확률</small></li><li><a class="text-link" href="https://www.ejk.gg/zzz/characters/sunbringer" target="_blank" rel="noopener noreferrer">이잘키 · 목표 스탯·세팅 조건 <span aria-hidden="true">↗</span></a><small>방어력</small></li><li><a class="text-link" href="https://zzz.gachabase.net/agents/1601/sunbringer/release?lang=ko" target="_blank" rel="noopener noreferrer">게임 데이터 · 태양을 가져온 자 (3.4 정식) <span aria-hidden="true">↗</span></a><small>치명타 확률</small></li></ul>
-  </details>
+    <a class="text-link" href="#profile-source-list">목표 스탯 출처 ↓</a>
     <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="zzz-target-monument-woodpecker-stat-note-1" tabindex="-1"><strong>방어력 · 추천</strong> 전용 W-엔진 몽환의 흑염 기준입니다. 패스 W-엔진 진혈의 비갑 기준 방어력 목표는 1,950입니다. <a href="#zzz-target-monument-woodpecker-stat-ref-1" aria-label="방어력 · 추천 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-2" tabindex="-1"><strong>방어력 · 종결</strong> 전투 전 방어력입니다. Prydwen의 대표 세팅은 4번 치명타 확률·5번 불 피해·6번 방어력입니다. 이잘키의 패스 엔진 별도 목표는 1,950이므로 엔진을 구분합니다. <a href="#zzz-target-monument-woodpecker-stat-ref-2" aria-label="방어력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-3" tabindex="-1"><strong>치명타 확률 · 준종결</strong> 발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다. <a href="#zzz-target-monument-woodpecker-stat-ref-3" aria-label="치명타 확률 · 준종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-4" tabindex="-1"><strong>치명타 확률 · 종결</strong> 전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 이 세팅에는 딱따구리 일렉트로 2세트의 치명타 확률 +8%가 포함되어 있습니다. <a href="#zzz-target-monument-woodpecker-stat-ref-4" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></div>
-      </div><div class="zzz-profile-target" id="target-monument-inferno" data-profile-stat-panel="monument-inferno">
+       </div><div class="zzz-profile-target" id="target-monument-inferno" data-profile-stat-panel="monument-inferno">
         <h3>별의 비석 · 불 피해 목표 스탯</h3>
-        <table class="stat-tier-table zzz-stat-table" role="table">
+         <table class="stat-tier-table zzz-stat-table" role="table">
       <caption class="sr-only">별의 비석 · 불 피해 추천 스탯·준종결·종결 비교</caption>
       <thead role="rowgroup"><tr role="row"><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
       <tbody role="rowgroup"><tr role="row">
@@ -871,12 +917,9 @@
           <td data-tier="추천">—</td><td data-tier="준종결"><span class="zzz-stat-value">전투 중 100% 초과<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-inferno-stat-note-3" id="zzz-target-monument-inferno-stat-ref-3" aria-label="치명타 확률 · 준종결 각주 3" aria-describedby="zzz-target-monument-inferno-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-inferno-stat-tooltip-3">발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다.</span></span></span></td><td data-tier="종결"><span class="zzz-stat-value">128%<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-inferno-stat-note-4" id="zzz-target-monument-inferno-stat-ref-4" aria-label="치명타 확률 · 종결 각주 4" aria-describedby="zzz-target-monument-inferno-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-inferno-stat-tooltip-4">전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 불지옥 메탈 2세트에는 치명타 확률이 없으므로, 장비 부옵션과 파티 보너스를 따로 확인합니다.</span></span></span></td>
         </tr></tbody>
     </table>
-    <details class="zzz-profile-sources zzz-stat-sources">
-    <summary>목표 스탯 출처</summary>
-    <ul><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 60레벨 엔드게임 목표 <span aria-hidden="true">↗</span></a><small>방어력 · 치명타 확률</small></li><li><a class="text-link" href="https://www.ejk.gg/zzz/characters/sunbringer" target="_blank" rel="noopener noreferrer">이잘키 · 목표 스탯·세팅 조건 <span aria-hidden="true">↗</span></a><small>방어력</small></li><li><a class="text-link" href="https://zzz.gachabase.net/agents/1601/sunbringer/release?lang=ko" target="_blank" rel="noopener noreferrer">게임 데이터 · 태양을 가져온 자 (3.4 정식) <span aria-hidden="true">↗</span></a><small>치명타 확률</small></li></ul>
-  </details>
+    <a class="text-link" href="#profile-source-list">목표 스탯 출처 ↓</a>
     <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="zzz-target-monument-inferno-stat-note-1" tabindex="-1"><strong>방어력 · 추천</strong> 전용 W-엔진 몽환의 흑염 기준입니다. 패스 W-엔진 진혈의 비갑 기준 방어력 목표는 1,950입니다. <a href="#zzz-target-monument-inferno-stat-ref-1" aria-label="방어력 · 추천 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-2" tabindex="-1"><strong>방어력 · 종결</strong> 전투 전 방어력입니다. Prydwen의 대표 세팅은 4번 치명타 확률·5번 불 피해·6번 방어력입니다. 이잘키의 패스 엔진 별도 목표는 1,950이므로 엔진을 구분합니다. <a href="#zzz-target-monument-inferno-stat-ref-2" aria-label="방어력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-3" tabindex="-1"><strong>치명타 확률 · 준종결</strong> 발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다. <a href="#zzz-target-monument-inferno-stat-ref-3" aria-label="치명타 확률 · 준종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-4" tabindex="-1"><strong>치명타 확률 · 종결</strong> 전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 불지옥 메탈 2세트에는 치명타 확률이 없으므로, 장비 부옵션과 파티 보너스를 따로 확인합니다. <a href="#zzz-target-monument-inferno-stat-ref-4" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></div>
-      </div>
+       </div>
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">
     <summary>기본 운영</summary>
     <div class="skill-guide"><div class="guide-flow"><h3>잔흔을 파상으로 결산</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/basic.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>예리 공격으로 잔흔 축적</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/ex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>개조 강화 특수 강공격으로 잔흔 소모 → 파상</strong><small>직접 조작 중, 염원의 불이 가득 차기 전</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/basic.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>염원의 불이 차면 깃발을 든 자·모인 칼날</strong><small>파상 후 조건을 충족하면 빠른 지원으로도 발동</small></span></li></ol>
@@ -888,11 +931,7 @@
       </span></li></ul></li><li><span class="skill-tier">6순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/dodge.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">회피
       </span></li></ul></li></ol></div></div><details class="equipment-reason"><summary>운영 자세히</summary>
     <p>린드베른·엘드레다로 예리 피해와 잔흔을 쌓고, 드라케나의 패링 지원으로 그로기를 보탠다. 잔흔을 소모한 파상으로 염원의 불을 120pt 모아 강화 일반 공격을 쓰고, 주요 강화 특수·궁극기로 쌓은 화흔을 엘드레다의 마무리로 화형으로 전환한다. 예리 피해의 치명타는 치명타 피해 대신 절상을 쓰며, 치명타 확률 100%를 넘긴 만큼 추가 절상 판정에 반영된다. 격파·방어·다른 단조 중 하나를 편성하면 단조 요원의 절상 피해가 오른다. 요원은 불에서 파생된 고유 속성으로, 불 속성 피해 보너스를 받는다.</p>
-
-    <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">3.4 출시 빌드·파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">공식 3.4 전반 출시 공지 <span aria-hidden="true">↗</span></a></li></ul>
-  </details></details><details class="equipment-reason"><summary>스킬·운용 근거</summary><ul><li><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 ↗</a></li><li><a href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">3.4 출시 빌드·파티 분석 ↗</a></li><li><a href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">공식 3.4 전반 출시 공지 ↗</a></li><li><a href="https://zenless.hoyoverse.com/ko-kr/news/167458" target="_blank" rel="noopener noreferrer">공식 에이전트 메커니즘 ↗</a></li></ul></details>
+    </details><a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
   </details><section class="zzz-profile-section" id="mindscape" aria-labelledby="heading-mindscape">
       <h2 id="heading-mindscape">형상 시네마</h2>
       <div class="investment-note zzz-mindscape-advice">
@@ -908,10 +947,7 @@
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>은둔한 공허 사냥꾼</strong> · 전장 진입 즉시 염원의 불 120pt. 적 처치 시 60초에 한 번 80pt를 회복하고, 잔흔 축적 효율과 불 속성 저항 무시가 늘어난다.</p>
-      <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
+      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
     </details><details class="zzz-mindscape-step" data-mindscape="2">
       <summary>
         <span class="eidolon-number">M2</span><span>다른 예리 공격도 화흔을 남기고 전체 화흔 축적량이 늘어난다.</span>
@@ -920,10 +956,7 @@
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>계승자의 반기</strong> · 다른 예리 공격도 화흔을 남기고 전체 화흔 축적량이 늘어난다. 강화 일반 공격 후 데시벨 200pt를 얻고 최대치가 1,000pt 늘어난다.</p>
-      <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
+      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
     </details><details class="zzz-mindscape-step" data-mindscape="3">
       <summary>
         <span class="eidolon-number">M3</span><span>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</span>
@@ -932,10 +965,7 @@
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>셋으로 나눈 기대</strong> · 일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
-      <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
+      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
     </details><details class="zzz-mindscape-step" data-mindscape="4">
       <summary>
         <span class="eidolon-number">M4</span><span>피해가 10% 오른다.</span>
@@ -944,10 +974,7 @@
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>헌신자의 허상</strong> · 피해가 10% 오른다. 전장 진입 시 데시벨 1,000pt를 얻고 첫 강화 일반 공격 이후 다음 주요 마무리의 화흔 축적량이 늘어난다.</p>
-      <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
+      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
     </details><details class="zzz-mindscape-step" data-mindscape="5">
       <summary>
         <span class="eidolon-number">M5</span><span>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</span>
@@ -956,10 +983,7 @@
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>서로의 안식처</strong> · 일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
-      <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
+      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
     </details><details class="zzz-mindscape-step" data-mindscape="6">
       <summary>
         <span class="eidolon-number">M6</span><span>스킬 방어력 무시가 15% 증가한다.</span>
@@ -968,200 +992,541 @@
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>여명의 희망</strong> · 스킬 방어력 무시가 15% 증가한다. 전장 진입 시 정비를 추가로 얻고, 엘드레다 궁극기의 화형 후 깃발 명령 없이 후속 화형을 일으킨다.</p>
-      <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
+      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
-      <article class="zzz-team" data-zzz-team="sunbringer-roxy-robin">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="17"><script type="application/json" data-zzz-formation-data>{"agent":"1601","roleIcons":{"stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"entries":[{"id":"sunbringer-roxy-robin","picks":["1621","1661"],"flexible":false},{"id":"sunbringer-norma-robin","picks":["1571","1661"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"불 약점 적에게 노르마가 대기 중 그로기를 쌓고 콤보 연계로 태양을 가져온 자의 데시벨 확보를 돕는다.","sources":[{"id":"hoyo-sun-squads","label":"HoYoverse · 태양을 가져온 자 공식 추천 3개 파티","url":"https://www.hoyolab.com/article/47568244","appliesTo":"11월 26일 공식 메커니즘 소개 · 추천 파티 이미지","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"hoyo-robin-squads","label":"HoYoverse · 로빈 공식 추천 2개 파티","url":"https://www.hoyolab.com/article/47577198","appliesTo":"11월 27일 공식 메커니즘 소개 · 추천 파티 이미지","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"guide-1601-34","label":"Prydwen · 태양을 가져온 자 3.4 파티 분석","url":"https://www.prydwen.gg/zenless/characters/sunbringer","appliesTo":"3.4 출시 후 범용 편성","checkedOnKst":"2026-12-02"},{"id":"guide-1661-34","label":"Prydwen · 로빈 3.4 파티 분석","url":"https://www.prydwen.gg/zenless/characters/robin","appliesTo":"3.4 출시 후 범용 편성","checkedOnKst":"2026-12-02"},{"id":"phase-34-start","label":"호요버스 · 3.4 전반 한국 서버 동시 출시","url":"https://zenless.hoyoverse.com/en-us/news/167562","appliesTo":"3.4 전반 출시","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1571"}]}]},{"id":"sunbringer-trigger-robin","picks":["1361","1661"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"트리거가 대기 중 여진으로 그로기를 쌓는다. 태양을 가져온 자의 출전 시간을 확보하고 로빈으로 방어력을 높인다.","sources":[{"id":"hoyo-sun-squads","label":"HoYoverse · 태양을 가져온 자 공식 추천 3개 파티","url":"https://www.hoyolab.com/article/47568244","appliesTo":"11월 26일 공식 메커니즘 소개 · 추천 파티 이미지","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"guide-1601-34","label":"Prydwen · 태양을 가져온 자 3.4 파티 분석","url":"https://www.prydwen.gg/zenless/characters/sunbringer","appliesTo":"3.4 출시 후 범용 편성","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1361"}]}]},{"id":"sunbringer-fufu-robin","picks":["1391","1661"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"귤복복이 그로기를 쌓고 궁극기 피해를 지원한다. 이 편성에서는 강공·명파 동료를 요구하는 귤복복의 추가 능력이 발동하지 않는다.","sources":[{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"guide-1601-34","label":"Prydwen · 태양을 가져온 자 3.4 파티 분석","url":"https://www.prydwen.gg/zenless/characters/sunbringer","appliesTo":"3.4 출시 후 범용 편성","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1391"}]}]},{"id":"sunbringer-dialyn-robin","picks":["1481","1661"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"궁극기 기회를 추가로 확보하려면 다이아린이 격파를 맡고 로빈이 대기 중 태양을 가져온 자의 방어력을 높인다.","sources":[{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1481"}]}]},{"id":"sunbringer-koleda-robin","picks":["1101","1661"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"콜레다를 짧게 출전시켜 불 속성 그로기를 쌓는다. 잠재력 개방 후 절상 피해 지원도 받을 수 있다.","sources":[{"id":"icy-robin-squads","label":"Icy Veins · 로빈 3인 편성표","url":"https://www.icy-veins.com/zenless-zone-zero/robin-teams","appliesTo":"로빈 추천 3인 편성표","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"zzzbuild-sun-squads","label":"ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표","url":"https://www.zzz-build.com/best-teams/sunbringer","appliesTo":"3.4 준비 가이드 · 편성만 대조","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1101"}]}]},{"id":"sunbringer-pulchra-robin","picks":["1351","1661"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"펄크라를 짧게 출전시킨 뒤 여진으로 그로기를 누적한다. 로빈의 방어력 버프를 유지하며 태양을 가져온 자에게 출전 시간을 준다.","sources":[{"id":"showgamer-sun-squads","label":"ShowGamer · 태양을 가져온 자의 격파·지원 편성표","url":"https://showgamer.com/en/guides/7631-rassvet-v-zenless-zone-zero-zzz-luchshiy-bild-amplifikatory-i-otryady","appliesTo":"출시 전 추천 3인 편성표","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1351"}]}]},{"id":"sunbringer-roxy-rina","picks":["1621","1211"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"록시의 격파·절상 지원을 유지하고 로빈 자리에 리나를 둔다. 리나의 인형을 자주 내보내 관통률을 유지하며, 잠재력 개방 후 방어력도 지원한다.","sources":[{"id":"zzzbuild-sun-squads","label":"ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표","url":"https://www.zzz-build.com/best-teams/sunbringer","appliesTo":"3.4 준비 가이드 · 편성만 대조","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"gamsgo-sun-slots","label":"GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표","url":"https://www.gamsgo.com/blog/zzz-sunbringer","appliesTo":"3.4 준비 가이드의 명시적 슬롯 선택지","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1661","toAgentId":"1211"}]}]},{"id":"sunbringer-trigger-rina","picks":["1361","1211"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"로빈을 다른 파티에 둘 때 트리거가 대기 중 그로기를 쌓고 리나가 인형을 통해 관통률을 제공한다.","sources":[{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1361"},{"slot":3,"fromAgentId":"1661","toAgentId":"1211"}]}]},{"id":"sunbringer-koleda-rina","picks":["1101","1211"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"콜레다로 그로기를 열고 리나의 버프를 갱신한 뒤 태양을 가져온 자의 공격을 집중한다.","sources":[{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1101"},{"slot":3,"fromAgentId":"1661","toAgentId":"1211"}]}]},{"id":"sunbringer-norma-rina","picks":["1571","1211"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"노르마가 불 속성 격파를 맡고, 리나가 인형의 관통률 버프를 갱신한다.","sources":[{"id":"gamsgo-sun-slots","label":"GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표","url":"https://www.gamsgo.com/blog/zzz-sunbringer","appliesTo":"3.4 준비 가이드의 명시적 슬롯 선택지","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1571"},{"slot":3,"fromAgentId":"1661","toAgentId":"1211"}]}]},{"id":"sunbringer-lycaon-rina","picks":["1141","1211"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"리카온과 리나가 같은 진영으로 편성된다. 리카온이 그로기를 열고 리나가 관통률을 지원한다.","sources":[{"id":"zzzbuild-sun-squads","label":"ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표","url":"https://www.zzz-build.com/best-teams/sunbringer","appliesTo":"3.4 준비 가이드 · 편성만 대조","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1141"},{"slot":3,"fromAgentId":"1661","toAgentId":"1211"}]}]},{"id":"sunbringer-anby-nicole","picks":["1011","1031"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-roxy-robin","fromTeamName":"태양을 가져온 자 · 록시 · 로빈","condition":"엔비로 그로기를 쌓고 니콜의 에너지 필드로 적 방어력을 낮춘 뒤 태양을 가져온 자의 공격을 잇는다.","sources":[{"id":"showgamer-sun-squads","label":"ShowGamer · 태양을 가져온 자의 격파·지원 편성표","url":"https://showgamer.com/en/guides/7631-rassvet-v-zenless-zone-zero-zzz-luchshiy-bild-amplifikatory-i-otryady","appliesTo":"출시 전 추천 3인 편성표","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1011"},{"slot":3,"fromAgentId":"1661","toAgentId":"1031"}]}]}]},{"id":"dual-shatter","label":"더블 단조","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"sunbringer-claret-robin","picks":["1611","1661"],"flexible":true},{"id":"sunbringer-claret-roxy","picks":["1611","1621"],"flexible":true,"transitions":[{"fromTeamId":"sunbringer-claret-robin","fromTeamName":"태양을 가져온 자 · 클라렛 더블 단조","condition":"록시가 그로기를 열고 절상 피해를 높인다. 태양을 가져온 자로 잔흔을 쌓은 뒤 클라렛에게 교대해 파상을 발동한다.","sources":[{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1661","toAgentId":"1621"}]}]},{"id":"sunbringer-claret-rina","picks":["1611","1211"],"flexible":true,"transitions":[{"fromTeamId":"sunbringer-claret-robin","fromTeamName":"태양을 가져온 자 · 클라렛 더블 단조","condition":"리나를 짧게 출전시켜 관통률을 갱신한다. 태양을 가져온 자로 잔흔을 축적하고 클라렛이 파상을 발동할 때에도 버프가 이어지도록 교대한다.","sources":[{"id":"gamsgo-sun-slots","label":"GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표","url":"https://www.gamsgo.com/blog/zzz-sunbringer","appliesTo":"3.4 준비 가이드의 명시적 슬롯 선택지","checkedOnKst":"2026-12-02T19:56:17+09:00"},{"id":"icy-sun-squads","label":"Icy Veins · 태양을 가져온 자 3인 파티와 운용","url":"https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams","appliesTo":"12월 1일 팀 가이드 개정","checkedOnKst":"2026-12-02T19:56:17+09:00"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1661","toAgentId":"1211"}]}]}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"sunbringer-rina-robin","picks":["1211","1661"],"flexible":true}]}],"teams":{"sunbringer-roxy-robin":{"name":"태양을 가져온 자 · 록시 · 로빈","members":["1601","1621","1661"]},"sunbringer-norma-robin":{"name":"태양을 가져온 자 · 노르마 · 로빈","members":["1601","1571","1661"]},"sunbringer-trigger-robin":{"name":"태양을 가져온 자 · 트리거 · 로빈","members":["1601","1361","1661"]},"sunbringer-fufu-robin":{"name":"태양을 가져온 자 · 귤복복 · 로빈","members":["1601","1391","1661"]},"sunbringer-dialyn-robin":{"name":"태양을 가져온 자 · 다이아린 · 로빈","members":["1601","1481","1661"]},"sunbringer-koleda-robin":{"name":"태양을 가져온 자 · 콜레다 · 로빈","members":["1601","1101","1661"]},"sunbringer-pulchra-robin":{"name":"태양을 가져온 자 · 펄크라 · 로빈","members":["1601","1351","1661"]},"sunbringer-roxy-rina":{"name":"태양을 가져온 자 · 록시 · 리나","members":["1601","1621","1211"]},"sunbringer-trigger-rina":{"name":"태양을 가져온 자 · 트리거 · 리나","members":["1601","1361","1211"]},"sunbringer-koleda-rina":{"name":"태양을 가져온 자 · 콜레다 · 리나","members":["1601","1101","1211"]},"sunbringer-norma-rina":{"name":"태양을 가져온 자 · 노르마 · 리나","members":["1601","1571","1211"]},"sunbringer-lycaon-rina":{"name":"태양을 가져온 자 · 리카온 · 리나","members":["1601","1141","1211"]},"sunbringer-anby-nicole":{"name":"태양을 가져온 자 · 엔비 · 니콜","members":["1601","1011","1031"]},"sunbringer-claret-robin":{"name":"태양을 가져온 자 · 클라렛 더블 단조","members":["1601","1611","1661"]},"sunbringer-claret-roxy":{"name":"태양을 가져온 자 · 클라렛 · 록시","members":["1601","1611","1621"]},"sunbringer-claret-rina":{"name":"태양을 가져온 자 · 클라렛 · 리나","members":["1601","1611","1211"]},"sunbringer-rina-robin":{"name":"태양을 가져온 자 · 리나와 로빈의 이중 지원","members":["1601","1211","1661"]}},"people":{"1011":{"name":"엔비 데마라","portrait":"../../../../site/assets/zzz/agents/1011.webp"},"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1101":{"name":"콜레다 벨로보그","portrait":"../../../../site/assets/zzz/agents/1101.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"},"1601":{"name":"태양을 가져온 자","portrait":"../../../../site/assets/zzz/agents/1601.webp"},"1611":{"name":"클라렛·플린트","portrait":"../../../../site/assets/zzz/agents/1611.webp"},"1621":{"name":"록시·이프리타·프라이스","portrait":"../../../../site/assets/zzz/agents/1621.webp"},"1661":{"name":"로빈","portrait":"../../../../site/assets/zzz/agents/1661.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-roxy-robin">
       <h4>태양을 가져온 자 · 록시 · 로빈</h4>
-      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
-          <span class="zzz-team-role">예리 피해·화형</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
-          <span class="zzz-team-role">교대 격파·절상 피해 지원</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>교대 격파·절상 피해 지원</span>
         </div>
-        <details class="zzz-team-alternatives">
-          <summary>록시·이프리타·프라이스 대체 6명</summary>
-          <ul class="zzz-team-many-choices" tabindex="0" aria-label="록시·이프리타·프라이스 대체 후보 목록"><li data-zzz-team-alternative="1571" data-zzz-replaces="1621" data-zzz-alternative-team="sunbringer-norma-robin">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1571/index.html" data-party-member="alternative:1621:sunbringer-norma-robin:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">노르마·할로웰 </span>교체 조건</summary><p>불 약점 적에게 노르마가 대기 중 그로기를 쌓고 콤보 연계로 태양을 가져온 자의 데시벨 확보를 돕는다.</p>
 
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.hoyolab.com/article/47568244" target="_blank" rel="noopener noreferrer">HoYoverse · 태양을 가져온 자 공식 추천 3개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.hoyolab.com/article/47577198" target="_blank" rel="noopener noreferrer">HoYoverse · 로빈 공식 추천 2개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">호요버스 · 3.4 전반 한국 서버 동시 출시 <span aria-hidden="true">↗</span></a></li></ul></details></details>
-    </li><li data-zzz-team-alternative="1361" data-zzz-replaces="1621" data-zzz-alternative-team="sunbringer-trigger-robin">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="alternative:1621:sunbringer-trigger-robin:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">「트리거」 </span>교체 조건</summary><p>트리거가 대기 중 여진으로 그로기를 쌓는다. 태양을 가져온 자의 출전 시간을 확보하고 로빈으로 방어력을 높인다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.hoyolab.com/article/47568244" target="_blank" rel="noopener noreferrer">HoYoverse · 태양을 가져온 자 공식 추천 3개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li></ul></details></details>
-    </li><li data-zzz-team-alternative="1391" data-zzz-replaces="1621" data-zzz-alternative-team="sunbringer-fufu-robin">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1391/index.html" data-party-member="alternative:1621:sunbringer-fufu-robin:1391"><img src="../../../../site/assets/zzz/agents/1391.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>귤복복</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">귤복복 </span>교체 조건</summary><p>귤복복이 그로기를 쌓고 궁극기 피해를 지원한다. 이 편성에서는 강공·명파 동료를 요구하는 귤복복의 추가 능력이 발동하지 않는다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li></ul></details></details>
-    </li><li data-zzz-team-alternative="1481" data-zzz-replaces="1621" data-zzz-alternative-team="sunbringer-dialyn-robin">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1481/index.html" data-party-member="alternative:1621:sunbringer-dialyn-robin:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">다이아린 </span>교체 조건</summary><p>궁극기 기회를 추가로 확보하려면 다이아린이 격파를 맡고 로빈이 대기 중 태양을 가져온 자의 방어력을 높인다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details></details>
-    </li><li data-zzz-team-alternative="1101" data-zzz-replaces="1621" data-zzz-alternative-team="sunbringer-koleda-robin">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1101/index.html" data-party-member="alternative:1621:sunbringer-koleda-robin:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">콜레다 벨로보그 </span>교체 조건</summary><p>콜레다를 짧게 출전시켜 불 속성 그로기를 쌓는다. 잠재력 개방 후 절상 피해 지원도 받을 수 있다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/robin-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 로빈 3인 편성표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.zzz-build.com/best-teams/sunbringer" target="_blank" rel="noopener noreferrer">ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표 <span aria-hidden="true">↗</span></a></li></ul></details></details>
-    </li><li data-zzz-team-alternative="1351" data-zzz-replaces="1621" data-zzz-alternative-team="sunbringer-pulchra-robin">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1351/index.html" data-party-member="alternative:1621:sunbringer-pulchra-robin:1351"><img src="../../../../site/assets/zzz/agents/1351.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">펄크라 페리니 </span>교체 조건</summary><p>펄크라를 짧게 출전시킨 뒤 여진으로 그로기를 누적한다. 로빈의 방어력 버프를 유지하며 태양을 가져온 자에게 출전 시간을 준다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://showgamer.com/en/guides/7631-rassvet-v-zenless-zone-zero-zzz-luchshiy-bild-amplifikatory-i-otryady" target="_blank" rel="noopener noreferrer">ShowGamer · 태양을 가져온 자의 격파·지원 편성표 <span aria-hidden="true">↗</span></a></li></ul></details></details>
-    </li></ul>
-        </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1661">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
-          <span class="zzz-team-role">실드·방어력·예리 회복</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
         </div>
-        <details class="zzz-team-alternatives">
-          <summary>로빈 대체 1명</summary>
-          <ul><li data-zzz-team-alternative="1211" data-zzz-replaces="1661" data-zzz-alternative-team="sunbringer-roxy-rina">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1211/index.html" data-party-member="alternative:1661:sunbringer-roxy-rina:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a><p>록시의 격파·절상 지원을 유지하고 로빈 자리에 리나를 둔다. 리나의 인형을 자주 내보내 관통률을 유지하며, 잠재력 개방 후 방어력도 지원한다.</p>
 
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.zzz-build.com/best-teams/sunbringer" target="_blank" rel="noopener noreferrer">ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.gamsgo.com/blog/zzz-sunbringer" target="_blank" rel="noopener noreferrer">GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li></ul>
-        </details>
-      </li></ul>
-      <p class="zzz-team-reason">록시로 짧게 교대해 그로기를 열고 절상 피해를 높인다. 로빈의 실드와 방어력 버프를 유지하며 태양을 가져온 자의 공격을 그로기 구간에 모은다.</p>
-      <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체 · 5개 편성</summary>
-        <ul class="zzz-team-many-choices" tabindex="0" aria-label="여러 슬롯을 함께 교체하는 편성 목록"><li data-zzz-team-variant="sunbringer-trigger-rina">
-      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1361" data-zzz-replaces="1621">
-        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="variant:sunbringer-trigger-rina:1621:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
-      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1661">
-        <span>로빈 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1211/index.html" data-party-member="variant:sunbringer-trigger-rina:1661:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
-      </li></ul>
-      <p>로빈을 다른 파티에 둘 때 트리거가 대기 중 그로기를 쌓고 리나가 인형을 통해 관통률을 제공한다.</p>
+      </li></ol>
 
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li><li data-zzz-team-variant="sunbringer-koleda-rina">
-      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1101" data-zzz-replaces="1621">
-        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1101/index.html" data-party-member="variant:sunbringer-koleda-rina:1621:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
-      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1661">
-        <span>로빈 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1211/index.html" data-party-member="variant:sunbringer-koleda-rina:1661:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
-      </li></ul>
-      <p>콜레다로 그로기를 열고 리나의 버프를 갱신한 뒤 태양을 가져온 자의 공격을 집중한다.</p>
+      <p class="zzz-team-reason">록시로 짧게 교대해 그로기를 열고 절상 피해를 높인다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">로빈의 실드와 방어력 버프를 유지하며 태양을 가져온 자의 공격을 그로기 구간에 모은다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">호요버스 · 3.4 전반 한국 서버 동시 출시 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.hoyolab.com/article/47568244" target="_blank" rel="noopener noreferrer">HoYoverse · 태양을 가져온 자 공식 추천 3개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/robin-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 로빈 3인 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
 
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li><li data-zzz-team-variant="sunbringer-norma-rina">
-      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
-        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1571/index.html" data-party-member="variant:sunbringer-norma-rina:1621:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
-      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1661">
-        <span>로빈 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1211/index.html" data-party-member="variant:sunbringer-norma-rina:1661:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
-      </li></ul>
-      <p>노르마가 불 속성 격파를 맡고, 리나가 인형의 관통률 버프를 갱신한다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.gamsgo.com/blog/zzz-sunbringer" target="_blank" rel="noopener noreferrer">GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li><li data-zzz-team-variant="sunbringer-lycaon-rina">
-      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1141" data-zzz-replaces="1621">
-        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1141/index.html" data-party-member="variant:sunbringer-lycaon-rina:1621:1141"><img src="../../../../site/assets/zzz/agents/1141.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
-      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1661">
-        <span>로빈 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1211/index.html" data-party-member="variant:sunbringer-lycaon-rina:1661:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
-      </li></ul>
-      <p>리카온과 리나가 같은 진영으로 편성된다. 리카온이 그로기를 열고 리나가 관통률을 지원한다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.zzz-build.com/best-teams/sunbringer" target="_blank" rel="noopener noreferrer">ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li><li data-zzz-team-variant="sunbringer-anby-nicole">
-      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1011" data-zzz-replaces="1621">
-        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1011/index.html" data-party-member="variant:sunbringer-anby-nicole:1621:1011"><img src="../../../../site/assets/zzz/agents/1011.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>엔비 데마라</strong><span class="sr-only"> 육성 보기</span></a>
-      </li><li data-zzz-team-alternative="1031" data-zzz-replaces="1661">
-        <span>로빈 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1031/index.html" data-party-member="variant:sunbringer-anby-nicole:1661:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
-      </li></ul>
-      <p>엔비로 그로기를 쌓고 니콜의 에너지 필드로 적 방어력을 낮춘 뒤 태양을 가져온 자의 공격을 잇는다.</p>
-
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://showgamer.com/en/guides/7631-rassvet-v-zenless-zone-zero-zzz-luchshiy-bild-amplifikatory-i-otryady" target="_blank" rel="noopener noreferrer">ShowGamer · 태양을 가져온 자의 격파·지원 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li></ul>
-      </details>
-
-      <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">호요버스 · 3.4 전반 한국 서버 동시 출시 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.hoyolab.com/article/47568244" target="_blank" rel="noopener noreferrer">HoYoverse · 태양을 가져온 자 공식 추천 3개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/robin-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 로빈 3인 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </article><article class="zzz-team" data-zzz-team="sunbringer-claret-robin">
-      <h4>태양을 가져온 자 · 클라렛 더블 단조</h4>
-      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
+    </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="sunbringer-roxy-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-roxy-robin">
+      <h4>태양을 가져온 자 · 록시 · 로빈</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
-          <span class="zzz-team-role">예리 피해·화형</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1621">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>교대 격파·절상 피해 지원</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">록시로 짧게 교대해 그로기를 열고 절상 피해를 높인다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">로빈의 실드와 방어력 버프를 유지하며 태양을 가져온 자의 공격을 그로기 구간에 모은다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">호요버스 · 3.4 전반 한국 서버 동시 출시 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.hoyolab.com/article/47568244" target="_blank" rel="noopener noreferrer">HoYoverse · 태양을 가져온 자 공식 추천 3개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/robin-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 로빈 3인 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-norma-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-norma-robin">
+      <h4>태양을 가져온 자 · 노르마 · 로빈</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1571">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·콤보 연계</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">불 약점 적에게 노르마가 대기 중 그로기를 쌓고 콤보 연계로 태양을 가져온 자의 데시벨 확보를 돕는다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">호요버스 · 3.4 전반 한국 서버 동시 출시 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.hoyolab.com/article/47568244" target="_blank" rel="noopener noreferrer">HoYoverse · 태양을 가져온 자 공식 추천 3개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.hoyolab.com/article/47577198" target="_blank" rel="noopener noreferrer">HoYoverse · 로빈 공식 추천 2개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-trigger-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-trigger-robin">
+      <h4>태양을 가져온 자 · 트리거 · 로빈</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1361">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1361/index.html" data-party-member="roster:2:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·여진</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">트리거가 대기 중 여진으로 그로기를 쌓는다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">태양을 가져온 자의 출전 시간을 확보하고 로빈으로 방어력을 높인다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.hoyolab.com/article/47568244" target="_blank" rel="noopener noreferrer">HoYoverse · 태양을 가져온 자 공식 추천 3개 파티 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-fufu-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-fufu-robin">
+      <h4>태양을 가져온 자 · 귤복복 · 로빈</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1391">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1391/index.html" data-party-member="roster:2:1391"><img src="../../../../site/assets/zzz/agents/1391.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>귤복복</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·궁극기 지원</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">귤복복이 그로기를 쌓고 궁극기 피해를 지원한다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">이 편성에서는 강공·명파 동료를 요구하는 귤복복의 추가 능력이 발동하지 않는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-dialyn-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-dialyn-robin">
+      <h4>태양을 가져온 자 · 다이아린 · 로빈</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1481">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·추가 궁극기</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">궁극기 기회를 추가로 확보하려면 다이아린이 격파를 맡고 로빈이 대기 중 태양을 가져온 자의 방어력을 높인다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-koleda-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-koleda-robin">
+      <h4>태양을 가져온 자 · 콜레다 · 로빈</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1101">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1101/index.html" data-party-member="roster:2:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>불 속성 격파</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">콜레다를 짧게 출전시켜 불 속성 그로기를 쌓는다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">잠재력 개방 후 절상 피해 지원도 받을 수 있다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/robin-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 로빈 3인 편성표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.zzz-build.com/best-teams/sunbringer" target="_blank" rel="noopener noreferrer">ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-pulchra-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-pulchra-robin">
+      <h4>태양을 가져온 자 · 펄크라 · 로빈</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1351">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1351/index.html" data-party-member="roster:2:1351"><img src="../../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>여진·대기 중 격파</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">펄크라를 짧게 출전시킨 뒤 여진으로 그로기를 누적한다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">로빈의 방어력 버프를 유지하며 태양을 가져온 자에게 출전 시간을 준다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://showgamer.com/en/guides/7631-rassvet-v-zenless-zone-zero-zzz-luchshiy-bild-amplifikatory-i-otryady" target="_blank" rel="noopener noreferrer">ShowGamer · 태양을 가져온 자의 격파·지원 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-roxy-rina"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-roxy-rina">
+      <h4>태양을 가져온 자 · 록시 · 리나</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1621">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>교대 격파·절상 피해 지원</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관통률 지원·인형 버프 갱신</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">록시의 격파·절상 지원을 유지하고 로빈 자리에 리나를 둔다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">리나의 인형을 자주 내보내 관통률을 유지하며, 잠재력 개방 후 방어력도 지원한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.zzz-build.com/best-teams/sunbringer" target="_blank" rel="noopener noreferrer">ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.gamsgo.com/blog/zzz-sunbringer" target="_blank" rel="noopener noreferrer">GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-trigger-rina"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-trigger-rina">
+      <h4>태양을 가져온 자 · 트리거 · 리나</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1361">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1361/index.html" data-party-member="roster:2:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·여진</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관통률 지원·인형 버프 갱신</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">로빈을 다른 파티에 둘 때 트리거가 대기 중 그로기를 쌓고 리나가 인형을 통해 관통률을 제공한다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-koleda-rina"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-koleda-rina">
+      <h4>태양을 가져온 자 · 콜레다 · 리나</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1101">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1101/index.html" data-party-member="roster:2:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>불 속성 격파</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관통률 지원·인형 버프 갱신</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">콜레다로 그로기를 열고 리나의 버프를 갱신한 뒤 태양을 가져온 자의 공격을 집중한다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-norma-rina"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-norma-rina">
+      <h4>태양을 가져온 자 · 노르마 · 리나</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1571">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·콤보 연계</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관통률 지원·인형 버프 갱신</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">노르마가 불 속성 격파를 맡고, 리나가 인형의 관통률 버프를 갱신한다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.gamsgo.com/blog/zzz-sunbringer" target="_blank" rel="noopener noreferrer">GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-lycaon-rina"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-lycaon-rina">
+      <h4>태양을 가져온 자 · 리카온 · 리나</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1141">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1141/index.html" data-party-member="roster:2:1141"><img src="../../../../site/assets/zzz/agents/1141.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>얼음 속성 격파</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관통률 지원·인형 버프 갱신</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">리카온과 리나가 같은 진영으로 편성된다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">리카온이 그로기를 열고 리나가 관통률을 지원한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.zzz-build.com/best-teams/sunbringer" target="_blank" rel="noopener noreferrer">ZZZBuild · 태양을 가져온 자 출시 전 3인 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-anby-nicole"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-anby-nicole">
+      <h4>태양을 가져온 자 · 엔비 · 니콜</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1011">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1011/index.html" data-party-member="roster:2:1011"><img src="../../../../site/assets/zzz/agents/1011.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>엔비 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>전기 속성 격파</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1031">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1031/index.html" data-party-member="roster:3:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>적 방어력 감소</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">엔비로 그로기를 쌓고 니콜의 에너지 필드로 적 방어력을 낮춘 뒤 태양을 가져온 자의 공격을 잇는다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://showgamer.com/en/guides/7631-rassvet-v-zenless-zone-zero-zzz-luchshiy-bild-amplifikatory-i-otryady" target="_blank" rel="noopener noreferrer">ShowGamer · 태양을 가져온 자의 격파·지원 편성표 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-claret-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-claret-robin">
+      <h4>태양을 가져온 자 · 클라렛 더블 단조</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1611">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1611/index.html" data-party-member="roster:2:1611"><img src="../../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
-          <span class="zzz-team-role">잔흔 축적·파상 발동</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>잔흔 축적·파상 발동</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1661">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
-          <span class="zzz-team-role">실드·방어력·예리 회복</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
         </div>
-        <details class="zzz-team-alternatives">
-          <summary>로빈 대체 2명</summary>
-          <ul><li data-zzz-team-alternative="1621" data-zzz-replaces="1661" data-zzz-alternative-team="sunbringer-claret-roxy">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1621/index.html" data-party-member="alternative:1661:sunbringer-claret-roxy:1621"><img src="../../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a><p>록시가 그로기를 열고 절상 피해를 높인다. 태양을 가져온 자로 잔흔을 쌓은 뒤 클라렛에게 교대해 파상을 발동한다.</p>
 
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1661" data-zzz-alternative-team="sunbringer-claret-rina">
-      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1211/index.html" data-party-member="alternative:1661:sunbringer-claret-rina:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a><p>리나를 짧게 출전시켜 관통률을 갱신한다. 태양을 가져온 자로 잔흔을 축적하고 클라렛이 파상을 발동할 때에도 버프가 이어지도록 교대한다.</p>
+      </li></ol>
 
-    <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.gamsgo.com/blog/zzz-sunbringer" target="_blank" rel="noopener noreferrer">GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </li></ul>
-        </details>
-      </li></ul>
-      <p class="zzz-team-reason">태양을 가져온 자로 잔흔을 쌓고, 잔흔을 소모하는 마무리 공격 전에 클라렛으로 교대해 파상을 발동한다. 로빈은 두 단조 에이전트의 방어력을 높이고 궁극기로 둘의 예리를 회복한다.</p>
+      <p class="zzz-team-reason">태양을 가져온 자로 잔흔을 쌓고, 잔흔을 소모하는 마무리 공격 전에 클라렛으로 교대해 파상을 발동한다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">로빈은 두 단조 에이전트의 방어력을 높이고 궁극기로 둘의 예리를 회복한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li></ul></details>
 
-
-      <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </article>
-    <details class="zzz-other-teams"><summary>다른 추천 편성 1개</summary><article class="zzz-team" data-zzz-team="sunbringer-rina-robin">
-      <h4>태양을 가져온 자 · 리나와 로빈의 이중 지원</h4>
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+    </article></template><template data-zzz-formation-template="sunbringer-claret-roxy"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-claret-roxy">
+      <h4>태양을 가져온 자 · 클라렛 · 록시</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
-          <span class="zzz-team-role">예리 피해·화형</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1611">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1611/index.html" data-party-member="roster:2:1611"><img src="../../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>잔흔 축적·파상 발동</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1621">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1621/index.html" data-party-member="roster:3:1621"><img src="../../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>교대 격파·절상 피해 지원</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">록시가 그로기를 열고 절상 피해를 높인다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">태양을 가져온 자로 잔흔을 쌓은 뒤 클라렛에게 교대해 파상을 발동한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-claret-rina"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-claret-rina">
+      <h4>태양을 가져온 자 · 클라렛 · 리나</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1611">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1611/index.html" data-party-member="roster:2:1611"><img src="../../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>잔흔 축적·파상 발동</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관통률 지원·인형 버프 갱신</span>
+        </div>
+
+      </li></ol>
+
+      <p class="zzz-team-reason">리나를 짧게 출전시켜 관통률을 갱신한다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">태양을 가져온 자로 잔흔을 축적하고 클라렛이 파상을 발동할 때에도 버프가 이어지도록 교대한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.gamsgo.com/blog/zzz-sunbringer" target="_blank" rel="noopener noreferrer">GamsGo · 태양을 가져온 자 격파·지원 및 더블 단조 슬롯표 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+
+    </article></template><template data-zzz-formation-template="sunbringer-rina-robin"><article class="zzz-team zzz-team--current-formation" data-zzz-team="sunbringer-rina-robin">
+      <h4>태양을 가져온 자 · 리나와 로빈의 이중 지원</h4>
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+        <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1601">
+          <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span>예리 피해·화형</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:2:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
-          <span class="zzz-team-role">관통률 지원·인형 버프 갱신</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관통률 지원·인형 버프 갱신</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1661">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
-          <span class="zzz-team-role">실드·방어력·예리 회복</span>
+
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·방어력·예리 회복</span>
         </div>
 
-      </li></ul>
-      <p class="zzz-team-reason">격파 요원 없이 드라케나의 패링 지원으로 그로기를 쌓는다. 로빈이 대기 중에 실드와 방어력을 제공하는 동안 리나를 짧게 출전시켜 인형의 관통률 지원을 갱신한다.</p>
+      </li></ol>
 
+      <p class="zzz-team-reason">격파 요원 없이 드라케나의 패링 지원으로 그로기를 쌓는다.</p>
+      <div data-zzz-formation-condition hidden></div>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">로빈이 대기 중에 실드와 방어력을 제공하는 동안 리나를 짧게 출전시켜 인형의 관통률 지원을 갱신한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">호요버스 · 3.4 전반 한국 서버 동시 출시 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
 
-      <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">Prydwen · 태양을 가져온 자 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 로빈 3.4 파티 분석 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">호요버스 · 3.4 전반 한국 서버 동시 출시 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunbringer-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 태양을 가져온 자 3인 파티와 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-    </article></details>
-
-
+    </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>태양을 가져온 자 · 노르마 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 트리거 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 귤복복 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1391/index.html">귤복복</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 다이아린 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 콜레다 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 펄크라 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1351/index.html">펄크라 페리니</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 록시 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 트리거 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 콜레다 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 노르마 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 리카온 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 엔비 · 니콜</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · <a class="text-link" href="../../../../games/zzz/agents/1031/index.html">니콜 데마라</a></li><li><strong>태양을 가져온 자 · 클라렛 더블 단조</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 클라렛 · 록시</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a></li><li><strong>태양을 가져온 자 · 클라렛 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 리나와 로빈의 이중 지원</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li></ul></details></noscript></div>
     </section>
 
+    <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 ↗</a><small>육성 개요 · 스킬·운용 · 형상 시네마 · M1 · 형상 시네마 · M2 · 형상 시네마 · M3 · 형상 시네마 · M4 · 형상 시네마 · M5 · 형상 시네마 · M6</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">3.4 출시 빌드·파티 분석 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 별의 비석 · 치명타 확률 · 방어력 · 목표 스탯 · 별의 비석 · 치명타 확률 · 치명타 확률 · 목표 스탯 · 별의 비석 · 불 피해 · 방어력 · 목표 스탯 · 별의 비석 · 불 피해 · 치명타 확률</small></li><li id="profile-source-3"><a href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">공식 3.4 전반 출시 공지 ↗</a><small>육성 개요 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://zenless.hoyoverse.com/ko-kr/news/167458" target="_blank" rel="noopener noreferrer">공식 에이전트 메커니즘 ↗</a><small>스킬·운용</small></li><li id="profile-source-5"><a href="https://www.ejk.gg/zzz/characters/sunbringer" target="_blank" rel="noopener noreferrer">이잘키 · 목표 스탯·세팅 조건 ↗</a><small>목표 스탯 · 별의 비석 · 치명타 확률 · 방어력 · 목표 스탯 · 별의 비석 · 불 피해 · 방어력</small></li><li id="profile-source-6"><a href="https://zzz.gachabase.net/agents/1601/sunbringer/release?lang=ko" target="_blank" rel="noopener noreferrer">게임 데이터 · 태양을 가져온 자 (3.4 정식) ↗</a><small>목표 스탯 · 별의 비석 · 치명타 확률 · 치명타 확률 · 목표 스탯 · 별의 비석 · 불 피해 · 치명타 확률</small></li></ul></details>
 
   </article>
-  <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script></main>
+  <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
+<script src="../../../../site/zzz-formation-selector.js?v=778768677661" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

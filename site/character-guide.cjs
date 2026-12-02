@@ -43,6 +43,32 @@ function profileOperations({ id, label }, content, extraClass = '', open = false
   </details>`;
 }
 
+function profileReferences(escape, prefix = 'profile-source') {
+  const references = new Map();
+  function add(sources = [], scope) {
+    return [...new Set(sources.filter(source => source?.url && source.label).map(({ label, url }) => {
+      if (!references.has(url)) references.set(url, { id: `${prefix}-${references.size + 1}`, label, url, scopes: new Set() });
+      const reference = references.get(url);
+      if (scope) reference.scopes.add(scope);
+      return reference;
+    }))];
+  }
+  function cite(sources, scope) {
+    const entries = add(sources, scope);
+    return entries.length ? `<p class="profile-reference-links">${entries.map(({ id, label }) => `<a class="text-link" href="#${id}">${escape(label)}</a>`).join(' · ')}</p>` : '';
+  }
+  function render({ heading = '기준과 출처', basis = '' } = {}) {
+    if (!basis && !references.size) return '';
+    return `<details class="article-sources profile-sources" id="${prefix}s"><summary>${escape(heading)}</summary>${basis ? `<p>${escape(basis)}</p>` : ''}${references.size ? `
+      <ul id="${prefix}-list">${[...references.values()].map(({ id, label, url, scopes }) => `<li id="${id}"><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} ↗</a>${scopes.size ? `<small>${[...scopes].map(escape).join(' · ')}</small>` : ''}</li>`).join('')}</ul>` : ''}</details>`;
+  }
+  return { add, cite, render };
+}
+
+function statContext(text, escape, calculated = false) {
+  return `${text ? `<small class="stat-value-context">${escape(text)}</small>` : ''}${calculated ? `<small class="calculated-stat">${calculated === true ? '자체 계산' : escape(calculated)}</small>` : ''}`;
+}
+
 function profileEquipmentSlot({ slotLabel, labelContext = '', image, mainStat, attrs = '', mainStatAttrs = '' }, escape) {
   return `<li${attrs ? ` ${attrs}` : ''}>
     <span class="profile-gear-slot-label">${escape(slotLabel)}${labelContext ? `<span class="sr-only"> ${escape(labelContext)}</span>` : ''}</span>
@@ -79,4 +105,4 @@ function profileSubstats({ general, slots, separator, heading = 'h3', attrsPrefi
   </div>`;
 }
 
-module.exports = { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileSubstats, sameOrder };
+module.exports = { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, sameOrder, statContext };

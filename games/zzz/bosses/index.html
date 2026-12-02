@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,10 +205,11 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=cfd035ed72c2"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=f1da36a67134"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -284,10 +270,10 @@
 .character-filter-icon :is(.zzz-icon--elements, .zzz-icon--specialties) { border-radius: 50%; }
 @media (max-width: 600px) {
   main { padding-top: 8px; }
-  .page-heading { padding-bottom: 14px; }
-  .page-heading .back-link { margin-bottom: 4px; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 14px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 4px; }
   .game-title .eyebrow { display: none; }
-  .game-title .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
+  .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
 @media (max-width: 400px) {
@@ -295,8 +281,8 @@
   .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
-  .page-heading { padding-bottom: 6px; }
-  .page-heading .back-link { margin-bottom: 0; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 0; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
   .zzz-catalog .catalog-tabs button { min-height: 44px; }
 }
@@ -313,43 +299,6 @@
   overflow-wrap: anywhere;
 }
 .zzz-team h4 { margin: 0 0 8px; font-size: .9375rem; }
-.zzz-team-main-switch {
-  margin: 0 0 10px;
-  min-inline-size: 0;
-  padding: 0;
-  border: 0;
-}
-.zzz-team-main-switch > legend {
-  margin-bottom: 4px;
-  padding: 0;
-  color: var(--muted);
-  font-size: .8125rem;
-  font-weight: 650;
-}
-.zzz-team-main-switch > label {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 6px;
-  margin: 0 4px 6px 0;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: .875rem;
-  cursor: pointer;
-}
-.zzz-team-main-switch > label > img { display: block; border-radius: 50%; object-fit: cover; }
-.zzz-team-main-switch > input:checked + label {
-  border-color: var(--accent);
-  background: var(--soft);
-  color: var(--accent);
-  font-weight: 650;
-}
-.zzz-team-main-switch > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
-.zzz-team-main-switch > input:nth-of-type(1):not(:checked) ~ [data-zzz-team-branch="0"],
-.zzz-team-main-switch > input:nth-of-type(2):not(:checked) ~ [data-zzz-team-branch="1"] { display: none; }
-.zzz-team-main-switch > [data-zzz-team-branch] > .zzz-team { margin-bottom: 0; }
 .zzz-team-scope { margin-inline-start: 8px; color: var(--muted); font-size: .8125rem; font-weight: normal; }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
 .zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
@@ -383,7 +332,7 @@
 .zzz-team-current-marker { color: var(--accent); font-size: .75rem; }
 .zzz-team a[data-party-member] strong { text-decoration: underline; text-underline-offset: .18em; }
 .zzz-team a[data-party-member]:hover { color: var(--accent); }
-.zzz-team summary, .zzz-other-teams > summary, .zzz-other-battles > summary,
+.zzz-team summary, .zzz-other-battles > summary,
 .zzz-boss summary, .zzz-stage-index > summary {
   display: list-item;
   min-height: 44px;
@@ -520,8 +469,108 @@
   .zzz-catalog-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .zzz-catalog-tabs > button, .zzz-catalog-tabs > a { padding-inline: 2px; font-size: .8125rem; }
 }
+
+.zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
+.zzz-formation-selector [hidden] { display: none !important; }
+[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-zzz-formation-groups] { margin-bottom: 8px; }
+.zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
+.zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
+.zzz-formation-button {
+  display: inline-flex;
+  min-block-size: var(--formation-control);
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .8125rem;
+  line-height: 1.3;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.zzz-formation-button[aria-expanded="true"], .zzz-formation-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.zzz-formation-gallery {
+  min-inline-size: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.zzz-formation-gallery legend { margin-block-end: 5px; padding: 0; color: var(--muted); font-size: .8125rem; }
+.zzz-formation-person-choice { padding-inline-start: 5px; }
+.zzz-formation-role-icon { flex: none; object-fit: contain; }
+.zzz-formation-person-choice img, .zzz-formation-pair-portraits img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--soft);
+}
+.zzz-formation-panel {
+  margin: 7px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-paired { display: grid; gap: 6px; }
+.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
+.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
+  min-block-size: var(--formation-control);
+  padding: 8px 3px;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.zzz-formation-manual { margin-top: 5px; }
+.zzz-formation-manual p { margin: 3px 0 6px; font-size: .8125rem; }
+.zzz-formation-manual-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.zzz-formation-manual-picks label { display: grid; gap: 3px; min-inline-size: 0; font-size: .8125rem; }
+.zzz-formation-manual-picks select { min-block-size: var(--formation-control); inline-size: 100%; }
+.zzz-formation-lumen { margin: 8px 0 0; font-size: .8125rem; }
+.zzz-formation-lumen span { color: var(--muted); }
+.zzz-team--current-formation .zzz-team-role { font-size: .75rem; }
+.zzz-team--current-formation .zzz-team-role > .zzz-icon { display: inline-flex; margin-inline-end: 2px; vertical-align: middle; }
+.zzz-team--current-formation .zzz-team-role > .zzz-icon img {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 0;
+  background: transparent;
+}
+.zzz-boss-links [data-agent-boss-alternative] small { color: var(--muted); }
+.zzz-manual-choice { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
+.zzz-manual-choice select { flex: 1; min-width: 0; }
+@media (max-width: 520px) {
+  [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zzz-team--current-formation { padding: 8px; }
+  .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+}
 </style>
-    <script src="../../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../../site/app.js?v=953f6f8df8c3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -553,8 +602,8 @@
     <nav class="zzz-boss-index" id="zzz-boss-list" aria-label="보스와 지점 선택">
       <details class="zzz-stage-index"><summary>시유 방어전 지점별 보기</summary><ul><li><a href="#sd-20261127-1-front">1지점 · 전반 <span class="zzz-stage-attributes">불 · 물리</span></a></li><li><a href="#sd-20261127-1-back">1지점 · 후반 <span class="zzz-stage-attributes">바람 · 불</span></a></li><li><a href="#sd-20261127-2-front">2지점 · 전반 <span class="zzz-stage-attributes">불</span></a></li><li><a href="#sd-20261127-2-back">2지점 · 후반 <span class="zzz-stage-attributes">바람 · 에테르</span></a></li><li><a href="#sd-20261127-3-front">3지점 · 전반 <span class="zzz-stage-attributes">불 · 물리</span></a></li><li><a href="#sd-20261127-3-back">3지점 · 후반 <span class="zzz-stage-attributes">바람 · 전기</span></a></li><li><a href="#sd-20261127-4-front">4지점 · 전반 <span class="zzz-stage-attributes">불 · 얼음</span></a></li><li><a href="#sd-20261127-4-back">4지점 · 후반 <span class="zzz-stage-attributes">바람 · 얼음</span></a></li><li><a href="#sd-20261127-5-1">5지점 · 1번 방 <span class="zzz-stage-attributes">바람 · 전기</span></a></li><li><a href="#sd-20261127-5-2">5지점 · 2번 방 <span class="zzz-stage-attributes">불 · 전기</span></a></li><li><a href="#sd-20261127-5-3">5지점 · 3번 방 <span class="zzz-stage-attributes">에테르 · 바람</span></a></li></ul></details>
       <label class="search-box character-search zzz-boss-search">
-        <span class="sr-only">보스 이름 또는 초성 검색</span><span aria-hidden="true">⌕</span>
-        <input type="search" maxlength="80" placeholder="이름 또는 초성 검색" data-zzz-boss-search>
+        <span class="sr-only">보스 이름·변형 또는 초성 검색</span><span aria-hidden="true">⌕</span>
+        <input type="search" maxlength="80" placeholder="이름·변형 또는 초성 검색" data-zzz-boss-search>
       </label>
       <p class="result-count" role="status" data-zzz-boss-count>101종</p>
       <ul class="zzz-boss-grid"><li data-zzz-boss-card data-search="연옥을 누비는 자">
@@ -563,17 +612,17 @@
           <a class="zzz-boss-tile" href="#kusarikku"><img src="../../../site/assets/zzz/bosses/40010.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">쿠사리쿠</span></a>
         </li><li data-zzz-boss-card data-search="태양의 잔불·파에톤">
           <a class="zzz-boss-tile" href="#scorched-phaethon"><img src="../../../site/assets/zzz/bosses/40005.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">태양의 잔불·파에톤</span></a>
-        </li><li data-zzz-boss-card data-search="융합·기르타블리르">
+        </li><li data-zzz-boss-card data-search="융합·기르타블리르|융합">
           <a class="zzz-boss-tile" href="#integrated-girtablullu"><img src="../../../site/assets/zzz/bosses/40009.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">융합·기르타블리르</span><span class="zzz-boss-variant">융합</span></a>
-        </li><li data-zzz-boss-card data-search="헤이토">
+        </li><li data-zzz-boss-card data-search="헤이토|기본 개체">
           <a class="zzz-boss-tile" href="#haytor"><img src="../../../site/assets/zzz/bosses/30039.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">헤이토</span><span class="zzz-boss-variant">기본 개체</span></a>
         </li><li data-zzz-boss-card data-search="자율 강습 유닛·「공역 수호자」|「공역 수호자」">
           <a class="zzz-boss-tile" href="#airspace-sentinel"><img src="../../../site/assets/zzz/bosses/30048.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 강습 유닛·「공역 수호자」</span></a>
         </li><li data-zzz-boss-card data-search="자율 전술 유닛·「정복자」|「정복자」">
           <a class="zzz-boss-tile" href="#conqueror"><img src="../../../site/assets/zzz/bosses/30055.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 전술 유닛·「정복자」</span></a>
-        </li><li data-zzz-boss-card data-search="미아즈믹·자율 보조 유닛·「테러 랩터」|미아즈믹·「테러 랩터」">
+        </li><li data-zzz-boss-card data-search="미아즈믹·자율 보조 유닛·「테러 랩터」|미아즈믹·「테러 랩터」|미아즈믹">
           <a class="zzz-boss-tile" href="#miasmic-terror-raptor"><img src="../../../site/assets/zzz/bosses/30036.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈믹·자율 보조 유닛·「테러 랩터」</span><span class="zzz-boss-variant">미아즈믹</span></a>
-        </li><li data-zzz-boss-card data-search="미아즈믹·트라키안">
+        </li><li data-zzz-boss-card data-search="미아즈믹·트라키안|미아즈믹">
           <a class="zzz-boss-tile" href="#miasmic-thracian"><img src="../../../site/assets/zzz/bosses/930178.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈믹·트라키안</span><span class="zzz-boss-variant">미아즈믹</span></a>
         </li><li data-zzz-boss-card data-search="록스프링">
           <a class="zzz-boss-tile" href="#enemy-30003"><img src="../../../site/assets/zzz/bosses/30003.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">록스프링</span></a>
@@ -585,7 +634,7 @@
           <a class="zzz-boss-tile" href="#enemy-30006"><img src="../../../site/assets/zzz/bosses/30006.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">프라이데이</span></a>
         </li><li data-zzz-boss-card data-search="죽음의 도살자">
           <a class="zzz-boss-tile" href="#enemy-30007"><img src="../../../site/assets/zzz/bosses/30007.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">죽음의 도살자</span></a>
-        </li><li data-zzz-boss-card data-search="자율 전술 유닛·「티폰·챌린저」|「티폰·챌린저」">
+        </li><li data-zzz-boss-card data-search="자율 전술 유닛·「티폰·챌린저」|「티폰·챌린저」|기본 개체">
           <a class="zzz-boss-tile" href="#enemy-30008"><img src="../../../site/assets/zzz/bosses/30008.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 전술 유닛·「티폰·챌린저」</span><span class="zzz-boss-variant">기본 개체</span></a>
         </li><li data-zzz-boss-card data-search="미지의 복합 침식체">
           <a class="zzz-boss-tile" href="#enemy-30009"><img src="../../../site/assets/zzz/bosses/30009.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미지의 복합 침식체</span></a>
@@ -601,7 +650,7 @@
           <a class="zzz-boss-tile" href="#enemy-30014"><img src="../../../site/assets/zzz/bosses/30014.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">염원의 피날레·아리아</span></a>
         </li><li data-zzz-boss-card data-search="「A-H0L0」형 스마트 전술 구조체·환영의 화살 유닛|환영의 화살 유닛">
           <a class="zzz-boss-tile" href="#enemy-30015"><img src="../../../site/assets/zzz/bosses/30015.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">「A-H0L0」형 스마트 전술 구조체·환영의 화살 유닛</span></a>
-        </li><li data-zzz-boss-card data-search="레이더 폭도·횡포자|횡포자">
+        </li><li data-zzz-boss-card data-search="레이더 폭도·횡포자|횡포자|기본 개체">
           <a class="zzz-boss-tile" href="#enemy-30019"><img src="../../../site/assets/zzz/bosses/30019.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">레이더 폭도·횡포자</span><span class="zzz-boss-variant">기본 개체</span></a>
         </li><li data-zzz-boss-card data-search="플라스마·도플갱어·제인|도플갱어·제인">
           <a class="zzz-boss-tile" href="#enemy-30020"><img src="../../../site/assets/zzz/bosses/30020.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">플라스마·도플갱어·제인</span></a>
@@ -641,9 +690,9 @@
           <a class="zzz-boss-tile" href="#enemy-30042"><img src="../../../site/assets/zzz/bosses/30042.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">악몽에 묶인 자·엽석연</span></a>
         </li><li data-zzz-boss-card data-search="새크리파이스·약속의 수호자">
           <a class="zzz-boss-tile" href="#enemy-30044"><img src="../../../site/assets/zzz/bosses/30044.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">새크리파이스·약속의 수호자</span></a>
-        </li><li data-zzz-boss-card data-search="미아즈믹·횡포자">
+        </li><li data-zzz-boss-card data-search="미아즈믹·횡포자|미아즈믹">
           <a class="zzz-boss-tile" href="#enemy-30045"><img src="../../../site/assets/zzz/bosses/30045.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈믹·횡포자</span><span class="zzz-boss-variant">미아즈믹</span></a>
-        </li><li data-zzz-boss-card data-search="명 받은 자·「테러 랩터」">
+        </li><li data-zzz-boss-card data-search="명 받은 자·「테러 랩터」|명 받은 자·「」">
           <a class="zzz-boss-tile" href="#enemy-30046"><img src="../../../site/assets/zzz/bosses/30046.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">명 받은 자·「테러 랩터」</span><span class="zzz-boss-variant">명 받은 자·「」</span></a>
         </li><li data-zzz-boss-card data-search="빛나는 맹세·빌리">
           <a class="zzz-boss-tile" href="#enemy-30047"><img src="../../../site/assets/zzz/bosses/30047.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">빛나는 맹세·빌리</span></a>
@@ -657,7 +706,7 @@
           <a class="zzz-boss-tile" href="#enemy-30053"><img src="../../../site/assets/zzz/bosses/30053.png" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">우리딤</span></a>
         </li><li data-zzz-boss-card data-search="자율 전술 유닛·「아레스」|「아레스」">
           <a class="zzz-boss-tile" href="#enemy-30054"><img src="../../../site/assets/zzz/bosses/30054.png" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 전술 유닛·「아레스」</span></a>
-        </li><li data-zzz-boss-card data-search="탈피·체페슈">
+        </li><li data-zzz-boss-card data-search="탈피·체페슈|탈피">
           <a class="zzz-boss-tile" href="#enemy-30056"><img src="../../../site/assets/zzz/bosses/30056.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">탈피·체페슈</span><span class="zzz-boss-variant">탈피</span></a>
         </li><li data-zzz-boss-card data-search="상호 공생 에테리얼 무리·코드: 니네베|니네베">
           <a class="zzz-boss-tile" href="#enemy-35001"><img src="../../../site/assets/zzz/bosses/35001.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">상호 공생 에테리얼 무리·코드: 니네베</span></a>
@@ -667,21 +716,21 @@
           <a class="zzz-boss-tile" href="#enemy-40001"><img src="../../../site/assets/zzz/bosses/40001.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">고독한 불협의 노래·베스퍼</span></a>
         </li><li data-zzz-boss-card data-search="피의 청소부">
           <a class="zzz-boss-tile" href="#enemy-40002"><img src="../../../site/assets/zzz/bosses/40002.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">피의 청소부</span></a>
-        </li><li data-zzz-boss-card data-search="레플리카·피의 청소부">
+        </li><li data-zzz-boss-card data-search="레플리카·피의 청소부|레플리카">
           <a class="zzz-boss-tile" href="#enemy-40003"><img src="../../../site/assets/zzz/bosses/40003.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">레플리카·피의 청소부</span><span class="zzz-boss-variant">레플리카</span></a>
         </li><li data-zzz-boss-card data-search="기르타블리르">
           <a class="zzz-boss-tile" href="#enemy-40006"><img src="../../../site/assets/zzz/bosses/40006.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">기르타블리르</span></a>
-        </li><li data-zzz-boss-card data-search="융합·태초의 악몽·「창조주」|융합·태초의 악몽">
+        </li><li data-zzz-boss-card data-search="융합·태초의 악몽·「창조주」|융합·태초의 악몽|융합">
           <a class="zzz-boss-tile" href="#enemy-40007"><img src="../../../site/assets/zzz/bosses/40007.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">융합·태초의 악몽·「창조주」</span><span class="zzz-boss-variant">융합</span></a>
-        </li><li data-zzz-boss-card data-search="기르타블리르·퇴행 변종">
+        </li><li data-zzz-boss-card data-search="기르타블리르·퇴행 변종|퇴행 변종">
           <a class="zzz-boss-tile" href="#enemy-40008"><img src="../../../site/assets/zzz/bosses/40008.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">기르타블리르·퇴행 변종</span><span class="zzz-boss-variant">퇴행 변종</span></a>
-        </li><li data-zzz-boss-card data-search="융합·태양의 잔불·파에톤|융합·태양의 잔불">
+        </li><li data-zzz-boss-card data-search="융합·태양의 잔불·파에톤|융합·태양의 잔불|융합">
           <a class="zzz-boss-tile" href="#enemy-40011"><img src="../../../site/assets/zzz/bosses/40011.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">융합·태양의 잔불·파에톤</span><span class="zzz-boss-variant">융합</span></a>
         </li><li data-zzz-boss-card data-search="에테르 이형체·트루비아">
           <a class="zzz-boss-tile" href="#enemy-40012"><img src="../../../site/assets/zzz/bosses/40012.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">에테르 이형체·트루비아</span></a>
-        </li><li data-zzz-boss-card data-search="융합·기르타블리르·퇴행 변종|융합·퇴행 변종">
+        </li><li data-zzz-boss-card data-search="융합·기르타블리르·퇴행 변종|융합·퇴행 변종|융합·퇴행 변종">
           <a class="zzz-boss-tile" href="#enemy-40014"><img src="../../../site/assets/zzz/bosses/40014.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">융합·기르타블리르·퇴행 변종</span><span class="zzz-boss-variant">융합·퇴행 변종</span></a>
-        </li><li data-zzz-boss-card data-search="융합·연옥을 누비는 자">
+        </li><li data-zzz-boss-card data-search="융합·연옥을 누비는 자|융합">
           <a class="zzz-boss-tile" href="#enemy-40015"><img src="../../../site/assets/zzz/bosses/40015.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">융합·연옥을 누비는 자</span><span class="zzz-boss-variant">융합</span></a>
         </li><li data-zzz-boss-card data-search="노토리우스·하티">
           <a class="zzz-boss-tile" href="#enemy-200014"><img src="../../../site/assets/zzz/bosses/200014.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">노토리우스·하티</span></a>
@@ -693,9 +742,9 @@
           <a class="zzz-boss-tile" href="#enemy-200072"><img src="../../../site/assets/zzz/bosses/200072.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 전술 유닛·「실드 가드」</span></a>
         </li><li data-zzz-boss-card data-search="자율 전술 유닛·「실드 가드 Ω형」|「실드 가드 Ω형」">
           <a class="zzz-boss-tile" href="#enemy-200073"><img src="../../../site/assets/zzz/bosses/200073.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 전술 유닛·「실드 가드 Ω형」</span></a>
-        </li><li data-zzz-boss-card data-search="특전 강습 폭파범">
+        </li><li data-zzz-boss-card data-search="특전 강습 폭파범|기본 개체">
           <a class="zzz-boss-tile" href="#enemy-200092"><img src="../../../site/assets/zzz/bosses/200092.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">특전 강습 폭파범</span><span class="zzz-boss-variant">기본 개체</span></a>
-        </li><li data-zzz-boss-card data-search="특전 강습 폭파범">
+        </li><li data-zzz-boss-card data-search="특전 강습 폭파범|전투 도감 변형 · 불 저항 없음">
           <a class="zzz-boss-tile" href="#enemy-200093"><img src="../../../site/assets/zzz/bosses/200093.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">특전 강습 폭파범</span><span class="zzz-boss-variant">전투 도감 변형 · 불 저항 없음</span></a>
         </li><li data-zzz-boss-card data-search="주모자·지명수배 행동대원">
           <a class="zzz-boss-tile" href="#enemy-200172"><img src="../../../site/assets/zzz/bosses/200172.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">주모자·지명수배 행동대원</span></a>
@@ -705,45 +754,45 @@
           <a class="zzz-boss-tile" href="#enemy-300015"><img src="../../../site/assets/zzz/bosses/300015.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">노토리우스·타나토스</span></a>
         </li><li data-zzz-boss-card data-search="자율 강습 유닛·「가디언 Ⅲ형」|「가디언 Ⅲ형」">
           <a class="zzz-boss-tile" href="#enemy-300022"><img src="../../../site/assets/zzz/bosses/300022.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 강습 유닛·「가디언 Ⅲ형」</span></a>
-        </li><li data-zzz-boss-card data-search="그레텔·에너지형">
+        </li><li data-zzz-boss-card data-search="그레텔·에너지형|에너지형">
           <a class="zzz-boss-tile" href="#enemy-300041"><img src="../../../site/assets/zzz/bosses/300041.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">그레텔·에너지형</span><span class="zzz-boss-variant">에너지형</span></a>
-        </li><li data-zzz-boss-card data-search="그레텔·오버클럭형">
+        </li><li data-zzz-boss-card data-search="그레텔·오버클럭형|오버클럭형">
           <a class="zzz-boss-tile" href="#enemy-300042"><img src="../../../site/assets/zzz/bosses/300042.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">그레텔·오버클럭형</span><span class="zzz-boss-variant">오버클럭형</span></a>
-        </li><li data-zzz-boss-card data-search="한스·에너지형">
+        </li><li data-zzz-boss-card data-search="한스·에너지형|에너지형">
           <a class="zzz-boss-tile" href="#enemy-300051"><img src="../../../site/assets/zzz/bosses/300051.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">한스·에너지형</span><span class="zzz-boss-variant">에너지형</span></a>
-        </li><li data-zzz-boss-card data-search="한스·오버클럭형">
+        </li><li data-zzz-boss-card data-search="한스·오버클럭형|오버클럭형">
           <a class="zzz-boss-tile" href="#enemy-300052"><img src="../../../site/assets/zzz/bosses/300052.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">한스·오버클럭형</span><span class="zzz-boss-variant">오버클럭형</span></a>
-        </li><li data-zzz-boss-card data-search="프라이데이·에너지형">
+        </li><li data-zzz-boss-card data-search="프라이데이·에너지형|에너지형">
           <a class="zzz-boss-tile" href="#enemy-300061"><img src="../../../site/assets/zzz/bosses/300061.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">프라이데이·에너지형</span><span class="zzz-boss-variant">에너지형</span></a>
-        </li><li data-zzz-boss-card data-search="프라이데이·오버클럭형">
+        </li><li data-zzz-boss-card data-search="프라이데이·오버클럭형|오버클럭형">
           <a class="zzz-boss-tile" href="#enemy-300062"><img src="../../../site/assets/zzz/bosses/300062.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">프라이데이·오버클럭형</span><span class="zzz-boss-variant">오버클럭형</span></a>
-        </li><li data-zzz-boss-card data-search="갓 태어난 죽음의 도살자">
+        </li><li data-zzz-boss-card data-search="갓 태어난 죽음의 도살자|갓 태어난">
           <a class="zzz-boss-tile" href="#enemy-300071"><img src="../../../site/assets/zzz/bosses/300071.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">갓 태어난 죽음의 도살자</span><span class="zzz-boss-variant">갓 태어난</span></a>
-        </li><li data-zzz-boss-card data-search="노토리우스·죽음의 도살자">
+        </li><li data-zzz-boss-card data-search="노토리우스·죽음의 도살자|노토리우스">
           <a class="zzz-boss-tile" href="#enemy-300072"><img src="../../../site/assets/zzz/bosses/300072.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">노토리우스·죽음의 도살자</span><span class="zzz-boss-variant">노토리우스</span></a>
         </li><li data-zzz-boss-card data-search="자율 전술 유닛·「티폰·슬러거」|「티폰·슬러거」">
           <a class="zzz-boss-tile" href="#enemy-300081"><img src="../../../site/assets/zzz/bosses/300081.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 전술 유닛·「티폰·슬러거」</span></a>
         </li><li data-zzz-boss-card data-search="자율 강습 유닛·「티폰·디스트로이어」">
           <a class="zzz-boss-tile" href="#enemy-300082"><img src="../../../site/assets/zzz/bosses/300082.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 강습 유닛·「티폰·디스트로이어」</span></a>
-        </li><li data-zzz-boss-card data-search="자율 전술 유닛·「티폰·챌린저」|「티폰·챌린저」">
+        </li><li data-zzz-boss-card data-search="자율 전술 유닛·「티폰·챌린저」|「티폰·챌린저」|전투 도감 변형 · 에테르 저항 없음">
           <a class="zzz-boss-tile" href="#enemy-300083"><img src="../../../site/assets/zzz/bosses/300083.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">자율 전술 유닛·「티폰·챌린저」</span><span class="zzz-boss-variant">전투 도감 변형 · 에테르 저항 없음</span></a>
         </li><li data-zzz-boss-card data-search="노토리우스·마리오네트">
           <a class="zzz-boss-tile" href="#enemy-300121"><img src="../../../site/assets/zzz/bosses/300121.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">노토리우스·마리오네트</span></a>
-        </li><li data-zzz-boss-card data-search="레이더 폭도·횡포자|횡포자">
+        </li><li data-zzz-boss-card data-search="레이더 폭도·횡포자|횡포자|전투 도감 변형 · 얼음 저항 없음">
           <a class="zzz-boss-tile" href="#enemy-300191"><img src="../../../site/assets/zzz/bosses/300191.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">레이더 폭도·횡포자</span><span class="zzz-boss-variant">전투 도감 변형 · 얼음 저항 없음</span></a>
         </li><li data-zzz-boss-card data-search="노토리우스·폼페이">
           <a class="zzz-boss-tile" href="#enemy-300211"><img src="../../../site/assets/zzz/bosses/300211.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">노토리우스·폼페이</span></a>
-        </li><li data-zzz-boss-card data-search="플라스마·도플갱어·암연 징벌자|도플갱어·암연 징벌자">
+        </li><li data-zzz-boss-card data-search="플라스마·도플갱어·암연 징벌자|도플갱어·암연 징벌자|플라스마·도플갱어">
           <a class="zzz-boss-tile" href="#enemy-300301"><img src="../../../site/assets/zzz/bosses/300301.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">플라스마·도플갱어·암연 징벌자</span><span class="zzz-boss-variant">플라스마·도플갱어</span></a>
-        </li><li data-zzz-boss-card data-search="도플갱어·「변절자」">
+        </li><li data-zzz-boss-card data-search="도플갱어·「변절자」|도플갱어">
           <a class="zzz-boss-tile" href="#enemy-300371"><img src="../../../site/assets/zzz/bosses/300371.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">도플갱어·「변절자」</span><span class="zzz-boss-variant">도플갱어</span></a>
-        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·「변절자」">
+        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·「변절자」|미아즈믹">
           <a class="zzz-boss-tile" href="#enemy-300372"><img src="../../../site/assets/zzz/bosses/300372.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈믹·도플갱어·「변절자」</span><span class="zzz-boss-variant">미아즈믹</span></a>
-        </li><li data-zzz-boss-card data-search="헤이토">
+        </li><li data-zzz-boss-card data-search="헤이토|전투 도감 변형 · 전기 저항 없음">
           <a class="zzz-boss-tile" href="#enemy-300391"><img src="../../../site/assets/zzz/bosses/300391.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">헤이토</span><span class="zzz-boss-variant">전투 도감 변형 · 전기 저항 없음</span></a>
         </li><li data-zzz-boss-card data-search="플라스마·도플갱어·코마노 마나토|도플갱어·코마노 마나토">
           <a class="zzz-boss-tile" href="#enemy-300401"><img src="../../../site/assets/zzz/bosses/300401.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">플라스마·도플갱어·코마노 마나토</span></a>
-        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·코마노 마나토|미아즈믹·코마노 마나토">
+        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·코마노 마나토|미아즈믹·코마노 마나토|미아즈믹">
           <a class="zzz-boss-tile" href="#enemy-300402"><img src="../../../site/assets/zzz/bosses/300402.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈믹·도플갱어·코마노 마나토</span><span class="zzz-boss-variant">미아즈믹</span></a>
         </li><li data-zzz-boss-card data-search="체페슈">
           <a class="zzz-boss-tile" href="#enemy-930166"><img src="../../../site/assets/zzz/bosses/930166.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">체페슈</span></a>
@@ -751,13 +800,13 @@
           <a class="zzz-boss-tile" href="#enemy-930169"><img src="../../../site/assets/zzz/bosses/930169.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈마 침식자·아바루스</span></a>
         </li><li data-zzz-boss-card data-search="마신 황금 「Bangboo」">
           <a class="zzz-boss-tile" href="#enemy-930170"><img src="../../../site/assets/zzz/bosses/930170.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">마신 황금 「Bangboo」</span></a>
-        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·제인|미아즈믹·제인">
+        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·제인|미아즈믹·제인|미아즈믹">
           <a class="zzz-boss-tile" href="#enemy-930175"><img src="../../../site/assets/zzz/bosses/930175.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈믹·도플갱어·제인</span><span class="zzz-boss-variant">미아즈믹</span></a>
-        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·암연 징벌자|미아즈믹·암연 징벌자">
+        </li><li data-zzz-boss-card data-search="미아즈믹·도플갱어·암연 징벌자|미아즈믹·암연 징벌자|미아즈믹">
           <a class="zzz-boss-tile" href="#enemy-930176"><img src="../../../site/assets/zzz/bosses/930176.webp" width="64" height="64" alt="" loading="lazy" decoding="async"><span class="zzz-boss-name">미아즈믹·도플갱어·암연 징벌자</span><span class="zzz-boss-variant">미아즈믹</span></a>
-        </li><li data-zzz-boss-card data-search="융합·새크리파이스·사악한 어릿광대|융합·사악한 어릿광대">
+        </li><li data-zzz-boss-card data-search="융합·새크리파이스·사악한 어릿광대|융합·사악한 어릿광대|융합">
           <a class="zzz-boss-tile" href="#enemy-40016"><span class="zzz-boss-face-pending">초상 미확보</span><span class="zzz-boss-name">융합·새크리파이스·사악한 어릿광대</span><span class="zzz-boss-variant">융합</span></a>
-        </li><li data-zzz-boss-card data-search="융합·헤이토">
+        </li><li data-zzz-boss-card data-search="융합·헤이토|융합">
           <a class="zzz-boss-tile" href="#enemy-40017"><span class="zzz-boss-face-pending">초상 미확보</span><span class="zzz-boss-name">융합·헤이토</span><span class="zzz-boss-variant">융합</span></a>
         </li></ul>
       <p class="empty-state" data-zzz-boss-empty hidden>이 조건에 맞는 보스가 없습니다.</p>
@@ -799,12 +848,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 일반 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -818,6 +869,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력·그로기 약체화</span>
         </div>
 
@@ -845,18 +897,21 @@
       <ul class="zzz-team-members"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 연속 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">격파·궁극기 연결</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">관통률 지원</span>
         </div>
 
@@ -884,18 +939,21 @@
       <ul class="zzz-team-members"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1591">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1591/index.html" data-party-member="roster:1:1591"><img src="../../../site/assets/zzz/agents/1591.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>시그리드·드라주르</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">얼음 강공</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 격파</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력·그로기 약체화</span>
         </div>
 
@@ -962,12 +1020,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1611">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1611/index.html" data-party-member="roster:1:1611"><img src="../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">방어력 기반 예리 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -981,6 +1041,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">관통률 지원</span>
         </div>
 
@@ -994,12 +1055,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1611">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1611/index.html" data-party-member="roster:1:1611"><img src="../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">전기 예리 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1571">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">창조물·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1013,6 +1076,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">관통률 지원</span>
         </div>
 
@@ -1065,6 +1129,7 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1641">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1641/index.html" data-party-member="roster:1:1641"><img src="../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">작열·불 이상</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1078,12 +1143,14 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 이상·난류</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1581">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">이상 변이 지원</span>
         </div>
 
@@ -1097,6 +1164,7 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1541/index.html" data-party-member="roster:1:1541"><img src="../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">얼음 이상·난개 지원</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1110,12 +1178,14 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 이상·난류</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1581">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">이상 변이 지원</span>
         </div>
 
@@ -1165,6 +1235,7 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1641">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1641/index.html" data-party-member="roster:1:1641"><img src="../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">작열·불 이상</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1178,12 +1249,14 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 이상·난류</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1581">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">이상 변이 지원</span>
         </div>
 
@@ -1197,12 +1270,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 일반 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1216,6 +1291,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력·그로기 약체화</span>
         </div>
 
@@ -1277,12 +1353,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1191">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1191/index.html" data-party-member="roster:1:1191"><img src="../../../site/assets/zzz/agents/1191.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>엘렌 조</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">급랭 충전·얼음 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1141">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1141/index.html" data-party-member="roster:2:1141"><img src="../../../site/assets/zzz/agents/1141.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">얼음 저항 감소·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1296,6 +1374,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1131">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1131/index.html" data-party-member="roster:3:1131"><img src="../../../site/assets/zzz/agents/1131.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>소우카쿠</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">얼음 피해·공격력 지원</span>
         </div>
 
@@ -1309,12 +1388,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1321/index.html" data-party-member="roster:1:1321"><img src="../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">콤보 스킬 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1161">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1161/index.html" data-party-member="roster:2:1161"><img src="../../../site/assets/zzz/agents/1161.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>라이터</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">불 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1328,6 +1409,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">교대·빠른 지원</span>
         </div>
 
@@ -1375,12 +1457,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 일반 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1571">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">창조물·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1394,6 +1478,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력·그로기 약체화</span>
         </div>
 
@@ -1407,18 +1492,21 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1291">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1291/index.html" data-party-member="roster:1:1291"><img src="../../../site/assets/zzz/agents/1291.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>휴고</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">결산</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1141">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1141/index.html" data-party-member="roster:2:1141"><img src="../../../site/assets/zzz/agents/1141.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">얼음 저항 감소·격파</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1161">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1161/index.html" data-party-member="roster:3:1161"><img src="../../../site/assets/zzz/agents/1161.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>라이터</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">얼음 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1473,12 +1561,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 일반 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1571">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">창조물·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1492,6 +1582,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력·그로기 약체화</span>
         </div>
 
@@ -1505,18 +1596,21 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1381">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1381/index.html" data-party-member="roster:1:1381"><img src="../../../site/assets/zzz/agents/1381.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>0호·엔비</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">은빛 표식·여진 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1361">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1361/index.html" data-party-member="roster:2:1361"><img src="../../../site/assets/zzz/agents/1361.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">대기 중 격파·여진</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1301">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1301/index.html" data-party-member="roster:3:1301"><img src="../../../site/assets/zzz/agents/1301.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">대기 중 불 여진</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1571,12 +1665,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1611">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1611/index.html" data-party-member="roster:1:1611"><img src="../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">방어력 기반 예리 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1590,6 +1686,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">관통률 지원</span>
         </div>
 
@@ -1603,12 +1700,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1461">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1461/index.html" data-party-member="roster:1:1461"><img src="../../../site/assets/zzz/agents/1461.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「시드」</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">교대 강공·병기 지원</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1521">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1521/index.html" data-party-member="roster:2:1521"><img src="../../../site/assets/zzz/agents/1521.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>시시아</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">전기 강공·치명타 피해 지원</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1622,6 +1721,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">빠른 지원·공격력 지원</span>
         </div>
 
@@ -1669,18 +1769,21 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1501">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1501/index.html" data-party-member="roster:1:1501"><img src="../../../site/assets/zzz/agents/1501.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아리아</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">응원 에너지·에테르 이상</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1511/index.html" data-party-member="roster:2:1511"><img src="../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">격파·이상 축적</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">에테르 장막·공격력 지원</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1701,12 +1804,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1371">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1371/index.html" data-party-member="roster:1:1371"><img src="../../../site/assets/zzz/agents/1371.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>의현</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">격파·궁극기 연결</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -1720,6 +1825,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">관입 지원·에테르 장막</span>
         </div>
 
@@ -3594,18 +3700,21 @@
       <ul class="zzz-team-members"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1441">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1441/index.html" data-party-member="roster:1:1441"><img src="../../../site/assets/zzz/agents/1441.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코마노 마나토</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">불 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">명파 지원·절명</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1351/index.html" data-party-member="roster:3:1351"><img src="../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">대기 중 격파</span>
         </div>
 
@@ -3633,18 +3742,21 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1041">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1041/index.html" data-party-member="roster:1:1041"><img src="../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">불 속성 강화 일반 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1101">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1101/index.html" data-party-member="roster:2:1101"><img src="../../../site/assets/zzz/agents/1101.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">그로기·협동 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1121">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1121/index.html" data-party-member="roster:3:1121"><img src="../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">협동 공격·실드</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -3684,12 +3796,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 일반 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -3703,6 +3817,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력·그로기 약체화</span>
         </div>
 
@@ -3730,12 +3845,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1321/index.html" data-party-member="roster:1:1321"><img src="../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">콤보 스킬 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1161">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1161/index.html" data-party-member="roster:2:1161"><img src="../../../site/assets/zzz/agents/1161.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>라이터</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">불 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -3749,6 +3866,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">교대·빠른 지원</span>
         </div>
 
@@ -3781,12 +3899,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1321/index.html" data-party-member="roster:1:1321"><img src="../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">콤보 스킬 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1161">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1161/index.html" data-party-member="roster:2:1161"><img src="../../../site/assets/zzz/agents/1161.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>라이터</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">불 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -3800,6 +3920,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">교대·빠른 지원</span>
         </div>
 
@@ -3813,18 +3934,21 @@
       <ul class="zzz-team-members"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1441">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1441/index.html" data-party-member="roster:1:1441"><img src="../../../site/assets/zzz/agents/1441.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코마노 마나토</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">불 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">명파 지원·절명</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1351/index.html" data-party-member="roster:3:1351"><img src="../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">대기 중 격파</span>
         </div>
 
@@ -3871,18 +3995,21 @@
       <ul class="zzz-team-members"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 연속 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">격파·궁극기 연결</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">관통률 지원</span>
         </div>
 
@@ -3910,12 +4037,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1551">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1551/index.html" data-party-member="roster:1:1551"><img src="../../../site/assets/zzz/agents/1551.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피로이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">에테르 공격·데시벨 회복</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1351/index.html" data-party-member="roster:2:1351"><img src="../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">대기 중 격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -3929,6 +4058,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1031">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1031/index.html" data-party-member="roster:3:1031"><img src="../../../site/assets/zzz/agents/1031.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">방어력 감소·에테르 지원</span>
         </div>
 
@@ -3961,12 +4091,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1281/index.html" data-party-member="roster:1:1281"><img src="../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">물리 강타</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1171/index.html" data-party-member="roster:2:1171"><img src="../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">연소·잿불</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -3980,6 +4112,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1151">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1151/index.html" data-party-member="roster:3:1151"><img src="../../../site/assets/zzz/agents/1151.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력 지원</span>
         </div>
 
@@ -3993,18 +4126,21 @@
       <ul class="zzz-team-members"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1441">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1441/index.html" data-party-member="roster:1:1441"><img src="../../../site/assets/zzz/agents/1441.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코마노 마나토</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">불 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">명파 지원·절명</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1351/index.html" data-party-member="roster:3:1351"><img src="../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">대기 중 격파</span>
         </div>
 
@@ -4051,12 +4187,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1631/index.html" data-party-member="roster:1:1631"><img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 일반 공격</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1621">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -4070,6 +4208,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">공격력·그로기 약체화</span>
         </div>
 
@@ -4097,12 +4236,14 @@
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1461">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1461/index.html" data-party-member="roster:1:1461"><img src="../../../site/assets/zzz/agents/1461.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「시드」</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">교대 강공·병기 지원</span>
         </div>
 
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1521">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1521/index.html" data-party-member="roster:2:1521"><img src="../../../site/assets/zzz/agents/1521.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>시시아</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">전기 강공·치명타 피해 지원</span>
         </div>
         <details class="zzz-team-alternatives">
@@ -4116,6 +4257,7 @@
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+
           <span class="zzz-team-role">빠른 지원·공격력 지원</span>
         </div>
 

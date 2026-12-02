@@ -167,8 +167,8 @@
     const buttons = [...group.querySelectorAll('[data-choice]')];
     const panels = [...group.querySelectorAll('[data-choice-panel]')];
     const isPartyGroup = group.dataset?.partyGroup !== undefined;
-    const locationKey = isPartyGroup ? 'party' : ['cone', 'relic'].find(kind => group.dataset?.[`${kind}Group`] !== undefined);
-    const choiceId = button => isPartyGroup ? button.dataset.choice.slice('party-'.length) : button.dataset[`${locationKey}Id`];
+    const locationKey = group.dataset?.choiceParam || (isPartyGroup ? 'party' : ['cone', 'relic'].find(kind => group.dataset?.[`${kind}Group`] !== undefined));
+    const choiceId = button => button.dataset.choiceId || (isPartyGroup ? button.dataset.choice.slice('party-'.length) : button.dataset[`${locationKey}Id`]);
     let available = buttons;
     function availableChoices() {
       if (!isPartyGroup) return buttons;
@@ -250,7 +250,11 @@
       const position = data.members.findIndex(member => member.id === pinned.slot);
       for (const button of variantChoices) button.hidden = button.dataset.costVariantChoice.split(',')[position] !== pinned.id;
       const costChoices = preview.querySelector('[data-cost-variant-choices]');
-      if (costChoices) costChoices.hidden = ![...variantChoices].some(button => !button.hidden);
+      if (costChoices) {
+        const count = [...variantChoices].filter(button => !button.hidden).length;
+        costChoices.hidden = count === 0;
+        costChoices.querySelector('summary').textContent = `투자 순서가 있는 대체 편성 ${count}개`;
+      }
     }
 
     function blockedReason(slot, id, lineup = selected) {
@@ -403,7 +407,9 @@
       renderPreview();
       updatePartyLineup();
       status.textContent = '기본 편성으로 복원했습니다.';
-      preview.querySelector('.roster-member:not([hidden]) a')?.focus();
+      const target = preview.querySelector('.roster-member:not([hidden]) a[href]') || status;
+      if (target === status) status.setAttribute('tabindex', '-1');
+      target.focus();
     });
     status.textContent = pinned ? `${characterNames.get(pinned.id)} 고정 편성` : '초상 또는 이름으로 육성을 보고, 교체 버튼으로 편성을 바꿀 수 있습니다.';
     readPartyLineup();
@@ -479,6 +485,13 @@
         const matches = variants ? Boolean(matchingVariant) : partyWords.every(word => matchesQueryText(partyTarget, word));
         party.hidden = party.dataset.party !== category || !matches;
         if (variants) party.setAttribute('href', partyWords.length && matchingVariant ? matchingVariant.href : partyLinks.get(party));
+        const matchLabel = party.querySelector('[data-party-match]');
+        if (matchLabel) {
+          const matchedMember = matchingVariant?.members?.some(name =>
+            partyWords.some(word => matchesQueryText(normalizeName(name), word)));
+          matchLabel.textContent = partyWords.length ? matchingVariant?.label || (matchedMember ? '기본 멤버' : '') : '';
+          matchLabel.hidden = !matchLabel.textContent;
+        }
         if (!party.hidden) partyCount++;
       }
       if (partySearch) {
@@ -516,7 +529,7 @@
       if (writeLocation) {
         const params = new URLSearchParams();
         params.set('view', view);
-        if (view === 'party' && category) params.set('category', category);
+        if (category && (view === 'party' || category !== categories[0]?.dataset.category)) params.set('category', category);
         if (search?.value.trim()) params.set('q', search.value.trim());
         if (partySearch?.value.trim()) params.set('pq', partySearch.value.trim());
         if (selectedElement) params.set('element', selectedElement);
@@ -681,7 +694,7 @@
       if (query.value.trim()) params.set('q', query.value.trim());
       if (selectedGame) params.set('game', selectedGame);
       if (kind) params.set('kind', kind);
-      try { history.replaceState(null, '', location.pathname + (params.size ? '?' + params.toString() : '')); } catch { /* Offline files may restrict history updates. */ }
+      try { history.replaceState(history.state, '', location.pathname + (params.size ? '?' + params.toString() : '')); } catch { /* Offline files may restrict history updates. */ }
     }
   }
   for (const field of [query, game, type].filter(Boolean)) field.addEventListener(field === query ? 'input' : 'change', () => update(true));

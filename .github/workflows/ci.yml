@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,6 +26,14 @@ jobs:
 
       - name: Run automated test suites
         run: npm test
+      - name: Check catalog navigation and party choices in Chromium
+        env:
+          NODE_PATH: ${{ runner.temp }}/archive-browser/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/archive-browser" --no-save --no-package-lock playwright@1.56.1
+          "$NODE_PATH/.bin/playwright" install --with-deps chromium
+          node qa/formation-journeys.cjs
+          node qa/registered-catalog.cjs
 
       - name: Verify tracked generated artifacts are up to date
         run: git diff --exit-code

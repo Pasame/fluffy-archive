@@ -290,11 +290,11 @@ test('개인 추천은 최신 대체를 보존하고 회차 추천은 당시 사
 
   const options = { recommendations, agents: testRoster.agents, prefix: '', escape: String }
   const profile = agentRecommendationContent({ ...options, agent: roster.agents.find(a => a.id === '1611') })
-  assert.match(profile, /data-zzz-team-alternative="1661" data-zzz-replaces="1211"/)
-  assert.doesNotMatch(profile, /data-zzz-team-variant="fixture-live-linked"/)
+  assert.match(profile, /data-zzz-formation-template="fixture-live-single"/)
+  assert.doesNotMatch(profile, /data-zzz-formation-template="fixture-live-linked"/)
   assert.match(profile, /fixture-late-evidence/)
   const retained = agentRecommendationContent({ ...options, agent: roster.agents.find(a => a.id === '1211') })
-  assert.match(retained, /data-zzz-team-variant="fixture-live-linked"/)
+  assert.match(retained, /data-zzz-formation-template="fixture-live-linked"/)
   const boss = bossPage(options)
   assert.doesNotMatch(boss, /fixture-live|fixture-late-evidence|data-zzz-team-alternative="1661"/)
   assert.match(boss, /data-zzz-team-alternative="1571" data-zzz-replaces="1621"/)

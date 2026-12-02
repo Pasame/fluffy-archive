@@ -161,9 +161,10 @@ test('목표 스탯 각주는 공통과 단계별 조건이 맞는 칸에만 나
   assert.match(speedPanel, /id="zzz-target-speed-stat-note-3" tabindex="-1"><strong>스탯 A · 종결<\/strong> 출처가 제시한 상한 <a href="#zzz-target-speed-stat-ref-3"/);
   assert.match(damagePanel, /<th scope="row"><span class="zzz-stat-value">스탯 B[\s\S]*?출처가 명시한 공통 조건[\s\S]*?<\/th>/);
   assert.match(damagePanel, /<td data-tier="추천">—<\/td><td data-tier="준종결">—<\/td><td data-tier="종결"><span class="zzz-stat-value">3–4/);
-  for (const [panel, caption] of [[speedPanel, '스탯 A'], [damagePanel, '스탯 B']]) {
-    assert.equal((panel.match(/href="https:\/\/example\.com\/build"/g) || []).length, 1);
-    assert.ok(panel.includes(`<small>${caption} · 공통 스탯</small>`));
+  for (const panel of [speedPanel, damagePanel]) assert.match(panel, /href="#profile-source-list">목표 스탯 출처/);
+  assert.equal((html.match(/href="https:\/\/example\.com\/build"/g) || []).length, 1);
+  for (const scope of ['육성 개요', '목표 스탯 · 세팅 A · 스탯 A', '목표 스탯 · 세팅 B · 스탯 B', '형상 시네마 · M2']) {
+    assert.ok(html.includes(scope), scope);
   }
   const ids = [...html.matchAll(/ id="(zzz-target-[^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
@@ -177,6 +178,25 @@ test('한 단계와 완전히 같은 공통 조건만 스탯명에서 반복하�
   assert.match(html, /<th scope="row">스탯 A<\/th>/);
   assert.match(html, /스탯 A · 추천<\/strong> 추천 조건/);
   assert.match(html, /<strong>공통 스탯<\/strong> 공통 스탯 조건/);
+});
+
+test('출시 적용 범위와 계산 여부는 해당 값 옆에만 표시하고, 값 없는 세팅에서 있는 세팅으로 연결한다', () => {
+  const books = require('./site/skill-guides/zzz.json');
+  const profiles = loadAgentProfiles({ roster, docs });
+  const agentHtml = id => agentProfilePage({
+    agent: roster.agents.find(agent => agent.id === id), profile: profiles.get(id),
+    prefix: '../../../../', escape, skillBook: books,
+  });
+  const kafka = agentHtml('1651');
+  assert.match(kafka, /초당 2\.88[^<]*[\s\S]*?<small class="stat-value-context">추가 능력 상한<\/small><small class="calculated-stat">출시 전 자체 계산<\/small>/);
+  assert.match(kafka, /실전 종결 범위는 아직 확인되지 않았습니다/);
+  const ben = agentHtml('1121');
+  assert.match(ben, /href="\?disc=counter#setup">반격 피해 목표 스탯 보기/);
+  assert.match(ben, /id="target-counter"[\s\S]*?1,400–2,600\+/);
+  const lucy = agentHtml('1151');
+  assert.doesNotMatch(lucy, /<summary>운영 자세히<\/summary>/);
+  const duplicated = 'https://www.prydwen.gg/zenless/characters/lucy';
+  assert.equal(lucy.split(`href="${duplicated}"`).length - 1, 1);
 });
 
 test('출처가 있는 각주라도 값 없는 단계, 빈 설명, 알 수 없는 단계 키에 연결할 수 없다', () => {
