@@ -169,6 +169,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     const row = (doc, pinned) => ({
       search: [title, doc.party.lead, ...partyRoster(doc.party, pinned).map(member => member.name)].join(' '),
       href: partyDestination(doc, prefix, pinned),
+      ...(!pinned && { members: doc.party.members.map(member => member.name) }),
       label: pinned ? `${pinned.slot.name} 대체 · ${pinned.character.name}` : '',
     });
     return [...variants.map(doc => row(doc)), ...variants.flatMap(doc =>

@@ -307,6 +307,11 @@
       for (let index = 0; index < inputs.length; index++) {
         const other = inputs[1 - index].value;
         for (const option of inputs[index].options) option.disabled = !!option.value && option.value === other;
+        const face = inputs[index].parentElement.querySelector('img');
+        const portrait = data.people[inputs[index].value]?.portrait;
+        face.hidden = !portrait;
+        if (portrait) face.src = portrait;
+        else face.removeAttribute('src');
       }
       feedback.textContent = inputs.every(input => input.value) && inputs[0].value !== inputs[1].value
         ? '3이상 조건 충족 · 레미엘과 다른 이상 2명'

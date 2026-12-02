@@ -220,7 +220,7 @@ const partyTiles = [
   control({ party: 'dot', partySearch: '히실렌스 카프카 블랙 스완 곽향' }),
   control({ party: 'elation', partySearch: '환락 하이퍼캐리 에바네시아 은랑 LV.999 스파키 웨이브 효광 아하 펄', partyVariants: JSON.stringify([
     { search: '환락 하이퍼캐리 에바네시아 효광 아하 펄', href: '/party?party=eva' },
-    { search: '환락 하이퍼캐리 스파키 효광 아하 펄', href: '/party?party=sparxie' },
+    { search: '환락 하이퍼캐리 스파키 효광 아하 펄', members: ['스파키', '효광', '아하', '펄'], href: '/party?party=sparxie' },
     { search: '환락 하이퍼캐리 에바네시아 효광 아하 곽향', href: '/party?party=eva&member=1217&slot=1503', label: '펄 대체 · 곽향' },
   ]) }),
 ];
@@ -261,6 +261,7 @@ assert.equal(partyEmpty.hidden, false, 'grouped dealers do not create a nonexist
 partyQuery.value = '스파키';
 partyQuery.events.input();
 assert.equal(partyTiles[1].getAttribute('href'), '/party?party=sparxie', 'matching grouped dealer opens directly');
+assert.equal(partyLabels[1].textContent, '기본 멤버');
 console.log('PASS party search restores its URL and combines member names with category without changing sort order');
 
 function previewFixture(data, costs, goals, variantKeys = []) {

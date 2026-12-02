@@ -10,6 +10,7 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
     ? agents.filter(item => item.id !== agent.id && item.specialty === '이상' && item.releaseStatus !== 'upcoming')
     : [];
   const people = new Set([
+    ...manual.map(item => item.id),
     ...entries.flatMap(entry => entry.team.members.map(member => member.agentId)),
     ...groups.flatMap(group => group.entries.flatMap(entry => entry.picks || [])).filter(Boolean),
   ]);
@@ -41,8 +42,8 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
   const peopleById = new Map(agents.map(item => [item.id, item]));
   const link = id => id === agent.id ? escape(agent.name)
     : '<a class="text-link" href="' + prefix + agentProfilePath(id) + '">' + escape(peopleById.get(id).name) + '</a>';
-  const manualChoices = name => '<label>' + name + '<select data-zzz-formation-manual-pick><option value="">선택 안 함</option>' +
-    manual.map(item => '<option value="' + escape(item.id) + '">' + escape(item.name) + '</option>').join('') + '</select></label>';
+  const manualChoices = name => '<label>' + name + '<span class="zzz-manual-choice"><img alt="" width="32" height="32" hidden><select data-zzz-formation-manual-pick><option value="">선택 안 함</option>' +
+    manual.map(item => '<option value="' + escape(item.id) + '">' + escape(item.name) + '</option>').join('') + '</select></span></label>';
   return '<div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="' + entries.length + '">' +
     '<script type="application/json" data-zzz-formation-data>' + data + '</script>' +
     '<div data-zzz-formation-groups hidden></div>' +

@@ -94,6 +94,7 @@ async function verify(page, home, touch, screenshotDir) {
   assert.equal(await slots.nth(1).locator('option:disabled').getAttribute('value'), await slots.nth(0).inputValue());
   await slots.nth(1).selectOption({ index: 2 });
   assert.match(await manual.locator('[role="status"]').innerText(), /3이상 조건 충족/);
+  assert.equal(await manual.locator('img:visible').evaluateAll(images => Promise.all(images.map(img => img.decode())).then(() => images.length)), 2);
   assert.equal(await current.getAttribute('data-zzz-team'), selected);
   await activate(manual.locator('summary'));
   await page.locator('#recommended-teams').evaluate(section => section.scrollIntoView({ block: 'start' }));

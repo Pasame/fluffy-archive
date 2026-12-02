@@ -487,7 +487,9 @@
         if (variants) party.setAttribute('href', partyWords.length && matchingVariant ? matchingVariant.href : partyLinks.get(party));
         const matchLabel = party.querySelector('[data-party-match]');
         if (matchLabel) {
-          matchLabel.textContent = partyWords.length ? matchingVariant?.label || '' : '';
+          const matchedMember = matchingVariant?.members?.some(name =>
+            partyWords.some(word => matchesQueryText(normalizeName(name), word)));
+          matchLabel.textContent = partyWords.length ? matchingVariant?.label || (matchedMember ? '기본 멤버' : '') : '';
           matchLabel.hidden = !matchLabel.textContent;
         }
         if (!party.hidden) partyCount++;
