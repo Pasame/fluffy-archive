@@ -368,7 +368,7 @@
   margin-inline-end: 5px;
   vertical-align: middle;
 }
-.zzz-team-reason { margin: 8px 0 0; font-size: .875rem; }
+.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
   margin: 0 0 6px;
@@ -472,13 +472,86 @@
 
 .zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
 .zzz-formation-selector [hidden] { display: none !important; }
-[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+.zzz-formation-options {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 6px;
 }
-[data-zzz-formation-groups] { margin-bottom: 8px; }
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
 .zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
 .zzz-formation-button {
@@ -506,6 +579,24 @@
   color: var(--accent);
   font-weight: 700;
 }
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
 .zzz-formation-gallery {
   min-inline-size: 0;
   margin: 0 0 8px;
@@ -529,11 +620,22 @@
   border-radius: 9px;
 }
 .zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
-.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
 .zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
   min-block-size: var(--formation-control);
   padding: 8px 3px;
@@ -562,12 +664,24 @@
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
 @media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
   [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .zzz-team--current-formation { padding: 8px; }
   .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
 .zzz-profile-back { justify-self: start; margin: 0; }
@@ -903,23 +1017,23 @@
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="6"><script type="application/json" data-zzz-formation-data>{"agent":"1641","roleIcons":{"stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"entries":[{"id":"guide-1411-1511-1641","picks":["1511","1411"],"flexible":false}]},{"id":"triple-anomaly","label":"3이상","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"phoenix-triple","picks":["1561","1581"],"flexible":true},{"id":"guide-1331-1581-1641","picks":["1331","1581"],"flexible":true}]},{"id":"anomaly","label":"이상 연계","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"guide-1331-1411-1641","picks":["1331","1411"],"flexible":true},{"id":"guide-1411-1561-1641","picks":["1561","1411"],"flexible":true},{"id":"guide-1411-1541-1641","picks":["1541","1411"],"flexible":true}]}],"teams":{"guide-1411-1511-1641":{"name":"피닉스 그로기 중 이상","members":["1641","1511","1411"]},"phoenix-triple":{"name":"피닉스 삼중 이상","members":["1641","1561","1581"]},"guide-1331-1581-1641":{"name":"피닉스 난개·변이","members":["1641","1331","1581"]},"guide-1331-1411-1641":{"name":"피닉스 작열·난개","members":["1641","1331","1411"]},"guide-1411-1561-1641":{"name":"피닉스 바람 난류","members":["1641","1561","1411"]},"guide-1411-1541-1641":{"name":"피닉스 교대 이상·혼돈","members":["1641","1541","1411"]}},"people":{"1331":{"name":"비비안","portrait":"../../../../site/assets/zzz/agents/1331.webp"},"1411":{"name":"우키나미 유즈하","portrait":"../../../../site/assets/zzz/agents/1411.webp"},"1511":{"name":"남궁우","portrait":"../../../../site/assets/zzz/agents/1511.webp"},"1541":{"name":"프로미아","portrait":"../../../../site/assets/zzz/agents/1541.webp"},"1561":{"name":"벨리나·에어기드","portrait":"../../../../site/assets/zzz/agents/1561.webp"},"1581":{"name":"레미엘 댄","portrait":"../../../../site/assets/zzz/agents/1581.webp"},"1641":{"name":"피닉스 레파엘라","portrait":"../../../../site/assets/zzz/agents/1641.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1411-1511-1641">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="6"><script type="application/json" data-zzz-formation-data>{"agent":"1641","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1641"],"entries":[{"id":"guide-1411-1511-1641","picks":["1511","1411"],"flexible":false}]},{"id":"triple-anomaly","label":"3이상","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1641"],"entries":[{"id":"phoenix-triple","picks":["1561","1581"],"flexible":true},{"id":"guide-1331-1581-1641","picks":["1331","1581"],"flexible":true}]},{"id":"anomaly","label":"이상 연계","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1641"],"entries":[{"id":"guide-1331-1411-1641","picks":["1331","1411"],"flexible":true},{"id":"guide-1411-1561-1641","picks":["1561","1411"],"flexible":true},{"id":"guide-1411-1541-1641","picks":["1541","1411"],"flexible":true}]}],"teams":{"guide-1411-1511-1641":{"name":"피닉스 그로기 중 이상","members":["1641","1511","1411"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"]},"phoenix-triple":{"name":"피닉스 삼중 이상","members":["1641","1561","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1331-1581-1641":{"name":"피닉스 난개·변이","members":["1641","1331","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1331-1411-1641":{"name":"피닉스 작열·난개","members":["1641","1331","1411"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1411-1561-1641":{"name":"피닉스 바람 난류","members":["1641","1561","1411"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1411-1541-1641":{"name":"피닉스 교대 이상·혼돈","members":["1641","1541","1411"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]}},"people":{"1331":{"name":"비비안","portrait":"../../../../site/assets/zzz/agents/1331.webp"},"1411":{"name":"우키나미 유즈하","portrait":"../../../../site/assets/zzz/agents/1411.webp"},"1511":{"name":"남궁우","portrait":"../../../../site/assets/zzz/agents/1511.webp"},"1541":{"name":"프로미아","portrait":"../../../../site/assets/zzz/agents/1541.webp"},"1561":{"name":"벨리나·에어기드","portrait":"../../../../site/assets/zzz/agents/1561.webp"},"1581":{"name":"레미엘 댄","portrait":"../../../../site/assets/zzz/agents/1581.webp"},"1641":{"name":"피닉스 레파엘라","portrait":"../../../../site/assets/zzz/agents/1641.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1411-1511-1641">
       <h4>피닉스 그로기 중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1641">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1511">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1511/index.html" data-party-member="roster:2:1511"><img src="../../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·이상 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -928,27 +1042,38 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 남궁우</strong>
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1511" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 남궁우</strong> → 앞자리 <strong>1번 피닉스 레파엘라</strong>
+        </p>
       <p class="zzz-team-reason">남궁우가 격파와 에테르 이상 축적을 함께 맡는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>남궁우</strong> · 그로기·이상 상태의 적에게 극성 혼돈 발동 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="guide-1411-1511-1641"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1411-1511-1641">
       <h4>피닉스 그로기 중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1641">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1511">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1511/index.html" data-party-member="roster:2:1511"><img src="../../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·이상 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -957,27 +1082,38 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 남궁우</strong>
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1511" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 남궁우</strong> → 앞자리 <strong>1번 피닉스 레파엘라</strong>
+        </p>
       <p class="zzz-team-reason">남궁우가 격파와 에테르 이상 축적을 함께 맡는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>남궁우</strong> · 그로기·이상 상태의 적에게 극성 혼돈 발동 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="phoenix-triple"><article class="zzz-team zzz-team--current-formation" data-zzz-team="phoenix-triple">
       <h4>피닉스 삼중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1641">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>바람 이상·난류</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person" data-zzz-team-primary="1581">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -986,27 +1122,38 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>불</strong> <span>(레미엘 바로 다음 · 피닉스 레파엘라)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 벨리나·에어기드</strong>
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 벨리나·에어기드</strong> → 앞자리 <strong>1번 피닉스 레파엘라</strong>
+        </p>
       <p class="zzz-team-reason">피닉스의 작열로 이상 피해에 치명타 효과를 더하고, 벨리나가 난류를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">레미엘은 이상 세 명으로 변이 계수를 높이며 피닉스의 치명타 효과를 자신의 이상 피해에도 받는다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.youtube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">절망 기르타블리르 · 레미엘·피닉스·벨리나 플레이 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zolotube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">같은 플레이 영상의 제목과 편성 기록 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/phoenix" target="_blank" rel="noopener noreferrer">Prydwen · 피닉스 파티 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">레미엘은 이상 세 명으로 변이 계수를 높이며 피닉스의 치명타 효과를 자신의 이상 피해에도 받는다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.youtube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">절망 기르타블리르 · 레미엘·피닉스·벨리나 플레이 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zolotube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">같은 플레이 영상의 제목과 편성 기록 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/phoenix" target="_blank" rel="noopener noreferrer">Prydwen · 피닉스 파티 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1331-1581-1641"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1331-1581-1641">
       <h4>피닉스 난개·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1641">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:2:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person" data-zzz-team-primary="1581">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1015,27 +1162,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>불</strong> <span>(레미엘 바로 다음 · 피닉스 레파엘라)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 비비안</strong>
+        </p>
       <p class="zzz-team-reason">비비안이 깃털을 확보하고 동료의 강화 특수 스킬에 난개를 더한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1331-1411-1641"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1331-1411-1641">
       <h4>피닉스 작열·난개</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1641">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:2:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1044,27 +1197,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 비비안</strong>
+        </p>
       <p class="zzz-team-reason">비비안이 깃털을 확보하고 동료의 강화 특수 스킬에 난개를 더한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/vivian-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 비비안 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/vivian-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 비비안 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1411-1561-1641"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1411-1561-1641">
       <h4>피닉스 바람 난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1641">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>바람 이상·난류</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1073,27 +1232,38 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 벨리나·에어기드</strong>
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 벨리나·에어기드</strong> → 앞자리 <strong>1번 피닉스 레파엘라</strong>
+        </p>
       <p class="zzz-team-reason">벨리나를 유지하고 레미엘 자리에 유즈하를 쓰는 대안이다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">이상 축적을 앞당겨 난류 횟수를 늘린다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/phoenix" target="_blank" rel="noopener noreferrer">Prydwen · 피닉스 파티 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">이상 축적을 앞당겨 난류 횟수를 늘린다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/phoenix" target="_blank" rel="noopener noreferrer">Prydwen · 피닉스 파티 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1411-1541-1641"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1411-1541-1641">
       <h4>피닉스 교대 이상·혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1641">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1541">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1541/index.html" data-party-member="roster:2:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>얼음 이상·난개 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1102,9 +1272,15 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 프로미아</strong>
+        </p>
       <p class="zzz-team-reason">프로미아가 얼음 이상과 난개를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>피닉스 삼중 이상</strong> · 피닉스 레파엘라 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a> · <a class="text-link" href="../../../../games/zzz/agents/1581/index.html">레미엘 댄</a></li><li><strong>피닉스 난개·변이</strong> · 피닉스 레파엘라 · <a class="text-link" href="../../../../games/zzz/agents/1331/index.html">비비안</a> · <a class="text-link" href="../../../../games/zzz/agents/1581/index.html">레미엘 댄</a></li><li><strong>피닉스 작열·난개</strong> · 피닉스 레파엘라 · <a class="text-link" href="../../../../games/zzz/agents/1331/index.html">비비안</a> · <a class="text-link" href="../../../../games/zzz/agents/1411/index.html">우키나미 유즈하</a></li><li><strong>피닉스 바람 난류</strong> · 피닉스 레파엘라 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a> · <a class="text-link" href="../../../../games/zzz/agents/1411/index.html">우키나미 유즈하</a></li><li><strong>피닉스 교대 이상·혼돈</strong> · 피닉스 레파엘라 · <a class="text-link" href="../../../../games/zzz/agents/1541/index.html">프로미아</a> · <a class="text-link" href="../../../../games/zzz/agents/1411/index.html">우키나미 유즈하</a></li></ul></details></noscript></div><ul class="zzz-boss-links" aria-label="이 에이전트의 보스별 추천"><li><a class="text-link" href="../../../../games/zzz/bosses/index.html#scorched-phaethon" data-agent-boss="scorched-phaethon">태양의 잔불·파에톤 추천 보기 <span aria-hidden="true">→</span></a></li><li><a class="text-link" href="../../../../games/zzz/bosses/index.html#integrated-girtablullu" data-agent-boss="integrated-girtablullu">융합·기르타블리르 추천 보기 <span aria-hidden="true">→</span></a></li></ul>
     </section>
@@ -1114,7 +1290,7 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=778768677661" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=e22e525a3f22" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

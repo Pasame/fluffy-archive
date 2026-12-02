@@ -76,7 +76,7 @@
   margin-inline-end: 5px;
   vertical-align: middle;
 }
-.zzz-team-reason { margin: 8px 0 0; font-size: .875rem; }
+.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
   margin: 0 0 6px;
@@ -180,13 +180,86 @@
 
 .zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
 .zzz-formation-selector [hidden] { display: none !important; }
-[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+.zzz-formation-options {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 6px;
 }
-[data-zzz-formation-groups] { margin-bottom: 8px; }
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
 .zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
 .zzz-formation-button {
@@ -214,6 +287,24 @@
   color: var(--accent);
   font-weight: 700;
 }
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
 .zzz-formation-gallery {
   min-inline-size: 0;
   margin: 0 0 8px;
@@ -237,11 +328,22 @@
   border-radius: 9px;
 }
 .zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
-.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
 .zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
   min-block-size: var(--formation-control);
   padding: 8px 3px;
@@ -270,10 +372,22 @@
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
 @media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
   [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .zzz-team--current-formation { padding: 8px; }
   .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }

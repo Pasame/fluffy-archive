@@ -16,11 +16,11 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
   ]);
   const payload = {
     agent: agent.id,
-    roleIcons: Object.fromEntries(Object.entries({ stun: '격파', support: '지원' }).map(([key, name]) =>
+    roleIcons: Object.fromEntries(Object.entries({ damage: '강공', stun: '격파', support: '지원', anomaly: '이상', rupture: '명파', shatter: '단조' }).map(([key, name]) =>
       [key, catalogAssetPath(catalogAssets, 'specialties', name)]).filter(([, file]) => file).map(([key, file]) => [key, prefix + file])),
     groups: groups.map(group => ({
       id: group.id, label: group.label, note: group.note,
-      mode: group.mode, axes: group.axes,
+      mode: group.mode, axes: group.axes, fixedAgentIds: group.fixedAgentIds || [agent.id],
       entries: group.entries.map(entry => ({
         id: entry.team.id, picks: entry.picks || [], flexible: !!entry.flexible,
         alternatePicks: entry.alternatePicks,
@@ -29,6 +29,8 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
     })),
     teams: Object.fromEntries(entries.map(({team}) => [team.id, {
       name: team.name, members: team.members.map(({agentId}) => agentId),
+      roleKinds: team.members.map(({roleKind}) => roleKind),
+      specialties: team.members.map(({specialty}) => specialty),
     }])),
     people: Object.fromEntries(agents.filter(item => people.has(item.id)).map(item => [
       item.id, { name: item.name, portrait: prefix + item.portrait },

@@ -368,7 +368,7 @@
   margin-inline-end: 5px;
   vertical-align: middle;
 }
-.zzz-team-reason { margin: 8px 0 0; font-size: .875rem; }
+.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
   margin: 0 0 6px;
@@ -472,13 +472,86 @@
 
 .zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
 .zzz-formation-selector [hidden] { display: none !important; }
-[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+.zzz-formation-options {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 6px;
 }
-[data-zzz-formation-groups] { margin-bottom: 8px; }
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
 .zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
 .zzz-formation-button {
@@ -506,6 +579,24 @@
   color: var(--accent);
   font-weight: 700;
 }
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
 .zzz-formation-gallery {
   min-inline-size: 0;
   margin: 0 0 8px;
@@ -529,11 +620,22 @@
   border-radius: 9px;
 }
 .zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
-.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
 .zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
   min-block-size: var(--formation-control);
   padding: 8px 3px;
@@ -562,12 +664,24 @@
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
 @media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
   [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .zzz-team--current-formation { padding: 8px; }
   .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
 .zzz-profile-back { justify-self: start; margin: 0; }
@@ -887,23 +1001,23 @@
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="19"><script type="application/json" data-zzz-formation-data>{"agent":"1401","roleIcons":{"stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"entries":[{"id":"guide-1401-1411-1511","picks":["1511","1411"],"flexible":false},{"id":"guide-1401-1491-1511","picks":["1511","1491"],"flexible":false,"transitions":[{"fromTeamId":"guide-1401-1411-1511","fromTeamName":"앨리스 그로기 중 이상","condition":"수나의 장막과 표식 피해를 계속 유지할 때 선택한다.","sources":[{"id":"icy-party-1511","label":"Icy Veins · 남궁우 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1511","label":"남궁우 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1411","toAgentId":"1491"}]}]}]},{"id":"triple-anomaly","label":"3이상","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"guide-1171-1401-1581","picks":["1171","1581"],"flexible":true},{"id":"guide-1401-1561-1581","picks":["1581","1561"],"flexible":true}]},{"id":"anomaly","label":"이상 연계","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"alice-disorder","picks":["1331","1411"],"flexible":true},{"id":"guide-1221-1401-1411","picks":["1221","1411"],"flexible":true},{"id":"guide-1261-1401-1411","picks":["1261","1411"],"flexible":true},{"id":"guide-1401-1411-1561","picks":["1561","1411"],"flexible":true},{"id":"guide-1091-1401-1411","picks":["1091","1411"],"flexible":true},{"id":"alice-burn","picks":["1171","1411"],"flexible":true,"transitions":[{"fromTeamId":"alice-disorder","fromTeamName":"앨리스 혼돈","condition":"에테르보다 불이 유리하거나 비비안을 다른 팀에 사용할 때 선택한다.","sources":[{"id":"skill-1171","label":"버니스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"icy-party-1171","label":"Icy Veins · 버니스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1331","toAgentId":"1171"}]}]},{"id":"guide-1311-1331-1401","picks":["1331","1311"],"flexible":true,"transitions":[{"fromTeamId":"alice-disorder","fromTeamName":"앨리스 혼돈","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","sources":[{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1331","label":"비비안 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1311","label":"아스트라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1411","toAgentId":"1311"}]}]},{"id":"guide-1331-1401-1491","picks":["1331","1491"],"flexible":true,"transitions":[{"fromTeamId":"alice-disorder","fromTeamName":"앨리스 혼돈","condition":"수나의 장막과 표식 피해를 계속 유지할 때 선택한다.","sources":[{"id":"icy-party-1491","label":"Icy Veins · 수나 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/sunna-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1331","label":"비비안 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1411","toAgentId":"1491"}]}]},{"id":"guide-1181-1401-1411","picks":["1181","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1221-1401-1411","fromTeamName":"앨리스 교대 이상·혼돈","condition":"전기 이상이 유리하면 그레이스가 직접 나와 전력을 소모해 감전을 건다.","sources":[{"id":"icy-party-1181","label":"Icy Veins · 그레이스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/grace-howard-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1221","label":"Icy Veins · 야나기 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/tsukishiro-yanagi-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1181","label":"그레이스 하워드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1181.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1221","toAgentId":"1181"}]}]},{"id":"guide-1261-1271-1401","picks":["1271","1261"],"flexible":true,"transitions":[{"fromTeamId":"guide-1261-1401-1411","fromTeamName":"앨리스 극성 강타·물리 혼돈","condition":"세스가 바로 앞 동료에게 실드와 이상 마스터리를 넘긴다. 2번 세스 · 3번 제인 순서로 배치한다.","sources":[{"id":"icy-party-1271","label":"Icy Veins · 세스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/seth-lowell-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1261","label":"Icy Veins · 제인 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/jane-doe-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1271","label":"세스 로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1271.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1261","label":"제인 도 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1261.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1261","toAgentId":"1271"},{"slot":3,"fromAgentId":"1411","toAgentId":"1261"}]}]}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"guide-1311-1401-1411","picks":["1311","1411"],"flexible":true},{"id":"guide-1341-1401-1411","picks":["1341","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"장막과 피해 지원이 필요할 때 자오를 편성한다.","sources":[{"id":"icy-party-1341","label":"Icy Veins · 자오 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/zhao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1341","label":"자오 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1341"}]}]},{"id":"guide-1401-1411-1491","picks":["1491","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"수나의 장막과 표식 피해를 계속 유지할 때 선택한다.","sources":[{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1491"}]}]},{"id":"guide-1031-1401-1411","picks":["1031","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","sources":[{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1031","label":"니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1071-1401-1411","picks":["1071","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"공격이 자주 끊기는 전투에서는 카이사르의 실드와 공격력 버프를 받는다.","sources":[{"id":"icy-party-1071","label":"Icy Veins · 카이사르 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/caesar-king-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1071","label":"카이사르 킹 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1071.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1071"}]}]}]}],"teams":{"guide-1401-1411-1511":{"name":"앨리스 그로기 중 이상","members":["1401","1511","1411"]},"guide-1401-1491-1511":{"name":"앨리스 그로기 중 이상","members":["1401","1511","1491"]},"guide-1171-1401-1581":{"name":"앨리스 삼중 이상·변이","members":["1401","1171","1581"]},"guide-1401-1561-1581":{"name":"앨리스 삼중 이상·난류","members":["1401","1581","1561"]},"alice-disorder":{"name":"앨리스 혼돈","members":["1401","1331","1411"]},"guide-1221-1401-1411":{"name":"앨리스 교대 이상·혼돈","members":["1401","1221","1411"]},"guide-1261-1401-1411":{"name":"앨리스 극성 강타·물리 혼돈","members":["1401","1261","1411"]},"guide-1401-1411-1561":{"name":"앨리스 바람 난류","members":["1401","1561","1411"]},"guide-1091-1401-1411":{"name":"미야비 교대 이상·혼돈","members":["1091","1401","1411"]},"alice-burn":{"name":"앨리스와 버니스","members":["1401","1171","1411"]},"guide-1311-1331-1401":{"name":"앨리스 대기 중 이상·혼돈","members":["1401","1331","1311"]},"guide-1331-1401-1491":{"name":"앨리스 대기 중 이상·혼돈","members":["1401","1331","1491"]},"guide-1181-1401-1411":{"name":"앨리스 교대 이상·혼돈","members":["1401","1181","1411"]},"guide-1261-1271-1401":{"name":"앨리스 극성 강타·물리 혼돈","members":["1401","1271","1261"]},"guide-1311-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1311","1411"]},"guide-1341-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1341","1411"]},"guide-1401-1411-1491":{"name":"앨리스 이중 지원","members":["1401","1491","1411"]},"guide-1031-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1031","1411"]},"guide-1071-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1071","1411"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1071":{"name":"카이사르 킹","portrait":"../../../../site/assets/zzz/agents/1071.webp"},"1091":{"name":"호시미 미야비","portrait":"../../../../site/assets/zzz/agents/1091.webp"},"1171":{"name":"버니스","portrait":"../../../../site/assets/zzz/agents/1171.webp"},"1181":{"name":"그레이스 하워드","portrait":"../../../../site/assets/zzz/agents/1181.webp"},"1221":{"name":"츠키시로 야나기","portrait":"../../../../site/assets/zzz/agents/1221.webp"},"1261":{"name":"제인 도","portrait":"../../../../site/assets/zzz/agents/1261.webp"},"1271":{"name":"세스 로웰","portrait":"../../../../site/assets/zzz/agents/1271.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1331":{"name":"비비안","portrait":"../../../../site/assets/zzz/agents/1331.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1401":{"name":"앨리스 타임필드","portrait":"../../../../site/assets/zzz/agents/1401.webp"},"1411":{"name":"우키나미 유즈하","portrait":"../../../../site/assets/zzz/agents/1411.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1511":{"name":"남궁우","portrait":"../../../../site/assets/zzz/agents/1511.webp"},"1561":{"name":"벨리나·에어기드","portrait":"../../../../site/assets/zzz/agents/1561.webp"},"1581":{"name":"레미엘 댄","portrait":"../../../../site/assets/zzz/agents/1581.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1411-1511">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="19"><script type="application/json" data-zzz-formation-data>{"agent":"1401","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1401"],"entries":[{"id":"guide-1401-1411-1511","picks":["1511","1411"],"flexible":false},{"id":"guide-1401-1491-1511","picks":["1511","1491"],"flexible":false,"transitions":[{"fromTeamId":"guide-1401-1411-1511","fromTeamName":"앨리스 그로기 중 이상","condition":"수나의 장막과 표식 피해를 계속 유지할 때 선택한다.","sources":[{"id":"icy-party-1511","label":"Icy Veins · 남궁우 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1511","label":"남궁우 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1411","toAgentId":"1491"}]}]}]},{"id":"triple-anomaly","label":"3이상","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1401"],"entries":[{"id":"guide-1171-1401-1581","picks":["1171","1581"],"flexible":true},{"id":"guide-1401-1561-1581","picks":["1581","1561"],"flexible":true}]},{"id":"anomaly","label":"이상 연계","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1401"],"entries":[{"id":"alice-disorder","picks":["1331","1411"],"flexible":true},{"id":"guide-1221-1401-1411","picks":["1221","1411"],"flexible":true},{"id":"guide-1261-1401-1411","picks":["1261","1411"],"flexible":true},{"id":"guide-1401-1411-1561","picks":["1561","1411"],"flexible":true},{"id":"guide-1091-1401-1411","picks":["1091","1411"],"flexible":true},{"id":"alice-burn","picks":["1171","1411"],"flexible":true,"transitions":[{"fromTeamId":"alice-disorder","fromTeamName":"앨리스 혼돈","condition":"에테르보다 불이 유리하거나 비비안을 다른 팀에 사용할 때 선택한다.","sources":[{"id":"skill-1171","label":"버니스 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"icy-party-1171","label":"Icy Veins · 버니스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1331","toAgentId":"1171"}]}]},{"id":"guide-1311-1331-1401","picks":["1331","1311"],"flexible":true,"transitions":[{"fromTeamId":"alice-disorder","fromTeamName":"앨리스 혼돈","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","sources":[{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1331","label":"비비안 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1311","label":"아스트라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1411","toAgentId":"1311"}]}]},{"id":"guide-1331-1401-1491","picks":["1331","1491"],"flexible":true,"transitions":[{"fromTeamId":"alice-disorder","fromTeamName":"앨리스 혼돈","condition":"수나의 장막과 표식 피해를 계속 유지할 때 선택한다.","sources":[{"id":"icy-party-1491","label":"Icy Veins · 수나 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/sunna-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1331","label":"비비안 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[3],"changes":[{"slot":3,"fromAgentId":"1411","toAgentId":"1491"}]}]},{"id":"guide-1181-1401-1411","picks":["1181","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1221-1401-1411","fromTeamName":"앨리스 교대 이상·혼돈","condition":"전기 이상이 유리하면 그레이스가 직접 나와 전력을 소모해 감전을 건다.","sources":[{"id":"icy-party-1181","label":"Icy Veins · 그레이스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/grace-howard-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1221","label":"Icy Veins · 야나기 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/tsukishiro-yanagi-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1181","label":"그레이스 하워드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1181.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1221","toAgentId":"1181"}]}]},{"id":"guide-1261-1271-1401","picks":["1271","1261"],"flexible":true,"transitions":[{"fromTeamId":"guide-1261-1401-1411","fromTeamName":"앨리스 극성 강타·물리 혼돈","condition":"세스가 바로 앞 동료에게 실드와 이상 마스터리를 넘긴다. 2번 세스 · 3번 제인 순서로 배치한다.","sources":[{"id":"icy-party-1271","label":"Icy Veins · 세스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/seth-lowell-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1261","label":"Icy Veins · 제인 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/jane-doe-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1411","label":"Icy Veins · 유즈하 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1271","label":"세스 로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1271.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1261","label":"제인 도 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1261.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1261","toAgentId":"1271"},{"slot":3,"fromAgentId":"1411","toAgentId":"1261"}]}]}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1401"],"entries":[{"id":"guide-1311-1401-1411","picks":["1311","1411"],"flexible":true},{"id":"guide-1341-1401-1411","picks":["1341","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"장막과 피해 지원이 필요할 때 자오를 편성한다.","sources":[{"id":"icy-party-1341","label":"Icy Veins · 자오 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/zhao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1341","label":"자오 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1341"}]}]},{"id":"guide-1401-1411-1491","picks":["1491","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"수나의 장막과 표식 피해를 계속 유지할 때 선택한다.","sources":[{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1491","label":"수나 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1491"}]}]},{"id":"guide-1031-1401-1411","picks":["1031","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","sources":[{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1031","label":"니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1071-1401-1411","picks":["1071","1411"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1401-1411","fromTeamName":"앨리스 이중 지원","condition":"공격이 자주 끊기는 전투에서는 카이사르의 실드와 공격력 버프를 받는다.","sources":[{"id":"icy-party-1071","label":"Icy Veins · 카이사르 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/caesar-king-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1311","label":"Icy Veins · 아스트라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/astra-yao-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1401","label":"Icy Veins · 앨리스 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1401","label":"앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1071","label":"카이사르 킹 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1071.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1411","label":"우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1071"}]}]}]}],"teams":{"guide-1401-1411-1511":{"name":"앨리스 그로기 중 이상","members":["1401","1511","1411"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"]},"guide-1401-1491-1511":{"name":"앨리스 그로기 중 이상","members":["1401","1511","1491"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"]},"guide-1171-1401-1581":{"name":"앨리스 삼중 이상·변이","members":["1401","1171","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1401-1561-1581":{"name":"앨리스 삼중 이상·난류","members":["1401","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"alice-disorder":{"name":"앨리스 혼돈","members":["1401","1331","1411"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1221-1401-1411":{"name":"앨리스 교대 이상·혼돈","members":["1401","1221","1411"],"roleKinds":["damage","damage","support"],"specialties":["이상","이상","지원"]},"guide-1261-1401-1411":{"name":"앨리스 극성 강타·물리 혼돈","members":["1401","1261","1411"],"roleKinds":["damage","damage","support"],"specialties":["이상","이상","지원"]},"guide-1401-1411-1561":{"name":"앨리스 바람 난류","members":["1401","1561","1411"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1091-1401-1411":{"name":"미야비 교대 이상·혼돈","members":["1091","1401","1411"],"roleKinds":["damage","damage","support"],"specialties":["이상","이상","지원"]},"alice-burn":{"name":"앨리스와 버니스","members":["1401","1171","1411"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1311-1331-1401":{"name":"앨리스 대기 중 이상·혼돈","members":["1401","1331","1311"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1331-1401-1491":{"name":"앨리스 대기 중 이상·혼돈","members":["1401","1331","1491"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1181-1401-1411":{"name":"앨리스 교대 이상·혼돈","members":["1401","1181","1411"],"roleKinds":["damage","damage","support"],"specialties":["이상","이상","지원"]},"guide-1261-1271-1401":{"name":"앨리스 극성 강타·물리 혼돈","members":["1401","1271","1261"],"roleKinds":["damage","support","damage"],"specialties":["이상","방어","이상"]},"guide-1311-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1311","1411"],"roleKinds":["damage","support","support"],"specialties":["이상","지원","지원"]},"guide-1341-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1341","1411"],"roleKinds":["damage","support","support"],"specialties":["이상","방어","지원"]},"guide-1401-1411-1491":{"name":"앨리스 이중 지원","members":["1401","1491","1411"],"roleKinds":["damage","support","support"],"specialties":["이상","지원","지원"]},"guide-1031-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1031","1411"],"roleKinds":["damage","support","support"],"specialties":["이상","지원","지원"]},"guide-1071-1401-1411":{"name":"앨리스 이중 지원","members":["1401","1071","1411"],"roleKinds":["damage","support","support"],"specialties":["이상","방어","지원"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1071":{"name":"카이사르 킹","portrait":"../../../../site/assets/zzz/agents/1071.webp"},"1091":{"name":"호시미 미야비","portrait":"../../../../site/assets/zzz/agents/1091.webp"},"1171":{"name":"버니스","portrait":"../../../../site/assets/zzz/agents/1171.webp"},"1181":{"name":"그레이스 하워드","portrait":"../../../../site/assets/zzz/agents/1181.webp"},"1221":{"name":"츠키시로 야나기","portrait":"../../../../site/assets/zzz/agents/1221.webp"},"1261":{"name":"제인 도","portrait":"../../../../site/assets/zzz/agents/1261.webp"},"1271":{"name":"세스 로웰","portrait":"../../../../site/assets/zzz/agents/1271.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1331":{"name":"비비안","portrait":"../../../../site/assets/zzz/agents/1331.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1401":{"name":"앨리스 타임필드","portrait":"../../../../site/assets/zzz/agents/1401.webp"},"1411":{"name":"우키나미 유즈하","portrait":"../../../../site/assets/zzz/agents/1411.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1511":{"name":"남궁우","portrait":"../../../../site/assets/zzz/agents/1511.webp"},"1561":{"name":"벨리나·에어기드","portrait":"../../../../site/assets/zzz/agents/1561.webp"},"1581":{"name":"레미엘 댄","portrait":"../../../../site/assets/zzz/agents/1581.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1411-1511">
       <h4>앨리스 그로기 중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1511">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1511/index.html" data-party-member="roster:2:1511"><img src="../../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·이상 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -912,27 +1026,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1511" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 남궁우</strong> → 앞자리 <strong>1번 앨리스 타임필드</strong>
+        </p>
       <p class="zzz-team-reason">남궁우가 격파와 에테르 이상 축적을 함께 맡는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 남궁우 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>남궁우</strong> · 그로기·이상 상태의 적에게 극성 혼돈 발동 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 남궁우 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="guide-1401-1411-1511"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1411-1511">
       <h4>앨리스 그로기 중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1511">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1511/index.html" data-party-member="roster:2:1511"><img src="../../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·이상 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -941,27 +1061,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1511" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 남궁우</strong> → 앞자리 <strong>1번 앨리스 타임필드</strong>
+        </p>
       <p class="zzz-team-reason">남궁우가 격파와 에테르 이상 축적을 함께 맡는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 남궁우 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>남궁우</strong> · 그로기·이상 상태의 적에게 극성 혼돈 발동 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 남궁우 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1401-1491-1511"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1491-1511">
       <h4>앨리스 그로기 중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1511">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1511/index.html" data-party-member="roster:2:1511"><img src="../../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·이상 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1491">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -970,27 +1096,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1511" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 남궁우</strong> → 앞자리 <strong>1번 앨리스 타임필드</strong>
+        </p>
       <p class="zzz-team-reason">남궁우가 격파와 에테르 이상 축적을 함께 맡는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 남궁우 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>남궁우</strong> · 그로기·이상 상태의 적에게 극성 혼돈 발동 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/nangong-yu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 남궁우 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1171-1401-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1171-1401-1581">
       <h4>앨리스 삼중 이상·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:2:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 연소 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person" data-zzz-team-primary="1581">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -999,27 +1131,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>물리</strong> <span>(레미엘 바로 다음 · 앨리스 타임필드)</span></p>
+
       <p class="zzz-team-reason">버니스가 잿불을 남겨 대기 중에도 연소를 축적한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 앨리스 속성(물리)을 루멘 피해에 적용한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1401-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1561-1581">
       <h4>앨리스 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person" data-zzz-team-primary="1581">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1581/index.html" data-party-member="roster:2:1581"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1028,27 +1161,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="alice-disorder"><article class="zzz-team zzz-team--current-formation" data-zzz-team="alice-disorder">
       <h4>앨리스 혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:2:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1057,27 +1196,28 @@
 
       </li></ol>
 
+
       <p class="zzz-team-reason">비비안이 에테르 이상을 보태고 앨리스가 물리 이상을 이어 혼돈으로 검의를 회복한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하의 지원이 두 속성에 적용된다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 유즈하 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1221-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1221-1401-1411">
       <h4>앨리스 교대 이상·혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1221">
         <div class="zzz-team-person" data-zzz-team-primary="1221">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1221/index.html" data-party-member="roster:2:1221"><img src="../../../../site/assets/zzz/agents/1221.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>츠키시로 야나기</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>전기 이상·극성 혼돈</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1085,6 +1225,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">야나기가 강화 특수 스킬로 극성 혼돈을 낸다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1092,21 +1233,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1261-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1261-1401-1411">
       <h4>앨리스 극성 강타·물리 혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1261">
         <div class="zzz-team-person" data-zzz-team-primary="1261">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1261/index.html" data-party-member="roster:2:1261"><img src="../../../../site/assets/zzz/agents/1261.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>제인 도</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>물리 강타</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1114,6 +1255,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">앨리스의 극성 강타와 일반 강타 사이에서 혼돈을 낼 수 있다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1121,21 +1263,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1401-1411-1561"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1411-1561">
       <h4>앨리스 바람 난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>바람 이상·난류</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1144,27 +1286,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 벨리나·에어기드</strong> → 앞자리 <strong>1번 앨리스 타임필드</strong>
+        </p>
       <p class="zzz-team-reason">벨리나가 바람 이상을 축적해 동료와 난류를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1091-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1091-1401-1411">
       <h4>미야비 교대 이상·혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1091">
         <div class="zzz-team-person" data-zzz-team-primary="1091">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1091/index.html" data-party-member="roster:1:1091"><img src="../../../../site/assets/zzz/agents/1091.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>호시미 미야비</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>서리와 달</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1172,6 +1320,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">앨리스가 검의를 모아 극성 강타를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1179,21 +1328,21 @@
 
     </article></template><template data-zzz-formation-template="alice-burn"><article class="zzz-team zzz-team--current-formation" data-zzz-team="alice-burn">
       <h4>앨리스와 버니스</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:2:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 연소</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1202,27 +1351,28 @@
 
       </li></ol>
 
+
       <p class="zzz-team-reason">버니스의 잿불 위에 앨리스가 강타를 쌓아 혼돈을 일으키고 유즈하가 이상 축적을 돕는다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/ukinami-yuzuha-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 유즈하 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1311-1331-1401"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1331-1401">
       <h4>앨리스 대기 중 이상·혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:2:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1311">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1231,27 +1381,28 @@
 
       </li></ol>
 
+
       <p class="zzz-team-reason">비비안이 깃털을 확보하고 동료의 강화 특수 스킬에 난개를 더한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json" target="_blank" rel="noopener noreferrer">아스트라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1331-1401-1491"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1331-1401-1491">
       <h4>앨리스 대기 중 이상·혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:2:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1491">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1491/index.html" data-party-member="roster:3:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1260,27 +1411,28 @@
 
       </li></ol>
 
+
       <p class="zzz-team-reason">비비안이 깃털을 확보하고 동료의 강화 특수 스킬에 난개를 더한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/sunna-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 수나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1181-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1181-1401-1411">
       <h4>앨리스 교대 이상·혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1181">
         <div class="zzz-team-person" data-zzz-team-primary="1181">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1181/index.html" data-party-member="roster:2:1181"><img src="../../../../site/assets/zzz/agents/1181.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>그레이스 하워드</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>감전 부여</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1289,27 +1441,28 @@
 
       </li></ol>
 
+
       <p class="zzz-team-reason">그레이스가 직접 교대해 감전을 쌓는다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/grace-howard-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 그레이스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1181.json" target="_blank" rel="noopener noreferrer">그레이스 하워드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1261-1271-1401"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1261-1271-1401">
       <h4>앨리스 극성 강타·물리 혼돈</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1271">
         <div class="zzz-team-person" data-zzz-team-primary="1271">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1271/index.html" data-party-member="roster:2:1271"><img src="../../../../site/assets/zzz/agents/1271.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세스 로웰</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 실드·이상 마스터리</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1261">
         <div class="zzz-team-person" data-zzz-team-primary="1261">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1261/index.html" data-party-member="roster:3:1261"><img src="../../../../site/assets/zzz/agents/1261.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>제인 도</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1318,27 +1471,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1271" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 세스 로웰</strong> → 앞자리 <strong>1번 앨리스 타임필드</strong>
+        </p>
       <p class="zzz-team-reason">앨리스의 극성 강타와 일반 강타 사이에서 혼돈을 낼 수 있다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/seth-lowell-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 세스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1271.json" target="_blank" rel="noopener noreferrer">세스 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1261.json" target="_blank" rel="noopener noreferrer">제인 도 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>세스 로웰</strong> · 뇌정 참격-감전 마무리 또는 치안 판결 적중 → 빠른 지원 · 출전 시 실드·이상 마스터리.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/seth-lowell-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 세스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1271.json" target="_blank" rel="noopener noreferrer">세스 로웰 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1261.json" target="_blank" rel="noopener noreferrer">제인 도 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1311-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1401-1411">
       <h4>앨리스 이중 지원</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1311">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1311/index.html" data-party-member="roster:2:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>교대·빠른 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1346,6 +1505,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1353,21 +1513,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1341-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1341-1401-1411">
       <h4>앨리스 이중 지원</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1341">
         <div class="zzz-team-person" data-zzz-team-primary="1341">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1341/index.html" data-party-member="roster:2:1341"><img src="../../../../site/assets/zzz/agents/1341.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>자오</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>에테르 장막·방어 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1376,27 +1536,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1341" data-zzz-slot-from="2" data-zzz-slot-target="3">
+          빠른 지원 · <strong>2번 자오</strong> → 뒷자리 <strong>3번 우키나미 유즈하</strong>
+        </p>
       <p class="zzz-team-reason">자오가 에테르 장막을 열고 동료의 피해를 높인다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/zhao-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 자오 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json" target="_blank" rel="noopener noreferrer">자오 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>자오</strong> · 장막 중 궁극기 후 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/zhao-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 자오 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1341.json" target="_blank" rel="noopener noreferrer">자오 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1411.json" target="_blank" rel="noopener noreferrer">우키나미 유즈하 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://hoyobuild.com/en/zzz/characters/zhao" target="_blank" rel="noopener noreferrer">자오 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1401-1411-1491"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1411-1491">
       <h4>앨리스 이중 지원</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1491">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1491/index.html" data-party-member="roster:2:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>에테르 장막·공격력 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1404,6 +1570,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">수나가 에테르 장막을 열고 동료의 공격을 지원한다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1411,21 +1578,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1031-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1031-1401-1411">
       <h4>앨리스 이중 지원</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1031">
         <div class="zzz-team-person" data-zzz-team-primary="1031">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1031/index.html" data-party-member="roster:2:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>적 집결·방어력 감소</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1433,6 +1600,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1440,21 +1608,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1071-1401-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1071-1401-1411">
       <h4>앨리스 이중 지원</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1401">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1071">
         <div class="zzz-team-person" data-zzz-team-primary="1071">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1071/index.html" data-party-member="roster:2:1071"><img src="../../../../site/assets/zzz/agents/1071.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>카이사르 킹</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>실드·공격력 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1411">
         <div class="zzz-team-person" data-zzz-team-primary="1411">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1411/index.html" data-party-member="roster:3:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1462,6 +1630,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">카이사르가 실드로 공격 중단을 막고 공격력을 보탠다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1475,7 +1644,7 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=778768677661" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=e22e525a3f22" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

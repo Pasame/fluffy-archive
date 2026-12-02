@@ -143,22 +143,27 @@ async function verifyAnchoredParties(page, address, activate, touch) {
   const members = box => box.locator('[data-zzz-team-primary]').evaluateAll(nodes => nodes.map(node => node.dataset.zzzTeamPrimary));
   assert.deepEqual(await members(current), ['1601', '1621', '1661']);
   const firstReason = await current.locator(':scope > .zzz-team-reason').innerText();
-  const claret = choices.locator('[data-formation-focus="pick:lead:1611"]');
+  const claret = current.locator('[data-zzz-formation-seat="1601"] [data-zzz-formation-direct="lead"][data-formation-focus="pick:lead:1611"]');
   if (touch) {
     await claret.tap();
   } else {
-    await choices.locator('[data-formation-focus="pick:lead:1601"]').focus();
-    await page.keyboard.press('ArrowRight');
+    await claret.focus();
     await checkFocus('[data-formation-focus="pick:lead:1611"]');
     await page.keyboard.press('Enter');
   }
-  assert.equal(await claret.getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await members(current), ['1611', '1621', '1661']);
   assert.notEqual(await current.locator(':scope > .zzz-team-reason').innerText(), firstReason);
-  const stun = choices.locator('[data-zzz-formation-open="stun"]');
+  const stun = current.locator('[data-zzz-formation-seat="1621"] [data-zzz-formation-open="stun"]');
   await activate(stun);
-  assert.ok(await choices.locator('[data-formation-focus="pick:stun:1571"]').isVisible());
-  assert.match(await stun.innerText(), /4명/);
+  const panel = current.locator('[data-zzz-formation-slot-panel="1621"]');
+  const candidates = panel.locator('[data-formation-focus^="pick:stun:"]');
+  const ids = await candidates.evaluateAll(nodes => nodes.map(node => node.dataset.formationFocus.split(':').at(-1)));
+  assert.deepEqual(ids.filter(id => id !== '1621').sort(), ['1101', '1361', '1571']);
+  if (!touch) {
+    await candidates.first().focus();
+    await page.keyboard.press('ArrowRight');
+    await checkFocus('[data-formation-focus="' + await candidates.nth(1).getAttribute('data-formation-focus') + '"]');
+  }
   assert.equal(await current.locator('[data-zzz-team-primary="1661"] a[href]').count(), 0);
   const sharedZzz = page.url();
   assert.equal(new URL(sharedZzz).searchParams.get('team'), 'claret-roxy-robin');
@@ -175,7 +180,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     const companion = page.locator(selector);
     await companion.scrollIntoViewIfNeeded();
     const originalTop = (await companion.boundingBox()).y;
-    await activate(companion.locator('img'));
+    await activate(touch ? companion.locator('img') : companion);
     await page.waitForURL(address('games/zzz/agents/1621/index.html'));
     const back = page.locator('[data-zzz-catalog-return]');
     assert.match(await back.innerText(), /편성으로 돌아가기/);
@@ -183,7 +188,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     await page.waitForURL(sharedZzz);
     await checkFocus(selector);
     assert.ok(Math.abs((await companion.boundingBox()).y - originalTop) <= 8);
-    assert.equal(await claret.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await members(current), ['1611', '1621', '1661']);
     assert.equal(await stun.getAttribute('aria-expanded'), 'true');
     const isolated = await page.context().newPage();
     try {
@@ -212,7 +217,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
       await newTab.waitForURL(address('games/zzz/agents/1621/index.html'));
       assert.match(await newTab.locator('[data-zzz-catalog-return]').innerText(), /에이전트 도감/);
       assert.equal(page.url(), sharedZzz);
-      assert.equal(await claret.getAttribute('aria-pressed'), 'true');
+      assert.deepEqual(await members(current), ['1611', '1621', '1661']);
     } finally {
       await newTab.close();
     }

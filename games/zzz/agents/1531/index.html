@@ -368,7 +368,7 @@
   margin-inline-end: 5px;
   vertical-align: middle;
 }
-.zzz-team-reason { margin: 8px 0 0; font-size: .875rem; }
+.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
   margin: 0 0 6px;
@@ -472,13 +472,86 @@
 
 .zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
 .zzz-formation-selector [hidden] { display: none !important; }
-[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+.zzz-formation-options {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 6px;
 }
-[data-zzz-formation-groups] { margin-bottom: 8px; }
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
 .zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
 .zzz-formation-button {
@@ -506,6 +579,24 @@
   color: var(--accent);
   font-weight: 700;
 }
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
 .zzz-formation-gallery {
   min-inline-size: 0;
   margin: 0 0 8px;
@@ -529,11 +620,22 @@
   border-radius: 9px;
 }
 .zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
-.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
 .zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
   min-block-size: var(--formation-control);
   padding: 8px 3px;
@@ -562,12 +664,24 @@
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
 @media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
   [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .zzz-team--current-formation { padding: 8px; }
   .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
 .zzz-profile-back { justify-self: start; margin: 0; }
@@ -912,23 +1026,23 @@
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="12"><script type="application/json" data-zzz-formation-data>{"agent":"1531","roleIcons":{"stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"entries":[{"id":"starlight-rupture","picks":["1481","1451"],"flexible":false},{"id":"guide-1311-1481-1531","picks":["1481","1311"],"flexible":false},{"id":"starlight-fufu","picks":["1391","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"스타라이트·빌리의 필드 시간을 유지하며 궁극기를 강화할 때 선택한다.","sources":[{"id":"skill-1391","label":"귤복복 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"icy-party-1391","label":"Icy Veins · 귤복복 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ju-fufu-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1391"}]}]},{"id":"guide-1351-1451-1531","picks":["1351","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","sources":[{"id":"icy-party-1351","label":"Icy Veins · 펄크라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/pulchra-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-pulchra","label":"HoyoBuild · 펄크라의 대기 중 격파 편성","url":"https://hoyobuild.com/en/zzz/characters/pulchra","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1351","label":"펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1351"}]}]},{"id":"guide-1361-1451-1531","picks":["1361","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","sources":[{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1361","label":"「트리거」 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1361"}]}]},{"id":"guide-1451-1531-1571","picks":["1571","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"노르마의 창조물로 격파하고 그로기 중 콤보 스킬을 한 번 더 연결한다.","sources":[{"id":"icy-party-1571","label":"Icy Veins · 노르마 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/norma-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1571","label":"노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1571"}]}]},{"id":"guide-1421-1481-1531","picks":["1481","1421"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 2번 반인호 · 3번 다이아린 순서로 배치한다.","sources":[{"id":"icy-party-1421","label":"Icy Veins · 반인호 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/pan-yinhu-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1421","label":"반인호 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1481"}]}]},{"id":"guide-1391-1421-1531","picks":["1391","1421"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다.","sources":[{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1421","label":"반인호 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1391","label":"귤복복 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1391"}]}]},{"id":"guide-1351-1421-1531","picks":["1351","1421"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 펄크라가 대기 중 여진으로 그로기를 쌓는다.","sources":[{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1421","label":"반인호 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1351","label":"펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1351"}]}]}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"guide-1421-1451-1531","picks":["1421","1451"],"flexible":true},{"id":"guide-1311-1451-1531","picks":["1311","1451"],"flexible":true},{"id":"guide-1031-1451-1531","picks":["1031","1451"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1451-1531","fromTeamName":"스타라이트·빌리 이중 지원 관입","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","sources":[{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1031","label":"니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1031"}]}]}]}],"teams":{"starlight-rupture":{"name":"스타라이트·빌리 관입","members":["1531","1481","1451"]},"guide-1311-1481-1531":{"name":"스타라이트·빌리 범용 지원·격파","members":["1531","1481","1311"]},"starlight-fufu":{"name":"스타라이트·빌리와 귤복복","members":["1531","1391","1451"]},"guide-1351-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1351","1451"]},"guide-1361-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1361","1451"]},"guide-1451-1531-1571":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1571","1451"]},"guide-1421-1481-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1481"]},"guide-1391-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1391"]},"guide-1351-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1351"]},"guide-1421-1451-1531":{"name":"스타라이트·빌리 이중 명파 지원","members":["1531","1421","1451"]},"guide-1311-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1311","1451"]},"guide-1031-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1031","1451"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1421":{"name":"반인호","portrait":"../../../../site/assets/zzz/agents/1421.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1531":{"name":"스타라이트·빌리","portrait":"../../../../site/assets/zzz/agents/1531.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="starlight-rupture">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="12"><script type="application/json" data-zzz-formation-data>{"agent":"1531","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1531"],"entries":[{"id":"starlight-rupture","picks":["1481","1451"],"flexible":false},{"id":"guide-1311-1481-1531","picks":["1481","1311"],"flexible":false},{"id":"starlight-fufu","picks":["1391","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"스타라이트·빌리의 필드 시간을 유지하며 궁극기를 강화할 때 선택한다.","sources":[{"id":"skill-1391","label":"귤복복 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"icy-party-1391","label":"Icy Veins · 귤복복 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/ju-fufu-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1391"}]}]},{"id":"guide-1351-1451-1531","picks":["1351","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","sources":[{"id":"icy-party-1351","label":"Icy Veins · 펄크라 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/pulchra-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"party-corin-pulchra","label":"HoyoBuild · 펄크라의 대기 중 격파 편성","url":"https://hoyobuild.com/en/zzz/characters/pulchra","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 편성","checkedOnKst":"2026-12-02T20:10:34+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1351","label":"펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1351"}]}]},{"id":"guide-1361-1451-1531","picks":["1361","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","sources":[{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1361","label":"「트리거」 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1361"}]}]},{"id":"guide-1451-1531-1571","picks":["1571","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"노르마의 창조물로 격파하고 그로기 중 콤보 스킬을 한 번 더 연결한다.","sources":[{"id":"icy-party-1571","label":"Icy Veins · 노르마 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/norma-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1571","label":"노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1571"}]}]},{"id":"guide-1421-1481-1531","picks":["1481","1421"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 2번 반인호 · 3번 다이아린 순서로 배치한다.","sources":[{"id":"icy-party-1421","label":"Icy Veins · 반인호 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/pan-yinhu-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1421","label":"반인호 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1481","label":"다이아린 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1481"}]}]},{"id":"guide-1391-1421-1531","picks":["1391","1421"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다.","sources":[{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1421","label":"반인호 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1391","label":"귤복복 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1391"}]}]},{"id":"guide-1351-1421-1531","picks":["1351","1421"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","fromTeamName":"스타라이트·빌리 관입","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 펄크라가 대기 중 여진으로 그로기를 쌓는다.","sources":[{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1421","label":"반인호 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1351","label":"펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1351"}]}]}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1531"],"entries":[{"id":"guide-1421-1451-1531","picks":["1421","1451"],"flexible":true},{"id":"guide-1311-1451-1531","picks":["1311","1451"],"flexible":true},{"id":"guide-1031-1451-1531","picks":["1031","1451"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1451-1531","fromTeamName":"스타라이트·빌리 이중 지원 관입","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","sources":[{"id":"icy-party-1451","label":"Icy Veins · 루시아 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/lucia-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1531","label":"Icy Veins · 스타라이트·빌리 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1531","label":"스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1031","label":"니콜 데마라 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1031.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1451","label":"루시아 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1031"}]}]}]}],"teams":{"starlight-rupture":{"name":"스타라이트·빌리 관입","members":["1531","1481","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1311-1481-1531":{"name":"스타라이트·빌리 범용 지원·격파","members":["1531","1481","1311"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"starlight-fufu":{"name":"스타라이트·빌리와 귤복복","members":["1531","1391","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1351-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1351","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1361-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1361","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1451-1531-1571":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1571","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1421-1481-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1481"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"]},"guide-1391-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1391"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"]},"guide-1351-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1351"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"]},"guide-1421-1451-1531":{"name":"스타라이트·빌리 이중 명파 지원","members":["1531","1421","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","방어","지원"]},"guide-1311-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1311","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","지원","지원"]},"guide-1031-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1031","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","지원","지원"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1421":{"name":"반인호","portrait":"../../../../site/assets/zzz/agents/1421.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1531":{"name":"스타라이트·빌리","portrait":"../../../../site/assets/zzz/agents/1531.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="starlight-rupture">
       <h4>스타라이트·빌리 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -937,27 +1051,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 다이아린</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">다이아린이 그로기 구간을 열고 루시아가 명파를 지원한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">스타라이트·빌리의 강화 특수 스킬과 궁극기를 이 구간에 사용한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/lucia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 루시아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">스타라이트·빌리의 강화 특수 스킬과 궁극기를 이 구간에 사용한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/lucia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 루시아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="starlight-rupture"><article class="zzz-team zzz-team--current-formation" data-zzz-team="starlight-rupture">
       <h4>스타라이트·빌리 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -966,27 +1086,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 다이아린</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">다이아린이 그로기 구간을 열고 루시아가 명파를 지원한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">스타라이트·빌리의 강화 특수 스킬과 궁극기를 이 구간에 사용한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/lucia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 루시아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">스타라이트·빌리의 강화 특수 스킬과 궁극기를 이 구간에 사용한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/lucia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 루시아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1311-1481-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1481-1531">
       <h4>스타라이트·빌리 범용 지원·격파</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1311">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -995,27 +1121,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 다이아린</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json" target="_blank" rel="noopener noreferrer">아스트라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json" target="_blank" rel="noopener noreferrer">아스트라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="starlight-fufu"><article class="zzz-team zzz-team--current-formation" data-zzz-team="starlight-fufu">
       <h4>스타라이트·빌리와 귤복복</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1391">
         <div class="zzz-team-person" data-zzz-team-primary="1391">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1391/index.html" data-party-member="roster:2:1391"><img src="../../../../site/assets/zzz/agents/1391.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>귤복복</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·데시벨 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1024,27 +1156,28 @@
 
       </li></ol>
 
+
       <p class="zzz-team-reason">루시아가 명파를 지원하고 귤복복이 궁극기 피해와 데시벨을 보태 스타라이트·빌리가 주로 출전한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>편성 근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json" target="_blank" rel="noopener noreferrer">귤복복 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/ju-fufu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 귤복복 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1351-1451-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1351-1451-1531">
       <h4>스타라이트·빌리 격파 후 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1351">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1351/index.html" data-party-member="roster:2:1351"><img src="../../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1053,27 +1186,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1351" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 펄크라 페리니</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">펄크라가 대기 중 여진으로 그로기를 쌓는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/pulchra-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 펄크라 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://hoyobuild.com/en/zzz/characters/pulchra" target="_blank" rel="noopener noreferrer">HoyoBuild · 펄크라의 대기 중 격파 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json" target="_blank" rel="noopener noreferrer">펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>펄크라 페리니</strong> · 직접 조작 중 사냥꾼의 걸음 강공격 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/pulchra-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 펄크라 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://hoyobuild.com/en/zzz/characters/pulchra" target="_blank" rel="noopener noreferrer">HoyoBuild · 펄크라의 대기 중 격파 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json" target="_blank" rel="noopener noreferrer">펄크라 페리니 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1361-1451-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1361-1451-1531">
       <h4>스타라이트·빌리 격파 후 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1361">
         <div class="zzz-team-person" data-zzz-team-primary="1361">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1361/index.html" data-party-member="roster:2:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·여진</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1082,27 +1221,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1361" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 「트리거」</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json" target="_blank" rel="noopener noreferrer">「트리거」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>「트리거」</strong> · 저격 마무리·강화 특수·궁극기 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json" target="_blank" rel="noopener noreferrer">「트리거」 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1451-1531-1571"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1451-1531-1571">
       <h4>스타라이트·빌리 격파 후 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1571">
         <div class="zzz-team-person" data-zzz-team-primary="1571">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>창조물·격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1111,27 +1256,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 노르마·할로웰</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/norma-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 노르마 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>노르마·할로웰</strong> · 동행하는 모자를 쓴 상태에서 일반 공격 홀드 · 모자 트릭 적중 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">기본 5초당 1회. 약실 예열 80% 이상이면 재사용 대기시간 없이 콤보 스킬로 전환합니다.</p>
+        <p class="zzz-formation-seat-placement">딜러에게 넘기려면 노르마를 그 딜러 바로 뒤에 둡니다.</p></div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/norma-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 노르마 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/norma" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1421-1481-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1421-1481-1531">
       <h4>스타라이트·빌리 격파 후 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:3:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1140,27 +1291,38 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1421" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 반인호</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 다이아린</strong> → 앞자리 <strong>2번 반인호</strong>
+        </p>
       <p class="zzz-team-reason">반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/pan-yinhu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 반인호 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>반인호</strong> · 첩산진맥고 적중 → 빠른 지원 · 출전 시 활혈로 관입력 증가.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/pan-yinhu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 반인호 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1391-1421-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1391-1421-1531">
       <h4>스타라이트·빌리 격파 후 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1391">
         <div class="zzz-team-person" data-zzz-team-primary="1391">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1391/index.html" data-party-member="roster:3:1391"><img src="../../../../site/assets/zzz/agents/1391.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>귤복복</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1169,27 +1331,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1421" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 반인호</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json" target="_blank" rel="noopener noreferrer">귤복복 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>반인호</strong> · 첩산진맥고 적중 → 빠른 지원 · 출전 시 활혈로 관입력 증가.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json" target="_blank" rel="noopener noreferrer">귤복복 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1351-1421-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1351-1421-1531">
       <h4>스타라이트·빌리 격파 후 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1351">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1351/index.html" data-party-member="roster:3:1351"><img src="../../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1198,27 +1366,38 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1421" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 반인호</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1351" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 펄크라 페리니</strong> → 앞자리 <strong>2번 반인호</strong>
+        </p>
       <p class="zzz-team-reason">반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">펄크라가 대기 중 여진으로 그로기를 쌓는다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json" target="_blank" rel="noopener noreferrer">펄크라 페리니 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">펄크라가 대기 중 여진으로 그로기를 쌓는다. 스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>반인호</strong> · 첩산진맥고 적중 → 빠른 지원 · 출전 시 활혈로 관입력 증가.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>펄크라 페리니</strong> · 직접 조작 중 사냥꾼의 걸음 강공격 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/starlight-billy-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 스타라이트·빌리 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1351.json" target="_blank" rel="noopener noreferrer">펄크라 페리니 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1421-1451-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1421-1451-1531">
       <h4>스타라이트·빌리 이중 명파 지원</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1227,27 +1406,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1421" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 반인호</strong> → 앞자리 <strong>1번 스타라이트·빌리</strong>
+        </p>
       <p class="zzz-team-reason">반인호의 관입력과 루시아의 장막을 한 명파 요원에게 겹친다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/pan-yinhu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 반인호 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">스타라이트·빌리는 자원을 비축한 뒤 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>반인호</strong> · 첩산진맥고 적중 → 빠른 지원 · 출전 시 활혈로 관입력 증가.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/pan-yinhu-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 반인호 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">스타라이트·빌리 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1421.json" target="_blank" rel="noopener noreferrer">반인호 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1311-1451-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1451-1531">
       <h4>스타라이트·빌리 이중 지원 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1311">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1311/index.html" data-party-member="roster:2:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>교대·빠른 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1255,6 +1440,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1262,21 +1448,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1031-1451-1531"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1031-1451-1531">
       <h4>스타라이트·빌리 이중 지원 관입</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1031">
         <div class="zzz-team-person" data-zzz-team-primary="1031">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1031/index.html" data-party-member="roster:2:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>적 집결·방어력 감소</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1284,6 +1470,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1297,7 +1484,7 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=778768677661" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=e22e525a3f22" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

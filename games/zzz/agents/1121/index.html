@@ -368,7 +368,7 @@
   margin-inline-end: 5px;
   vertical-align: middle;
 }
-.zzz-team-reason { margin: 8px 0 0; font-size: .875rem; }
+.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
   margin: 0 0 6px;
@@ -472,13 +472,86 @@
 
 .zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
 .zzz-formation-selector [hidden] { display: none !important; }
-[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+.zzz-formation-options {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 6px;
 }
-[data-zzz-formation-groups] { margin-bottom: 8px; }
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
 .zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
 .zzz-formation-button {
@@ -506,6 +579,24 @@
   color: var(--accent);
   font-weight: 700;
 }
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
 .zzz-formation-gallery {
   min-inline-size: 0;
   margin: 0 0 8px;
@@ -529,11 +620,22 @@
   border-radius: 9px;
 }
 .zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
-.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
 .zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
   min-block-size: var(--formation-control);
   padding: 8px 3px;
@@ -562,12 +664,24 @@
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
 @media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
   [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .zzz-team--current-formation { padding: 8px; }
   .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
 .zzz-profile-back { justify-self: start; margin: 0; }
@@ -960,23 +1074,23 @@
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="8"><script type="application/json" data-zzz-formation-data>{"agent":"1121","roleIcons":{"stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp"},"groups":[{"id":"lead","label":"딜러별 편성","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"entries":[{"id":"soldier-foundry","picks":["1041","1101"],"flexible":false},{"id":"guide-1101-1111-1121","picks":["1111","1101"],"flexible":false},{"id":"guide-1101-1121-1321","picks":["1321","1101"],"flexible":false},{"id":"guide-1111-1121-1251","picks":["1111","1251"],"flexible":false},{"id":"guide-1121-1161-1301","picks":["1301","1161"],"flexible":false},{"id":"guide-1111-1121-1361","picks":["1111","1361"],"flexible":false,"transitions":[{"fromTeamId":"guide-1111-1121-1251","fromTeamName":"앤톤 그로기 집중","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 벤이 패링 뒤 실드를 제공한다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.","sources":[{"id":"icy-party-1361","label":"Icy Veins · 트리거 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/trigger-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1011","label":"Icy Veins · 엔비 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/anby-demara-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1211","label":"Icy Veins · 리나 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alexandrina-sebastiane-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1111","label":"앤톤 이바노프 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1111.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1361","label":"「트리거」 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1121","label":"벤 비거 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1251","toAgentId":"1361"}],"sourceCondition":{"teamName":"앤톤 전기 격파","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 벤이 패링 뒤 실드를 제공한다."}}]}]},{"id":"other","label":"다른 운용","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"guide-1121-1301-1481","picks":["1301","1481"],"flexible":true},{"id":"guide-1121-1301-1391","picks":["1301","1391"],"flexible":true}]}],"teams":{"soldier-foundry":{"name":"11호 불속성 그로기","members":["1041","1101","1121"]},"guide-1101-1111-1121":{"name":"앤톤 벨로보그 협동 공격","members":["1111","1101","1121"]},"guide-1101-1121-1321":{"name":"이블린 벨로보그 협동 공격","members":["1321","1101","1121"]},"guide-1111-1121-1251":{"name":"앤톤 그로기 집중","members":["1111","1251","1121"]},"guide-1121-1161-1301":{"name":"오피 그로기 집중","members":["1301","1161","1121"]},"guide-1111-1121-1361":{"name":"앤톤 그로기 집중","members":["1111","1361","1121"]},"guide-1121-1301-1481":{"name":"벤 궁극기 전환·패링","members":["1121","1301","1481"]},"guide-1121-1301-1391":{"name":"벤 대기 중 격파·패링","members":["1121","1301","1391"]}},"people":{"1041":{"name":"「11호」","portrait":"../../../../site/assets/zzz/agents/1041.webp"},"1101":{"name":"콜레다 벨로보그","portrait":"../../../../site/assets/zzz/agents/1101.webp"},"1111":{"name":"앤톤 이바노프","portrait":"../../../../site/assets/zzz/agents/1111.webp"},"1121":{"name":"벤 비거","portrait":"../../../../site/assets/zzz/agents/1121.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1301":{"name":"오피 & 「도깨비불」","portrait":"../../../../site/assets/zzz/agents/1301.webp"},"1321":{"name":"이블린 슈발리에","portrait":"../../../../site/assets/zzz/agents/1321.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="soldier-foundry">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="8"><script type="application/json" data-zzz-formation-data>{"agent":"1121","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"lead","label":"딜러별 편성","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1121"],"entries":[{"id":"soldier-foundry","picks":["1041","1101"],"flexible":false},{"id":"guide-1101-1111-1121","picks":["1111","1101"],"flexible":false},{"id":"guide-1101-1121-1321","picks":["1321","1101"],"flexible":false},{"id":"guide-1111-1121-1251","picks":["1111","1251"],"flexible":false},{"id":"guide-1121-1161-1301","picks":["1301","1161"],"flexible":false},{"id":"guide-1111-1121-1361","picks":["1111","1361"],"flexible":false,"transitions":[{"fromTeamId":"guide-1111-1121-1251","fromTeamName":"앤톤 그로기 집중","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 벤이 패링 뒤 실드를 제공한다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.","sources":[{"id":"icy-party-1361","label":"Icy Veins · 트리거 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/trigger-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1011","label":"Icy Veins · 엔비 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/anby-demara-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"icy-party-1211","label":"Icy Veins · 리나 추천 3인 편성","url":"https://www.icy-veins.com/zenless-zone-zero/alexandrina-sebastiane-teams","appliesTo":"한국 서버 3.4 전반 범용 · 공략의 3인 조합표","checkedOnKst":"2026-12-02T19:54:53+09:00"},{"id":"skill-1111","label":"앤톤 이바노프 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1111.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1361","label":"「트리거」 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"},{"id":"skill-1121","label":"벤 비거 · 한국어 핵심 패시브·추가 능력·스킬","url":"https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json","appliesTo":"3.3","checkedOnKst":"2026-12-02"}],"slots":[2],"changes":[{"slot":2,"fromAgentId":"1251","toAgentId":"1361"}],"sourceCondition":{"teamName":"앤톤 전기 격파","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 벤이 패링 뒤 실드를 제공한다."}}]}]},{"id":"other","label":"다른 운용","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1121"],"entries":[{"id":"guide-1121-1301-1481","picks":["1301","1481"],"flexible":true},{"id":"guide-1121-1301-1391","picks":["1301","1391"],"flexible":true}]}],"teams":{"soldier-foundry":{"name":"11호 불속성 그로기","members":["1041","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1101-1111-1121":{"name":"앤톤 벨로보그 협동 공격","members":["1111","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1101-1121-1321":{"name":"이블린 벨로보그 협동 공격","members":["1321","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1111-1121-1251":{"name":"앤톤 그로기 집중","members":["1111","1251","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1121-1161-1301":{"name":"오피 그로기 집중","members":["1301","1161","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1111-1121-1361":{"name":"앤톤 그로기 집중","members":["1111","1361","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1121-1301-1481":{"name":"벤 궁극기 전환·패링","members":["1121","1301","1481"],"roleKinds":["support","other","stun"],"specialties":["방어","강공","격파"]},"guide-1121-1301-1391":{"name":"벤 대기 중 격파·패링","members":["1121","1301","1391"],"roleKinds":["support","other","stun"],"specialties":["방어","강공","격파"]}},"people":{"1041":{"name":"「11호」","portrait":"../../../../site/assets/zzz/agents/1041.webp"},"1101":{"name":"콜레다 벨로보그","portrait":"../../../../site/assets/zzz/agents/1101.webp"},"1111":{"name":"앤톤 이바노프","portrait":"../../../../site/assets/zzz/agents/1111.webp"},"1121":{"name":"벤 비거","portrait":"../../../../site/assets/zzz/agents/1121.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1301":{"name":"오피 & 「도깨비불」","portrait":"../../../../site/assets/zzz/agents/1301.webp"},"1321":{"name":"이블린 슈발리에","portrait":"../../../../site/assets/zzz/agents/1321.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="soldier-foundry">
       <h4>11호 불속성 그로기</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1041">
         <div class="zzz-team-person" data-zzz-team-primary="1041">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1041/index.html" data-party-member="roster:1:1041"><img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>불 속성 강화 일반 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1101">
         <div class="zzz-team-person" data-zzz-team-primary="1101">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1101/index.html" data-party-member="roster:2:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>그로기·협동 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -984,6 +1098,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">벤을 편성하면 콜레다의 일부 공격이 협동 공격으로 바뀐다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -991,21 +1106,21 @@
 
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="soldier-foundry"><article class="zzz-team zzz-team--current-formation" data-zzz-team="soldier-foundry">
       <h4>11호 불속성 그로기</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1041">
         <div class="zzz-team-person" data-zzz-team-primary="1041">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1041/index.html" data-party-member="roster:1:1041"><img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>불 속성 강화 일반 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1101">
         <div class="zzz-team-person" data-zzz-team-primary="1101">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1101/index.html" data-party-member="roster:2:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>그로기·협동 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1014,27 +1129,28 @@
 
       </li></ol>
 
+
       <p class="zzz-team-reason">벤을 편성하면 콜레다의 일부 공격이 협동 공격으로 바뀐다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">벤의 실드를 받은 11호는 그로기 중 불 속성 피해 보너스를 활용한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1041.json" target="_blank" rel="noopener noreferrer">「11호」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1101.json" target="_blank" rel="noopener noreferrer">콜레다 벨로보그 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json" target="_blank" rel="noopener noreferrer">벤 비거 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/ben-bigger-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벤 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1101-1111-1121"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1101-1111-1121">
       <h4>앤톤 벨로보그 협동 공격</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person" data-zzz-team-primary="1111">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1111/index.html" data-party-member="roster:1:1111"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>폭발 상태 감전 추격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1101">
         <div class="zzz-team-person" data-zzz-team-primary="1101">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1101/index.html" data-party-member="roster:2:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>강화 특수 스킬·격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1042,6 +1158,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">벤이 있을 때 콜레다의 일부 일반 공격과 궁극기가 협동 공격으로 바뀐다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1049,21 +1166,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1101-1121-1321"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1101-1121-1321">
       <h4>이블린 벨로보그 협동 공격</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1321/index.html" data-party-member="roster:1:1321"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>콤보 스킬 공격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1101">
         <div class="zzz-team-person" data-zzz-team-primary="1101">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1101/index.html" data-party-member="roster:2:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>강화 특수 스킬·격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1071,6 +1188,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">벤이 있을 때 콜레다의 일부 일반 공격과 궁극기가 협동 공격으로 바뀐다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1078,21 +1196,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1111-1121-1251"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1121-1251">
       <h4>앤톤 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person" data-zzz-team-primary="1111">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1111/index.html" data-party-member="roster:1:1111"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>폭발 상태 감전 추격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1251">
         <div class="zzz-team-person" data-zzz-team-primary="1251">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1251/index.html" data-party-member="roster:2:1251"><img src="../../../../site/assets/zzz/agents/1251.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>청의</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>그로기 약체화</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1100,6 +1218,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">청의가 그로기 약체화 배율을 쌓아 격파한다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1107,21 +1226,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1121-1161-1301"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1121-1161-1301">
       <h4>오피 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1301">
         <div class="zzz-team-person" data-zzz-team-primary="1301">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1301/index.html" data-party-member="roster:1:1301"><img src="../../../../site/assets/zzz/agents/1301.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 불 여진</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1161">
         <div class="zzz-team-person" data-zzz-team-primary="1161">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1161/index.html" data-party-member="roster:2:1161"><img src="../../../../site/assets/zzz/agents/1161.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>라이터</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>불·얼음 피해 지원과 격파</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1129,6 +1248,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">라이터가 사기를 소모해 격파하고 불·얼음 저항을 낮춘다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1136,21 +1256,21 @@
 
     </article></template><template data-zzz-formation-template="guide-1111-1121-1361"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1121-1361">
       <h4>앤톤 그로기 집중</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person" data-zzz-team-primary="1111">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1111/index.html" data-party-member="roster:1:1111"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>폭발 상태 감전 추격</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1361">
         <div class="zzz-team-person" data-zzz-team-primary="1361">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1361/index.html" data-party-member="roster:2:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·여진</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1159,27 +1279,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1361" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 「트리거」</strong> → 앞자리 <strong>1번 앤톤 이바노프</strong>
+        </p>
       <p class="zzz-team-reason">트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">벤이 패링 뒤 실드를 제공한다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/trigger-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 트리거 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1111.json" target="_blank" rel="noopener noreferrer">앤톤 이바노프 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json" target="_blank" rel="noopener noreferrer">「트리거」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json" target="_blank" rel="noopener noreferrer">벤 비거 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">벤이 패링 뒤 실드를 제공한다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>「트리거」</strong> · 저격 마무리·강화 특수·궁극기 적중 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/trigger-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 트리거 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1111.json" target="_blank" rel="noopener noreferrer">앤톤 이바노프 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1361.json" target="_blank" rel="noopener noreferrer">「트리거」 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json" target="_blank" rel="noopener noreferrer">벤 비거 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1121-1301-1481"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1121-1301-1481">
       <h4>벤 궁극기 전환·패링</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>패링·실드</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1301">
         <div class="zzz-team-person" data-zzz-team-primary="1301">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1301/index.html" data-party-member="roster:2:1301"><img src="../../../../site/assets/zzz/agents/1301.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 불 여진</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:3:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1188,27 +1314,33 @@
 
       </li></ol>
 
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 다이아린</strong> → 앞자리 <strong>2번 오피 &amp; 「도깨비불」</strong>
+        </p>
       <p class="zzz-team-reason">오피가 다이아린의 추가 능력을 활성화한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">벤은 다이아린의 궁극기 전환을 활용한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/ben" target="_blank" rel="noopener noreferrer">Prydwen · 벤 파티 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json" target="_blank" rel="noopener noreferrer">벤 비거 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1301.json" target="_blank" rel="noopener noreferrer">오피 &amp; 「도깨비불」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">벤은 다이아린의 궁극기 전환을 활용한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>다이아린</strong> · 고객 배웅! 시전 후 → 빠른 지원.</p>
+        <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/ben" target="_blank" rel="noopener noreferrer">Prydwen · 벤 파티 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json" target="_blank" rel="noopener noreferrer">벤 비거 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1301.json" target="_blank" rel="noopener noreferrer">오피 &amp; 「도깨비불」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/dialyn" target="_blank" rel="noopener noreferrer">다이아린 · 자리 연계 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1121-1301-1391"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1121-1301-1391">
       <h4>벤 대기 중 격파·패링</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1121">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1121">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벤 비거</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>패링·실드</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1301">
         <div class="zzz-team-person" data-zzz-team-primary="1301">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1301/index.html" data-party-member="roster:2:1301"><img src="../../../../site/assets/zzz/agents/1301.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 불 여진</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1391">
         <div class="zzz-team-person" data-zzz-team-primary="1391">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1391/index.html" data-party-member="roster:3:1391"><img src="../../../../site/assets/zzz/agents/1391.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>귤복복</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1216,6 +1348,7 @@
         </div>
 
       </li></ol>
+
 
       <p class="zzz-team-reason">벤 편성에서 귤복복의 추가 능력을 열려면 오피를 함께 써야 한다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -1229,7 +1362,7 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=778768677661" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=e22e525a3f22" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

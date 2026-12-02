@@ -715,3 +715,32 @@ test('회차에서만 대체 가능한 노르마는 별도 링크로 정확한 �
   assert.equal(cards.filter(label => label.includes('전투 도감 변형')).length, 4);
   assert.equal(cards.filter(label => label.includes('불 저항 없음')).length, 1);
 });
+
+test('세베리안 슬롯과 노르마 앞자리 안내는 선택할 실제 세 명과 같은 순서로 렌더링된다', () => {
+  const recommendations = loadRecommendations();
+  const agent = roster.agents.find(row => row.id === '1631');
+  const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '../../../../', escape });
+  const { cards, payload } = selection(html);
+  assert.deepEqual(payload.groups.map(group => [group.id, group.entries.length, group.fixedAgentIds]), [
+    ['stun-support', 6, ['1631']], ['double-stun', 1, ['1631']], ['pen-ratio', 1, ['1631']],
+  ]);
+  for (const [id, card] of cards) {
+    const seats = [...card.matchAll(/data-zzz-formation-seat="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(seats, payload.teams[id].members, id);
+    assert.equal(seats.filter(value => value === agent.id).length, 1, id);
+  }
+  const direct = cards.get('severian-norma');
+  const mainNote = direct.match(/<p[^>]*data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1">([\s\S]*?)<\/p>/)[1];
+  assert.match(mainNote, /빠른 지원[\s\S]*?2번 노르마[\s\S]*?앞자리 <strong>1번 세베리안/);
+  assert.doesNotMatch(mainNote, /모자 트릭|5초|약실 예열/);
+  assert.match(direct, /<details class="zzz-team-evidence"><summary>운용·근거<\/summary>[\s\S]*?모자 트릭 적중[\s\S]*?기본 5초당 1회[\s\S]*?약실 예열 80% 이상/);
+  assert.match(direct, /https:\/\/www\.prydwen\.gg\/zenless\/characters\/norma/);
+  const second = cards.get('guide-1571-1621-1631');
+  assert.match(second, /data-zzz-slot-rule="1571" data-zzz-slot-from="3" data-zzz-slot-target="2"[\s\S]*?앞자리 <strong>2번 록시/);
+  assert.doesNotMatch(cards.get('severian-roxy'), /data-zzz-slot-rule="1571"/);
+  const potential = cards.get('guide-1141-1211-1631');
+  assert.match(potential, /class="zzz-formation-seat-note" data-zzz-slot-rule="1141"[\s\S]*?잠재력 6단계면 · 빠른 지원/);
+  const asLycaon = roster.agents.find(row => row.id === '1141');
+  const lycaon = selection(agentRecommendationContent({ recommendations, agents: roster.agents, agent: asLycaon, prefix: '../../../../', escape }));
+  assert.match(lycaon.cards.get('guide-1141-1211-1631'), /class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141"/);
+});

@@ -3,6 +3,134 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const {
+  atlas, ids, team, formation, portraitUrl, assertCanonicalRoster, checkPortalWidth,
+  verifySeverianSlots, verifyStaticFormation,
+} = require('./zzz-formation-flow.cjs');
+
+async function verifyRemielle(page, address, activate) {
+  const f = formation(page);
+  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '22');
+  assert.deepEqual((await f.payload()).groups.map(group => [group.id, group.entries.length]), [
+    ['velina-anomaly', 10], ['other-anomaly', 10], ['miyabi-nangong', 1], ['velina-nangong', 1],
+  ]);
+  assert.equal(await f.root.locator('[data-zzz-formation-group]').count(), 4);
+  await activate(f.group('other-anomaly'));
+  const starter = 'guide-1171-1401-1581';
+  const original = ['1401', ids.burnice, ids.remielle];
+  await f.expect(starter, original);
+  assert.equal(await f.seat('1401').locator('[data-formation-focus="pick:first:1541"]').count(), 0,
+    '프로미아의 검증된 편성으로 가면 버니스와 레미엘의 자리도 바뀌므로 한 자리 교체가 아니다');
+  const initialLumen = f.current.locator('.zzz-formation-lumen');
+  assert.match(await initialLumen.innerText(), /루멘\s*·\s*물리[\s\S]*레미엘 바로 다음 · 앨리스/);
+  const before = page.url();
+  await activate(f.root.locator('[data-zzz-formation-open="finder"]'));
+  const promeia = f.root.locator('[data-formation-focus="find:first:1541"]');
+  await activate(promeia);
+  assert.equal(await portraitUrl(promeia.locator('img')), address(atlas.get(ids.promeia).portrait));
+  await f.expect(starter, original);
+  assert.equal(page.url(), before, '동료로 찾는 단계는 실제 추천 편성을 바꾸지 않는다');
+  const found = f.root.locator('[data-zzz-formation-finder-results="1541"]');
+  assert.deepEqual((await found.locator('[data-formation-focus^="find-team:"]').evaluateAll(rows =>
+    rows.map(row => row.dataset.formationFocus.slice('find-team:'.length)))).sort(),
+  ['guide-1171-1541-1581', 'guide-1221-1541-1581', 'guide-1331-1541-1581', 'guide-1501-1541-1581']);
+  const preset = found.locator('[data-formation-focus="find-team:guide-1171-1541-1581"]');
+  const previewOrder = preview => preset.locator('[data-zzz-formation-pair-' + preview + '] [data-zzz-formation-preview-member]')
+    .evaluateAll(nodes => nodes.map(node => node.dataset.zzzFormationPreviewMember));
+  assert.deepEqual(await previewOrder('before'), original);
+  assert.deepEqual(await previewOrder('after'), [ids.promeia, ids.remielle, ids.burnice]);
+  await activate(preset);
+  await f.expect('guide-1171-1541-1581', [ids.promeia, ids.remielle, ids.burnice]);
+  assert.match(await initialLumen.innerText(), /루멘\s*·\s*불[\s\S]*레미엘 바로 다음 · 버니스/);
+  const second = f.seat(ids.burnice).locator('[data-zzz-formation-open="second"]');
+  await activate(second);
+  const secondChoices = f.current.locator('[data-zzz-formation-slot-panel="1171"] [data-formation-focus^="pick:second:"]:visible');
+  const choices = await secondChoices.evaluateAll(nodes => nodes.map(node => node.dataset.formationFocus.split(':').at(-1)));
+  assert.deepEqual(choices.sort(), ['1221', '1331']);
+  assert.ok(!choices.includes(ids.promeia), '이미 고른 이상 동료가 두 번째에 다시 나오면 안 된다');
+  await activate(f.focus('pick:second:1221'));
+  const selected = 'guide-1221-1541-1581';
+  await f.expect(selected, [ids.promeia, ids.remielle, '1221']);
+  const shared = page.url();
+  assert.equal(new URL(shared).searchParams.get('formation'), selected);
+  await page.reload();
+  await f.expect(selected, [ids.promeia, ids.remielle, '1221']);
+  const lumen = f.current.locator('.zzz-formation-lumen');
+  assert.equal(await lumen.count(), 1);
+  assert.match(await lumen.innerText(), /루멘\s*·\s*전기[\s\S]*레미엘 바로 다음 · 츠키시로 야나기/);
+  assert.equal((await f.current.innerText()).match(/루멘/g)?.length, 1, '접기 전에는 현재 배치 기반 루멘 한 줄만 보인다');
+  assert.equal(await f.current.locator('[data-zzz-slot-rule="' + ids.remielle + '"]').count(), 0);
+
+  const manual = f.root.locator('[data-zzz-formation-manual]');
+  await activate(manual.locator('summary'));
+  const slots = manual.locator('select');
+  await slots.nth(0).selectOption('1641'); // 피닉스
+  assert.equal(await slots.nth(1).locator('option:disabled').getAttribute('value'), '1641');
+  await slots.nth(1).selectOption(ids.burnice);
+  assert.match(await manual.locator('[role="status"]').innerText(), /3이상 조건 충족/);
+  const faces = manual.locator('img:visible');
+  assert.deepEqual(await Promise.all([0, 1].map(i => portraitUrl(faces.nth(i)))), [address(atlas.get('1641').portrait), address(atlas.get(ids.burnice).portrait)]);
+  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '22');
+  await f.expect(selected, [ids.promeia, ids.remielle, '1221']);
+  assert.equal(page.url(), shared);
+  await activate(manual.locator('summary'));
+  const archive = page.locator('#recommended-teams details').filter({ has: page.getByText('별도 실전 기록', { exact: true }) });
+  await activate(archive.locator(':scope > summary'));
+  assert.match(await archive.innerText(), /레미엘·피닉스·버니스/);
+  assert.match(await archive.getByRole('link').getAttribute('href'), /performance-explorer\/rotation\/da-3-3-phase-1$/);
+  assert.ok(!Object.values((await f.payload()).teams).some(team => ['1581', '1641', '1171'].every(id => team.members.includes(id))));
+  await activate(archive.locator(':scope > summary'));
+  await checkPortalWidth(page);
+}
+
+async function verifySupportLead(page, address, activate, touch) {
+  const profile = 'games/zzz/agents/1361/index.html';
+  await page.goto(address(profile + '#recommended-teams'));
+  const f = formation(page);
+  const group = f.root.locator('[data-zzz-formation-group="lead"]');
+  const placeholder = group.locator('[data-zzz-formation-lead-placeholder]');
+  assert.match(await placeholder.innerText(), /딜러 선택/);
+  assert.equal(await placeholder.count(), 1);
+  await page.goto(address(profile + '?formation=guide-1211-1361-1631#recommended-teams'));
+  await f.expect('guide-1211-1361-1631', [ids.severian, ids.trigger, ids.rina]);
+  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '57');
+  assert.equal(await f.seat(ids.trigger).locator('button:visible').count(), 0);
+  assert.equal(await placeholder.count(), 0);
+  const opener = f.root.locator('[data-zzz-formation-open="finder"]');
+  const before = page.url();
+  await activate(opener);
+  const target = f.root.locator('[data-formation-focus="find:lead:1611"]');
+  await activate(target);
+  assert.equal(await portraitUrl(target.locator('img')), address(atlas.get(ids.claret).portrait));
+  await f.expect('guide-1211-1361-1631', [ids.severian, ids.trigger, ids.rina]);
+  assert.equal(page.url(), before);
+  const results = f.root.locator('[data-zzz-formation-finder-results="1611"]');
+  const found = results.locator('[data-formation-focus^="find-team:"]');
+  const published = (await f.payload()).groups.find(group => group.id === 'lead').entries
+    .filter(entry => entry.picks[0] === ids.claret).map(entry => entry.id);
+  assert.deepEqual((await found.evaluateAll(nodes => nodes.map(node => node.dataset.formationFocus.slice('find-team:'.length)))).sort(),
+    published.sort());
+  const claret = results.locator('[data-formation-focus="find-team:claret-trigger-rina"]');
+  if (!touch) {
+    await claret.focus();
+    await page.keyboard.press('Escape');
+    assert.ok(await target.isHidden());
+    assert.ok(await opener.evaluate(button => button === document.activeElement));
+    assert.equal(page.url(), before);
+    await activate(opener);
+  }
+  await activate(claret);
+  await f.expect('claret-trigger-rina', [ids.claret, ids.trigger, ids.rina]);
+  await assertCanonicalRoster(f, address, [ids.claret, ids.trigger, ids.rina], ids.trigger);
+  const companion = f.seat(ids.rina).locator('[data-zzz-formation-open="companion"]');
+  await activate(companion);
+  const panel = f.current.locator('[data-zzz-formation-slot-panel="1211"]');
+  const choices = await panel.locator('button').evaluateAll(buttons => buttons.map(button => button.dataset.formationFocus));
+  assert.deepEqual(choices.sort(), ['pick:companion:1031', 'pick:companion:1661']);
+  await activate(panel.locator('[data-formation-focus="pick:companion:1661"]'));
+  await f.expect('claret-trigger-robin', [ids.claret, ids.trigger, '1661']);
+  await checkPortalWidth(page);
+}
 
 async function verify(page, home, touch, screenshotDir) {
   const address = relative => new URL(relative, home).href;
@@ -18,7 +146,6 @@ async function verify(page, home, touch, screenshotDir) {
     fs.mkdirSync(screenshotDir, { recursive: true });
     await page.screenshot({ path: path.join(screenshotDir, name + '.png') });
   };
-  const current = page.locator('[data-zzz-formation-active] [data-zzz-team]');
   const goBack = () => activate(page.locator('[data-catalog-return], [data-zzz-catalog-return], [data-party-return]').first());
 
   await visit('search/index.html?q=로빈&game=zzz');
@@ -70,42 +197,42 @@ async function verify(page, home, touch, screenshotDir) {
   await page.waitForURL(atlasUrl);
   assert.equal(await page.locator('[data-character-query]').inputValue(), '클라렛');
 
+  await visit('games/zzz/agents/1631/index.html#recommended-teams');
+  const severian = await verifySeverianSlots(page, address, activate, { touch });
+  const linked = page.url();
+  const detached = await page.context().newPage();
+  try {
+    await detached.goto(linked);
+    await formation(detached).expect(team.paired, [ids.severian, ids.dialyn, ids.rina]);
+  } finally {
+    await detached.close();
+  }
+  // Switching to a separate tactic does not collapse the six stun/support builds into one default.
+  await activate(severian.group('double-stun'));
+  await severian.expect(team.double, [ids.severian, ids.roxy, ids.norma]);
+  const normaDouble = severian.current.locator('[data-zzz-slot-rule="1571"]');
+  assert.equal(await normaDouble.getAttribute('data-zzz-slot-from'), '3');
+  assert.equal(await normaDouble.getAttribute('data-zzz-slot-target'), '2');
+  assert.match(await normaDouble.innerText(), /3번 노르마[\s\S]*앞자리 2번 록시/);
+  await activate(severian.group('pen-ratio'));
+  await severian.expect(team.pen, [ids.severian, ids.vic, ids.rina]);
+  await activate(severian.group('stun-support'));
+  await severian.expect(team.paired, [ids.severian, ids.dialyn, ids.rina]);
+  await page.locator('#recommended-teams').evaluate(section => section.scrollIntoView({ block: 'start' }));
+  await screenshot('severian-' + page.viewportSize().width);
+  await verifySupportLead(page, address, activate, touch);
   await visit('games/zzz/agents/1581/index.html#recommended-teams');
-  assert.equal(await current.count(), 1);
-  assert.equal(await page.locator('[data-zzz-formation]').getAttribute('data-zzz-formation-count'), '22');
-  assert.equal(await page.locator('[data-zzz-formation-groups] button').count(), 4);
-  await activate(page.locator('[data-formation-focus="group:other-anomaly"]'));
-  await activate(page.locator('[data-zzz-formation-open="first"]'));
-  const promeia = page.getByRole('button', { name: '프로미아', exact: true });
-  await activate(page.locator('[data-zzz-formation-controls] button').filter({ hasText: /^프로미아$/ }).first());
-  const other = page.locator('[data-zzz-formation-open="second"]');
-  await activate(other);
-  const secondChoices = page.locator('#zzz-formation-choices-1 .zzz-formation-person-choice');
-  assert.deepEqual((await secondChoices.allTextContents()).sort(), ['아리아', '버니스', '츠키시로 야나기', '비비안'].sort());
-  assert.equal(await promeia.count(), 0);
-  const selected = await current.getAttribute('data-zzz-team');
-  assert.equal(new URL(page.url()).searchParams.get('formation'), selected);
-  await page.reload();
-  assert.equal(await current.getAttribute('data-zzz-team'), selected);
-  const manual = page.locator('[data-zzz-formation-manual]');
-  await activate(manual.locator('summary'));
-  const slots = manual.locator('select');
-  await slots.nth(0).selectOption({ index: 1 });
-  assert.equal(await slots.nth(1).locator('option:disabled').getAttribute('value'), await slots.nth(0).inputValue());
-  await slots.nth(1).selectOption({ index: 2 });
-  assert.match(await manual.locator('[role="status"]').innerText(), /3이상 조건 충족/);
-  assert.equal(await manual.locator('img:visible').evaluateAll(images => Promise.all(images.map(img => img.decode())).then(() => images.length)), 2);
-  assert.equal(await current.getAttribute('data-zzz-team'), selected);
-  await activate(manual.locator('summary'));
+  await verifyRemielle(page, address, activate);
   await page.locator('#recommended-teams').evaluate(section => section.scrollIntoView({ block: 'start' }));
   await screenshot('remielle-' + page.viewportSize().width);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await checkPortalWidth(page);
 }
 
 async function main() {
   const home = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../index.html')).href;
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROME_PATH });
   try {
+    await verifyStaticFormation(browser, relative => new URL(relative, home).href);
     for (const [width, height, colorScheme] of [[390, 844, 'light'], [320, 568, 'dark'], [1280, 900, 'dark']]) {
       const context = await browser.newContext({ viewport: { width, height }, colorScheme, hasTouch: width < 600, reducedMotion: 'reduce' });
       const page = await context.newPage();
@@ -114,7 +241,7 @@ async function main() {
       try {
         await verify(page, home, width < 600, process.env.QA_SCREENSHOTS_DIR);
         assert.deepEqual(errors, []);
-        console.log('PASS 검색 복귀 · 대체 편성 · 보스 변형 · 레미엘 추천/직접 편성', width, colorScheme);
+        console.log('PASS 검색 복귀 · 대체 딥링크 · 보스 변형 · 세베리안 슬롯 · 범용 지원 주력 · 레미엘 추천/직접/기록', width, colorScheme);
       } finally { await context.close(); }
     }
   } finally { await browser.close(); }

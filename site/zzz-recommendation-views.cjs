@@ -1,6 +1,7 @@
 const { catalogAssetPath, zzzCatalogTabs, zzzIcon } = require('./zzz-catalog-icons.cjs');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { renderFormationSelector } = require('./zzz-formation-views.cjs');
+const { formationSeatNotes } = require('./zzz-formation-seat-notes.cjs');
 
 const bossPath = 'games/zzz/bosses/index.html';
 
@@ -104,7 +105,7 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
     const roleIcon = compact ? zzzIcon('specialties', member.specialty, {
       catalogAssets, prefix, escape, label: `특성 ${member.specialty}`, fallback: false,
     }) : '';
-    return `<li class="zzz-team-member">
+    return `<li class="zzz-team-member"${compact ? ` data-zzz-formation-seat="${escape(member.agentId)}"` : ''}>
         <div class="zzz-team-person${current ? ' zzz-team-current' : ''}" data-zzz-team-primary="${escape(member.agentId)}">
           ${memberProfile(member.agentId, viewedAgent, 44, `roster:${index + 1}:${member.agentId}`, 'zzz-team-person-link')}
           ${!current && fixedAgentIds?.includes(member.agentId) ? '<small class="zzz-team-current-marker">이 운용에서 고정</small>' : ''}
@@ -122,15 +123,34 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
     const bangboo = team.bangboo;
     const bangbooImage = bangboo?.gameId && catalogAssetPath(catalogAssets, 'bangboos', bangboo.gameId);
     const [leadReason, remainingReason] = compact ? splitTeamReason(reason || team.reason) : [];
-    if (compact) return `<article class="zzz-team zzz-team--current-formation" data-zzz-team="${escape(team.id)}">
+    if (compact) {
+      const seatNotes = formationSeatNotes(team.members);
+      const potentialClass = ({ agentId, potential }) => potential && agentId === viewedAgent ? ' operation-after' : '';
+      const potentialLabel = ({ potential }) => potential ? `잠재력 ${potential}단계면 · ` : '';
+      const seatSources = seatNotes.flatMap(({ agentId, kit, guide, potential }) => {
+        const agentName = roster.get(agentId).name;
+        return [{ label: `${agentName} · ${potential ? `잠재력 ${potential}단계 ` : ''}자리 규칙 스킬`, url: kit },
+          ...(guide ? [{ label: `${agentName} · 자리 연계 공략`, url: guide }] : [])];
+      });
+      const notes = seatNotes.map(note =>
+        `<p class="zzz-formation-seat-note${potentialClass(note)}" data-zzz-slot-rule="${escape(note.agentId)}" data-zzz-slot-from="${note.from}" data-zzz-slot-target="${note.target}">
+          ${potentialLabel(note)}빠른 지원 · <strong>${note.from}번 ${name(note.agentId)}</strong> → ${note.direction === 'previous' ? '앞자리' : '뒷자리'} <strong>${note.target}번 ${name(note.targetId)}</strong>${note.wraps ? ' (순환)' : ''}
+        </p>`).join('');
+      const seatDetails = seatNotes.map(note => `<div class="zzz-formation-seat-details${potentialClass(note)}">
+        <p><strong>${name(note.agentId)}</strong> · ${potentialLabel(note)}${escape(note.trigger)} → ${escape(note.effect)}.</p>
+        ${note.detail ? `<p class="zzz-formation-seat-condition">${escape(note.detail)}</p>` : ''}
+        ${note.placement ? `<p class="zzz-formation-seat-placement">${escape(note.placement)}</p>` : ''}</div>`).join('');
+      return `<article class="zzz-team zzz-team--current-formation" data-zzz-team="${escape(team.id)}">
       <h4>${escape(team.name)}${operation ? ` <small class="zzz-team-scope">${escape(operation)}</small>` : ''}</h4>
       <ol class="zzz-team-members" aria-label="실제 편성 순서">${team.members.map((member, index) => memberTile(member, viewedAgent, index, true, fixedAgentIds)).join('')}</ol>
       ${team.lumen ? `<p class="zzz-formation-lumen">루멘 · <strong>${escape(team.lumen.element)}</strong> <span>(레미엘 바로 다음 · ${name(team.lumen.agentId)})</span></p>` : ''}
+      ${notes}
       <p class="zzz-team-reason">${escape(leadReason)}</p>
       <div data-zzz-formation-condition hidden></div>
-      ${remainingReason || team.formationNote || team.sources?.length ? `<details class="zzz-team-evidence"><summary>${remainingReason || team.formationNote ? '운용·근거' : '편성 근거'}</summary>${remainingReason ? `<p class="zzz-formation-reason-more">${escape(remainingReason)}</p>` : ''}${formationNote(team)}${sourceLinks(team.sources, escape)}</details>` : ''}
+      ${remainingReason || team.formationNote || team.sources?.length || seatDetails ? `<details class="zzz-team-evidence"><summary>${remainingReason || team.formationNote || seatDetails ? '운용·근거' : '편성 근거'}</summary>${remainingReason ? `<p class="zzz-formation-reason-more">${escape(remainingReason)}</p>` : ''}${formationNote(team)}${seatDetails}${sourceLinks([...(team.sources || []), ...seatSources], escape)}</details>` : ''}
       ${bangboo ? `<details class="zzz-team-bangboo"><summary>${bangbooImage ? `<img class="zzz-bangboo-icon" src="${prefix}${escape(bangbooImage)}" alt="" width="24" height="24" loading="lazy" decoding="async">` : ''}방부 · ${escape(bangboo.name)}</summary><p>${escape(bangboo.condition)}</p>${sourceLinks(bangboo.sources, escape)}</details>` : ''}
     </article>`;
+    }
     return `<article class="zzz-team" data-zzz-team="${escape(team.id)}">
       <h4>${escape(team.name)}${team.scope === 'rotation' ? '<span class="zzz-team-scope">회차 한정</span>' : ''}</h4>
       <ul class="zzz-team-members${team.members.some(member => member.alternatives?.length) ? ' zzz-team-members--with-alternatives' : ''}">${team.members.map((member, index) => memberTile(member, viewedAgent, index)).join('')}</ul>

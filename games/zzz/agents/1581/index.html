@@ -368,7 +368,7 @@
   margin-inline-end: 5px;
   vertical-align: middle;
 }
-.zzz-team-reason { margin: 8px 0 0; font-size: .875rem; }
+.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
   margin: 0 0 6px;
@@ -472,13 +472,86 @@
 
 .zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
 .zzz-formation-selector [hidden] { display: none !important; }
-[data-zzz-formation-groups], .zzz-formation-actions, .zzz-formation-options {
+.zzz-formation-options {
   display: flex;
   align-items: stretch;
   flex-wrap: wrap;
   gap: 6px;
 }
-[data-zzz-formation-groups] { margin-bottom: 8px; }
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
 .zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
 .zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
 .zzz-formation-button {
@@ -506,6 +579,24 @@
   color: var(--accent);
   font-weight: 700;
 }
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
 .zzz-formation-gallery {
   min-inline-size: 0;
   margin: 0 0 8px;
@@ -529,11 +620,22 @@
   border-radius: 9px;
 }
 .zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-.zzz-formation-pair-choice small { grid-column: 2; color: var(--muted); }
-.zzz-formation-pair-portraits { display: flex; grid-row: span 2; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 24px; block-size: 24px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
 .zzz-formation-more > summary, .zzz-formation-manual > summary, .zzz-formation-static > summary {
   min-block-size: var(--formation-control);
   padding: 8px 3px;
@@ -562,12 +664,24 @@
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
 @media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
   [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .zzz-team--current-formation { padding: 8px; }
   .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
 .zzz-profile-back { justify-self: start; margin: 0; }
@@ -884,23 +998,23 @@
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="22"><script type="application/json" data-zzz-formation-data>{"agent":"1581","roleIcons":{"stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp"},"groups":[{"id":"velina-anomaly","label":"벨리나 · 3이상","mode":"companions","axes":[{"id":"anomaly","label":"이상 동료 선택","kind":"other"}],"entries":[{"id":"promeia-anomaly","picks":["1541"],"flexible":false},{"id":"phoenix-triple","picks":["1641"],"flexible":false},{"id":"guide-1171-1561-1581","picks":["1171"],"flexible":false},{"id":"guide-1221-1561-1581","picks":["1221"],"flexible":false},{"id":"guide-1261-1561-1581","picks":["1261"],"flexible":false},{"id":"guide-1401-1561-1581","picks":["1401"],"flexible":false},{"id":"guide-1501-1561-1581","picks":["1501"],"flexible":false},{"id":"guide-1331-1561-1581","picks":["1331"],"flexible":false},{"id":"guide-1281-1561-1581","picks":["1281"],"flexible":false},{"id":"guide-1181-1561-1581","picks":["1181"],"flexible":false}]},{"id":"other-anomaly","label":"벨리나 없는 3이상","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"entries":[{"id":"guide-1171-1401-1581","picks":["1401","1171"],"flexible":true},{"id":"guide-1171-1261-1581","picks":["1261","1171"],"flexible":true},{"id":"guide-1091-1171-1581","picks":["1091","1171"],"flexible":true},{"id":"guide-1171-1281-1581","picks":["1281","1171"],"flexible":true},{"id":"guide-1221-1541-1581","picks":["1541","1221"],"flexible":true},{"id":"guide-1331-1541-1581","picks":["1541","1331"],"flexible":true},{"id":"guide-1501-1541-1581","picks":["1501","1541"],"flexible":true},{"id":"guide-1171-1541-1581","picks":["1541","1171"],"flexible":true},{"id":"guide-1091-1221-1581","picks":["1091","1221"],"flexible":true},{"id":"guide-1331-1581-1641","picks":["1641","1331"],"flexible":true}]},{"id":"miyabi-nangong","label":"미야비 · 남궁우","mode":"fixed","axes":[],"entries":[{"id":"guide-1091-1511-1581","picks":[],"flexible":false}]},{"id":"velina-nangong","label":"벨리나 · 남궁우","mode":"fixed","axes":[],"entries":[{"id":"guide-1511-1561-1581","picks":[],"flexible":false}]}],"teams":{"promeia-anomaly":{"name":"프로미아 삼중 이상","members":["1541","1561","1581"]},"phoenix-triple":{"name":"피닉스 삼중 이상","members":["1641","1561","1581"]},"guide-1171-1561-1581":{"name":"버니스 삼중 이상·난류","members":["1171","1581","1561"]},"guide-1221-1561-1581":{"name":"야나기 삼중 이상·난류","members":["1221","1581","1561"]},"guide-1261-1561-1581":{"name":"제인 삼중 이상·난류","members":["1261","1581","1561"]},"guide-1401-1561-1581":{"name":"앨리스 삼중 이상·난류","members":["1401","1581","1561"]},"guide-1501-1561-1581":{"name":"아리아 삼중 이상·난류","members":["1501","1581","1561"]},"guide-1331-1561-1581":{"name":"비비안 삼중 이상·난류","members":["1331","1581","1561"]},"guide-1281-1561-1581":{"name":"파이퍼 삼중 이상·난류","members":["1281","1581","1561"]},"guide-1181-1561-1581":{"name":"그레이스 삼중 이상·난류","members":["1181","1581","1561"]},"guide-1171-1401-1581":{"name":"앨리스 삼중 이상·변이","members":["1401","1171","1581"]},"guide-1171-1261-1581":{"name":"제인 삼중 이상·변이","members":["1261","1171","1581"]},"guide-1091-1171-1581":{"name":"미야비 삼중 이상·변이","members":["1091","1581","1171"]},"guide-1171-1281-1581":{"name":"파이퍼 삼중 이상·변이","members":["1281","1171","1581"]},"guide-1221-1541-1581":{"name":"프로미아 극성 혼돈·변이","members":["1541","1581","1221"]},"guide-1331-1541-1581":{"name":"프로미아 난개·변이","members":["1541","1581","1331"]},"guide-1501-1541-1581":{"name":"아리아 삼중 이상·변이","members":["1501","1541","1581"]},"guide-1171-1541-1581":{"name":"프로미아 삼중 이상·변이","members":["1541","1581","1171"]},"guide-1091-1221-1581":{"name":"미야비 극성 혼돈·변이","members":["1091","1581","1221"]},"guide-1331-1581-1641":{"name":"피닉스 난개·변이","members":["1641","1331","1581"]},"guide-1091-1511-1581":{"name":"미야비 변이·격파","members":["1091","1581","1511"]},"guide-1511-1561-1581":{"name":"남궁우 난류·에테르 격파","members":["1511","1581","1561"]}},"people":{"1091":{"name":"호시미 미야비","portrait":"../../../../site/assets/zzz/agents/1091.webp"},"1171":{"name":"버니스","portrait":"../../../../site/assets/zzz/agents/1171.webp"},"1181":{"name":"그레이스 하워드","portrait":"../../../../site/assets/zzz/agents/1181.webp"},"1221":{"name":"츠키시로 야나기","portrait":"../../../../site/assets/zzz/agents/1221.webp"},"1261":{"name":"제인 도","portrait":"../../../../site/assets/zzz/agents/1261.webp"},"1281":{"name":"파이퍼 휠","portrait":"../../../../site/assets/zzz/agents/1281.webp"},"1331":{"name":"비비안","portrait":"../../../../site/assets/zzz/agents/1331.webp"},"1401":{"name":"앨리스 타임필드","portrait":"../../../../site/assets/zzz/agents/1401.webp"},"1501":{"name":"아리아","portrait":"../../../../site/assets/zzz/agents/1501.webp"},"1511":{"name":"남궁우","portrait":"../../../../site/assets/zzz/agents/1511.webp"},"1541":{"name":"프로미아","portrait":"../../../../site/assets/zzz/agents/1541.webp"},"1561":{"name":"벨리나·에어기드","portrait":"../../../../site/assets/zzz/agents/1561.webp"},"1581":{"name":"레미엘 댄","portrait":"../../../../site/assets/zzz/agents/1581.webp"},"1641":{"name":"피닉스 레파엘라","portrait":"../../../../site/assets/zzz/agents/1641.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="promeia-anomaly">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="22"><script type="application/json" data-zzz-formation-data>{"agent":"1581","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"velina-anomaly","label":"벨리나 · 3이상","mode":"companions","axes":[{"id":"anomaly","label":"이상 동료 선택","kind":"other"}],"fixedAgentIds":["1581","1561"],"entries":[{"id":"promeia-anomaly","picks":["1541"],"flexible":false},{"id":"phoenix-triple","picks":["1641"],"flexible":false},{"id":"guide-1171-1561-1581","picks":["1171"],"flexible":false},{"id":"guide-1221-1561-1581","picks":["1221"],"flexible":false},{"id":"guide-1261-1561-1581","picks":["1261"],"flexible":false},{"id":"guide-1401-1561-1581","picks":["1401"],"flexible":false},{"id":"guide-1501-1561-1581","picks":["1501"],"flexible":false},{"id":"guide-1331-1561-1581","picks":["1331"],"flexible":false},{"id":"guide-1281-1561-1581","picks":["1281"],"flexible":false},{"id":"guide-1181-1561-1581","picks":["1181"],"flexible":false}]},{"id":"other-anomaly","label":"벨리나 없는 3이상","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1581"],"entries":[{"id":"guide-1171-1401-1581","picks":["1401","1171"],"flexible":true},{"id":"guide-1171-1261-1581","picks":["1261","1171"],"flexible":true},{"id":"guide-1091-1171-1581","picks":["1091","1171"],"flexible":true},{"id":"guide-1171-1281-1581","picks":["1281","1171"],"flexible":true},{"id":"guide-1221-1541-1581","picks":["1541","1221"],"flexible":true},{"id":"guide-1331-1541-1581","picks":["1541","1331"],"flexible":true},{"id":"guide-1501-1541-1581","picks":["1501","1541"],"flexible":true},{"id":"guide-1171-1541-1581","picks":["1541","1171"],"flexible":true},{"id":"guide-1091-1221-1581","picks":["1091","1221"],"flexible":true},{"id":"guide-1331-1581-1641","picks":["1641","1331"],"flexible":true}]},{"id":"miyabi-nangong","label":"미야비 · 남궁우","mode":"fixed","axes":[],"fixedAgentIds":["1581"],"entries":[{"id":"guide-1091-1511-1581","picks":[],"flexible":false}]},{"id":"velina-nangong","label":"벨리나 · 남궁우","mode":"fixed","axes":[],"fixedAgentIds":["1581"],"entries":[{"id":"guide-1511-1561-1581","picks":[],"flexible":false}]}],"teams":{"promeia-anomaly":{"name":"프로미아 삼중 이상","members":["1541","1561","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"phoenix-triple":{"name":"피닉스 삼중 이상","members":["1641","1561","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1171-1561-1581":{"name":"버니스 삼중 이상·난류","members":["1171","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1221-1561-1581":{"name":"야나기 삼중 이상·난류","members":["1221","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1261-1561-1581":{"name":"제인 삼중 이상·난류","members":["1261","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1401-1561-1581":{"name":"앨리스 삼중 이상·난류","members":["1401","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1501-1561-1581":{"name":"아리아 삼중 이상·난류","members":["1501","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1331-1561-1581":{"name":"비비안 삼중 이상·난류","members":["1331","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1281-1561-1581":{"name":"파이퍼 삼중 이상·난류","members":["1281","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1181-1561-1581":{"name":"그레이스 삼중 이상·난류","members":["1181","1581","1561"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1171-1401-1581":{"name":"앨리스 삼중 이상·변이","members":["1401","1171","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1171-1261-1581":{"name":"제인 삼중 이상·변이","members":["1261","1171","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1091-1171-1581":{"name":"미야비 삼중 이상·변이","members":["1091","1581","1171"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1171-1281-1581":{"name":"파이퍼 삼중 이상·변이","members":["1281","1171","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1221-1541-1581":{"name":"프로미아 극성 혼돈·변이","members":["1541","1581","1221"],"roleKinds":["damage","other","damage"],"specialties":["이상","이상","이상"]},"guide-1331-1541-1581":{"name":"프로미아 난개·변이","members":["1541","1581","1331"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1501-1541-1581":{"name":"아리아 삼중 이상·변이","members":["1501","1541","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1171-1541-1581":{"name":"프로미아 삼중 이상·변이","members":["1541","1581","1171"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1091-1221-1581":{"name":"미야비 극성 혼돈·변이","members":["1091","1581","1221"],"roleKinds":["damage","other","damage"],"specialties":["이상","이상","이상"]},"guide-1331-1581-1641":{"name":"피닉스 난개·변이","members":["1641","1331","1581"],"roleKinds":["damage","other","other"],"specialties":["이상","이상","이상"]},"guide-1091-1511-1581":{"name":"미야비 변이·격파","members":["1091","1581","1511"],"roleKinds":["damage","other","stun"],"specialties":["이상","이상","격파"]},"guide-1511-1561-1581":{"name":"남궁우 난류·에테르 격파","members":["1511","1581","1561"],"roleKinds":["stun","other","other"],"specialties":["격파","이상","이상"]}},"people":{"1091":{"name":"호시미 미야비","portrait":"../../../../site/assets/zzz/agents/1091.webp"},"1171":{"name":"버니스","portrait":"../../../../site/assets/zzz/agents/1171.webp"},"1181":{"name":"그레이스 하워드","portrait":"../../../../site/assets/zzz/agents/1181.webp"},"1221":{"name":"츠키시로 야나기","portrait":"../../../../site/assets/zzz/agents/1221.webp"},"1261":{"name":"제인 도","portrait":"../../../../site/assets/zzz/agents/1261.webp"},"1281":{"name":"파이퍼 휠","portrait":"../../../../site/assets/zzz/agents/1281.webp"},"1331":{"name":"비비안","portrait":"../../../../site/assets/zzz/agents/1331.webp"},"1401":{"name":"앨리스 타임필드","portrait":"../../../../site/assets/zzz/agents/1401.webp"},"1501":{"name":"아리아","portrait":"../../../../site/assets/zzz/agents/1501.webp"},"1511":{"name":"남궁우","portrait":"../../../../site/assets/zzz/agents/1511.webp"},"1541":{"name":"프로미아","portrait":"../../../../site/assets/zzz/agents/1541.webp"},"1561":{"name":"벨리나·에어기드","portrait":"../../../../site/assets/zzz/agents/1561.webp"},"1581":{"name":"레미엘 댄","portrait":"../../../../site/assets/zzz/agents/1581.webp"},"1641":{"name":"피닉스 레파엘라","portrait":"../../../../site/assets/zzz/agents/1641.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="promeia-anomaly">
       <h4>프로미아 삼중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1541">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1541/index.html" data-party-member="roster:1:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>얼음 이상·난개 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>바람 이상·난류</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -909,27 +1023,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>얼음</strong> <span>(레미엘 바로 다음 · 프로미아)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 벨리나·에어기드</strong> → 앞자리 <strong>1번 프로미아</strong>
+        </p>
       <p class="zzz-team-reason">프로미아의 얼음 이상과 벨리나의 바람 이상으로 난류를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">프로미아는 난개를 더하고, 레미엘은 이상 동료 세 명으로 변이 계수를 높인다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 프로미아 속성(얼음)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/promeia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 프로미아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">프로미아는 난개를 더하고, 레미엘은 이상 동료 세 명으로 변이 계수를 높인다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 프로미아 속성(얼음)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/promeia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 프로미아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><details class="zzz-formation-manual" data-zzz-formation-manual hidden><summary>다른 이상 직접 선택</summary><p>추천 목록과 별개로 3이상 조건만 확인합니다.</p><div class="zzz-formation-manual-picks"><label>다른 이상 1<span class="zzz-manual-choice"><img alt="" width="32" height="32" hidden><select data-zzz-formation-manual-pick><option value="">선택 안 함</option><option value="1091">호시미 미야비</option><option value="1171">버니스</option><option value="1181">그레이스 하워드</option><option value="1221">츠키시로 야나기</option><option value="1261">제인 도</option><option value="1281">파이퍼 휠</option><option value="1331">비비안</option><option value="1401">앨리스 타임필드</option><option value="1501">아리아</option><option value="1541">프로미아</option><option value="1561">벨리나·에어기드</option><option value="1641">피닉스 레파엘라</option></select></span></label><label>다른 이상 2<span class="zzz-manual-choice"><img alt="" width="32" height="32" hidden><select data-zzz-formation-manual-pick><option value="">선택 안 함</option><option value="1091">호시미 미야비</option><option value="1171">버니스</option><option value="1181">그레이스 하워드</option><option value="1221">츠키시로 야나기</option><option value="1261">제인 도</option><option value="1281">파이퍼 휠</option><option value="1331">비비안</option><option value="1401">앨리스 타임필드</option><option value="1501">아리아</option><option value="1541">프로미아</option><option value="1561">벨리나·에어기드</option><option value="1641">피닉스 레파엘라</option></select></span></label></div><p role="status" data-zzz-formation-manual-status>다른 이상 두 명을 선택하세요.</p></details><template data-zzz-formation-template="promeia-anomaly"><article class="zzz-team zzz-team--current-formation" data-zzz-team="promeia-anomaly">
       <h4>프로미아 삼중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1541">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1541/index.html" data-party-member="roster:1:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>얼음 이상·난개 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>바람 이상·난류</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -938,27 +1058,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>얼음</strong> <span>(레미엘 바로 다음 · 프로미아)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 벨리나·에어기드</strong> → 앞자리 <strong>1번 프로미아</strong>
+        </p>
       <p class="zzz-team-reason">프로미아의 얼음 이상과 벨리나의 바람 이상으로 난류를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">프로미아는 난개를 더하고, 레미엘은 이상 동료 세 명으로 변이 계수를 높인다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 프로미아 속성(얼음)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/promeia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 프로미아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">프로미아는 난개를 더하고, 레미엘은 이상 동료 세 명으로 변이 계수를 높인다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 프로미아 속성(얼음)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/promeia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 프로미아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="phoenix-triple"><article class="zzz-team zzz-team--current-formation" data-zzz-team="phoenix-triple">
       <h4>피닉스 삼중 이상</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person" data-zzz-team-primary="1641">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1641/index.html" data-party-member="roster:1:1641"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>바람 이상·난류</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -967,27 +1093,38 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>불</strong> <span>(레미엘 바로 다음 · 피닉스 레파엘라)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 벨리나·에어기드</strong>
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="2" data-zzz-slot-target="1">
+          빠른 지원 · <strong>2번 벨리나·에어기드</strong> → 앞자리 <strong>1번 피닉스 레파엘라</strong>
+        </p>
       <p class="zzz-team-reason">피닉스의 작열로 이상 피해에 치명타 효과를 더하고, 벨리나가 난류를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">레미엘은 이상 세 명으로 변이 계수를 높이며 피닉스의 치명타 효과를 자신의 이상 피해에도 받는다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.youtube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">절망 기르타블리르 · 레미엘·피닉스·벨리나 플레이 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zolotube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">같은 플레이 영상의 제목과 편성 기록 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/phoenix" target="_blank" rel="noopener noreferrer">Prydwen · 피닉스 파티 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">레미엘은 이상 세 명으로 변이 계수를 높이며 피닉스의 치명타 효과를 자신의 이상 피해에도 받는다.</p><p class="zzz-team-reason">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 벨리나 속성(바람)을 쓸 때는 벨리나를 레미엘 바로 오른쪽에 둔다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.youtube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">절망 기르타블리르 · 레미엘·피닉스·벨리나 플레이 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zolotube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">같은 플레이 영상의 제목과 편성 기록 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/phoenix" target="_blank" rel="noopener noreferrer">Prydwen · 피닉스 파티 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1171-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1171-1561-1581">
       <h4>버니스 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:1:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 연소 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -996,27 +1133,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 버니스는 발화점을 채우고 잿불을 남겨 다른 동료가 공격하는 동안에도 연소를 축적한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 버니스는 발화점을 채우고 잿불을 남겨 다른 동료가 공격하는 동안에도 연소를 축적한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1221-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1221-1561-1581">
       <h4>야나기 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1221">
         <div class="zzz-team-person" data-zzz-team-primary="1221">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1221/index.html" data-party-member="roster:1:1221"><img src="../../../../site/assets/zzz/agents/1221.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>츠키시로 야나기</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>전기 이상·극성 혼돈</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -1025,27 +1168,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 야나기 속성(전기)을 쓸 때는 야나기를 레미엘 바로 오른쪽에 둔다. 야나기는 자세를 바꾸며 전기 이상을 쌓고 강화 특수 스킬로 극성 혼돈을 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/tsukishiro-yanagi-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 야나기 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1221.json" target="_blank" rel="noopener noreferrer">츠키시로 야나기 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 야나기 속성(전기)을 쓸 때는 야나기를 레미엘 바로 오른쪽에 둔다. 야나기는 자세를 바꾸며 전기 이상을 쌓고 강화 특수 스킬로 극성 혼돈을 낸다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/tsukishiro-yanagi-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 야나기 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1221.json" target="_blank" rel="noopener noreferrer">츠키시로 야나기 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1261-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1261-1561-1581">
       <h4>제인 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1261">
         <div class="zzz-team-person" data-zzz-team-primary="1261">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1261/index.html" data-party-member="roster:1:1261"><img src="../../../../site/assets/zzz/agents/1261.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>제인 도</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>물리 강타</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -1054,27 +1203,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 제인 속성(물리)을 쓸 때는 제인을 레미엘 바로 오른쪽에 둔다. 제인은 열광 상태를 유지하며 물리 이상을 빠르게 쌓아 강타를 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/jane-doe-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 제인 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1261.json" target="_blank" rel="noopener noreferrer">제인 도 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 제인 속성(물리)을 쓸 때는 제인을 레미엘 바로 오른쪽에 둔다. 제인은 열광 상태를 유지하며 물리 이상을 빠르게 쌓아 강타를 낸다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/jane-doe-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 제인 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1261.json" target="_blank" rel="noopener noreferrer">제인 도 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1401-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1401-1561-1581">
       <h4>앨리스 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person" data-zzz-team-primary="1401">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1401/index.html" data-party-member="roster:1:1401"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -1083,27 +1238,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/alice-thymefield-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 앨리스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1501-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1501-1561-1581">
       <h4>아리아 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1501">
         <div class="zzz-team-person" data-zzz-team-primary="1501">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1501/index.html" data-party-member="roster:1:1501"><img src="../../../../site/assets/zzz/agents/1501.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아리아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>응원 에너지·에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -1112,27 +1273,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 아리아 속성(에테르)을 쓸 때는 아리아를 레미엘 바로 오른쪽에 둔다. 아리아는 응원 에너지를 비축해 강화 일반 공격과 에테르 이상을 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/aria-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 아리아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1501.json" target="_blank" rel="noopener noreferrer">아리아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 아리아 속성(에테르)을 쓸 때는 아리아를 레미엘 바로 오른쪽에 둔다. 아리아는 응원 에너지를 비축해 강화 일반 공격과 에테르 이상을 집중한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/aria-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 아리아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/velina-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 벨리나 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1501.json" target="_blank" rel="noopener noreferrer">아리아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1331-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1331-1561-1581">
       <h4>비비안 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:1:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -1141,27 +1308,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 비비안은 깃털을 확보하고 동료의 강화 특수 스킬에 맞춰 난개를 발동한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 비비안은 깃털을 확보하고 동료의 강화 특수 스킬에 맞춰 난개를 발동한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1281-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1281-1561-1581">
       <h4>파이퍼 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1281">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1281/index.html" data-party-member="roster:1:1281"><img src="../../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>물리 이상·강타</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -1170,27 +1343,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 파이퍼는 강화 특수 스킬로 물리 이상을 쌓아 강타를 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1281.json" target="_blank" rel="noopener noreferrer">파이퍼 휠 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 파이퍼는 강화 특수 스킬로 물리 이상을 쌓아 강타를 낸다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1281.json" target="_blank" rel="noopener noreferrer">파이퍼 휠 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1181-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1181-1561-1581">
       <h4>그레이스 삼중 이상·난류</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1181">
         <div class="zzz-team-person" data-zzz-team-primary="1181">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1181/index.html" data-party-member="roster:1:1181"><img src="../../../../site/assets/zzz/agents/1181.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>그레이스 하워드</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>감전 부여</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
           <small class="zzz-team-current-marker">이 운용에서 고정</small>
@@ -1199,27 +1378,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">이상 세 명으로 레미엘의 변이 계수를 올리고 벨리나의 난류를 반복한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 그레이스는 일반 공격으로 전력을 쌓고 특수 스킬로 감전을 건다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1181.json" target="_blank" rel="noopener noreferrer">그레이스 하워드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 그레이스는 일반 공격으로 전력을 쌓고 특수 스킬로 감전을 건다.</p><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1181.json" target="_blank" rel="noopener noreferrer">그레이스 하워드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1171-1401-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1171-1401-1581">
       <h4>앨리스 삼중 이상·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1401">
         <div class="zzz-team-person" data-zzz-team-primary="1401">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1401/index.html" data-party-member="roster:1:1401"><img src="../../../../site/assets/zzz/agents/1401.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앨리스 타임필드</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>강타·검의 회복</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:2:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 연소 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1228,27 +1413,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>물리</strong> <span>(레미엘 바로 다음 · 앨리스 타임필드)</span></p>
+
       <p class="zzz-team-reason">버니스가 잿불을 남겨 대기 중에도 연소를 축적한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 앨리스 속성(물리)을 루멘 피해에 적용한다. 앨리스는 검의를 채워 강화 공격을 쓰고 물리 이상과 극성 강타를 잇는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1401.json" target="_blank" rel="noopener noreferrer">앨리스 타임필드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1171-1261-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1171-1261-1581">
       <h4>제인 삼중 이상·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1261">
         <div class="zzz-team-person" data-zzz-team-primary="1261">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1261/index.html" data-party-member="roster:1:1261"><img src="../../../../site/assets/zzz/agents/1261.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>제인 도</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>물리 강타</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:2:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 연소 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1257,27 +1443,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>물리</strong> <span>(레미엘 바로 다음 · 제인 도)</span></p>
+
       <p class="zzz-team-reason">버니스가 잿불을 남겨 대기 중에도 연소를 축적한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 제인 속성(물리)을 루멘 피해에 적용한다. 제인은 열광 상태를 유지하며 물리 이상을 빠르게 쌓아 강타를 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1261.json" target="_blank" rel="noopener noreferrer">제인 도 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1091-1171-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1091-1171-1581">
       <h4>미야비 삼중 이상·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1091">
         <div class="zzz-team-person" data-zzz-team-primary="1091">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1091/index.html" data-party-member="roster:1:1091"><img src="../../../../site/assets/zzz/agents/1091.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>호시미 미야비</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>서리와 달</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:3:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1286,27 +1473,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>불</strong> <span>(레미엘 바로 다음 · 버니스)</span></p>
+
       <p class="zzz-team-reason">버니스가 잿불을 남겨 대기 중에도 연소를 축적한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 버니스 속성(불)을 루멘 피해에 적용한다. 미야비 속성(서리)을 쓸 때는 미야비를 레미엘 바로 오른쪽에 둔다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1091.json" target="_blank" rel="noopener noreferrer">호시미 미야비 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1171-1281-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1171-1281-1581">
       <h4>파이퍼 삼중 이상·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1281">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1281/index.html" data-party-member="roster:1:1281"><img src="../../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>물리 이상·강타</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:2:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 연소 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1315,27 +1503,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>물리</strong> <span>(레미엘 바로 다음 · 파이퍼 휠)</span></p>
+
       <p class="zzz-team-reason">버니스가 잿불을 남겨 대기 중에도 연소를 축적한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 파이퍼 속성(물리)을 루멘 피해에 적용한다. 파이퍼는 강화 특수 스킬로 물리 이상을 쌓아 강타를 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/burnice-white-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 버니스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1281.json" target="_blank" rel="noopener noreferrer">파이퍼 휠 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1221-1541-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1221-1541-1581">
       <h4>프로미아 극성 혼돈·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1541">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1541/index.html" data-party-member="roster:1:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>얼음 이상·난개 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1221">
         <div class="zzz-team-person" data-zzz-team-primary="1221">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1221/index.html" data-party-member="roster:3:1221"><img src="../../../../site/assets/zzz/agents/1221.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>츠키시로 야나기</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1344,27 +1533,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>전기</strong> <span>(레미엘 바로 다음 · 츠키시로 야나기)</span></p>
+
       <p class="zzz-team-reason">야나기가 강화 특수 스킬로 극성 혼돈을 낸다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 야나기 속성(전기)을 루멘 피해에 적용한다. 프로미아는 이상 반응으로 자원을 수급해 난개 피해를 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/tsukishiro-yanagi-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 야나기 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1221.json" target="_blank" rel="noopener noreferrer">츠키시로 야나기 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1331-1541-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1331-1541-1581">
       <h4>프로미아 난개·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1541">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1541/index.html" data-party-member="roster:1:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>얼음 이상·난개 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:3:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1373,27 +1563,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>에테르</strong> <span>(레미엘 바로 다음 · 비비안)</span></p>
+
       <p class="zzz-team-reason">비비안이 깃털을 확보하고 동료의 강화 특수 스킬에 난개를 더한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 비비안 속성(에테르)을 루멘 피해에 적용한다. 프로미아 속성(얼음)을 쓸 때는 프로미아를 레미엘 바로 오른쪽에 둔다. 프로미아는 이상 반응으로 자원을 수급해 난개 피해를 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/vivian-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 비비안 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/promeia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 프로미아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1501-1541-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1501-1541-1581">
       <h4>아리아 삼중 이상·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1501">
         <div class="zzz-team-person" data-zzz-team-primary="1501">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1501/index.html" data-party-member="roster:1:1501"><img src="../../../../site/assets/zzz/agents/1501.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아리아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>응원 에너지·에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1541">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1541/index.html" data-party-member="roster:2:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>얼음 이상·난개 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1402,27 +1593,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>에테르</strong> <span>(레미엘 바로 다음 · 아리아)</span></p>
+
       <p class="zzz-team-reason">프로미아가 얼음 이상과 난개를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 아리아 속성(에테르)을 루멘 피해에 적용한다. 아리아는 응원 에너지를 비축해 강화 일반 공격과 에테르 이상을 집중한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/aria-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 아리아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1501.json" target="_blank" rel="noopener noreferrer">아리아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1171-1541-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1171-1541-1581">
       <h4>프로미아 삼중 이상·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1541">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1541/index.html" data-party-member="roster:1:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>얼음 이상·난개 지원</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:3:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1431,27 +1623,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>불</strong> <span>(레미엘 바로 다음 · 버니스)</span></p>
+
       <p class="zzz-team-reason">버니스가 잿불을 남겨 대기 중에도 연소를 축적한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 버니스 속성(불)을 루멘 피해에 적용한다. 프로미아는 이상 반응으로 자원을 수급해 난개 피해를 낸다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/promeia-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 프로미아 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1171.json" target="_blank" rel="noopener noreferrer">버니스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1091-1221-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1091-1221-1581">
       <h4>미야비 극성 혼돈·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1091">
         <div class="zzz-team-person" data-zzz-team-primary="1091">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1091/index.html" data-party-member="roster:1:1091"><img src="../../../../site/assets/zzz/agents/1091.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>호시미 미야비</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>서리와 달</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1221">
         <div class="zzz-team-person" data-zzz-team-primary="1221">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1221/index.html" data-party-member="roster:3:1221"><img src="../../../../site/assets/zzz/agents/1221.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>츠키시로 야나기</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1460,27 +1653,28 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>전기</strong> <span>(레미엘 바로 다음 · 츠키시로 야나기)</span></p>
+
       <p class="zzz-team-reason">야나기가 강화 특수 스킬로 극성 혼돈을 낸다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 야나기 속성(전기)을 루멘 피해에 적용한다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1091.json" target="_blank" rel="noopener noreferrer">호시미 미야비 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1221.json" target="_blank" rel="noopener noreferrer">츠키시로 야나기 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1331-1581-1641"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1331-1581-1641">
       <h4>피닉스 난개·변이</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1641">
         <div class="zzz-team-person" data-zzz-team-primary="1641">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1641/index.html" data-party-member="roster:1:1641"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>작열·불 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1331">
         <div class="zzz-team-person" data-zzz-team-primary="1331">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:2:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 에테르 이상</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
@@ -1489,27 +1683,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>불</strong> <span>(레미엘 바로 다음 · 피닉스 레파엘라)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1641" data-zzz-slot-from="1" data-zzz-slot-target="2">
+          빠른 지원 · <strong>1번 피닉스 레파엘라</strong> → 뒷자리 <strong>2번 비비안</strong>
+        </p>
       <p class="zzz-team-reason">비비안이 깃털을 확보하고 동료의 강화 특수 스킬에 난개를 더한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 피닉스 속성(불)을 루멘 피해에 적용한다. 피닉스는 작열을 걸고 동료의 이상 피해에도 치명타 효과를 더한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>피닉스 레파엘라</strong> · 궁극기 수만 번의 소생 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/phoenix-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 피닉스 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1331.json" target="_blank" rel="noopener noreferrer">비비안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1091-1511-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1091-1511-1581">
       <h4>미야비 변이·격파</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1091">
         <div class="zzz-team-person" data-zzz-team-primary="1091">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1091/index.html" data-party-member="roster:1:1091"><img src="../../../../site/assets/zzz/agents/1091.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>호시미 미야비</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>서리와 달</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1511">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1511/index.html" data-party-member="roster:3:1511"><img src="../../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1518,27 +1718,33 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>에테르</strong> <span>(레미엘 바로 다음 · 남궁우)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1511" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 남궁우</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">남궁우가 격파와 에테르 이상 축적을 함께 맡는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 남궁우 속성(에테르)을 루멘 피해에 적용한다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1091.json" target="_blank" rel="noopener noreferrer">호시미 미야비 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 남궁우 속성(에테르)을 루멘 피해에 적용한다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p><div class="zzz-formation-seat-details">
+        <p><strong>남궁우</strong> · 그로기·이상 상태의 적에게 극성 혼돈 발동 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1091.json" target="_blank" rel="noopener noreferrer">호시미 미야비 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><template data-zzz-formation-template="guide-1511-1561-1581"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1511-1561-1581">
       <h4>남궁우 난류·에테르 격파</h4>
-      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member">
+      <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1511">
         <div class="zzz-team-person" data-zzz-team-primary="1511">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1511/index.html" data-party-member="roster:1:1511"><img src="../../../../site/assets/zzz/agents/1511.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>남궁우</strong><span class="sr-only"> 육성 보기</span></a>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·이상 축적</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1581">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1581">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
           <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span>오른쪽 동료의 속성·이상 변이</span>
         </div>
 
-      </li><li class="zzz-team-member">
+      </li><li class="zzz-team-member" data-zzz-formation-seat="1561">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:3:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
 
@@ -1547,9 +1753,20 @@
 
       </li></ol>
       <p class="zzz-formation-lumen">루멘 · <strong>바람</strong> <span>(레미엘 바로 다음 · 벨리나·에어기드)</span></p>
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1511" data-zzz-slot-from="1" data-zzz-slot-target="3">
+          빠른 지원 · <strong>1번 남궁우</strong> → 앞자리 <strong>3번 벨리나·에어기드</strong> (순환)
+        </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1561" data-zzz-slot-from="3" data-zzz-slot-target="2">
+          빠른 지원 · <strong>3번 벨리나·에어기드</strong> → 앞자리 <strong>2번 레미엘 댄</strong>
+        </p>
       <p class="zzz-team-reason">벨리나가 바람 이상을 축적해 동료와 난류를 일으킨다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 남궁우는 일반 공격을 모아 그로기와 에테르 이상을 쌓는다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+      <details class="zzz-team-evidence"><summary>운용·근거</summary><p class="zzz-formation-reason-more">현재 순서에서는 레미엘 오른쪽의 벨리나 속성(바람)을 루멘 피해에 적용한다. 남궁우는 일반 공격을 모아 그로기와 에테르 이상을 쌓는다.</p><div class="zzz-formation-seat-details">
+        <p><strong>남궁우</strong> · 그로기·이상 상태의 적에게 극성 혼돈 발동 → 빠른 지원.</p>
+
+        </div><div class="zzz-formation-seat-details">
+        <p><strong>벨리나·에어기드</strong> · 윈드 시어·폭풍의 눈 또는 궁극기 시전 → 빠른 지원.</p>
+
+        </div><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.icy-veins.com/zenless-zone-zero/remielle-dan-teams" target="_blank" rel="noopener noreferrer">Icy Veins · 레미엘 추천 3인 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1511.json" target="_blank" rel="noopener noreferrer">남궁우 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1561.json" target="_blank" rel="noopener noreferrer">벨리나·에어기드 · 자리 규칙 스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
 
     </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>피닉스 삼중 이상</strong> · <a class="text-link" href="../../../../games/zzz/agents/1641/index.html">피닉스 레파엘라</a> · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a> · 레미엘 댄</li><li><strong>버니스 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>야나기 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>제인 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1261/index.html">제인 도</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>앨리스 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1401/index.html">앨리스 타임필드</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>아리아 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1501/index.html">아리아</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>비비안 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1331/index.html">비비안</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>파이퍼 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1281/index.html">파이퍼 휠</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>그레이스 삼중 이상·난류</strong> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li><li><strong>앨리스 삼중 이상·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1401/index.html">앨리스 타임필드</a> · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a> · 레미엘 댄</li><li><strong>제인 삼중 이상·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1261/index.html">제인 도</a> · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a> · 레미엘 댄</li><li><strong>미야비 삼중 이상·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1091/index.html">호시미 미야비</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a></li><li><strong>파이퍼 삼중 이상·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1281/index.html">파이퍼 휠</a> · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a> · 레미엘 댄</li><li><strong>프로미아 극성 혼돈·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1541/index.html">프로미아</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a></li><li><strong>프로미아 난개·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1541/index.html">프로미아</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1331/index.html">비비안</a></li><li><strong>아리아 삼중 이상·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1501/index.html">아리아</a> · <a class="text-link" href="../../../../games/zzz/agents/1541/index.html">프로미아</a> · 레미엘 댄</li><li><strong>프로미아 삼중 이상·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1541/index.html">프로미아</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a></li><li><strong>미야비 극성 혼돈·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1091/index.html">호시미 미야비</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a></li><li><strong>피닉스 난개·변이</strong> · <a class="text-link" href="../../../../games/zzz/agents/1641/index.html">피닉스 레파엘라</a> · <a class="text-link" href="../../../../games/zzz/agents/1331/index.html">비비안</a> · 레미엘 댄</li><li><strong>미야비 변이·격파</strong> · <a class="text-link" href="../../../../games/zzz/agents/1091/index.html">호시미 미야비</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1511/index.html">남궁우</a></li><li><strong>남궁우 난류·에테르 격파</strong> · <a class="text-link" href="../../../../games/zzz/agents/1511/index.html">남궁우</a> · 레미엘 댄 · <a class="text-link" href="../../../../games/zzz/agents/1561/index.html">벨리나·에어기드</a></li></ul></details></noscript></div><ul class="zzz-boss-links" aria-label="이 에이전트의 보스별 추천"><li><a class="text-link" href="../../../../games/zzz/bosses/index.html#scorched-phaethon" data-agent-boss="scorched-phaethon">태양의 잔불·파에톤 추천 보기 <span aria-hidden="true">→</span></a></li><li><a class="text-link" href="../../../../games/zzz/bosses/index.html#integrated-girtablullu" data-agent-boss="integrated-girtablullu">융합·기르타블리르 추천 보기 <span aria-hidden="true">→</span></a></li></ul><details class="zzz-other-battles"><summary>별도 실전 기록</summary>
       <p class="zzz-formation-note">3.3 위험한 강습전 제1기 · 레미엘·피닉스·버니스</p>
@@ -1562,7 +1779,7 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=778768677661" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=e22e525a3f22" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>
