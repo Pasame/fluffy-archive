@@ -47,14 +47,26 @@
   font-weight: 650;
 }
 .zzz-team-alternatives ul { font-size: .8125rem; }
+.zzz-team-alternatives > summary { border-top: 1px solid var(--line); line-height: 1.4; word-break: keep-all; }
 .zzz-team-alternatives li {
-  margin-top: 5px;
-  padding: 5px;
+  margin-bottom: 5px;
+  padding: 6px;
   border-radius: 8px;
   background-color: var(--soft);
 }
-.zzz-team-alternatives img { margin: 0 0 4px; }
-.zzz-team-alternatives p, .zzz-team-variants p, .zzz-team-bangboo p { margin: 3px 0 0; }
+.zzz-team-alt-person { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.zzz-team-alt-person img { flex: none; }
+.zzz-team-alternative-option > summary { padding-block: 7px; }
+.zzz-team-alternative-option .zzz-team-alt-person { vertical-align: middle; }
+.zzz-team-alternatives .zzz-team-many-choices, .zzz-team-variants .zzz-team-many-choices {
+  max-height: min(22rem, 56vh);
+  max-height: min(22rem, 56dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 4px;
+  scroll-padding: 4px;
+}
+.zzz-team-alternatives p, .zzz-team-variants p, .zzz-team-bangboo p { margin: 4px 0 0; }
 .zzz-team-bangboo { font-size: .8125rem; }
 .zzz-team-bangboo .zzz-bangboo-icon {
   display: inline-block;
@@ -71,7 +83,22 @@
   background-color: var(--soft);
   font-size: .8125rem;
 }
-.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 4px; border-radius: 6px; }
+@media (max-width: 520px) {
+  .zzz-team-members--with-alternatives { grid-template-columns: minmax(0, 1fr); }
+  .zzz-team-members--with-alternatives .zzz-team-person {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 8px;
+    padding-inline: 4px;
+    text-align: start;
+  }
+  .zzz-team-members--with-alternatives .zzz-team-person > img { grid-row: span 2; }
+  .zzz-team-members--with-alternatives .zzz-team-person > strong { align-self: end; }
+  .zzz-team-members--with-alternatives .zzz-team-person > span { align-self: start; }
+  .zzz-team-alternatives { margin-inline-start: 10px; }
+}
 .zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
   display: inline-flex;

@@ -73,16 +73,28 @@ async function verifyEquipment(page, address, activate, profiles) {
       await activate(button);
       const selected = section.locator('[data-profile-panel]:visible');
       assert.equal(await selected.getAttribute('data-profile-panel'), option.id);
-      assert.ok((await selected.innerText()).includes(option.reason));
       if (option.image) assert.deepEqual(await loadImages(button.locator('img')), [address(option.image)]);
       if (group === 'disc') {
+        const reason = selected.locator('[data-disc-reason]');
+        assert.ok(!(await reason.locator('p').first().isVisible()));
+        await activate(reason.locator(':scope > summary'));
+        assert.ok((await reason.innerText()).includes(option.reason));
         assert.equal(await selected.locator('[data-disc-slot]').count(), 6);
+        const substats = selected.locator('[data-disc-substat-details]');
+        if (await substats.count()) await activate(substats.locator(':scope > summary'));
         for (const slot of option.slots) {
           const item = selected.locator('[data-disc-slot="' + slot.slot + '"]');
           if (slot.image) assert.deepEqual(await loadImages(item.locator('img')), [address(slot.image)]);
-          assert.ok((await item.innerText()).includes(slot.mainStat));
-          for (const stat of slot.substats) assert.ok((await item.innerText()).includes(stat));
+          assert.equal(await item.locator('[data-disc-main-stat]').innerText(), slot.mainStat);
+          assert.equal(await item.locator('dl, h4').count(), 0);
+          const specific = substats.locator(`[data-disc-substat-slots~="${slot.slot}"]`);
+          const stats = await specific.count() ? specific : selected.locator('[data-disc-substat-priority]');
+          if (slot.substats.length) assert.equal(await stats.innerText(), slot.substats.join(' → '));
         }
+        const target = page.locator('[data-profile-stat-panel]:visible');
+        if (await target.count()) assert.equal(await target.getAttribute('data-profile-stat-panel'), option.id);
+      } else {
+        assert.ok((await selected.innerText()).includes(option.reason));
       }
     }
   }
@@ -94,6 +106,36 @@ async function verifyEquipment(page, address, activate, profiles) {
   for (const group of ['w-engine', 'disc']) {
     assert.equal(await page.locator('[data-profile-choice="' + group + '"] [aria-pressed="true"]').getAttribute('data-profile-option'),
       url.searchParams.get(group));
+  }
+  const alternateTarget = page.locator(`[data-profile-stat-option="${profile.discBuilds[0].id}"]`);
+  if (await alternateTarget.count()) {
+    await activate(alternateTarget);
+    assert.equal(await alternateTarget.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('[data-profile-choice="disc"] [data-profile-panel]:visible').getAttribute('data-profile-panel'), profile.discBuilds[0].id);
+    assert.equal(new URL(page.url()).searchParams.get('w-engine'), profile.weaponOptions[1].id);
+  }
+  const statLink = page.locator('#setup .stat-note-link:visible').first();
+  if (await statLink.count()) {
+    const noteHash = await statLink.getAttribute('href');
+    const noteId = await statLink.getAttribute('id');
+    const tooltip = page.locator(`#${await statLink.getAttribute('aria-describedby')}`);
+    if (page.viewportSize().width >= 768) {
+      await statLink.focus();
+      await tooltip.waitFor({ state: 'visible' });
+      assert.ok(await tooltip.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return box.left >= 0 && box.right <= innerWidth;
+      }), '각주가 화면 가로 범위에 들어온다');
+      await statLink.press('Escape');
+      await tooltip.waitFor({ state: 'hidden' });
+    }
+    await activate(statLink);
+    assert.equal(new URL(page.url()).hash, noteHash);
+    const footnote = page.locator(noteHash);
+    assert.ok(await footnote.isVisible());
+    assert.ok((await footnote.innerText()).includes(await tooltip.textContent()));
+    await activate(footnote.locator(`a[href="#${noteId}"]`));
+    assert.equal(new URL(page.url()).hash, '#' + noteId);
   }
   if (profile.cinema?.length) {
     const cinema = page.locator('#mindscape .zzz-profile-cinema');

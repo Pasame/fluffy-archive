@@ -240,6 +240,44 @@ test('개인 정적 추천은 범용 참여 편성과 대체를 정확히 표시
   }
 });
 
+test('대체를 실제 원래 멤버 아래에 묶고 두 슬롯 변경은 별도 편성으로만 보여 준다', () => {
+  const recommendations = load(fixture());
+  const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
+  const getAgent = id => roster.agents.find(agent => agent.id === id);
+  const card = html => html.match(/<article class="zzz-team" data-zzz-team="fixture-team">[\s\S]*?<\/article>/)[0];
+  for (const html of [agentRecommendationContent({ ...options, agent: getAgent('1081') }), bossPage(options)]) {
+    const team = card(html);
+    const alone = team.match(/<details class="zzz-team-alternatives".*?>[\s\S]*?<\/details>/)[0];
+    assert.ok(alone.includes(`<summary>${escape(getAgent('1081').name)} 대체 1명</summary>`));
+    assert.match(alone, /data-zzz-team-alternative="1041" data-zzz-replaces="1081"/);
+    assert.ok(alone.includes(`src="../../../${getAgent('1041').portrait}"`));
+    assert.doesNotMatch(alone, /1061|1071|두 자리를 함께/);
+    const together = team.match(/<li data-zzz-team-variant="fixture-linked">[\s\S]*?두 자리를 함께 바꾼다\./)[0];
+    assert.match(together, /data-zzz-team-alternative="1061" data-zzz-replaces="1081"[\s\S]*data-zzz-team-alternative="1071" data-zzz-replaces="1011"/);
+    assert.ok(together.includes(`src="../../../${getAgent('1061').portrait}"`) && together.includes(`src="../../../${getAgent('1071').portrait}"`));
+    assert.doesNotMatch(together, /data-zzz-team-alternative="1041"/);
+  }
+  const alternativeProfile = card(agentRecommendationContent({ ...options, agent: getAgent('1061') }));
+  assert.match(alternativeProfile, /<details class="zzz-team-variants" open>/);
+  assert.match(alternativeProfile, /data-zzz-team-alternative="1061" data-zzz-replaces="1081" class="zzz-team-current"/);
+});
+
+test('후보가 많으면 교체 조건은 후보별로 접고 리스트는 키보드로 스크롤할 수 있다', () => {
+  const data = fixture();
+  const starter = data.teams[0];
+  for (const agentId of ['1021', '1051', '1091', '1101']) {
+    const id = `fixture-alt-${agentId}`;
+    data.teams.push({ id, name: id, scope: 'general', rationale: '편성 조건을 확인한다.',
+      members: [{ agentId, role: '강공' }, ...starter.members.slice(1)] });
+    starter.alternatives.push({ teamId: id, slots: [1], condition: '한 자리 교체 조건.' });
+  }
+  const recommendations = load(data);
+  const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
+  const html = bossPage(options);
+  assert.match(html, /<summary>[^<]+ 대체 5명<\/summary>\s*<ul class="zzz-team-many-choices" tabindex="0" aria-label="[^<]+ 대체 후보 목록">/);
+  assert.equal([...html.matchAll(/<details class="zzz-team-alternative-option">/g)].length, 5);
+});
+
 test('보스 이름 카드와 시유 지점은 정적 해시로 접근할 수 있다', () => {
   const recommendations = loadRecommendations();
   const iconFile = path.join(__dirname, 'site/zzz-catalog-assets.json');

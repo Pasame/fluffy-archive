@@ -41,6 +41,6 @@ npm run test:zzz-boss-teams
 npm run build && npm test
 ```
 
-검사는 병합된 [한국 서버 도감](zzz-agents.json)의 실제 ID를 읽습니다. 당일 출시가 있다면 공식 채널이 실제로 열린 KST 시각을 확인하고, 데이터의 `openingsOnCutoffDate`에 `agentId`, `at`, `sources`를 적습니다.
+검사는 병합된 [한국 서버 도감](zzz-agents.json)의 실제 ID를 읽습니다. 범용 편성의 `generalVerifiedAt`과 보스·회차 자료의 `verifiedAt`을 구분합니다. 예고 에이전트는 획득 전까지 범용·회차 편성에 들어갈 수 없습니다. 당일 출시가 있다면 공식 채널이 실제로 열린 KST 시각을 확인하고, 데이터의 `openingsOnCutoffDate`에 `agentId`, `at`, `sources`를 적습니다.
 
 [전용 검사](../site.zzz-boss-teams.test.cjs)는 참조와 출처, 출시 명단 전체의 범용 연결, 순서를 바꾼 중복 편성, 대체 묶음, 회차 전환 경계를 검사합니다. 당일 점검 뒤 확인한 도감에 날짜만 적힌 신규 ID는 더 이른 시각의 출시 근거로 쓰지 않습니다. 회차를 추가할 때는 실제 지점 배치, 전후반·세 방에 서로 겹치지 않는 출전 예시, 종료 직전과 직후도 회귀 사례로 남깁니다.

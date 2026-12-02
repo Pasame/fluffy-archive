@@ -616,12 +616,12 @@ assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/tools/a
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/games/zzz/bosses/index.html</loc>'));
 const siteUrl = 'https://pasame.github.io/fluffy-archive/';
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-const profileSections = ['setup', 'w-engines', 'drive-discs', 'mindscape', 'recommended-teams'];
+const profileSections = ['w-engines', 'drive-discs', 'setup', 'mindscape', 'recommended-teams'];
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'canonical sitemap URLs are unique');
 assert.deepEqual(
   new Set(sitemapUrls.filter(url => url.startsWith(siteUrl + 'games/zzz/agents/'))),
   new Set(zzzProfilePages.map(page => siteUrl + page)),
-  'all and only released ZZZ agent profiles have canonical sitemap URLs',
+  'all catalogued ZZZ agents have one canonical profile URL',
 );
 for (const [index, page] of zzzProfilePages.entries()) {
   const agent = zzzAgents[index];
@@ -632,7 +632,13 @@ for (const [index, page] of zzzProfilePages.entries()) {
   const sections = [...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(sections, profileSections, `${page} provides the five profile sections in order`);
   for (const section of profileSections) assert.ok(html.includes(`href="#${section}"`), `${page} links to ${section}`);
-  assert.match(html, /<section[^>]+id="recommended-teams"[^>]*>[\s\S]*?<article[^>]+data-zzz-team=/, `${page} contains its static recommendations`);
+  const teamCard = /<section[^>]+id="recommended-teams"[^>]*>[\s\S]*?<article[^>]+data-zzz-team=/;
+  if (agent.releaseStatus === 'upcoming') {
+    assert.doesNotMatch(html, teamCard, `${page} has no live-team recommendations before release`);
+    assert.ok(html.includes(agent.released) && html.includes('미출시'), `${page} identifies its announced release`);
+  } else {
+    assert.match(html, teamCard, `${page} contains its static recommendations`);
+  }
   assert.doesNotMatch(html, /id="zzz-team-template-|data-zzz-team-ref=/, `${page} recommendations are readable without JS`);
   assert.doesNotMatch(html, /http-equiv="refresh"/, `${page} is a real detail page`);
 }

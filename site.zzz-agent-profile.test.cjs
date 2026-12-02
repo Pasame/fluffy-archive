@@ -30,6 +30,14 @@ function fixture() {
       { ...option('speed', '세팅 A', '세팅 A의 이유'), slots: [{ slot: 4, name: 'A 디스크', image: picture, mainStat: '옵션 A', substats: ['부 옵션 A'] }] },
       { ...option('damage', '세팅 B', '세팅 B의 이유'), slots: [{ slot: 4, name: 'B 디스크', mainStat: '옵션 B', substats: ['부 옵션 B'] }] },
     ],
+    stats: [
+      {
+        profileId: 'speed', name: '스탯 A', recommended: '1–2', nearFinal: '3', final: '4',
+        annotations: { recommended: '추천 조건', nearFinal: '발동 기준 · 별도 발동 조건', final: '출처가 제시한 상한' }, sources: [source],
+      },
+      { profileId: 'damage', name: '스탯 B', final: '3–4', condition: '출처가 명시한 공통 조건', annotations: { final: '별도 최종 조건' }, sources: [source] },
+      { name: '공통 스탯', recommended: '1', condition: '공통 스탯 조건', sources: [source] },
+    ],
     cinema: [{ level: 2, name: '시네마 이름', effect: '효과 설명', recommended: true, reason: '추천 이유', sources: [source] }],
   }] };
 }
@@ -73,10 +81,44 @@ test('사진이 있는 상세 메타 정보는 아이콘 옆에 텍스트를 쓰
   assert.doesNotMatch(tile, /zzz-meta-entry|zzz-meta-label/);
 });
 
+test('W-엔진 선택 카드와 상세는 중앙 장비 자료의 S·A·B 등급과 전용·대체를 함께 표시한다', () => {
+  const data = fixture();
+  const weapons = data.profiles[0].weaponOptions;
+  weapons[0].kind = '전용';
+  weapons[1].kind = '대체';
+  weapons.unshift({ ...weapons[1], id: 'fixture-c', name: '테스트 엔진 C' });
+  const expected = [[weapons[0], 'B'], [weapons[1], 'S'], [weapons[2], 'A']];
+  data.engines = expected.map(([{ id, name }, rank]) => ({ gameId: id, name, rank }));
+  const profile = loadAgentProfiles({ roster, docs, data }).get(agent.id);
+  assert.deepEqual(profile.weaponOptions.map(({ id, rank }) => [id, rank]), expected.map(([{ id }, rank]) => [id, rank]));
+  const html = render(profile);
+  for (const [{ id, kind }, rank] of expected) {
+    const card = html.match(new RegExp(`data-profile-option="${id}"[\\s\\S]*?<\\/button>`))[0];
+    const heading = html.match(new RegExp(`id="w-engine-${id}"[\\s\\S]*?<\\/h3>`))[0];
+    for (const area of [card, heading]) {
+      assert.ok(area.includes(`data-engine-rank="${rank}">${rank}급</span>`));
+      assert.ok(area.includes(`<small>${kind}</small>`));
+    }
+  }
+  assert.doesNotMatch(render(loadAgentProfiles({ roster, docs, data: fixture() }).get(agent.id)), /data-engine-rank/);
+  data.engines[1].rank = '전용';
+  assert.throws(() => loadAgentProfiles({ roster, docs, data }), /engines\[1\]\.rank.*S·A·B/);
+});
+
+test('예고 에이전트 상세는 예정 한국 시간과 자료에서 지정한 버전으로 출시 여부를 표시한다', () => {
+  const upcoming = { ...agent, releaseStatus: 'upcoming', releaseVersion: '3.4', released: '2027-01-01', releaseAt: '2027-01-01T13:00:00+09:00' };
+  const html = agentProfilePage({ agent: upcoming, prefix: '../../../../', escape });
+  assert.match(html, /class="zzz-profile-status">3\.4 미출시<\/p>/);
+  assert.match(html, /한국 출시 예정<\/dt><dd><time datetime="2027-01-01T13:00:00\+09:00">2027-01-01 13:00 KST<\/time>/);
+  assert.doesNotMatch(html, /한국 출시일/);
+});
+
 test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마를 보여 준다', () => {
   const profile = loadAgentProfiles({ roster, docs, data: fixture() }).get(agent.id);
   const html = render(profile);
-  for (const key of ['setup', 'w-engines', 'drive-discs', 'mindscape', 'recommended-teams']) {
+  const sections = ['w-engines', 'drive-discs', 'setup', 'mindscape', 'recommended-teams'];
+  assert.deepEqual([...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]), sections);
+  for (const key of sections) {
     assert.ok(html.includes(`href="#${key}"`) && html.includes(`id="${key}"`));
   }
   assert.deepEqual(profile.weaponOptions.map(option => option.id), ['fixture-a', 'fixture-b']);
@@ -85,10 +127,72 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   assert.match(html, /zzz-chief-sidekick\.webp/);
   assert.match(html, /data-profile-panel="speed"[\s\S]*옵션 A[\s\S]*부 옵션 A/);
   assert.match(html, /data-profile-panel="damage"[\s\S]*옵션 B[\s\S]*부 옵션 B/);
+  assert.match(html, /data-profile-stat-option="damage" aria-controls="disc-damage target-damage"/);
+  assert.match(html, /id="target-speed" data-profile-stat-panel="speed"[\s\S]*스탯 A[\s\S]*1–2/);
+  assert.match(html, /id="target-damage" data-profile-stat-panel="damage"[\s\S]*스탯 B[\s\S]*—[\s\S]*3–4/);
+  assert.match(html, /id="setup"[\s\S]*id="zzz-profile-operations"[\s\S]*id="recommended-teams"/);
   for (let i = 1; i <= 6; i++) assert.equal(html.split(`data-disc-slot="${i}"`).length, 3);
   assert.match(html, /추천 M2<\/strong> · 효과 설명<small class="zzz-profile-condition zzz-profile-cinema-reason">추천 이유<\/small><\/li><\/ul>[\s\S]*<details class="zzz-profile-cinema">/);
   assert.match(html, /M1–M6 효과 보기/);
   assert.doesNotMatch(html, /미확인 엔진|비공개 엔진/);
+});
+
+test('목표 스탯 각주는 공통과 단계별 조건이 맞는 칸에만 나오고 세팅끼리 주소가 겹치지 않는다', () => {
+  const profile = loadAgentProfiles({ roster, docs, data: fixture() }).get(agent.id);
+  const html = render(profile);
+  const speedPanel = html.slice(html.indexOf('id="target-speed"'), html.indexOf('id="target-damage"'));
+  const damagePanel = html.slice(html.indexOf('id="target-damage"'), html.indexOf('id="zzz-profile-operations"'));
+  assert.match(speedPanel, /<th scope="row">스탯 A<\/th>/);
+  assert.match(speedPanel, /<td data-tier="추천"><span class="zzz-stat-value">1–2[\s\S]*?href="#zzz-target-speed-stat-note-1"/);
+  assert.match(speedPanel, /<td data-tier="준종결"><span class="zzz-stat-value">3[\s\S]*?발동 기준 · 별도 발동 조건/);
+  assert.match(speedPanel, /<td data-tier="종결"><span class="zzz-stat-value">4[\s\S]*?aria-label="스탯 A · 종결 각주 3"/);
+  assert.match(speedPanel, /id="zzz-target-speed-stat-note-3" tabindex="-1"><strong>스탯 A · 종결<\/strong> 출처가 제시한 상한 <a href="#zzz-target-speed-stat-ref-3"/);
+  assert.match(damagePanel, /<th scope="row"><span class="zzz-stat-value">스탯 B[\s\S]*?출처가 명시한 공통 조건[\s\S]*?<\/th>/);
+  assert.match(damagePanel, /<td data-tier="추천">—<\/td><td data-tier="준종결">—<\/td><td data-tier="종결"><span class="zzz-stat-value">3–4/);
+  for (const [panel, caption] of [[speedPanel, '스탯 A'], [damagePanel, '스탯 B']]) {
+    assert.equal((panel.match(/href="https:\/\/example\.com\/build"/g) || []).length, 1);
+    assert.ok(panel.includes(`<small>${caption} · 공통 스탯</small>`));
+  }
+  const ids = [...html.matchAll(/ id="(zzz-target-[^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const [, id] of html.matchAll(/href="#(zzz-target-[^"]+)"/g)) assert.ok(ids.includes(id), id);
+});
+
+test('한 단계와 완전히 같은 공통 조건만 스탯명에서 반복하지 않는다', () => {
+  const data = fixture();
+  data.profiles[0].stats[0].condition = data.profiles[0].stats[0].annotations.recommended;
+  const html = render(loadAgentProfiles({ roster, docs, data }).get(agent.id));
+  assert.match(html, /<th scope="row">스탯 A<\/th>/);
+  assert.match(html, /스탯 A · 추천<\/strong> 추천 조건/);
+  assert.match(html, /<strong>공통 스탯<\/strong> 공통 스탯 조건/);
+});
+
+test('출처가 있는 각주라도 값 없는 단계, 빈 설명, 알 수 없는 단계 키에 연결할 수 없다', () => {
+  for (const [annotations, error] of [
+    [{ recommended: '추천 값이 공란이다.' }, /값이 없는 단계/],
+    [{ nearFinal: '준종결 값이 대시다.' }, /값이 없는 단계/],
+    [{ final: '   ' }, /각주 설명/],
+    [{ unofficial: '알 수 없는 단계' }, /추천·준종결·종결 단계만/],
+    [[], /각주 객체/],
+  ]) {
+    const data = fixture();
+    const row = data.profiles[0].stats[1];
+    row.nearFinal = '—';
+    row.annotations = annotations;
+    assert.throws(() => loadAgentProfiles({ roster, docs, data }), error);
+  }
+});
+
+test('순서가 다른 부옵션은 근거 없는 공통 우선순위로 합치지 않고 슬롯별로 구분한다', () => {
+  const data = fixture();
+  const build = data.profiles[0].discBuilds[0];
+  build.slots[0].substats = ['치명타 확률', '공격력%'];
+  build.slots.push({ ...build.slots[0], slot: 5, substats: ['공격력%', '치명타 확률'] });
+  const profile = loadAgentProfiles({ roster, docs, data }).get(agent.id);
+  const html = render(profile).match(/data-profile-panel="speed">[\s\S]*?<\/article>/)[0];
+  assert.doesNotMatch(html, /data-disc-substat-priority/);
+  assert.match(html, /data-disc-substat-slots="4">치명타 확률 → 공격력%<\/dd>/);
+  assert.match(html, /data-disc-substat-slots="5">공격력% → 치명타 확률<\/dd>/);
 });
 
 test('도감 ID, 디스크 슬롯 중복 및 확인할 수 없는 이미지 경로를 거부한다', () => {
@@ -145,7 +249,10 @@ test('장비 선택은 두 그룹을 독립 복원하고 공유 주소의 다른
   };
   const weapons = group('w-engine', ['a', 'b']);
   const discs = group('disc', ['standard', 'alternate']);
-  const stats = ['standard', 'alternate'].map(id => ({ dataset: { profileStatPanel: id }, hidden: false }));
+  const statClick = group('disc', ['standard', 'alternate']);
+  for (const button of statClick.options) button.dataset.profileStatOption = button.dataset.profileOption;
+  const note = { dataset: { active: 'true' } };
+  const stats = ['standard', 'alternate'].map(id => ({ dataset: { profileStatPanel: id }, hidden: false, querySelectorAll: () => [note] }));
   const window = {
     location: new URL('https://example.com/games/zzz/agents/1011/?w-engine=b&disc=unknown&return=1#drive-discs'),
     history: {
@@ -154,21 +261,48 @@ test('장비 선택은 두 그룹을 독립 복원하고 공유 주소의 다른
     },
     addEventListener(name, handler) { this[name] = handler; },
   };
-  const document = { querySelectorAll: selector => selector === '[data-profile-stat-panel]' ? stats : [weapons.section, discs.section] };
+  const document = {
+    querySelectorAll: selector => ({
+      '[data-profile-stat-panel]': stats,
+      '[data-profile-stat-options]': [statClick.controls],
+      '[data-profile-stat-option]': statClick.options,
+      '[data-profile-choice]': [weapons.section, discs.section],
+    })[selector],
+    getElementById: id => id === 'zzz-target-alternate-stat-note-1' ? { closest: () => stats[1] } : null,
+  };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'site/zzz-agent-profile.js'), 'utf8'),
     { document, window, URL, URLSearchParams });
   assert.deepEqual(weapons.panels.map(panel => panel.hidden), [true, false]);
+  assert.equal(weapons.section.dataset.profileChoiceReady, 'true');
+  assert.equal(note.dataset.active, undefined);
   assert.deepEqual(discs.panels.map(panel => panel.hidden), [false, true]);
   assert.deepEqual(stats.map(panel => panel.hidden), [false, true]);
   discs.options[1].click();
   assert.equal(discs.controls.hidden, false);
   assert.equal(discs.options[1]['aria-pressed'], 'true');
+  assert.equal(statClick.controls.hidden, false);
+  assert.equal(statClick.options[1]['aria-pressed'], 'true');
   assert.deepEqual(discs.panels.map(panel => panel.hidden), [true, false]);
   assert.deepEqual(stats.map(panel => panel.hidden), [true, false]);
   assert.equal(window.location.searchParams.get('w-engine'), 'b');
   assert.equal(window.location.searchParams.get('disc'), 'alternate');
   assert.equal(window.location.searchParams.get('return'), '1');
   assert.equal(window.location.hash, '#drive-discs');
+  statClick.options[0].click();
+  assert.deepEqual(discs.panels.map(panel => panel.hidden), [false, true]);
+  assert.deepEqual(stats.map(panel => panel.hidden), [false, true]);
+  assert.equal(discs.options[0]['aria-pressed'], 'true');
+  assert.equal(window.location.searchParams.get('disc'), 'standard');
+  assert.equal(window.location.searchParams.get('w-engine'), 'b');
+  assert.equal(window.location.hash, '#drive-discs');
+  window.location.hash = '#zzz-target-alternate-stat-note-1';
+  window.hashchange();
+  assert.deepEqual(discs.panels.map(panel => panel.hidden), [true, false]);
+  assert.deepEqual(stats.map(panel => panel.hidden), [true, false]);
+  assert.equal(window.location.searchParams.get('disc'), 'standard');
+  statClick.options[0].click();
+  assert.equal(window.location.hash, '#setup');
+  assert.deepEqual(stats.map(panel => panel.hidden), [false, true]);
   window.location.searchParams.set('w-engine', 'a');
   window.popstate();
   assert.deepEqual(weapons.panels.map(panel => panel.hidden), [false, true]);
@@ -178,6 +312,7 @@ const realRoot = path.resolve(process.env.ZZZ_PROFILE_DATA_ROOT || __dirname);
 const realProfileFile = path.join(realRoot, 'site/zzz-agent-profiles.json');
 test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이미지 경로를 보존한다', { skip: !fs.existsSync(realProfileFile) }, () => {
   const raw = JSON.parse(fs.readFileSync(realProfileFile, 'utf8'));
+  const engineRanks = new Map(raw.engines.map(({ gameId, rank }) => [gameId, rank]));
   const manifests = JSON.parse(fs.readFileSync(path.join(realRoot, 'site/zzz-catalog-assets.json'), 'utf8'));
   const profiles = loadAgentProfiles({ root: realRoot, roster, docs, catalogAssets: manifests });
   assert.deepEqual([...profiles.keys()].sort(), roster.agents.map(agent => agent.id).sort());
@@ -185,8 +320,8 @@ test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이�
     const profile = profiles.get(record.agentId);
     assert.equal(profile.role, record.role);
     assert.deepEqual(profile.skills, record.skills);
-    assert.deepEqual(profile.weaponOptions.map(({ id, kind, image }) => [id, kind, image]),
-      record.weaponOptions.map(({ id, kind, image }) => [id, kind, image]));
+    assert.deepEqual(profile.weaponOptions.map(({ id, kind, image, rank }) => [id, kind, image, rank]),
+      record.weaponOptions.map(({ id, kind, image }) => [id, kind, image, engineRanks.get(id)]));
     for (const build of profile.discBuilds) {
       const expected = record.discBuilds.find(item => item.id === build.id);
       assert.deepEqual(build.slots, expected.slots);
@@ -195,8 +330,26 @@ test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이�
     }
     assert.equal(profile.discBuilds.length, record.discBuilds.length);
     assert.deepEqual(profile.stats.map(({ profileId, name }) => [profileId, name]), record.stats.map(({ profileId, name }) => [profileId, name]));
+    assert.deepEqual(profile.stats.map(({ annotations }) => annotations), record.stats.map(({ annotations }) => annotations || {}));
     assert.deepEqual(profile.cinema.map(({ name, level, effect, recommended }) => [name, level, effect, recommended]),
       record.cinema.map(({ name, level, effect, recommended }) => [name, level, effect, Boolean(recommended)]));
+    const active = roster.agents.find(agent => agent.id === record.agentId);
+    const html = agentProfilePage({ agent: active, profile, prefix: '../../../../', escape });
+    const panels = new Map([...html.matchAll(/<article class="zzz-profile-panel" id="disc-([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)].map(([, id, panel]) => [id, panel]));
+    for (const build of profile.discBuilds) {
+      const panel = panels.get(build.id);
+      const tiles = [...panel.matchAll(/<li data-disc-slot="(\d)">([\s\S]*?)<\/li>/g)];
+      assert.equal(tiles.length, 6, `${record.name}/${build.id}`);
+      for (const [, number, tile] of tiles) {
+        const slot = build.slots[Number(number) - 1];
+        assert.ok(tile.includes(`src="../../../../${slot.image}"`) && tile.includes(`<strong data-disc-main-stat>${escape(slot.mainStat)}</strong>`));
+        assert.doesNotMatch(tile, /<h4|<dl|부옵션|주옵션/);
+        const priorities = [...panel.matchAll(/data-disc-substat-slots="([\d ]+)">([^<]+)<\/dd>/g)];
+        const displayed = priorities.find(([, numbers]) => numbers.split(' ').includes(number))?.[2]
+          || panel.match(/data-disc-substat-priority>([^<]+)<\/p>/)?.[1];
+        assert.equal(displayed, slot.substats.map(escape).join(' → '));
+      }
+    }
   }
 
   const pyrois = roster.agents.find(agent => agent.id === '1551');

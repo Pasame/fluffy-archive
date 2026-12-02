@@ -10,6 +10,7 @@ const iconFile = path.join(__dirname, 'site/zzz-catalog-assets.json');
 const catalogAssets = fs.existsSync(iconFile) ? JSON.parse(fs.readFileSync(iconFile, 'utf8')) : {};
 
 const expected = new Map();
+const upcoming = new Map();
 assert.equal(roster.verifiedAt, history.checkedAt);
 assert.match(history.checkedAt, /\+09:00$/);
 for (const release of history.releases) {
@@ -18,23 +19,47 @@ for (const release of history.releases) {
   for (const [key, rank] of [['S', 'S'], ['A', 'A'], ['special', '∞']]) {
     for (const name of release[key] || []) {
       assert.ok(!expected.has(name), '중복 출시 기록 ' + name);
-      expected.set(name, [rank, release.date]);
+      expected.set(name, { rank, date: release.date, version: release.version });
+    }
+  }
+}
+for (const release of history.upcoming) {
+  assert.equal(new URL(release.source).protocol, 'https:');
+  assert.ok(release.date >= history.checkedAt.slice(0, 10));
+  assert.match(release.at, /\+09:00$/);
+  assert.equal(release.at.slice(0, 10), release.date);
+  assert.ok(Date.parse(release.at) > Date.parse(history.checkedAt));
+  for (const [key, rank] of [['S', 'S'], ['A', 'A'], ['special', '∞']]) {
+    for (const name of release[key] || []) {
+      assert.ok(!expected.has(name) && !upcoming.has(name), '중복 출시 예정 기록 ' + name);
+      upcoming.set(name, { rank, date: release.date, at: release.at, version: release.version });
     }
   }
 }
 const names = roster.agents.map(agent => agent.name);
-assert.deepEqual([...names].sort(), [...expected.keys()].sort());
+assert.deepEqual([...names].sort(), [...expected.keys(), ...upcoming.keys()].sort());
+assert.equal(expected.size, 64);
+assert.equal(upcoming.size, 1);
 assert.equal(new Set(roster.agents.map(agent => agent.id)).size, names.length);
-for (const name of history.nextUpdate.excluded) assert.ok(!expected.has(name), name);
 
-for (const [attribute, field] of [['element', 'element'], ['path', 'specialty'], ['rarity', 'rank']]) {
+for (const [attribute, field, grouped] of [['element', 'element', 'baseElement'], ['path', 'specialty'], ['rarity', 'rank', 'internalRank']]) {
   const shown = [...html.matchAll(new RegExp('data-character-' + attribute + '="([^"]+)"', 'g'))];
-  assert.deepEqual(shown.map(match => match[1]).sort(), [...new Set(roster.agents.map(agent => agent[field]))].sort());
+  assert.deepEqual(shown.map(match => match[1]).sort(), [...new Set(roster.agents.map(agent => agent[grouped] || agent[field]))].sort());
 }
 
 const portraitHashes = new Set();
 for (const agent of roster.agents) {
-  assert.deepEqual([agent.rank, agent.released], expected.get(agent.name), agent.name);
+  const scheduled = upcoming.get(agent.name);
+  const row = scheduled || expected.get(agent.name);
+  assert.deepEqual([agent.rank, agent.released], [row.rank, row.date], agent.name);
+  if (scheduled) {
+    assert.equal(agent.releaseStatus, 'upcoming');
+    assert.equal(agent.releaseAt, row.at);
+    assert.equal(agent.releaseVersion, row.version);
+  } else {
+    assert.notEqual(agent.releaseStatus, 'upcoming');
+    if (agent.releaseVersion) assert.equal(agent.releaseVersion, row.version);
+  }
   assert.match(agent.id, /^\d+$/);
   assert.ok(agent.element && agent.specialty && agent.faction);
   assert.equal(agent.portrait, `site/assets/zzz/agents/${agent.id}.webp`);
@@ -49,7 +74,7 @@ const cards = [...html.matchAll(/<a class="character-tile zzz-agent"[^>]+data-ag
 const byName = new Intl.Collator('ko').compare;
 const latest = [...roster.agents].sort((a, b) =>
   b.released.localeCompare(a.released) || byName(a.name.replace(/[「」]/g, ''), b.name.replace(/[「」]/g, '')));
-assert.deepEqual(cards.map(match => match[1]), latest.map(agent => agent.id), 'all released agents appear once in the default date order');
+assert.deepEqual(cards.map(match => match[1]), latest.map(agent => agent.id), 'all released and scheduled agents appear once in the default date order');
 const byId = new Map(roster.agents.map(agent => [agent.id, agent]));
 for (const [card, id] of cards) {
   const agent = byId.get(id);
@@ -57,6 +82,12 @@ for (const [card, id] of cards) {
   assert.ok(card.includes(`data-rarity="${agent.rank}"`) && card.includes(`data-element="${agent.element}"`)
     && card.includes(`data-path="${agent.specialty}"`), `${agent.name} remains filterable by all three traits`);
   assert.ok(card.includes(`src="../../${agent.portrait}"`), `${agent.name} uses its current roster portrait`);
+  if (agent.releaseStatus === 'upcoming') {
+    assert.match(card, /data-upcoming/);
+    assert.match(card, /3\.4 미출시/);
+  } else {
+    assert.doesNotMatch(card, /data-upcoming|미출시/);
+  }
   const rank = agent.rank === '∞' ? '전용 등급 (∞)' : agent.rank + '급';
   const labels = [...card.matchAll(/role="img" aria-label="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(labels, [rank, '속성 ' + agent.element, '특성 ' + agent.specialty], `${agent.name} has three named icons`);
@@ -82,6 +113,17 @@ assert.match(html, /data-agent="1551"[^>]*data-rank="전용 등급 \(∞\)"/);
 assert.match(html, /data-agent="1551"[^>]*data-rarity="∞"/);
 assert.doesNotMatch(html, /data-agent="1551"[^>]*data-rarity="S"/);
 assert.doesNotMatch(html, /data-detail-portrait=/);
+const sun = byId.get('1601');
+assert.equal(sun.name, '태양을 가져온 자');
+assert.equal(sun.element, '요원');
+assert.equal(sun.baseElement, '불');
+assert.equal(sun.specialty, '단조');
+assert.ok(sun.aliases.includes('선브링어'));
+assert.match(html, /data-character-element="불"[^>]*data-character-aliases="요원"/);
+assert.equal(byId.get('1581').element, '루멘');
+assert.equal(byId.get('1581').baseElement, undefined);
+assert.ok(cards.find(([, id]) => id === '1601')[0].includes('태양을 가져온 자|선브링어'));
+assert.notEqual(byId.get('1661').releaseStatus, 'upcoming');
 
 const guidePanel = '<div id="catalog-guide" data-view-panel="guide">';
 assert.ok(html.includes(guidePanel) && html.indexOf(guidePanel) < html.indexOf('id="catalog-agents"'));
@@ -89,5 +131,5 @@ assert.match(html.slice(html.indexOf(guidePanel), html.indexOf('id="catalog-agen
   /<a[^>]+href="\.\.\/\.\.\/guides\/zzz-first-squad\/index\.html"/);
 
 const countRank = rank => roster.agents.filter(agent => agent.rank === rank).length;
-console.log(`PASS ZZZ: ${expected.size} Korean releases, ${countRank('S')} S / ${countRank('A')} A / ${countRank('∞')} special, profile links and guide fallback`);
+console.log(`PASS ZZZ: ${expected.size} Korean releases + ${upcoming.size} upcoming, ${countRank('S')} S / ${countRank('A')} A / ${countRank('∞')} special, profile links and guide fallback`);
 if (!fs.existsSync(iconFile)) console.log('INFO ZZZ icon manifest absent; metadata checks used text fallbacks.');

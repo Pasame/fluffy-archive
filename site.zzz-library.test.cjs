@@ -42,6 +42,15 @@ const bosses = index(parties.bosses, 'id')
 const bossCards = index(parties.bosses, 'gameId')
 const references = index(parties.sources, 'id')
 
+test('추천 W-엔진에 실제 장비 등급과 검증 출처가 있다', () => {
+  for (const engine of engines.values()) {
+    assert.ok(['S', 'A', 'B'].includes(engine.rank), engine.name)
+    source(engine.raritySource || engine.source)
+  }
+  assert.equal(engines.get('13101').rank, 'A')
+  for (const id of ['14160', '14165', '14166']) assert.equal(engines.get(id).rank, 'S')
+})
+
 test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전수 대조한다', () => {
   assert.equal(builds.verifiedAt, manifest.verifiedAt)
   assert.match(builds.verifiedAt, /\+09:00$/)
@@ -52,9 +61,10 @@ test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전�
     const agent = agents.get(id)
     assert.equal(kit.name, agent.name)
     korean(kit.role)
-    sameMembers(kit.skills, skillTypes)
+    const upcoming = agent.releaseStatus === 'upcoming'
+    if (!upcoming) sameMembers(kit.skills, skillTypes)
     assert.ok(kit.sources.some(s => s.url.endsWith('/' + id + '.json')))
-    assert.ok(kit.sources.some(s => s.url.startsWith('https://www.prydwen.gg/zenless/characters/')))
+    if (!upcoming) assert.ok(kit.sources.some(s => s.url.startsWith('https://www.prydwen.gg/zenless/characters/')))
     for (const section of [kit, ...kit.weaponOptions, ...kit.discBuilds, ...kit.stats, ...kit.cinema]) {
       assert.ok(section.sources.length)
       for (const s of section.sources) {
@@ -62,10 +72,23 @@ test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전�
         source(s.url)
       }
     }
-    assert.ok(kit.summary.includes(kit.role) && kit.summary.includes(kit.skills.join(' → ')))
+    if (!upcoming) assert.ok(kit.summary.includes(kit.role) && kit.summary.includes(kit.skills.join(' → ')))
     sameMembers(kit.teamIds, teamsForAgent(parties, id).map(t => t.id))
-    assert.ok(kit.teamIds.length)
-    assert.ok(kit.weaponOptions.length >= 2)
+    if (upcoming) {
+      assert.match(kit.summary, /프리뷰/)
+      assert.match(kit.summary, /2027년 1월 1일 13:00 KST/)
+      assert.match(kit.cinemaNote, /프리뷰/)
+      assert.deepEqual([kit.teamIds, kit.discBuilds, kit.skills], [[], [], []])
+      for (const target of kit.stats) {
+        assert.ok(!target.final && !target.recommended && !target.profileId)
+        assert.match(target.annotations.nearFinal, /출시 전 자체 계산/)
+      }
+      assert.ok(kit.cinema.every(row => !row.recommended))
+      assert.ok(kit.weaponOptions.length > 0 && kit.weaponOptions.every(e => e.condition.includes('프리뷰')))
+    } else {
+      assert.ok(kit.teamIds.length)
+      assert.ok(kit.weaponOptions.length >= 2)
+    }
     index(kit.weaponOptions, 'id')
     assert.ok(kit.weaponOptions.some(e => e.kind.startsWith('전용')))
     for (const e of kit.weaponOptions) {
@@ -75,12 +98,18 @@ test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전�
       assert.equal(e.image, manifest.engines[e.id].path)
       korean(e.reason)
     }
-    assert.ok(kit.stats.length && kit.cinema.some(row => row.recommended))
+    if (!upcoming) assert.ok(kit.stats.some(row => row.final) && kit.cinema.some(row => row.recommended))
     for (const target of kit.stats) {
-      korean(target.condition)
-      assert.ok(kit.discBuilds.some(b => b.id === target.profileId))
-      if (target.recommended === '미확인') assert.match(target.condition, /미확인/)
-      else assert.match(target.recommended, /\d/)
+      if (target.condition) korean(target.condition)
+      if (target.profileId) assert.ok(kit.discBuilds.some(b => b.id === target.profileId))
+      const tiers = ['recommended', 'nearFinal', 'final'].filter(tier => target[tier])
+      assert.ok(tiers.length, kit.name)
+      for (const tier of tiers) assert.match(target[tier], /\d/)
+      for (const [tier, note] of Object.entries(target.annotations || {})) {
+        assert.ok(tiers.includes(tier), kit.name + ' ' + tier)
+        korean(note)
+      }
+      if (target.nearFinal) assert.ok(target.annotations?.nearFinal, '준종결에 별도의 근거가 필요합니다: ' + kit.name)
     }
     assert.deepEqual(kit.cinema.map(c => c.level), [1, 2, 3, 4, 5, 6])
     for (const c of kit.cinema) {
@@ -105,6 +134,26 @@ test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전�
   assert.notEqual(kits.get('1081').weaponOptions[0].id, kits.get('1531').weaponOptions[0].id)
 })
 
+test('종결은 출처 범위를 보존하고 준종결은 별도 조건이 있는 세팅에만 표시한다', () => {
+  const stats = id => kits.get(id).stats
+  const attack = stats('1311').find(row => row.name === '공격력')
+  assert.deepEqual([attack.recommended, attack.nearFinal, attack.final], ['3,429', '3,200 이상', '3,430+'])
+  assert.match(attack.annotations.recommended, /버프 상한/)
+  assert.match(attack.annotations.nearFinal, /에너지 자동 회복/)
+  assert.ok(attack.sources.some(s => s.url.includes('prydwen.gg/')) && attack.sources.some(s => s.url.includes('ejk.gg/')))
+  assert.equal(stats('1121').some(row => row.profileId === 'default'), false, '반격용 방어력은 실드 세팅에 적용하지 않는다')
+  assert.equal(stats('1121').find(row => row.profileId === 'counter').final, '1,400–2,600+')
+  for (const id of ['monument-woodpecker', 'monument-inferno']) {
+    const defense = stats('1601').find(row => row.profileId === id && row.name === '방어력')
+    assert.equal(defense.final, '2,300–2,600+')
+    assert.equal(defense.nearFinal, undefined, '종결 범위의 하한을 준종결로 쓰지 않는다')
+  }
+  const kafka = stats('1651').find(row => row.name === '에너지 자동 회복')
+  assert.equal(kafka.nearFinal, '초당 ' + (1.2 + 0.12 * 14).toFixed(2))
+  assert.match(kafka.annotations.nearFinal, /지원 또는 다른 이상.*초당 1\.2.*카프카 자신.*30초/)
+  assert.equal(kafka.final, undefined)
+})
+
 test('4+2 세트와 슬롯별 주·부옵션, 장비 목록의 양방향 참조를 검사한다', () => {
   const usedDiscs = new Set()
   const usedEngines = new Set()
@@ -119,7 +168,7 @@ test('4+2 세트와 슬롯별 주·부옵션, 장비 목록의 양방향 참조�
   const subs = [...fixed, ...base, '치명타 확률', '치명타 피해', '관통 수치', '이상 마스터리']
   for (const kit of kits.values()) {
     for (const e of kit.weaponOptions) usedEngines.add(e.id)
-    assert.ok(kit.discBuilds.length)
+    if (agents.get(kit.agentId).releaseStatus !== 'upcoming') assert.ok(kit.discBuilds.length)
     index(kit.discBuilds, 'id')
     for (const build of kit.discBuilds) {
       korean(build.condition)
@@ -205,7 +254,9 @@ test('인게임 보스 카드, 변형 계보, 이미지 보류, 회차별 전투
       assert.equal(pending.get(b.gameId)?.name, b.name)
     }
   }
-  assert.equal(parties.bossCodex.verifiedAt, builds.verifiedAt)
+  assert.ok(Date.parse(parties.bossCodex.verifiedAt) < Date.parse(builds.verifiedAt))
+  assert.equal(parties.bossCodex.version, '3.3')
+  assert.equal(builds.version, '3.4')
   const story = parties.bossCodex.storyRule
   assert.deepEqual(story.weaknesses, [])
   assert.deepEqual(story.resistances, [])
@@ -267,11 +318,13 @@ test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고�
   for (const [kind, key] of [['elements', 'element'], ['specialties', 'specialty'], ['ranks', 'rank']]) {
     sameMembers(Object.keys(manifest[kind]), new Set(roster.map(a => a[key])))
   }
-  for (const [name, id] of [['서리','1091'], ['현묵','1371'], ['서슬','1431'], ['루멘','1581']]) {
+  for (const [name, id] of [['서리','1091'], ['현묵','1371'], ['서슬','1431'], ['루멘','1581'], ['요원','1601']]) {
     const icon = manifest.elements[name]
     assert.equal(icon.agentId, id)
     source(icon.identitySource)
   }
+  assert.equal(manifest.elements['요원'].baseElement, '불')
+  source(manifest.elements['요원'].baseElementSource)
   const infinity = art.get('ranks-4-infinity')
   assert.equal(infinity.agentId, '1551')
   assert.notEqual(infinity.sha256, art.get('ranks-4').sha256)

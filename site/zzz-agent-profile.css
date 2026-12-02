@@ -22,6 +22,7 @@
   object-fit: cover;
 }
 .zzz-profile-heading h1 { margin: 0; }
+.zzz-profile-status { display: inline-block; margin: 4px 0; padding: 1px 6px; border-radius: 6px; background: var(--soft); color: var(--accent); font-size: .8125rem; font-weight: 650; }
 .zzz-profile-meta { margin-block: 4px; }
 .zzz-profile-meta .zzz-meta-icons--labeled { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 10px; white-space: normal; }
 .zzz-profile-meta .zzz-meta-entry { display: inline-flex; align-items: center; gap: 4px; font-size: .875rem; }
@@ -36,6 +37,7 @@
 .zzz-profile-facts div { display: flex; flex-wrap: wrap; gap: 0 6px; }
 .zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
 .zzz-profile-facts dd { margin: 0; }
+.zzz-profile-role { margin: 6px 0 0; font-size: .875rem; }
 .zzz-profile-nav { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .zzz-profile-nav a, .zzz-profile-options button {
   display: inline-flex;
@@ -69,68 +71,105 @@
   gap: 6px;
   margin-bottom: 10px;
 }
+.zzz-profile-options--engines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 122px), 1fr));
+}
 .zzz-profile-options[hidden], .zzz-profile-panel[hidden] { display: none; }
 .zzz-profile-options button { cursor: pointer; max-width: 100%; }
-.zzz-profile-options small, .zzz-profile-panel h3 small { display: block; color: var(--muted); font-size: .8125rem; }
-.zzz-profile-panel h3 small { display: inline; margin-inline-start: 8px; }
+.zzz-profile-options--engines button {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 8px 5px;
+  background: var(--soft);
+  text-align: center;
+  line-height: 1.4;
+}
+.zzz-profile-options--engines button img { width: min(100%, 88px); height: auto; aspect-ratio: 1; }
+.zzz-engine-meta { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; }
+.zzz-engine-meta small { color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.zzz-engine-grade { padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.zzz-profile-panel h3 > .zzz-engine-meta { margin-inline-start: 8px; vertical-align: middle; }
 .zzz-profile-options button[aria-pressed="true"] {
   background: var(--soft);
   border-color: var(--accent);
   color: var(--text);
 }
 .zzz-profile-panel {
-  padding: 12px;
+  padding: clamp(8px, 2vw, 16px);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
 .zzz-profile-panel + .zzz-profile-panel:not([hidden]) { margin-top: 10px; }
-.zzz-profile-panel h3, .zzz-profile-discs h4 { margin: 0; font-size: 1rem; }
+.zzz-profile-panel h3, .zzz-profile-target h3, .zzz-profile-substats h4 { margin: 0; font-size: 1rem; }
 .zzz-profile-options img, .zzz-profile-panel img {
   display: block;
   object-fit: contain;
   flex-shrink: 0;
 }
-.zzz-profile-weapon { display: flex; align-items: flex-start; gap: 10px; }
-.zzz-profile-disc-sets { display: grid; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
-.zzz-profile-disc-sets li { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
-.zzz-profile-disc-sets p { margin: 0; color: var(--muted); }
+.zzz-profile-panel h3 > img { display: inline-block; margin-inline-end: 8px; vertical-align: middle; }
+[data-profile-choice-ready] .zzz-profile-panel h3 > img { display: none; }
+.zzz-profile-set-names { color: var(--muted); font-size: .875rem; }
 .zzz-profile-discs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
   padding: 0;
   margin: 10px 0;
   list-style: none;
 }
 .zzz-profile-discs li {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  align-items: center;
   gap: 6px;
-  align-items: flex-start;
   min-width: 0;
-  padding: 8px;
+  padding: 12px 4px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--soft);
+  text-align: center;
 }
-.zzz-profile-discs dl { margin: 4px 0 0; font-size: .875rem; }
-.zzz-profile-discs dt { color: var(--muted); }
-.zzz-profile-discs dd { margin: 0; }
-.zzz-profile-stats { overflow-x: auto; }
-.zzz-profile-stats table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.zzz-profile-stats th, .zzz-profile-stats td {
-  padding: 6px;
-  border-bottom: 1px solid var(--line);
-  text-align: start;
-  vertical-align: top;
+.zzz-profile-disc-number {
+  position: absolute;
+  inset: 3px auto auto 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
 }
-.zzz-profile-stats small { display: block; font-weight: normal; color: var(--muted); }
-.zzz-profile-sources summary, .zzz-profile-cinema summary {
+.zzz-profile-discs img { width: min(100%, 80px); height: auto; aspect-ratio: 1; }
+.zzz-profile-discs [data-disc-main-stat] { grid-row: 2; font-size: .875rem; line-height: 1.35; word-break: keep-all; }
+.zzz-profile-substats { margin-block: 12px 4px; }
+.zzz-profile-substats h4 { font-size: .875rem; }
+.zzz-profile-substats p, .zzz-profile-disclosure dl { font-size: .875rem; }
+.zzz-profile-disclosure dl { display: grid; gap: 6px; margin: 0 0 6px; }
+.zzz-profile-disclosure dl > div {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.zzz-profile-disclosure dt { font-weight: 650; }
+.zzz-profile-disclosure dd { margin: 0; }
+.zzz-stat-value { position: relative; display: inline-block; max-inline-size: 100%; padding-inline-end: 24px; }
+.zzz-stat-value > .stat-note { position: absolute; inset: -6px 0 auto auto; }
+.zzz-stat-value .stat-note-link { display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; }
+.zzz-stat-value .stat-note-link sup { transform: translateY(-2px); }
+.zzz-stat-table th, .zzz-stat-table td { vertical-align: top; }
+.zzz-stat-sources small { display: block; margin-bottom: 6px; color: var(--muted); }
+.zzz-profile-sources summary, .zzz-profile-cinema summary, .zzz-profile-disclosure > summary {
   width: fit-content;
   min-height: 44px;
-  padding: 9px 0;
+  padding: 10px 0;
   cursor: pointer;
   color: var(--accent);
+  font-weight: 650;
 }
+.zzz-profile-operations { margin-top: 8px; padding-block: 4px; border-top: 1px solid var(--line); }
 .zzz-profile-tips, .zzz-profile-sources ul, .zzz-profile-cinema ol {
   margin: 4px 0 0;
   padding-inline-start: 1.2rem;
@@ -138,11 +177,13 @@
 .zzz-profile-tips li, .zzz-profile-cinema li { margin-bottom: 6px; }
 .zzz-profile-cinema-reason { display: block; }
 .zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
+@media (max-width: 680px) {
+  .zzz-profile-discs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 600px) {
-  .zzz-profile-discs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .zzz-profile-nav a { padding-inline: 8px; font-size: .875rem; }
 }
 @media (max-width: 380px) {
-  .zzz-profile-discs li { flex-direction: column; }
-  .zzz-profile-stats th, .zzz-profile-stats td { font-size: .875rem; padding: 4px; }
+  .zzz-profile-discs li { gap: 4px; }
+  .zzz-profile-discs img { width: min(100%, 64px); }
 }
