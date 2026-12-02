@@ -401,20 +401,46 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
 .visual-article { max-width: 100%; }
 .visual-section { margin-top: 22px; padding: 28px; border: 1px solid var(--line); border-radius: 28px; background: var(--surface); }
 .visual-section>h2 { margin-bottom: 22px; }
-.cone-grid { display: grid; grid-template-columns: repeat(var(--cone-columns, 5), minmax(0, 1fr)); gap: 12px; }
-.cone-choice { padding: 14px 10px; border: 2px solid transparent; border-radius: 20px; background: var(--soft); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.cone-choice img { width: 100%; max-width: 140px; height: 164px; object-fit: contain; }
-.cone-choice>span { font-weight: 650; line-height: 1.5; }
-.cone-choice small { font-size: .875rem; color: var(--muted); margin-top: auto; }
-.cone-choice .cone-owner { margin-top: 0; }
+.weapon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 8px; }
+[data-cone-group]:not([data-choice-ready]) .weapon-grid { display: none; }
+.weapon-choice {
+  position: relative;
+  padding: 8px 18px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+}
+.weapon-choice:hover { border-color: var(--accent); }
+.weapon-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--pink); }
+.weapon-choice[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 8px 8px auto auto;
+  width: 5px;
+  height: 9px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.weapon-identity { display: flex; align-items: center; gap: 10px; line-height: 1.4; }
+.weapon-identity > img { width: 60px; height: 68px; flex: none; object-fit: contain; }
+.weapon-copy { display: grid; gap: 3px; min-width: 0; }
+.weapon-name, .weapon-owner { word-break: keep-all; overflow-wrap: anywhere; }
+.weapon-name { font-weight: 700; font-size: 1rem; color: var(--text); }
+.weapon-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; font-size: .875rem; }
+.weapon-meta small, .weapon-owner { font-size: .875rem; font-weight: 500; color: var(--muted); }
+.weapon-grade { color: var(--accent); font-weight: 750; }
+.weapon-panel { margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.weapon-panel > h3 { margin: 0 0 8px; }
+.weapon-panel > p { margin: 6px 0; }
+.weapon-panel details > summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--accent); font-weight: 650; cursor: pointer; }
 .cone-stars, .character-stars { color: var(--accent); letter-spacing: 1px; }
 .character-stars { white-space: nowrap; }
 .build-conditions { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 16px 0; }
 .build-conditions li { padding: 6px 12px; border-radius: 999px; background: var(--soft); color: var(--text); font-size: .875rem; line-height: 1.5; }
-.cone-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--pink); }
-.equipment-description { margin-top: 20px; padding: 20px; border-radius: 20px; background: var(--soft); }
-.equipment-description>p { margin-top: 5px; }
-.equipment-description details { margin-top: 12px; }
 .visual-article summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
 .visual-article details p { margin: 8px 0; }
 .visual-article details h3 { margin-top: 20px; }
@@ -524,7 +550,6 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
 @media (max-width: 900px) {
   .relic-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .target-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cone-choice img { height: 130px; }
 }
 @media (max-width: 600px) {
   body:has(.hsr-page-heading, .zzz-catalog) .header-inner { padding-block: 6px; row-gap: 4px; }
@@ -587,11 +612,6 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   .profile-nav a { padding: 6px 12px; }
   .visual-section { padding: 20px 16px; border-radius: 24px; }
   .visual-section>h2 { margin-bottom: 16px; }
-  .cone-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .cone-choice { padding: 10px 5px; border-radius: 16px; gap: 6px; }
-  .cone-choice img { height: 96px; }
-  .cone-choice>span { font-size: .875rem; }
-  .equipment-description { padding: 16px; }
   .relic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .relic-piece { padding: 14px 10px; }
   .relic-piece strong { min-height: 48px; }
@@ -611,7 +631,6 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   .party-lead-choice { flex-direction: column; text-align: center; }
   .character-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :is(#catalog-character, #catalog-agents) .character-tile > img { width: 72px; height: 72px; }
-  .cone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .target-grid { grid-template-columns: minmax(0, 1fr); }
 }
 

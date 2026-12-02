@@ -224,12 +224,16 @@ test('개인 정적 추천은 범용 참여 편성과 대체를 정확히 표시
   const options = { recommendations, agents: roster.agents, prefix: '../../../../', escape };
   for (const agent of roster.agents) {
     const html = agentRecommendationContent({ ...options, agent });
-    const primary = recommendations.teams.filter(team => team.scope === 'general' && team.members.some(member => member.agentId === agent.id));
-    const alternative = recommendations.teams.filter(team => team.scope === 'general' && !primary.includes(team)
+    const guideTeams = recommendations.guideTeams || recommendations.teams.filter(team => team.scope === 'general');
+    const primary = guideTeams.filter(team => team.members.some(member => member.agentId === agent.id));
+    const alternative = guideTeams.filter(team => !primary.includes(team)
       && (team.members.some(member => member.alternatives.some(choice => choice.agentId === agent.id))
         || team.variants?.some(variant => variant.changes.some(change => change.toAgentId === agent.id))));
     const cards = [...html.matchAll(/<article class="zzz-team" data-zzz-team="([^"]+)">[\s\S]*?<\/article>/g)];
     assert.deepEqual(cards.map(match => match[1]), [...primary, ...alternative].map(team => team.id), agent.name);
+    const visibleLineups = new Set([...html.matchAll(/data-zzz-(?:team|alternative-team|team-variant)="([^"]+)"/g)].map(match => match[1]));
+    const exactLineups = cloud.teams.filter(team => (team.scope === 'general' || team.generalGuide) && team.members.some(member => member.agentId === agent.id));
+    for (const team of exactLineups) assert.ok(visibleLineups.has(team.id), `${agent.name}/${team.id}`);
     for (const [card, teamId] of cards) {
       assert.equal([...card.matchAll(/<li class="zzz-team-member">/g)].length, 3, `${agent.name}/${teamId}`);
       assert.match(card, /현재 보고 있는 에이전트/, `${agent.name}/${teamId}`);
@@ -238,6 +242,86 @@ test('개인 정적 추천은 범용 참여 편성과 대체를 정확히 표시
     assert.equal(html.includes('class="zzz-other-teams"'), cards.length > 2);
     assert.doesNotMatch(html, /<template\b|data-zzz-team-ref=/);
   }
+});
+
+test('선브링어의 격파와 지원 대체, 더블 단조, 무격파 2지원을 구분한다', () => {
+  const data = loadRecommendations();
+  const options = { recommendations: data, agents: roster.agents, prefix: '../../../../', escape };
+  const page = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === '1601') });
+  const cards = [...page.matchAll(/<article class="zzz-team" data-zzz-team="([^"]+)">[\s\S]*?<\/article>/g)];
+  assert.deepEqual(cards.slice(0, 2).map(match => match[1]), ['sunbringer-roxy-robin', 'sunbringer-claret-robin']);
+  assert.ok(cards.some(match => match[1] === 'sunbringer-rina-robin'));
+  assert.doesNotMatch(page, /data-zzz-team="sunbringer-(?:norma-robin|roxy-rina)"/);
+  const [primary] = cards[0];
+  assert.match(primary, /data-zzz-team-alternative="1571" data-zzz-replaces="1621"[^>]*data-zzz-alternative-team="sunbringer-norma-robin"/);
+  assert.match(primary, /data-zzz-team-alternative="1211" data-zzz-replaces="1661"[^>]*data-zzz-alternative-team="sunbringer-roxy-rina"/);
+  assert.doesNotMatch(primary, /data-zzz-team-alternative="1211" data-zzz-replaces="1621"/);
+  assert.match(cards[1][0], /잔흔[\s\S]*파상/);
+});
+
+test('같은 운용은 대표 편성에 한 번 나오고 보스 기록과 다른 운용은 각각의 3인을 유지한다', () => {
+  const data = fixture();
+  data.teamFamilies = [{ primaryTeamId: 'fixture-team', variantTeamIds: ['fixture-single'] }];
+  data.rotations[0].battles[0].recommendations[0].teamId = 'fixture-single';
+  const recommendations = load(data);
+  const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
+  for (const agentId of ['1011', '1041']) {
+    const html = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === agentId) });
+    assert.equal((html.match(/data-zzz-team="fixture-team"/g) || []).length, 1);
+    assert.doesNotMatch(html, /data-zzz-team="fixture-single"/);
+    assert.match(html, /data-zzz-team-alternative="1041" data-zzz-replaces="1081"/);
+    assert.match(html, /data-agent-boss="fixture-boss"/);
+    if (agentId === '1041') assert.match(html, /<details class="zzz-team-alternatives" open>/);
+  }
+  const shared = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === '1031') });
+  assert.match(shared, /data-zzz-team="fixture-linked"/);
+  assert.match(bossPage(options), /data-zzz-team="fixture-single"/);
+  data.teamFamilies[0].variantTeamIds.push('fixture-linked');
+  const paired = load(data).guideTeams[0].variants[0];
+  assert.equal(paired.teamId, 'fixture-linked');
+  assert.deepEqual(paired.changes.map(change => change.toAgentId), ['1061', '1071']);
+});
+
+test('대표와 대체가 겹치는 묶음, 교체 자리가 확인되지 않은 편성은 거부한다', () => {
+  for (const [families, error] of [
+    [[{ primaryTeamId: 'missing', variantTeamIds: ['fixture-single'] }], /대표 편성/],
+    [[{ primaryTeamId: 'fixture-team', variantTeamIds: [] }], /대체 편성/],
+    [[{ primaryTeamId: 'fixture-single', variantTeamIds: ['fixture-linked'] }], /정확한 교체 자리/],
+    [[{ primaryTeamId: 'fixture-team', variantTeamIds: ['fixture-single', 'fixture-single'] }], /여러 번 묶인/],
+    [[{ primaryTeamId: 'fixture-team', variantTeamIds: ['fixture-single'] },
+      { primaryTeamId: 'fixture-single', variantTeamIds: ['fixture-linked'] }], /여러 번 묶인/],
+  ]) {
+    assert.throws(() => load({ ...fixture(), teamFamilies: families }), error);
+  }
+});
+
+test('과거 회차의 세 명을 범용 공략에서도 다룰 때 각 화면은 그 용도의 설명과 출처만 쓴다', () => {
+  const data = fixture();
+  const selected = data.teams[2];
+  selected.scope = 'rotation';
+  selected.rotationId = 'fixture-period';
+  data.teams[0].alternatives.pop();
+  data.rotations[0].battles[0].recommendations[0].teamId = selected.id;
+  selected.generalGuide = { name: '일반 편성', rationale: '평소 운용 순서', sources: ['team-source'], formationNote: '지원은 다음 캐릭터로 연결.' };
+  const loaded = load(data);
+  const raw = loaded.teams.find(row => row.id === selected.id);
+  const general = loaded.guideTeams.find(row => row.id === selected.id);
+  assert.equal(raw.scope, 'rotation');
+  assert.equal(general.scope, 'general');
+  assert.equal(general.reason, selected.generalGuide.rationale);
+  assert.deepEqual(raw.members.map(m => m.agentId), general.members.map(m => m.agentId));
+  const opts = { recommendations: loaded, agents: roster.agents, escape, prefix: '../../../' };
+  const agent = roster.agents.find(a => a.id === '1061');
+  const html = agentRecommendationContent({ agent, ...opts });
+  assert.match(html, /평소 운용 순서/);
+  assert.match(html, /지원은 다음 캐릭터로 연결/);
+  assert.match(html, /data-agent-boss="fixture-boss"/);
+  assert.doesNotMatch(bossPage(opts), /평소 운용 순서|지원은 다음 캐릭터로 연결/);
+  const { teamsForAgent } = require('./site/zzz-boss-teams.cjs');
+  assert.equal(teamsForAgent(data, agent.id)[0].scope, 'general');
+  assert.equal(teamsForAgent(data, agent.id, 'fixture-period')[0].scope, 'rotation');
+  delete selected.generalGuide.sources;
+  assert.throws(() => load(data), /별도의 범용 공략 근거/);
 });
 
 test('대체를 실제 원래 멤버 아래에 묶고 두 슬롯 변경은 별도 편성으로만 보여 준다', () => {

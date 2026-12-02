@@ -16,7 +16,7 @@
 
 | 자료 | 등록 방법 |
 | --- | --- |
-| W-엔진 | `engines[]`에 게임 ID, 등급(`rank`), 특성, 한국어 이름, 이미지 ID와 효과 출처를 한 번 등록한다. 등급은 게임 자료에서 대조하며, 전용·대체 여부와 따로 표시한다. `weaponOptions[].id`는 엔진 게임 ID다. `kind`로 전용·대체·이벤트 배포를 구분하고 `reason`에 이 에이전트의 활용 이유를 적는다. `refinement`는 해당 효과를 비교한 개조 단계다. 배포 장비의 획득 경로에는 별도 출처를 둔다. |
+| W-엔진 | `engines[]`에 게임 ID, 등급(`rank`), 특성, 한국어 이름, 이미지 ID와 효과 출처를 등록한다. `ownerAgentId`는 게임 자료의 에이전트별 `WeaponId`로 확인한 도감 ID이고 공용 장비는 `null`이다. `weaponOptions[].kind`는 해당 에이전트에게 전용·대체인지 또는 이벤트 배포인지 표시한다. `reason`에는 활용 이유, `refinement`에는 비교한 개조 단계를 적는다. 장비·획득과 소유자 판정의 출처는 원본에 보관한다. [3.4 WeaponId](https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/store/zzz/avatars.json) |
 | 디스크 | `discSets[]`의 `twoPiece`와 `fourPiece`는 각각의 효과다. `discBuilds[]`의 `fourPiece`·`twoPiece`는 세트 게임 ID다. 기본 세팅은 `default`, 파티나 역할이 달라질 때만 다른 ID를 추가한다. `slots[]`에 1~6번의 주옵션, 우선순위가 높은 순서의 부옵션, 세트 ID와 그림을 기록한다. 슬롯별 세트 배치는 4+2를 완성하는 한 예다. 같은 세트 수와 옵션을 유지하면 부위를 서로 바꿔도 된다. |
 | 목표 스탯 | `stats[].profileId`로 세팅을 가리킨다. `condition`에 레벨·장비·동료·전투 버프의 포함 여부를 적는다. 종결 공략이 범위를 제시하면 단위와 범위를 그대로 보존한다. 준종결에는 독립된 공략 목표나 검증한 스킬·장비 효과의 발동점이 필요하다. 단계별 설명은 `annotations.recommended`, `.nearFinal`, `.final`에 기록하고 근거가 없는 값은 비워 둔다. |
 | 형상 시네마 | 한국어 이름과 핵심 효과를 M1~M6에 각각 등록한다. 운용이나 투자가 바뀌는 단계에만 `recommended`와 `reason`을 넣는다. 미공개 단계는 `verified: false`, `effect: null`과 프로필의 `cinemaNote`에 사유를 남긴다. |

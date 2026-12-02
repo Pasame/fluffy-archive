@@ -84,7 +84,8 @@ function buildArchive(root, art) {
   const zzzSchedules = calendar.events.filter(event => event.game === 'zzz' && event.type === 'endgame');
   const zzzPartyStyles = fs.readFileSync(path.join(root, 'site/zzz-recommendations.css'), 'utf8');
   const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
-  const zzzProfileStyles = fs.readFileSync(path.join(root, 'site/zzz-agent-profile.css'), 'utf8');
+  const zzzProfileStyles = ['zzz-agent-profile.css', 'zzz-mindscape.css']
+    .map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n');
   const zzzNavigationScript = fs.readFileSync(path.join(root, 'site/zzz-agents.js'), 'utf8').trimEnd();
   const zzzProfileVersion = assetVersion('zzz-agent-profile.js');
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));

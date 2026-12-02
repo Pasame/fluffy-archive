@@ -89,14 +89,16 @@ function statAnnotations(value, values, at) {
   }));
 }
 
-function normalizeProfile(record, { root, engines, discSets, catalogAssets }, at) {
+function normalizeProfile(record, { root, engines, discSets, catalogAssets, agentNames }, at) {
   const overviewSources = sources(record.sources, `${at}.sources`);
   const weaponOptions = sourced(record.weaponOptions, `${at}.weaponOptions`, (option, where) => {
     const engine = engines.get(option.id);
     if (engines.size && (!engine || engine.name !== option.name)) fail(where, 'W-엔진 ID와 카탈로그 이름을 확인하세요.');
     const asset = catalogAssets?.engines?.[option.id];
     if (asset?.path && option.image && asset.path !== option.image) fail(`${where}.image`, 'W-엔진 이미지 목록과 경로가 다릅니다.');
-    return { ...choice(option, where), ...(engine?.rank ? { rank: engine.rank } : {}),
+    const ownerLabel = engine?.ownerAgentId ? `${agentNames.get(engine.ownerAgentId)} W-엔진`
+      : engine?.ownerAgentId === null ? '공용 W-엔진' : '';
+    return { ...choice(option, where), ...(engine?.rank ? { rank: engine.rank } : {}), ownerLabel,
       kind: text(option.kind), detail: text(option.detail), refinement: text(option.refinement),
       image: image(root, asset?.path ?? option.image, `${where}.image`) };
   });
@@ -152,9 +154,10 @@ function loadAgentProfiles({ root = path.join(__dirname, '..'), roster, docs = [
 }) {
   if (!data || !Array.isArray(data.profiles)) fail(dataPath, 'profiles 배열이 필요합니다.');
   const known = new Map(roster.agents.map(agent => [agent.id, agent.name]));
-  const catalog = { root, catalogAssets,
+  const catalog = { root, catalogAssets, agentNames: known,
     engines: new Map((data.engines ?? []).map((engine, index) => {
       if (engine.rank !== undefined && !engineRanks.has(engine.rank)) fail(`engines[${index}].rank`, 'W-엔진 등급은 S·A·B 중 하나여야 합니다.');
+      if (engine.ownerAgentId != null && !known.has(engine.ownerAgentId)) fail(`engines[${index}].ownerAgentId`, '도감에 없는 전용 에이전트입니다.');
       return [engine.gameId, engine];
     })),
     discSets: new Map((data.discSets ?? []).map(set => [set.gameId, set])),

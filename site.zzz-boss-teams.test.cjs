@@ -230,7 +230,9 @@ test('3.4 범용 편성과 3.3 전투 기록에 서로 다른 출시·출처 기
   changed.rotations[0].battles[0].recommendations[0].teamId = newer
   assert.throws(() => loadRecommendations({ data: changed }), /회차 종료까지 출시되지 않은/)
   const futureSource = structuredClone(data)
-  futureSource.sources.find(s => s.id === 'guide-1601-34').checkedOnKst = '2026-12-02T19:05:27+09:00'
+  const nextSecond = new Date(timestamp(futureSource.generalVerifiedAt) + 1000)
+  futureSource.sources.find(s => s.id === 'guide-1601-34').checkedOnKst =
+    nextSecond.toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(' ', 'T') + '+09:00'
   assert.throws(() => loadRecommendations({ data: futureSource }), /확인 기준 이후 출처/)
   const futureAgent = structuredClone(data)
   futureAgent.teams.find(t => t.id === newer).members[0].agentId = '1651'
@@ -243,11 +245,20 @@ test('3.4 범용 편성과 3.3 전투 기록에 서로 다른 출시·출처 기
 test('개인 추천은 최신 대체를 보존하고 회차 추천은 당시 사용 가능한 대체만 표시한다', () => {
   const fixture = structuredClone(data)
   const main = fixture.teams.find(t => t.id === 'claret-sharp')
+  const originalVariant = fixture.teams.find(t => t.id === 'claret-norma')
+  fixture.teams = [main, originalVariant]
+  main.alternatives = main.alternatives.filter(option => option.teamId === originalVariant.id)
+  originalVariant.alternatives = (originalVariant.alternatives || []).filter(option => option.teamId === main.id)
+  fixture.teamFamilies = [{ primaryTeamId: main.id, variantTeamIds: [originalVariant.id] }]
+  for (const rotation of fixture.rotations) {
+    for (const battle of rotation.battles) battle.recommendations = battle.recommendations.filter(r => r.teamId === main.id)
+  }
   const rotation = fixture.rotations.find(r => r.id === da)
   const change = (id, replacements, sources = ['skill-1611']) => {
     const members = main.members.map((m, i) => ({ ...m, agentId: replacements[i + 1] || m.agentId }))
     fixture.teams.push({ id, name: id, scope: 'general', members, rationale: '대체 시점 검증', sources })
     main.alternatives.push({ teamId: id, slots: Object.keys(replacements).map(Number), condition: id, sources })
+    fixture.teamFamilies[0].variantTeamIds.push(id)
   }
   change('fixture-live-single', { 3: '1661' })
   change('fixture-live-linked', { 1: '1601', 2: '1571' })
@@ -339,7 +350,7 @@ test('모든 전투와 대체안은 등록된 하나의 3인 편성을 그대로
     const guide = battleGuide(data, rotation, battle)
     assert.strictEqual(guide.recommendations[0].team, claret)
   }
-  const options = alternativesForTeam(data, 'severian-roxy')
+  const options = alternativesForTeam(data, 'severian-roxy').filter(o => ['severian-norma', 'severian-dialyn'].includes(o.team.id))
   assert.deepEqual(options.map(o => o.slots), [[2], [2, 3]])
   assert.deepEqual(options.map(o => o.team.members.map(m => m.agentId)),
     [['1631','1571','1491'], ['1631','1481','1211']])
@@ -369,7 +380,11 @@ test('같은 보스의 다음 회차에는 이전 효과·상성·한정 추천�
   assert.equal(battleGuide(db, 'missing', 'return'), null)
   assert.deepEqual(alternativesForTeam(db, 'missing'), [])
   for (const cycle of [undefined, sd, da]) {
-    assert.equal(teamsForAgent(data, '1591', cycle).some(t => t.id === 'sigrid-roxy-trial'), cycle === da)
+    const found = teamsForAgent(data, '1591', cycle).find(t => t.id === 'sigrid-roxy-trial')
+    if (cycle === undefined) {
+      assert.equal(found.scope, 'general')
+      assert.deepEqual(found.sources, data.teams.find(t => t.id === found.id).generalGuide.sources)
+    } else assert.equal(found?.scope, cycle === da ? 'rotation' : undefined)
   }
 })
 

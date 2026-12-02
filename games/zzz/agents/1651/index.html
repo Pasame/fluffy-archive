@@ -151,7 +151,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=14b15394e1af"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=3411216ad839"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -481,26 +481,8 @@
   gap: 6px;
   margin-bottom: 10px;
 }
-.zzz-profile-options--engines {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 122px), 1fr));
-}
 .zzz-profile-options[hidden], .zzz-profile-panel[hidden] { display: none; }
 .zzz-profile-options button { cursor: pointer; max-width: 100%; }
-.zzz-profile-options--engines button {
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 3px;
-  padding: 8px 5px;
-  background: var(--soft);
-  text-align: center;
-  line-height: 1.4;
-}
-.zzz-profile-options--engines button img { width: min(100%, 88px); height: auto; aspect-ratio: 1; }
-.zzz-engine-meta { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; }
-.zzz-engine-meta small { color: var(--muted); font-size: .8125rem; font-weight: 600; }
-.zzz-engine-grade { padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); font-size: .75rem; font-weight: 700; white-space: nowrap; }
-.zzz-profile-panel h3 > .zzz-engine-meta { margin-inline-start: 8px; vertical-align: middle; }
 .zzz-profile-options button[aria-pressed="true"] {
   background: var(--soft);
   border-color: var(--accent);
@@ -518,8 +500,6 @@
   object-fit: contain;
   flex-shrink: 0;
 }
-.zzz-profile-panel h3 > img { display: inline-block; margin-inline-end: 8px; vertical-align: middle; }
-[data-profile-choice-ready] .zzz-profile-panel h3 > img { display: none; }
 .zzz-profile-set-names { color: var(--muted); font-size: .875rem; }
 .zzz-profile-discs {
   display: grid;
@@ -571,7 +551,7 @@
 .zzz-stat-value .stat-note-link sup { transform: translateY(-2px); }
 .zzz-stat-table th, .zzz-stat-table td { vertical-align: top; }
 .zzz-stat-sources small { display: block; margin-bottom: 6px; color: var(--muted); }
-.zzz-profile-sources summary, .zzz-profile-cinema summary, .zzz-profile-disclosure > summary {
+.zzz-profile-sources summary, .zzz-profile-disclosure > summary {
   width: fit-content;
   min-height: 44px;
   padding: 10px 0;
@@ -580,12 +560,11 @@
   font-weight: 650;
 }
 .zzz-profile-operations { margin-top: 8px; padding-block: 4px; border-top: 1px solid var(--line); }
-.zzz-profile-tips, .zzz-profile-sources ul, .zzz-profile-cinema ol {
+.zzz-profile-tips, .zzz-profile-sources ul {
   margin: 4px 0 0;
   padding-inline-start: 1.2rem;
 }
-.zzz-profile-tips li, .zzz-profile-cinema li { margin-bottom: 6px; }
-.zzz-profile-cinema-reason { display: block; }
+.zzz-profile-tips li { margin-bottom: 6px; }
 .zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
 @media (max-width: 680px) {
   .zzz-profile-discs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -597,8 +576,34 @@
   .zzz-profile-discs li { gap: 4px; }
   .zzz-profile-discs img { width: min(100%, 64px); }
 }
+
+.zzz-mindscape-advice h3 { font-size: 1rem; }
+.zzz-mindscape-advice dl { display: grid; gap: 6px; margin: 6px 0 0; }
+.zzz-mindscape-advice dl > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.zzz-mindscape-advice dt { font-weight: 700; }
+.zzz-mindscape-advice dd { margin: 0; }
+.zzz-mindscape-step, .zzz-mindscape-missing { border-bottom: 1px solid var(--line); }
+.zzz-mindscape-step > summary, .zzz-mindscape-missing {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 12px);
+  min-height: 44px;
+  padding: 8px 0;
+  font-weight: 600;
+}
+.zzz-mindscape-step > summary { cursor: pointer; list-style: none; }
+.zzz-mindscape-step > summary::-webkit-details-marker { display: none; }
+.zzz-mindscape-status { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.zzz-mindscape-toggle { margin-inline-start: auto; font-size: 1.25rem; }
+.zzz-mindscape-toggle::after { content: '+'; }
+.zzz-mindscape-step[open] > summary .zzz-mindscape-toggle::after { content: '−'; }
+.zzz-mindscape-step > p { margin-block: 4px; }
 </style>
-    <script src="../../../../site/app.js?v=548b431aec75" defer></script>
+    <script src="../../../../site/app.js?v=15343d7348f5" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -643,21 +648,25 @@
     <section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
       <h2 id="heading-w-engines">추천 W-엔진</h2>
       <div data-profile-choice="w-engine">
-    <div class="zzz-profile-options zzz-profile-options--engines" role="group" aria-label="W-엔진 선택" data-profile-options hidden>
-      <button type="button" data-profile-option="14165" aria-controls="w-engine-14165" aria-pressed="false">
-        <img src="../../../../site/assets/zzz/engines/14165.webp" alt="" width="88" height="88" loading="lazy" decoding="async"><span>거미가 남긴 악장</span><span class="zzz-engine-meta"><span class="zzz-engine-grade" data-engine-rank="S">S급</span><small>전용 · 프리뷰</small></span>
+    <div class="weapon-grid" role="group" aria-label="W-엔진 선택" data-profile-options hidden>
+      <button type="button" class="weapon-choice" data-profile-option="14165" aria-controls="w-engine-14165" aria-pressed="false">
+        <span class="weapon-identity"><img src="../../../../site/assets/zzz/engines/14165.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">거미가 남긴 악장</span>
+    <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="S">S급</span><small>전용 · 프리뷰</small></span>
+    <span class="weapon-owner">카프카 W-엔진</span>
+  </span></span>
       </button>
     </div>
-    <article class="zzz-profile-panel" id="w-engine-14165" data-profile-panel="14165">
-      <h3><img src="../../../../site/assets/zzz/engines/14165.webp" alt="" width="60" height="60" loading="lazy" decoding="async">거미가 남긴 악장<span class="zzz-engine-meta"><span class="zzz-engine-grade" data-engine-rank="S">S급</span><small>전용 · 프리뷰</small></span></h3>
+    <article class="weapon-panel" id="w-engine-14165" data-profile-panel="14165">
+      <h3><span class="weapon-identity"><img src="../../../../site/assets/zzz/engines/14165.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">거미가 남긴 악장</span>
+    <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="S">S급</span><small>전용 · 프리뷰</small></span>
+    <span class="weapon-owner">카프카 W-엔진</span>
+  </span></span></h3>
       <p>공식 공지에 소개된 카프카의 전용 W-엔진이다. 전기 속성 강화 특수 공격으로 이상 마스터리를 쌓고, 최대 스택에서 피해와 혼돈 피해가 증가한다.</p>
     <p class="zzz-profile-condition">3.4 클라이언트 프리뷰 · 실제 카프카 픽업은 2027-01-01 13:00 KST</p>
     <p class="zzz-profile-condition">개조 1단계 프리뷰</p>
     <details class="zzz-profile-disclosure"><summary>효과 자세히</summary><p>Lv. 60 에너지 자동 회복 60%. 전기 속성 강화 특수 공격으로 30초간 이상 마스터리 30pt를 최대 3스택 쌓는다. 최대 스택에서 피해 35%와 혼돈 피해 15% 증가.</p></details>
-      <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://zzz.gachabase.net/w-engines/14165/requiem-araneae/release?lang=ko" target="_blank" rel="noopener noreferrer">W-엔진 한국어 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zenless.hoyoverse.com/en-us/news/167559" target="_blank" rel="noopener noreferrer">공식 3.4 신규 W-엔진 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
     </article>
   </div>
     </section><section class="zzz-profile-section" id="drive-discs" aria-labelledby="heading-drive-discs">
@@ -691,46 +700,79 @@
       <h2 id="heading-mindscape">형상 시네마</h2>
 
     <p class="zzz-profile-condition">3.4 클라이언트 프리뷰. 한국 서버에서 에이전트 획득이 시작되기 전에는 효과와 추천 우선순위를 확정하지 않는다.</p>
-    <details class="zzz-profile-cinema">
-      <summary>M1–M6 효과 보기</summary>
-      <ol><li data-mindscape="1"><strong>M1 · 화려한 옷의 광상</strong>
-          <p>파티 혼돈 피해가 25% 오른다. 벼락불이 적의 모든 속성 피해 저항을 15% 무시하고, 궁극기를 쓰면 에너지 10pt를 회복한다.</p>
-          <details class="zzz-profile-sources">
+    <div class="zzz-mindscape-steps"><details class="zzz-mindscape-step" data-mindscape="1">
+      <summary>
+        <span class="eidolon-number">M1</span><span>화려한 옷의 광상</span>
+
+
+        <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
+      </summary>
+      <p>파티 혼돈 피해가 25% 오른다. 벼락불이 적의 모든 속성 피해 저항을 15% 무시하고, 궁극기를 쓰면 에너지 10pt를 회복한다.</p>
+      <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1651.json" target="_blank" rel="noopener noreferrer">3.4 클라이언트 한국어 프리뷰 원자료 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
-        </li><li data-mindscape="2"><strong>M2 · 안개 속의 악몽</strong>
-          <p>사냥의 서곡 중 이상 마스터리가 35pt, 자신이 주는 피해가 25% 오른다. 종료 뒤에도 20초 동안 유지된다.</p>
-          <details class="zzz-profile-sources">
+    </details><details class="zzz-mindscape-step" data-mindscape="2">
+      <summary>
+        <span class="eidolon-number">M2</span><span>안개 속의 악몽</span>
+
+
+        <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
+      </summary>
+      <p>사냥의 서곡 중 이상 마스터리가 35pt, 자신이 주는 피해가 25% 오른다. 종료 뒤에도 20초 동안 유지된다.</p>
+      <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1651.json" target="_blank" rel="noopener noreferrer">3.4 클라이언트 한국어 프리뷰 원자료 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
-        </li><li data-mindscape="3"><strong>M3 · 비극 끝의 떨리는 소리</strong>
-          <p>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
-          <details class="zzz-profile-sources">
+    </details><details class="zzz-mindscape-step" data-mindscape="3">
+      <summary>
+        <span class="eidolon-number">M3</span><span>비극 끝의 떨리는 소리</span>
+
+
+        <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
+      </summary>
+      <p>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
+      <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1651.json" target="_blank" rel="noopener noreferrer">3.4 클라이언트 한국어 프리뷰 원자료 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
-        </li><li data-mindscape="4"><strong>M4 · 달그림자 아래 사냥</strong>
-          <p>이상이 걸린 그로기 대상에게 파티의 콤보 강공격이 명중하면 같은 그로기 동안 한 번 벼락불을 발동한다.</p>
-          <details class="zzz-profile-sources">
+    </details><details class="zzz-mindscape-step" data-mindscape="4">
+      <summary>
+        <span class="eidolon-number">M4</span><span>달그림자 아래 사냥</span>
+
+
+        <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
+      </summary>
+      <p>이상이 걸린 그로기 대상에게 파티의 콤보 강공격이 명중하면 같은 그로기 동안 한 번 벼락불을 발동한다.</p>
+      <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1651.json" target="_blank" rel="noopener noreferrer">3.4 클라이언트 한국어 프리뷰 원자료 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
-        </li><li data-mindscape="5"><strong>M5 · 종말에 바치는 여정</strong>
-          <p>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
-          <details class="zzz-profile-sources">
+    </details><details class="zzz-mindscape-step" data-mindscape="5">
+      <summary>
+        <span class="eidolon-number">M5</span><span>종말에 바치는 여정</span>
+
+
+        <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
+      </summary>
+      <p>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
+      <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1651.json" target="_blank" rel="noopener noreferrer">3.4 클라이언트 한국어 프리뷰 원자료 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
-        </li><li data-mindscape="6"><strong>M6 · 운명이 교차하는 성</strong>
-          <p>사냥의 서곡 중 연속 강화 특수 사용 횟수가 늘어난다. 일부 공격과 벼락불에 방어력 무시를 더하고, 궁극기 후 강화 특수의 에너지 소비를 줄인다.</p>
-          <details class="zzz-profile-sources">
+    </details><details class="zzz-mindscape-step" data-mindscape="6">
+      <summary>
+        <span class="eidolon-number">M6</span><span>운명이 교차하는 성</span>
+
+
+        <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
+      </summary>
+      <p>사냥의 서곡 중 연속 강화 특수 사용 횟수가 늘어난다. 일부 공격과 벼락불에 방어력 무시를 더하고, 궁극기 후 강화 특수의 에너지 소비를 줄인다.</p>
+      <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1651.json" target="_blank" rel="noopener noreferrer">3.4 클라이언트 한국어 프리뷰 원자료 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
-        </li></ol>
-    </details>
+    </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
       <p class="zzz-profile-empty">확인된 편성이 없습니다.</p>

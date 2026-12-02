@@ -4,11 +4,19 @@ function activeRotations(data, at) {
   return data.rotations.filter(({ start, end }) => Date.parse(start) <= time && time < Date.parse(end))
 }
 
+function generalTeam(team) {
+  if (team.scope === 'general') return team
+  if (!team.generalGuide) return undefined
+  const { name, rationale, sources, formationNote, alternatives } = team.generalGuide
+  return { id: team.id, scope: 'general', members: team.members, name, rationale, sources,
+    ...(formationNote && { guideFormationNote: formationNote }), ...(alternatives && { alternatives }) }
+}
+
 function teamsForAgent(data, agentId, rotationId) {
-  return data.teams.filter(team =>
-    (team.scope === 'general' || (team.scope === 'rotation' && team.rotationId === rotationId)) &&
-    team.members.some(member => member.agentId === agentId)
-  )
+  const pool = rotationId
+    ? data.teams.filter(team => team.scope === 'general' || team.rotationId === rotationId)
+    : data.teams.map(generalTeam).filter(Boolean)
+  return pool.filter(team => team.members.some(member => member.agentId === agentId))
 }
 
 function alternativesForTeam(data, teamId) {
@@ -35,4 +43,4 @@ function battleGuide(data, rotationId, battleId) {
   }
 }
 
-module.exports = { activeRotations, teamsForAgent, alternativesForTeam, battleGuide }
+module.exports = { activeRotations, generalTeam, teamsForAgent, alternativesForTeam, battleGuide }

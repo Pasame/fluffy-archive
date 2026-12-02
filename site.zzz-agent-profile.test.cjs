@@ -132,8 +132,10 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   assert.match(html, /id="target-damage" data-profile-stat-panel="damage"[\s\S]*스탯 B[\s\S]*—[\s\S]*3–4/);
   assert.match(html, /id="setup"[\s\S]*id="zzz-profile-operations"[\s\S]*id="recommended-teams"/);
   for (let i = 1; i <= 6; i++) assert.equal(html.split(`data-disc-slot="${i}"`).length, 3);
-  assert.match(html, /추천 M2<\/strong> · 효과 설명<small class="zzz-profile-condition zzz-profile-cinema-reason">추천 이유<\/small><\/li><\/ul>[\s\S]*<details class="zzz-profile-cinema">/);
-  assert.match(html, /M1–M6 효과 보기/);
+  assert.match(html, /추천 형상<\/h3>[\s\S]*?<dt>M2<\/dt><dd>추천 이유<\/dd>/);
+  const stages = [...html.matchAll(/data-mindscape="(\d)"/g)].map(match => Number(match[1]));
+  assert.deepEqual(stages, [1, 2, 3, 4, 5, 6]);
+  assert.match(html, /<details class="zzz-mindscape-step" data-mindscape="2">[\s\S]*?시네마 이름[\s\S]*?추천<\/span>[\s\S]*?<p>효과 설명<\/p>/);
   assert.doesNotMatch(html, /미확인 엔진|비공개 엔진/);
 });
 
@@ -354,7 +356,9 @@ test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이�
 
   const pyrois = roster.agents.find(agent => agent.id === '1551');
   const html = agentProfilePage({ agent: pyrois, profile: profiles.get(pyrois.id), prefix: '../../../../', escape });
-  assert.match(html, /M6 · 여명의 샛별<\/strong>\s*<p>미공개<\/p>/);
+  const lastStage = html.split('data-mindscape="6"')[1].split('</summary>')[0];
+  assert.match(lastStage, /M6<\/span><span>여명의 샛별<\/span>[\s\S]*효과 미공개/);
+  assert.doesNotMatch(lastStage, /recommend-tag/);
   const ben = roster.agents.find(agent => agent.name === '벤 비거');
   const benHtml = agentProfilePage({ agent: ben, profile: profiles.get(ben.id), prefix: '../../../../', escape });
   assert.match(benHtml, /data-profile-stat-panel="counter"[\s\S]*반격 피해 목표 스탯/);

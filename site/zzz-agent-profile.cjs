@@ -1,5 +1,7 @@
 const { loadAgentProfiles, statTiers } = require('./zzz-agent-profile-data.cjs');
+const { mindscape } = require('./zzz-mindscape.cjs');
 const { agentMetaIcons, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
+const { weaponIdentity } = require('./weapon-card.cjs');
 
 const sections = [
   ['w-engines', 'W-엔진', '추천 W-엔진'],
@@ -27,29 +29,33 @@ function itemImage(item, prefix, escape, size, label = '') {
   return `<img src="${prefix}${escape(item.image)}" alt="${escape(label)}" width="${size}" height="${size}" loading="lazy" decoding="async">`;
 }
 
-function optionMeta(option, escape) {
-  if (!option.rank && !option.kind) return '';
-  return `<span class="zzz-engine-meta">${option.rank ? `<span class="zzz-engine-grade" data-engine-rank="${escape(option.rank)}">${escape(option.rank)}급</span>` : ''}${option.kind ? `<small>${escape(option.kind)}</small>` : ''}</span>`;
+function engineIdentity(option, { prefix, escape }) {
+  return weaponIdentity({
+    imageHtml: itemImage(option, prefix, escape, 80),
+    name: option.name,
+    rankHtml: option.rank ? `<span class="weapon-grade" data-engine-rank="${escape(option.rank)}">${escape(option.rank)}급</span>` : '',
+    kind: option.kind,
+    ownerLabel: option.ownerLabel,
+  }, escape);
 }
 
 function optionButtons(group, label, options, context, { artwork = false, statChoices = false, statOnly = false } = {}) {
-  const { prefix, escape } = context;
-  return `<div class="zzz-profile-options${artwork ? ' zzz-profile-options--engines' : ''}" role="group" aria-label="${label}" ${statOnly ? 'data-profile-stat-options' : 'data-profile-options'} hidden>
-      ${options.map(option => `<button type="button" ${statOnly ? 'data-profile-stat-option' : 'data-profile-option'}="${escape(option.id)}" aria-controls="${group}-${escape(option.id)}${statChoices ? ` target-${escape(option.id)}` : ''}" aria-pressed="false">
-        ${artwork ? itemImage(option, prefix, escape, 88) : ''}<span>${escape(option.name)}</span>${optionMeta(option, escape)}
+  const { escape } = context;
+  return `<div class="${artwork ? 'weapon-grid' : 'zzz-profile-options'}" role="group" aria-label="${label}" ${statOnly ? 'data-profile-stat-options' : 'data-profile-options'} hidden>
+      ${options.map(option => `<button type="button"${artwork ? ' class="weapon-choice"' : ''} ${statOnly ? 'data-profile-stat-option' : 'data-profile-option'}="${escape(option.id)}" aria-controls="${group}-${escape(option.id)}${statChoices ? ` target-${escape(option.id)}` : ''}" aria-pressed="false">
+        ${artwork ? engineIdentity(option, context) : escape(option.name)}
       </button>`).join('')}
     </div>`;
 }
 
 function choiceSection(group, label, options, context, render, { artwork = false, statChoices = false } = {}) {
   if (!options?.length) return '<p class="zzz-profile-empty">확인된 자료가 없습니다.</p>';
-  const { prefix, escape } = context;
+  const { escape } = context;
   return `<div data-profile-choice="${group}">
     ${optionButtons(group, label, options, context, { artwork, statChoices })}
-    ${options.map(option => `<article class="zzz-profile-panel" id="${group}-${escape(option.id)}" data-profile-panel="${escape(option.id)}">
-      <h3>${artwork ? itemImage(option, prefix, escape, 60) : ''}${escape(option.name)}${optionMeta(option, escape)}</h3>
+    ${options.map(option => `<article class="${artwork ? 'weapon-panel' : 'zzz-profile-panel'}" id="${group}-${escape(option.id)}" data-profile-panel="${escape(option.id)}">
+      <h3>${artwork ? engineIdentity(option, context) : escape(option.name)}</h3>
       ${render(option, context)}
-      ${sourceLinks(option.sources, escape)}
     </article>`).join('')}
   </div>`;
 }
@@ -182,27 +188,6 @@ function discs(build, { prefix, escape }) {
     </details>`;
 }
 
-function mindscape(levels, note, escape) {
-  if (!levels?.length) return '<p class="zzz-profile-empty">확인된 자료가 없습니다.</p>';
-  const byLevel = new Map(levels.map(item => [item.level, item]));
-  const recommended = levels.filter(item => item.recommended && item.effect);
-  return `${recommended.length ? `<ul class="zzz-profile-tips">${recommended.map(item => `<li><strong>추천 M${item.level}</strong> · ${escape(item.effect)}${item.reason && item.reason !== item.effect
-    ? `<small class="zzz-profile-condition zzz-profile-cinema-reason">${escape(item.reason)}</small>` : ''}</li>`).join('')}</ul>` : ''}
-    ${note ? `<p class="zzz-profile-condition">${escape(note)}</p>` : ''}
-    <details class="zzz-profile-cinema">
-      <summary>M1–M6 효과 보기</summary>
-      <ol>${Array.from({ length: 6 }, (_, i) => {
-        const level = i + 1;
-        const item = byLevel.get(level);
-        const effect = item?.effect || (item ? '미공개' : '미확인');
-        return `<li data-mindscape="${level}"><strong>M${level}${item ? ` · ${escape(item.name)}` : ''}</strong>
-          <p>${escape(effect)}</p>
-          ${item ? sourceLinks(item.sources, escape) : ''}
-        </li>`;
-      }).join('')}</ol>
-    </details>`;
-}
-
 function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, prefix, escape, scriptVersion, catalogAssets }) {
   const guide = docs.find(doc => doc.game === 'zzz' && (doc.id === agent.guide || doc.id === profile?.guideId));
   const context = { prefix, escape };
@@ -214,7 +199,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
     choiceSection('w-engine', 'W-엔진 선택', profile?.weaponOptions, context, weapon, { artwork: true }),
     choiceSection('disc', '드라이브 디스크 세팅 선택', profile?.discBuilds, context, discs, { statChoices }),
     setup(profile, context, statChoices) + playNotes(profile, escape),
-    mindscape(profile?.cinema, profile?.cinemaNote, escape),
+    mindscape(profile?.cinema, profile?.cinemaNote, { escape, sourceLinks }),
     teamHtml || '<p class="zzz-profile-empty">확인된 편성이 없습니다.</p>',
   ];
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
