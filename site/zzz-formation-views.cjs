@@ -19,7 +19,7 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
     roleIcons: Object.fromEntries(Object.entries({ damage: '강공', stun: '격파', support: '지원', anomaly: '이상', rupture: '명파', shatter: '단조' }).map(([key, name]) =>
       [key, catalogAssetPath(catalogAssets, 'specialties', name)]).filter(([, file]) => file).map(([key, file]) => [key, prefix + file])),
     groups: groups.map(group => ({
-      id: group.id, label: group.label, note: group.note,
+      id: group.id, label: group.label, note: group.note, findBy: group.findBy,
       mode: group.mode, axes: group.axes, fixedAgentIds: group.fixedAgentIds || [agent.id],
       entries: group.entries.map(entry => ({
         id: entry.team.id, picks: entry.picks || [], flexible: !!entry.flexible,
@@ -60,7 +60,8 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
       '</div><p role="status" data-zzz-formation-manual-status>다른 이상 두 명을 선택하세요.</p></details>' : '') +
     entries.map(entry => '<template data-zzz-formation-template="' + escape(entry.team.id) + '">' + asCard(entry) + '</template>').join('') +
     (entries.length > 1 ? '<noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul>' +
-    entries.slice(1).map(({team}) => '<li><strong>' + escape(team.name) + '</strong> · ' + team.members.map(member => link(member.agentId)).join(' · ') + '</li>').join('') +
+    entries.slice(1).map(({team, operation}) => '<li><strong>' + escape(team.name) + '</strong>' +
+      (operation ? ' · ' + escape(operation) : '') + ' · ' + team.members.map(member => link(member.agentId)).join(' · ') + '</li>').join('') +
     '</ul></details></noscript>' : '') + '</div>';
 }
 

@@ -10,12 +10,12 @@ const {
 
 async function verifyRemielle(page, address, activate) {
   const f = formation(page);
-  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '22');
+  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '25');
   assert.deepEqual((await f.payload()).groups.map(group => [group.id, group.entries.length]), [
-    ['velina-anomaly', 10], ['other-anomaly', 10], ['miyabi-nangong', 1], ['velina-nangong', 1],
+    ['remielle-vortex', 12], ['remielle-disorder', 12], ['remielle-hypercarry', 1],
   ]);
-  assert.equal(await f.root.locator('[data-zzz-formation-group]').count(), 4);
-  await activate(f.group('other-anomaly'));
+  assert.equal(await f.root.locator('[data-zzz-formation-group]').count(), 3);
+  await activate(f.group('remielle-disorder'));
   const starter = 'guide-1171-1401-1581';
   const original = ['1401', ids.burnice, ids.remielle];
   await f.expect(starter, original);
@@ -23,6 +23,16 @@ async function verifyRemielle(page, address, activate) {
     '프로미아의 검증된 편성으로 가면 버니스와 레미엘의 자리도 바뀌므로 한 자리 교체가 아니다');
   const initialLumen = f.current.locator('.zzz-formation-lumen');
   assert.match(await initialLumen.innerText(), /루멘\s*·\s*물리[\s\S]*레미엘 바로 다음 · 앨리스/);
+  const pairOpener = f.root.locator('[data-zzz-formation-open="pair"]');
+  await activate(pairOpener);
+  const pairs = f.root.locator('#zzz-formation-paired [data-formation-focus^="pair:"]:visible');
+  const payload = await f.payload();
+  const expectedPairs = payload.groups.find(group => group.id === 'remielle-disorder').entries.filter(item =>
+    payload.teams[item.id].members.filter((id, slot) => id !== original[slot]).length > 1).map(item => item.id);
+  assert.ok(expectedPairs.length > 4);
+  assert.deepEqual(await pairs.evaluateAll(rows => rows.map(row => row.dataset.formationFocus.slice('pair:'.length))), expectedPairs);
+  assert.equal(await f.root.locator('#zzz-formation-paired details').count(), 0);
+  await activate(pairOpener);
   const before = page.url();
   await activate(f.root.locator('[data-zzz-formation-open="finder"]'));
   const promeia = f.root.locator('[data-formation-focus="find:first:1541"]');
@@ -70,7 +80,7 @@ async function verifyRemielle(page, address, activate) {
   assert.match(await manual.locator('[role="status"]').innerText(), /3이상 조건 충족/);
   const faces = manual.locator('img:visible');
   assert.deepEqual(await Promise.all([0, 1].map(i => portraitUrl(faces.nth(i)))), [address(atlas.get('1641').portrait), address(atlas.get(ids.burnice).portrait)]);
-  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '22');
+  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '25');
   await f.expect(selected, [ids.promeia, ids.remielle, '1221']);
   assert.equal(page.url(), shared);
   await activate(manual.locator('summary'));
@@ -80,6 +90,14 @@ async function verifyRemielle(page, address, activate) {
   assert.match(await archive.getByRole('link').getAttribute('href'), /performance-explorer\/rotation\/da-3-3-phase-1$/);
   assert.ok(!Object.values((await f.payload()).teams).some(team => ['1581', '1641', '1171'].every(id => team.members.includes(id))));
   await activate(archive.locator(':scope > summary'));
+  await activate(f.group('remielle-hypercarry'));
+  await f.expect('guide-1411-1511-1581', ['1411', '1511', '1581']);
+  assert.match(await f.current.innerText(), /고투자 실전 예시/);
+  assert.match(await f.current.locator('.zzz-formation-lumen').innerText(), /물리.*레미엘 바로 다음 · 우키나미 유즈하/);
+  assert.match(await f.root.locator('[data-zzz-formation-group-note]').innerText(), /추가 능력이 발동하지 않습니다/);
+  assert.equal(await f.current.locator('[data-zzz-formation-open], [data-zzz-formation-direct]').count(), 0);
+  await activate(f.group('remielle-disorder'));
+  await f.expect(selected, [ids.promeia, ids.remielle, '1221']);
   await checkPortalWidth(page);
 }
 
@@ -87,7 +105,23 @@ async function verifySupportLead(page, address, activate, touch) {
   const profile = 'games/zzz/agents/1361/index.html';
   await page.goto(address(profile + '#recommended-teams'));
   const f = formation(page);
-  const group = f.root.locator('[data-zzz-formation-group="lead"]');
+  await f.expect('s0-aftershock', ['1381', ids.trigger, '1301']);
+  assert.match(await f.group('aftershock').innerText(), /여진 연계/);
+  const aftershockSeat = f.seat('1301').locator('[data-zzz-formation-open="companion"]');
+  await activate(aftershockSeat);
+  const aftershockOptions = f.current.locator('[data-zzz-formation-slot-panel="1301"] button:visible');
+  const aftershockData = await f.payload();
+  const aftershockLineups = aftershockData.groups.find(group => group.id === 'aftershock').entries
+    .map(item => aftershockData.teams[item.id].members)
+    .filter(([lead, stunner, third]) => lead === '1381' && stunner === ids.trigger && third !== '1301')
+    .map(([, , third]) => third);
+  assert.ok(aftershockLineups.length > 4);
+  assert.ok(!aftershockLineups.includes('1461'), '시드 편성은 트리거의 실제 위치도 바뀌어 한 자리 후보가 아니다');
+  assert.deepEqual(await aftershockOptions.evaluateAll(buttons => buttons.map(button => button.dataset.formationFocus.split(':').at(-1))), aftershockLineups);
+  assert.equal(await f.current.locator('[data-zzz-formation-slot-panel="1301"] details').count(), 0);
+  await activate(aftershockOptions.last());
+  assert.equal((await f.roster())[2], aftershockLineups.at(-1));
+  const group = f.group('stun-support');
   const placeholder = group.locator('[data-zzz-formation-lead-placeholder]');
   assert.match(await placeholder.innerText(), /딜러 선택/);
   assert.equal(await placeholder.count(), 1);
@@ -99,6 +133,11 @@ async function verifySupportLead(page, address, activate, touch) {
   const opener = f.root.locator('[data-zzz-formation-open="finder"]');
   const before = page.url();
   await activate(opener);
+  const finderChoices = f.root.locator('[data-formation-focus^="find:lead:"]:visible');
+  const expectedLeads = new Set((await f.payload()).groups.find(group => group.id === 'stun-support').entries.map(item => item.picks[0]));
+  assert.ok(expectedLeads.size > 4);
+  assert.equal(await finderChoices.count(), expectedLeads.size);
+  assert.equal(await f.root.locator('#zzz-formation-finder-panel details').count(), 0);
   const target = f.root.locator('[data-formation-focus="find:lead:1611"]');
   await activate(target);
   assert.equal(await portraitUrl(target.locator('img')), address(atlas.get(ids.claret).portrait));
@@ -106,7 +145,7 @@ async function verifySupportLead(page, address, activate, touch) {
   assert.equal(page.url(), before);
   const results = f.root.locator('[data-zzz-formation-finder-results="1611"]');
   const found = results.locator('[data-formation-focus^="find-team:"]');
-  const published = (await f.payload()).groups.find(group => group.id === 'lead').entries
+  const published = (await f.payload()).groups.find(group => group.id === 'stun-support').entries
     .filter(entry => entry.picks[0] === ids.claret).map(entry => entry.id);
   assert.deepEqual((await found.evaluateAll(nodes => nodes.map(node => node.dataset.formationFocus.slice('find-team:'.length)))).sort(),
     published.sort());
@@ -122,13 +161,34 @@ async function verifySupportLead(page, address, activate, touch) {
   await activate(claret);
   await f.expect('claret-trigger-rina', [ids.claret, ids.trigger, ids.rina]);
   await assertCanonicalRoster(f, address, [ids.claret, ids.trigger, ids.rina], ids.trigger);
-  const companion = f.seat(ids.rina).locator('[data-zzz-formation-open="companion"]');
+  const companion = f.seat(ids.rina).locator('[data-formation-focus="pick:companion:1031"]');
   await activate(companion);
-  const panel = f.current.locator('[data-zzz-formation-slot-panel="1211"]');
-  const choices = await panel.locator('button').evaluateAll(buttons => buttons.map(button => button.dataset.formationFocus));
-  assert.deepEqual(choices.sort(), ['pick:companion:1031', 'pick:companion:1661']);
-  await activate(panel.locator('[data-formation-focus="pick:companion:1661"]'));
+  await f.expect('claret-trigger-nicole', [ids.claret, ids.trigger, '1031']);
+  await activate(f.group('shatter-support'));
+  await f.expect('claret-roxy-trigger', [ids.claret, ids.roxy, ids.trigger]);
+  const linked = f.root.locator('[data-zzz-formation-open="pair"]');
+  await activate(linked);
+  await activate(f.focus('pair:claret-trigger-robin'));
   await f.expect('claret-trigger-robin', [ids.claret, ids.trigger, '1661']);
+  await checkPortalWidth(page);
+
+  await page.goto(address('games/zzz/agents/1311/index.html#recommended-teams'));
+  await f.expect('s0-astra', ['1381', ids.trigger, '1311']);
+  assert.match(await f.group('aftershock').innerText(), /여진 연계/);
+  await activate(f.group('rupture-support'));
+  assert.match(await f.group('rupture-support').innerText(), /관입 지원/);
+  assert.ok(await f.root.locator('[data-zzz-formation-open="finder"]').isVisible());
+  await checkPortalWidth(page);
+
+  await page.goto(address('games/zzz/agents/1501/index.html#recommended-teams'));
+  await f.expect('angels', ['1501', '1511', ids.suna]);
+  assert.match(await f.group('aod-aria').innerText(), /응원 에너지/);
+  assert.equal(await f.seat('1511').locator('[data-zzz-formation-direct], [data-zzz-formation-open]').count(), 0);
+  await activate(f.seat(ids.suna).locator('[data-zzz-formation-direct]'));
+  await f.expect('aria-yuzuha', ['1501', '1511', '1411']);
+  assert.match(await f.current.locator('[data-zzz-formation-condition]').textContent(), /남궁우의 궁극기/);
+  await page.reload();
+  await f.expect('aria-yuzuha', ['1501', '1511', '1411']);
   await checkPortalWidth(page);
 }
 
@@ -189,10 +249,38 @@ async function verify(page, home, touch, screenshotDir) {
   await activate(page.locator('[data-zzz-catalog-tab="bosses"]'));
   await page.waitForURL(address('games/zzz/bosses/index.html'));
   await page.waitForLoadState('load');
-  await page.locator('[data-zzz-boss-search]').fill('전투 도감 변형');
-  assert.equal(await page.locator('[data-zzz-boss-card]:visible').count(), 4);
-  await page.locator('[data-zzz-boss-search]').fill('불 저항 없음');
-  assert.equal(await page.locator('[data-zzz-boss-card]:visible').count(), 1);
+  const bossSearch = page.locator('[data-zzz-boss-search]');
+  const shownBosses = () => page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link]')
+    .evaluateAll(tiles => tiles.map(tile => tile.dataset.zzzBossLink).sort());
+  const kusarikkuIds = ['integrated-kusarikku', 'kusarikku'];
+  const openBossAndReturn = async (id, name, query) => {
+    const filtered = page.url();
+    const tile = page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link="' + id + '"]');
+    const detailUrl = address('games/zzz/bosses/' + id + '/index.html');
+    assert.equal(await tile.evaluate(link => link.href), detailUrl);
+    assert.equal(await tile.locator('.zzz-boss-name').innerText(), name);
+    await activate(tile);
+    await page.waitForURL(detailUrl);
+    const detail = page.locator('[data-zzz-boss-detail] section#' + id);
+    assert.equal(await detail.locator('h1').innerText(), name);
+    if (id === 'integrated-kusarikku') {
+      assert.equal(await detail.locator('.zzz-boss-title .zzz-boss-variant').innerText(), '융합');
+    }
+    await activate(page.locator('[data-zzz-catalog-return]'));
+    await page.waitForURL(filtered);
+    assert.equal(await bossSearch.inputValue(), query);
+    await page.waitForFunction(id => document.activeElement?.dataset.zzzBossLink === id, id);
+  };
+  await bossSearch.fill('쿠사리쿠');
+  assert.deepEqual(await shownBosses(), kusarikkuIds);
+  await bossSearch.fill('ㅋㅅㄹㅋ');
+  assert.deepEqual(await shownBosses(), kusarikkuIds);
+  await openBossAndReturn('kusarikku', '쿠사리쿠', 'ㅋㅅㄹㅋ');
+  assert.deepEqual(await shownBosses(), kusarikkuIds);
+  await bossSearch.fill('Integrated Kusarikku');
+  assert.deepEqual(await shownBosses(), ['integrated-kusarikku']);
+  await openBossAndReturn('integrated-kusarikku', '융합·쿠사리쿠', 'Integrated Kusarikku');
+  assert.deepEqual(await shownBosses(), ['integrated-kusarikku']);
   await activate(page.locator('[data-zzz-catalog-tab="agents"]'));
   await page.waitForURL(atlasUrl);
   assert.equal(await page.locator('[data-character-query]').inputValue(), '클라렛');

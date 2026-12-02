@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>젠레스 존 제로 · Fluffy Archive</title>
-    <meta name="description" content="젠레스 존 제로 에이전트 육성, 보스 도감과 입문 가이드">
+    <meta name="description" content="젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="website">
     <meta property="og:title" content="젠레스 존 제로 · Fluffy Archive">
-    <meta property="og:description" content="젠레스 존 제로 에이전트 육성, 보스 도감과 입문 가이드">
+    <meta property="og:description" content="젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/zzz/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/zzz.jpg">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="젠레스 존 제로 · Fluffy Archive">
-    <meta name="twitter:description" content="젠레스 존 제로 에이전트 육성, 보스 도감과 입문 가이드">
+    <meta name="twitter:description" content="젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/zzz.jpg">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
@@ -36,7 +36,10 @@
     if (relative === 'search/') return { game: 'search', page: 'search' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
-    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
     const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
     if (profile) return { game: profile[1], page: 'agent' };
     const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
@@ -58,7 +61,8 @@
   const returnKey = game + 'Return';
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
-  let savedOnLoad = history.state?.[returnKey];
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
   if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
@@ -93,14 +97,15 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
-      if (current === 'boss') {
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
         const atlas = parseURL(source.atlasHref);
         const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
         if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
@@ -123,7 +128,7 @@
     const next = section(dest);
     if (!next) return;
     if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
-        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
+        || link.matches('[data-zzz-catalog-tab]'))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -174,7 +179,8 @@
     const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
     savedOnLoad = null;
     if (!saved) return;
-    writeState({ [returnKey]: null });
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -209,7 +215,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134"><style>
+    <link rel="stylesheet" href="../../site/styles.css?v=cec6b5329d59"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -277,8 +283,8 @@
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
 @media (max-width: 400px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .86fr) minmax(0, 1fr); gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; }
+  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
@@ -325,7 +331,7 @@
         </div>
         <div class="game-page">
           <section class="visual-catalog zzz-catalog" data-game-catalog data-default-kind="agents" aria-label="젠레스 존 제로 자료">
-    <nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><button type="button" data-zzz-catalog-tab="agents" data-view="agents" aria-controls="catalog-agents" aria-pressed="true">에이전트 도감</button><a data-zzz-catalog-tab="bosses" href="../../games/zzz/bosses/index.html">보스 도감</a><button type="button" data-zzz-catalog-tab="guide" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button></nav>
+    <nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><button type="button" data-zzz-catalog-tab="agents" data-view="agents" aria-controls="catalog-agents" aria-pressed="true">에이전트 도감</button><a data-zzz-catalog-tab="bosses" href="../../games/zzz/bosses/index.html">보스 도감</a><a data-zzz-catalog-tab="bangboo" href="../../games/zzz/bangboo/index.html">방부 도감</a><button type="button" data-zzz-catalog-tab="guide" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button></nav>
     <div id="catalog-guide" data-view-panel="guide"><div class="doc-grid">
       <a class="doc-card" href="../../guides/zzz-first-squad/index.html">
         <div class="doc-top">

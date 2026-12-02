@@ -1,14 +1,14 @@
 # 젠레스 존 제로 자료 등록
 
-에이전트 도감은 한국 서버 3.4에서 태양을 가져온 자와 로빈이 합류한 시점을 기준으로 한다. 65명 중 64명은 획득이 열렸고 카프카는 2027년 1월 1일 13시 KST 예정이다. 보스 도감과 기존 회차 공략의 조사 기준은 3.3이다. [3.4 공식 업데이트](https://zenless.hoyoverse.com/m/ko-kr/news/167559) · [한국 첫 획득 이력](zzz-agent-releases.json)
+한국 서버 3.4 기준 보스 도감과 편성·방부를 관리한다. 에이전트 65명 중 64명은 획득이 열렸고 카프카의 첫 획득은 2027년 1월 1일 13시 KST 예정이다. 에이전트 획득·편성 근거·보스 회차는 각각의 확인 시각을 사용한다. [3.4 공식 업데이트](https://zenless.hoyoverse.com/m/ko-kr/news/167559) · [한국 첫 획득 이력](zzz-agent-releases.json)
 
 ## 보스 한 종 추가하기
 
-1. 한국어 적 도감과 공개 버전의 적 카드, 업데이트 또는 전투 공지를 대조한다. 3.3의 보스·악명 보스 분류에 해당하는 카드 108개 중 101개가 공개 등록 대상이다. 숨김 카드 7개의 ID와 제외 사유, 공개 이름의 단축 표기는 검증 기록에 있다. 새 버전에서 이 기록을 갱신할 때는 공개 여부도 확인한다. [3.3 적 카드 원본](https://github.com/Genshin-Optimizer/zzz-hakushin-data/blob/497b67493ea746b76c2c370394cd170c4cfa72c9/monster.json) · [공식 한국어 업데이트](https://zenless.hoyoverse.com/ko-kr/news/166963) · [대조 명단](../qa/zzz-boss-index-3.3.json)
+1. 정식 한국어 적 카드와 실제 출현 기록을 게임 ID로 대조한다. 3.4의 도감 분류 3·4에는 숨김·내부 8종과 공개 카드 106종이 있다. 보스 목록과 통합 검색에는 시유·강습 출현이 확인된 75종을 싣는다. 같은 얼굴의 기본형·스토리 변형마다 별도 전투 근거를 확인한다. [3.4 적 카드](../qa/zzz-boss-portraits-3.4.json) · [과거 출현 기록](../qa/zzz-boss-encounter-evidence.json)
 2. `zzz-boss-teams.json`의 `bosses[]`에 게임 도감 카드 번호를 문자열 `gameId`로 기록한다. 사이트 `id`는 보스 주소와 회차 참조에 쓰인다. 예를 들어 쿠사리쿠는 `gameId: "40010"`, `id: "kusarikku"`이며 기존 회차와 새 회차가 같은 ID를 가리킨다. 제목과 짧은 도감 이름이 다르면 `aliases`에 함께 둔다. [보스·회차·편성](zzz-boss-teams.json)
 3. `variantOf`는 공개 원본의 사이트 ID다. 원본이 엘리트·일반 적이면 `baseEnemy`에 게임 카드 ID, 한국어 이름, 출처를 남긴다. 같은 이름·초상이어도 패턴이나 고정 상성이 다른 카드에는 별도 ID를 부여한다.
 4. `weaknesses`와 `resistances`는 해당 카드의 대표 전투 개체 기준이다. 빈 배열은 확인된 중립, `null`은 미확인이다. `contents`에는 조우가 확인된 콘텐츠만 넣는다. 알려진 조우가 없으면 빈 배열과 `contentNote`를 함께 쓴다. `counter`에는 그 변형 고유의 대응을, `intelSource`에는 개별 카드 주소를 적는다. 2.8 이후 메인 스토리의 공통 상성 보정은 `bossCodex.storyRule`에 있다. 회차 한정 상성과 버프, 전투별 추천 이유는 `rotations[].battles[]`에 둔다. [스토리 전투 상성 공지](https://zenless.hoyoverse.com/ko-kr/news/163836) · [회차·편성 등록 규칙](zzz-boss-teams.README.md)
-5. 초상을 확보하면 `boss.image`와 이미지 목록 `bosses[boss.id].path`가 같은 파일을 가리키게 한다. 시유 지점의 `bossId: null`은 지점 공략으로 유지한다.
+5. 초상 경로는 보스 자료와 이미지 목록에서 일치시킨다. 개별 주소는 `games/zzz/bosses/<id>/index.html`이며, 이전 `#보스ID` 및 `#전투ID` 주소도 유지한다. 주요 보스가 없는 지점은 지점 공략으로 연다. 현재 회차 필터는 시유 마지막 지점과 강습 시련·절망을 KST 시작 포함·종료 제외로 판정한다. 출현 이력·현행 전투의 실제 상성과 출처는 [3.4 회차 자료](zzz-boss-atlas-rotations.json)에 기록한다. 방·지점의 권장 속성은 별도 필드로 유지한다.
 
 ## 에이전트 한 명 추가하기
 
@@ -30,7 +30,9 @@
 
 `zzz-catalog-assets.json`에서 등급·속성·특성은 도감 표시 값, 보스는 사이트 ID, 에이전트·W-엔진·디스크·방부는 게임 ID로 조회한다. 각 자산의 `gameId`, `path`, `source`, `sha256`를 기록한다. 보스는 공식 스프라이트 이름, 특수 속성과 ∞ 등급은 소유 에이전트와의 대응도 보관한다. S와 ∞의 내부 등급 4가 겹치고 서리·현묵·서슬은 기본 속성과 게임 ID가 겹치므로, 아이콘을 고를 때는 표시 값까지 확인한다. 에이전트 초상과 일정의 장비 그림이 맞으면 기존 경로를 재사용한다. 예를 들어 쿠사리쿠의 초상은 `site/assets/zzz/bosses/40010.webp`에 있다. 그림이 없는 항목은 `pending[]`에 근거와 사유를 적고 검증된 로컬 파일을 받은 뒤 옮긴다. [이미지·출처 목록](zzz-catalog-assets.json)
 
-3.3 보스 초상은 99개다. 우리딤(30053)과 자율 전술 유닛·「아레스」(30054)는 공식 도감 CDN의 그림을 사용한다. 융합·새크리파이스·사악한 어릿광대(40016)와 융합·헤이토(40017)는 각각의 스프라이트 경로를 확인했으며, 아래 전투 공략의 그림은 기본형 초상의 일부여서 보류 목록에 기록했다. [우리딤 도감 그림](https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/08/11/2ed36408d21774d6c9171262fc062278_3450268005353624458.png) · [아레스 도감 그림](https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/10/26/588e29241668bac71a5020e82fbe1ec7_8632261755051475957.png) · [공략의 어릿광대 그림](https://img.game8.co/4218612/32161adb0520a8e34274715a02c87fc9.png/show) · [공략의 헤이토 그림](https://img.game8.co/4305101/b544fdf9095f5f03f4f104a2d2d6691e.png/show)
+3.4에서 공개 카드 106종의 이름·ID·스프라이트를 대조했다. 로컬 초상은 104개이고 목록에 노출되는 75종은 모두 실제 이미지를 사용한다. 모의전 전용 40016·40017은 전용 초상 파일을 확인할 때까지 보류한다. [보스 초상 대조](../qa/zzz-boss-portraits.README.md)
+
+방부는 [효과·조건·근거](zzz-bangboo.json)와 [그림·해시](zzz-bangboo-assets.json)에 등록한다. 편성의 실제 3인과 개조 등급을 사용해 조건을 평가한다. 편성·방부 상세·대체 후보를 오갈 때 같은 세 명을 유지한다. [판정과 렌더링](zzz-bangboo.cjs) · [방부 회귀 검사](../site.zzz-bangboo.test.cjs)
 
 ```sh
 npm run build && npm test

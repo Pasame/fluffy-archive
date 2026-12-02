@@ -364,13 +364,20 @@ main { max-width: 1160px; margin: auto; padding: 36px 32px 64px; }
 .profile-portrait { display: block; width: clamp(64px, 18vw, 104px); height: auto; aspect-ratio: 1; border-radius: 25%; background: var(--soft); object-fit: contain; }
 .profile-heading-copy { min-width: 0; }
 .profile-header h1 { margin: 0; font-size: clamp(1.6rem, 4.5vw, 2.5rem); }
-.profile-header .character-classification { display: grid; justify-items: start; gap: 4px; margin-block: 4px; }
+.profile-header .character-classification { display: flex; align-items: center; gap: 4px 8px; margin-block: 4px; }
 .profile-header .character-rank { display: inline-flex; align-items: center; gap: 6px; }
 .profile-header .character-rank-label { color: var(--text); font-weight: 650; }
 .profile-header .character-traits { display: flex; flex-wrap: wrap; }
 .profile-header .profile-role { color: var(--muted); max-width: 600px; margin-top: 6px; font-size: .875rem; line-height: 1.5; }
 .profile-header :is(.character-release, .zzz-profile-status) { display: inline-block; margin: 3px 0; padding: 1px 6px; border-radius: 6px; background: var(--soft); color: var(--accent); font-size: .8125rem; font-weight: 650; }
 .article-header .profile-preview h1 { font-size: clamp(1.6rem, 4.5vw, 2.5rem); }
+@media (max-width: 360px) {
+  .profile-header { row-gap: 3px; }
+  .profile-header > .profile-portrait { grid-row: 1 / span 2; }
+  .profile-header .profile-heading-copy { display: contents; }
+  .profile-heading-copy > * { grid-column: 1 / -1; }
+  .profile-heading-copy > :is(.eyebrow, h1) { grid-column: 2; }
+}
 .profile-preview { margin-block: 8px 12px; }
 .upgrade-comparison { margin-bottom: 1rem; }
 .upgrade-comparison .section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }

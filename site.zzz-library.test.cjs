@@ -5,6 +5,8 @@ const path = require('node:path')
 const test = require('node:test')
 const roster = require('./site/zzz-agents.json').agents
 const parties = require('./site/zzz-boss-teams.json')
+const atlas = require('./site/zzz-boss-atlas-rotations.json')
+const bangboo = require('./site/zzz-bangboo.json')
 const builds = require('./site/zzz-agent-profiles.json')
 const manifest = require('./site/zzz-catalog-assets.json')
 const audit = require('./qa/zzz-boss-index-3.3.json')
@@ -313,7 +315,7 @@ test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고�
     const expected = category === 'agents' ? agents : category === 'engines' ? engines : discs
     sameMembers(Object.keys(manifest[category]), expected.keys())
   }
-  sameMembers(Object.keys(manifest.bosses), parties.bosses.filter(b => b.image).map(b => b.id))
+  sameMembers(Object.keys(manifest.bosses), [...parties.bosses, ...atlas.bosses].filter(b => b.image).map(b => b.id))
   sameMembers(Object.keys(manifest.bangboos), new Set(parties.teams.flatMap(t => t.bangboo ? [t.bangboo.gameId] : [])))
   for (const [kind, key] of [['elements', 'element'], ['specialties', 'specialty'], ['ranks', 'rank']]) {
     sameMembers(Object.keys(manifest[kind]), new Set(roster.map(a => a[key])))
@@ -328,4 +330,26 @@ test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고�
   const infinity = art.get('ranks-4-infinity')
   assert.equal(infinity.agentId, '1551')
   assert.notEqual(infinity.sha256, art.get('ranks-4').sha256)
+})
+
+test('일반 전투 방부 전용 도감은 43종의 실제 초상·조건·대체만 제공한다', () => {
+  const entries = index(bangboo.entries, 'id')
+  assert.equal(entries.size, 43)
+  assert.ok(!entries.has('55098'), '이아스는 일반 전투 방부 목록에서 제외한다')
+  const pictures = new Set()
+  for (const item of entries.values()) {
+    assert.match(item.id, /^5[34]\d{3}$/)
+    assert.ok(['S', 'A'].includes(item.rank), item.name)
+    for (const value of [item.name, item.summary, item.role, item.effect]) korean(value)
+    source(item.source)
+    assert.equal(item.image, manifest.bangboos[item.id]?.path || `site/assets/zzz-bangboo/${item.id}.webp`)
+    const bytes = fs.readFileSync(path.join(__dirname, item.image))
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', item.name)
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', item.name)
+    assert.ok(bytes.length > 100)
+    assert.ok(Number.isInteger(item.condition.min) && item.condition.min >= 1 && item.condition.min <= 3, item.name)
+    assert.ok(item.alternatives.length && item.alternatives.every(id => id !== item.id && entries.has(id)), item.name)
+    if (item.image.startsWith('site/assets/zzz-bangboo/')) pictures.add(path.basename(item.image))
+  }
+  assert.deepEqual(new Set(fs.readdirSync(path.join(__dirname, 'site/assets/zzz-bangboo'))), pictures)
 })

@@ -10,7 +10,9 @@ const { createVisuals } = require('./visual.cjs');
 const { agentCatalog, agentSourceBoard } = require('./zzz-agents.cjs');
 const zzzRoster = require('./zzz-agents.json');
 const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
-const { agentRecommendationContent, bossPage, bossPath } = require('./zzz-recommendation-views.cjs');
+const { agentRecommendationContent } = require('./zzz-recommendation-views.cjs');
+const { bossAtlasPage, bossAtlasPath, bossDetailPage, bossDetailPath, listedBosses } = require('./zzz-boss-atlas.cjs');
+const { bangbooEntries, bangbooCatalogPath, bangbooPath, renderBangbooCatalog, renderBangbooDetail } = require('./zzz-bangboo.cjs');
 const { loadAgentProfiles, agentProfilePage, agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { loadCatalogAssets, catalogAssetPath } = require('./zzz-catalog-icons.cjs');
 const { loadRegisteredCatalogs } = require('./registered-catalog.cjs');
@@ -67,6 +69,7 @@ const kinds = {
   guide: '입문 가이드',
   tool: '도구',
   boss: '보스',
+  bangboo: '방부',
 };
 const escape = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;',
@@ -89,6 +92,8 @@ function buildArchive(root, art) {
   const zzzSchedules = calendar.events.filter(event => event.game === 'zzz' && event.type === 'endgame');
   const zzzPartyStyles = fs.readFileSync(path.join(root, 'site/zzz-recommendations.css'), 'utf8');
   const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
+  const zzzBangbooStyles = fs.readFileSync(path.join(root, 'site/zzz-bangboo.css'), 'utf8');
+  const zzzBossStyles = fs.readFileSync(path.join(root, 'site/zzz-boss-atlas.css'), 'utf8');
   const zzzProfileStyles = ['zzz-agent-profile.css', 'zzz-mindscape.css']
     .map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n');
   const catalogNavigationScript = fs.readFileSync(path.join(root, 'site/catalog-navigation.js'), 'utf8').trimEnd();
@@ -228,7 +233,7 @@ function buildArchive(root, art) {
     const game = games.find(item => item.id === doc.game);
     const profile = profiles.find(item => item.id === doc.id);
     const characterName = doc.kind === 'character' ? (profile?.name || doc.upcoming?.name || doc.title)
-      : doc.kind === 'boss' ? doc.title : '';
+      : doc.kind === 'boss' || doc.kind === 'bangboo' ? doc.title : '';
     const equipmentNames = profile ? [
       ...profile.cones.map(cone => cone.name),
       ...profile.relicBuilds.flatMap(build => [
@@ -473,7 +478,7 @@ ${toolAssets}  </head>
 
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
-      description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
+      description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
       pageStyles: hasAgents ? zzzCatalogStyles : '',
       catalogGame: game.id,
       canonicalPath: `games/${game.id}/index.html`,
@@ -515,18 +520,47 @@ ${toolAssets}  </head>
     }
   }
 
-  write(bossPath, layout({
+  const bossPageOptions = { recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, catalogAssets: zzzAssets, escape };
+  const bossStyles = [zzzCatalogStyles, zzzPartyStyles, zzzBossStyles, zzzBangbooStyles].join('\n');
+  const fieldScript = (prefix, name) => `\n<script src="${prefix}site/${name}?v=${assetVersion(name)}" defer></script>`;
+  const bossPortrait = boss => catalogAssetPath(zzzAssets, 'bosses', boss.id) || boss.image;
+  write(bossAtlasPath, layout({
     title: '젠레스 존 제로 보스 도감',
     description: '젠레스 존 제로의 강습전과 시유 방어전 회차, 보스별 조건과 추천 편성',
     prefix: '../../../',
     active: 'games',
-    canonicalPath: bossPath,
+    canonicalPath: bossAtlasPath,
     ogImage: gameImage('zzz'),
-    pageStyles: zzzCatalogStyles + '\n' + zzzPartyStyles,
+    pageStyles: bossStyles,
     catalogGame: 'zzz',
-    body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', catalogAssets: zzzAssets, escape }).replace(/^[ \t]+$/gm, '')
-      + `\n<script src="../../../site/zzz-bosses.js?v=${assetVersion('zzz-bosses.js')}" defer></script>`,
+    body: bossAtlasPage({ ...bossPageOptions, prefix: '../../../' }).replace(/^[ \t]+$/gm, '') + fieldScript('../../../', 'zzz-bosses.js'),
   }));
+  for (const boss of recommendations.bosses) {
+    const prefix = '../../../../';
+    const destination = bossDetailPath(boss.id);
+    write(destination, layout({
+      title: `${boss.name}${boss.variant && boss.variant !== '기본' && boss.variant !== boss.name ? ` · ${boss.variant}` : ''} 보스 정보`,
+      description: `${boss.name}의 약점·저항, 대응법과 회차별 추천 편성`, canonicalPath: destination,
+      prefix, active: 'games', catalogGame: 'zzz', ogType: 'article', ogImage: bossPortrait(boss) || gameImage('zzz'),
+      pageStyles: bossStyles,
+      body: bossDetailPage({ ...bossPageOptions, prefix, bossId: boss.id }).replace(/^[ \t]+$/gm, '') + fieldScript(prefix, 'zzz-bosses.js'),
+    }));
+  }
+  const bangbooStyles = [zzzCatalogStyles, zzzBangbooStyles].join('\n');
+  write(bangbooCatalogPath, layout({
+    title: '젠레스 존 제로 방부 도감', description: '방부 등급, 추가 능력 발동 조건과 편성별 추천',
+    canonicalPath: bangbooCatalogPath, prefix: '../../../', active: 'games', catalogGame: 'zzz', ogImage: gameImage('zzz'),
+    pageStyles: bangbooStyles, body: renderBangbooCatalog({ prefix: '../../../' }) + fieldScript('../../../', 'zzz-bangboo.js'),
+  }));
+  for (const bangboo of bangbooEntries) {
+    const prefix = '../../../../';
+    const destination = bangbooPath(bangboo.id);
+    write(destination, layout({
+      title: `${bangboo.name} · 방부 도감`, description: bangboo.summary, canonicalPath: destination,
+      prefix, active: 'games', catalogGame: 'zzz', ogType: 'article', ogImage: bangboo.image, pageStyles: bangbooStyles,
+      body: renderBangbooDetail(bangboo.id, { prefix }) + fieldScript(prefix, 'zzz-bangboo.js'),
+    }));
+  }
 
   for (const agent of zzzRoster.agents) {
     const prefix = '../../../../';
@@ -536,7 +570,7 @@ ${toolAssets}  </head>
       title: `${agent.name} 육성`, description: agent.releaseStatus === 'upcoming'
         ? `${agent.releaseVersion} 미출시 · ${agent.name}의 공개 정보와 출시 전 세팅 조건` : `${agent.name}의 세팅과 추천 편성`,
       prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',
-      pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles].join('\n'),
+      pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles, zzzBangbooStyles].join('\n'),
       catalogGame: 'zzz',
       body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor, skillBook: zzzSkillBook, potential: zzzPotential[agent.id],
         prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, '')
@@ -693,19 +727,23 @@ ${toolAssets}  </head>
       tags: [...(agent.aliases || []), agent.rank, agent.internalRank, agent.baseElement].filter(Boolean),
     };
   });
-  const bossEntries = recommendations.bosses.map(boss => {
+  const bossEntries = listedBosses(recommendations).map(boss => {
     const variant = boss.variant && boss.variant !== '기본' && boss.variant !== boss.name ? boss.variant
       : recommendations.bosses.some(other => other.id !== boss.id && other.name === boss.name) ? '기본 개체' : '';
     return {
-      id: boss.id, game: 'zzz', kind: 'boss', title: boss.name, href: `${bossPath}#${boss.id}`,
-      portrait: catalogAssetPath(zzzAssets, 'bosses', boss.id) || boss.image,
+      id: boss.id, game: 'zzz', kind: 'boss', title: boss.name, href: bossDetailPath(boss.id),
+      portrait: bossPortrait(boss),
       summary: [variant, ...(boss.contents || [])].filter(Boolean).join(' · '),
       searchAliases: [variant, ...(boss.aliases || [])].filter(Boolean),
       tags: [variant, ...(boss.aliases || [])],
     };
   });
   const extraEntries = [...catalogs.values()].flatMap(catalog => catalog.entries);
-  const searchEntries = [...entries, ...agentEntries, ...bossEntries, ...extraEntries];
+  const bangbooSearchEntries = bangbooEntries.map(item => ({
+    id: `zzz-bangboo-${item.id}`, game: 'zzz', kind: 'bangboo', title: item.name, href: bangbooPath(item.id),
+    portrait: item.image, summary: item.summary, tags: [item.rank],
+  }));
+  const searchEntries = [...entries, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries];
 
   write('search/index.html', layout({
     title: '자료 검색',
@@ -758,7 +796,8 @@ ${toolAssets}  </head>
     'search/index.html',
     ...archiveTools.map(tool => tool.href),
     ...games.map(game => `games/${game.id}/index.html`),
-    bossPath,
+    bossAtlasPath, ...bossEntries.map(entry => entry.href),
+    bangbooCatalogPath, ...bangbooSearchEntries.map(entry => entry.href),
     ...zzzRoster.agents.map(agent => agentProfilePath(agent.id)),
     ...extraEntries.map(doc => doc.href),
     ...docs.filter(doc => !groupedParties.has(doc.id)).map(doc => `guides/${doc.id}/index.html`),

@@ -8,7 +8,10 @@ const docs = require('./site/content.json');
 const roster = require('./site/zzz-agents.json');
 const cloud = require('./site/zzz-boss-teams.json');
 const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs');
-const { agentRecommendationContent, bossPage } = require('./site/zzz-recommendation-views.cjs');
+const { agentRecommendationContent } = require('./site/zzz-recommendation-views.cjs');
+const { bossAtlasPage, bossDetailPage, bossAtlasAppearances, activeAppearances } = require('./site/zzz-boss-atlas.cjs');
+const { listed, rotations, supplement } = require('./qa/field-guide.cjs');
+const fixtureBoss = options => bossDetailPage({ ...options, bossId: 'fixture-boss' });
 
 const escape = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -212,7 +215,7 @@ test('나중에 확인한 도감과 회차 종료 시각은 미출시 편성의 
 });
 
 test('실제 Cloud 원본의 편성·방부·전투·상성과 근거를 화면 데이터로 보존한다', () => {
-  const actual = loadRecommendations();
+  const actual = load(cloud);
   assert.equal(actual.verifiedAt, cloud.verifiedAt);
   assert.deepEqual(actual.teams.map(team => team.id), cloud.teams.map(team => team.id));
   assert.deepEqual(actual.bosses.map(boss => boss.id), cloud.bosses.map(boss => boss.id));
@@ -235,9 +238,15 @@ test('실제 Cloud 원본의 편성·방부·전투·상성과 근거를 화면 
   }
   for (const [i, boss] of cloud.bosses.entries()) {
     const view = actual.bosses[i];
-    for (const key of ['gameId', 'variant', 'variantOf', 'aliases', 'weaknesses', 'resistances', 'contents', 'contentNote', 'intelSource']) {
+    for (const key of ['gameId', 'variant', 'variantOf', 'aliases', 'weaknesses', 'resistances', 'contentNote', 'intelSource']) {
       assert.deepEqual(view[key], boss[key], `${boss.id}/${key}`);
     }
+    const modes = { 'shiyu-critical': '시유 방어전', 'deadly-assault': '위험한 강습전' };
+    const otherContents = boss.contents?.filter(label => !Object.values(modes).includes(label));
+    const verified = cloud.rotations.filter(rotation => rotation.battles.some(battle => battle.bossId === boss.id))
+      .map(rotation => modes[rotation.kind]).filter(Boolean);
+    const expectedContents = otherContents || verified.length ? [...new Set([...(otherContents || []), ...verified])] : undefined;
+    assert.deepEqual(view.contents, expectedContents, `${boss.id}/출현은 실제 전투 ID로만 확인한다`);
     assert.deepEqual(view.tips, boss.counter === undefined ? [] : [boss.counter]);
   }
   assert.equal(actual.bossCodex?.verifiedAt, cloud.bossCodex?.verifiedAt);
@@ -427,7 +436,7 @@ test('같은 운용은 대표 편성에 한 번 나오고 보스 기록과 다�
   assert.deepEqual(membersInCard(before.cards.get('fixture-linked')), ['1061', '1071', '1031']);
   assert.match(before.cards.get('fixture-linked'), /<details class="zzz-team-evidence"><summary>편성 근거<\/summary>[\s\S]*?https:\/\/example\.com\/team/);
   assert.doesNotMatch(before.cards.get('fixture-linked'), /운용·근거|zzz-formation-reason-more/);
-  const battle = bossPage(options);
+  const battle = fixtureBoss(options);
   assert.match(battle, /data-zzz-team="fixture-single"/);
   assert.match(battle, /data-zzz-team="fixture-single"[\s\S]*data-zzz-team-primary="1041"/);
   data.teamFamilies[0].variantTeamIds.push('fixture-linked');
@@ -469,7 +478,7 @@ test('과거 회차의 세 명을 범용 공략에서도 다룰 때 각 화면�
   assert.match(html, /평소 운용 순서/);
   assert.match(html, /지원은 다음 캐릭터로 연결/);
   assert.match(html, /data-agent-boss="fixture-boss"/);
-  assert.doesNotMatch(bossPage(opts), /평소 운용 순서|지원은 다음 캐릭터로 연결/);
+  assert.doesNotMatch(fixtureBoss(opts), /평소 운용 순서|지원은 다음 캐릭터로 연결/);
   const { teamsForAgent } = require('./site/zzz-boss-teams.cjs');
   assert.equal(teamsForAgent(data, agent.id)[0].scope, 'general');
   assert.equal(teamsForAgent(data, agent.id, 'fixture-period')[0].scope, 'rotation');
@@ -483,7 +492,7 @@ test('대체를 실제 원래 멤버 아래에 묶고 두 슬롯 변경은 별�
   const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
   const getAgent = id => roster.agents.find(agent => agent.id === id);
   const card = html => html.match(/<article class="zzz-team" data-zzz-team="fixture-team">[\s\S]*?<\/article>/)[0];
-  const team = card(bossPage(options));
+  const team = card(fixtureBoss(options));
   const alone = team.match(/<details class="zzz-team-alternatives".*?>[\s\S]*?<\/details>/)[0];
   assert.ok(alone.includes('<summary>' + escape(getAgent('1081').name) + ' 대체 1명</summary>'));
   assert.match(alone, /data-zzz-team-alternative="1041" data-zzz-replaces="1081"/);
@@ -534,30 +543,40 @@ test('후보가 많으면 교체 조건은 후보별로 접고 리스트는 키�
   }
   const recommendations = load(data);
   const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
-  const html = bossPage(options);
+  const html = fixtureBoss(options);
   assert.match(html, /<summary>[^<]+ 대체 5명<\/summary>\s*<ul class="zzz-team-many-choices" tabindex="0" aria-label="[^<]+ 대체 후보 목록">/);
   assert.equal([...html.matchAll(/<details class="zzz-team-alternative-option">/g)].length, 5);
 });
 
-test('보스 이름 카드와 시유 지점은 정적 해시로 접근할 수 있다', () => {
+test('보스 이름 카드와 시유 지점은 전용 상세·해시로 접근하고 기존 해시 목적지를 보존한다', () => {
   const recommendations = loadRecommendations();
   const iconFile = path.join(__dirname, 'site/zzz-catalog-assets.json');
   const catalogAssets = fs.existsSync(iconFile) ? JSON.parse(fs.readFileSync(iconFile, 'utf8')) : {};
-  const html = bossPage({ recommendations, agents: roster.agents, prefix: '../../../', escape, catalogAssets });
-  for (const [card] of renderCards(html)) {
-    const shown = [...card.matchAll(/data-zzz-team-(?:primary|target-member)="(\d+)"|data-zzz-team-alternative="(\d+)"/g)]
-      .map(([, shownMember, alternative]) => shownMember || alternative);
-    assert.deepEqual(formationProfileIds(card, '../../../').sort(), shown.sort());
-  }
-  assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'guide']);
+  const options = { recommendations, agents: roster.agents, prefix: '../../../', escape, catalogAssets };
+  const html = bossAtlasPage(options);
+  assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'bangboo', 'guide']);
   assert.equal([...html.matchAll(/data-zzz-catalog-return/g)].length, 1);
   assert.match(html, /data-zzz-boss-search/);
   const cards = [...html.matchAll(/<li data-zzz-boss-card[^>]*>[\s\S]*?<\/li>/g)].map(match => match[0]);
-  assert.equal(cards.length, recommendations.bosses.length);
+  assert.equal(cards.length, listed.length);
   const pending = new Set((catalogAssets.pending || []).filter(asset => asset.kind === 'bosses').map(asset => asset.gameId));
-  for (const [index, boss] of recommendations.bosses.entries()) {
-    assert.ok(cards[index].includes(`href="#${boss.id}"`) && cards[index].includes(`class="zzz-boss-name">${escape(boss.name)}</span>`));
-    assert.ok(html.includes(`id="${boss.id}"`));
+  const routes = JSON.parse(html.match(/data-zzz-boss-routes>([^<]+)</)[1]);
+  const details = new Map();
+  for (const boss of recommendations.bosses) {
+    const href = `../../../games/zzz/bosses/${boss.id}/index.html`;
+    assert.equal(routes[boss.id], href);
+    assert.ok(!html.includes(`id="${boss.id}"`), `${boss.id} 상세를 목록에 다시 넣지 않는다`);
+    const detail = bossDetailPage({ ...options, prefix: '../../../../', bossId: boss.id });
+    details.set(boss.id, detail);
+    assert.ok(detail.includes(`id="${boss.id}"`) && detail.includes(`id="zzz-boss-heading">${escape(boss.name)}</h1>`));
+    for (const [card] of renderCards(detail)) {
+      const shown = [...card.matchAll(/data-zzz-team-(?:primary|target-member)="(\d+)"|data-zzz-team-alternative="(\d+)"/g)]
+        .map(([, shownMember, alternative]) => shownMember || alternative);
+      assert.deepEqual(formationProfileIds(card, '../../../../').sort(), shown.sort());
+    }
+  }
+  for (const [index, boss] of listed.entries()) {
+    assert.ok(cards[index].includes(`href="${routes[boss.id]}"`) && cards[index].includes(`class="zzz-boss-name">${escape(boss.name)}</span>`));
     const searchNames = cards[index].match(/data-search="([^"]+)"/)[1].split('|');
     for (const alias of boss.aliases || []) assert.ok(searchNames.includes(escape(alias)), `${boss.id}/${alias}`);
     const entry = catalogAssets.bosses?.[boss.id];
@@ -569,22 +588,41 @@ test('보스 이름 카드와 시유 지점은 정적 해시로 접근할 수 �
     }
     assert.equal(cards[index].includes('초상 미확보'), pending.has(boss.gameId), boss.id);
   }
-  for (const encounter of recommendations.rotations.filter(rotation => rotation.mode === 'shiyu-defense').flatMap(rotation => rotation.encounters)) {
-    assert.ok(html.includes(`href="#${encounter.id}"`) && html.includes(`id="${encounter.id}"`), encounter.id);
+  assert.doesNotMatch(cards.join(''), /data-zzz-boss-link="enemy-30022"/);
+  assert.match(details.get('enemy-30022'), /<h1[^>]*>제인 도<\/h1>/);
+  for (const rotation of recommendations.rotations) {
+    for (const encounter of rotation.encounters) {
+      const href = encounter.bossId ? `${routes[encounter.bossId]}#${encounter.id}` : `#${encounter.id}`;
+      if (rotation.mode === 'shiyu-defense') assert.ok(html.includes(`href="${href}"`), encounter.id);
+      if (encounter.bossId) assert.equal(routes[encounter.id], href);
+      assert.ok((details.get(encounter.bossId) || html).includes(`id="${encounter.id}"`), encounter.id);
+    }
   }
 });
 
-test('회차가 없는 보스도 이름·별칭 검색과 직접 해시를 지원한다', () => {
+test('문서화한 과거 출현의 회차 기록이 없어도 이름·별칭 검색과 전용 상세를 지원한다', () => {
   const data = fixture();
-  data.bosses.push({ id: 'unlinked-boss', name: '회차 없는 보스', aliases: ['별칭 보스'] });
-  const recommendations = load(data);
+  data.bosses.push(
+    { id: 'unlinked-boss', gameId: '9000', name: '회차 없는 보스', aliases: ['별칭 보스'] },
+    { id: 'tagged-only', gameId: '9001', name: '회차 없는 보스', variantOf: 'unlinked-boss', variant: '다른 개체', contents: ['시유 방어전'] },
+  );
+  const atlasData = { verifiedAt: data.verifiedAt, version: '3.3', historyAppearances: [
+    { bossId: 'unlinked-boss', gameId: '9000', mode: 'shiyu-defense', sources: ['battle-source'] },
+  ] };
+  const recommendations = load(data, { atlasData });
   assert.deepEqual(recommendations.bosses.find(boss => boss.id === 'unlinked-boss').aliases, ['별칭 보스']);
-  const html = bossPage({ recommendations, agents: roster.agents, prefix: '../../../', escape });
-  const card = html.match(/<li data-zzz-boss-card data-search="회차 없는 보스\|별칭 보스">[\s\S]*?<\/li>/)?.[0];
-  assert.match(card, /href="#unlinked-boss"[\s\S]*?class="zzz-boss-name">회차 없는 보스<\/span>/);
-  const detail = html.match(/<section class="zzz-boss" id="unlinked-boss"[\s\S]*?<\/section>/)?.[0];
-  assert.match(detail, /<h2[^>]*>회차 없는 보스<\/h2>/);
+  const options = { recommendations, agents: roster.agents, prefix: '../../../', escape };
+  const html = bossAtlasPage(options);
+  const card = html.match(/<li data-zzz-boss-card data-search="회차 없는 보스\|별칭 보스\|기본 개체">[\s\S]*?<\/li>/)?.[0];
+  assert.match(card, /href="\.\.\/\.\.\/\.\.\/games\/zzz\/bosses\/unlinked-boss\/index\.html"[\s\S]*?class="zzz-boss-name">회차 없는 보스<\/span>/);
+  assert.doesNotMatch(html, /data-zzz-boss-link="tagged-only"/);
+  const detail = bossDetailPage({ ...options, bossId: 'unlinked-boss' });
+  assert.match(detail, /<h1[^>]*>회차 없는 보스<\/h1>/);
+  assert.match(detail, /출현 콘텐츠<\/dt><dd>시유 방어전<\/dd>/);
   assert.doesNotMatch(detail, /class="zzz-encounter"|data-zzz-team=/);
+  const unverified = bossDetailPage({ ...options, bossId: 'tagged-only' });
+  assert.match(unverified, /출현 콘텐츠<\/dt><dd>미확인<\/dd>/);
+  assert.doesNotMatch(unverified, /시유 방어전<\/dd>/);
 });
 
 test('동명 개체의 원형과 고정·회차·메인 스토리 상성을 각 범위로 표시한다', () => {
@@ -596,7 +634,7 @@ test('동명 개체의 원형과 고정·회차·메인 스토리 상성을 각 
   });
   data.bosses.push({
     id: 'fixture-boss-variant', name: basic.name, gameId: '9001', variantOf: basic.id,
-    variant: '에테르 변형', weaknesses: null, resistances: ['에테르'],
+    variant: '에테르 변형', contents: ['위험한 강습전'], weaknesses: null, resistances: ['에테르'],
   });
   data.bossCodex = { verifiedAt: '2026-12-02T02:23:30+09:00', version: '3.3', storyRule: {
     fromVersion: '2.8', content: '메인 스토리', weaknesses: [], resistances: [],
@@ -607,25 +645,86 @@ test('동명 개체의 원형과 고정·회차·메인 스토리 상성을 각 
     bosses: { [basic.id]: { path: 'site/assets/zzz/bosses/9000.webp' } },
     pending: [{ kind: 'bosses', gameId: '9001' }],
   };
-  const html = bossPage({ recommendations: load(data), agents: roster.agents, prefix: '../../../', escape, catalogAssets });
+  const atlasData = { verifiedAt: data.bossCodex.verifiedAt, version: data.bossCodex.version, historyAppearances: [
+    { bossId: 'fixture-boss-variant', gameId: '9001', mode: 'deadly-assault', sources: ['battle-source'] },
+  ] };
+  const options = { recommendations: load(data, { atlasData }), agents: roster.agents, prefix: '../../../', escape, catalogAssets };
+  const html = bossAtlasPage(options);
   const [primary, variant] = [...html.matchAll(/<li data-zzz-boss-card[^>]*>[\s\S]*?<\/li>/g)].map(match => match[0]);
-  assert.match(primary, /href="#fixture-boss"[\s\S]*9000\.webp[\s\S]*zzz-boss-variant">기본 개체/);
-  assert.match(variant, /href="#fixture-boss-variant"[\s\S]*초상 미확보[\s\S]*zzz-boss-variant">에테르 변형/);
+  assert.match(primary, /href="[^"]*\/bosses\/fixture-boss\/index\.html"[\s\S]*9000\.webp[\s\S]*zzz-boss-variant">기본 개체/);
+  assert.match(variant, /href="[^"]*\/bosses\/fixture-boss-variant\/index\.html"[\s\S]*초상 미확보[\s\S]*zzz-boss-variant">에테르 변형/);
   assert.doesNotMatch(variant, /<img\b/);
   assert.match(html, /확인 기준 <time datetime="2026-12-02T02:23:30\+09:00">/);
-  assert.match(html, /고정 약점<\/dt><dd>.*?불<\/span><\/dd>/);
-  assert.match(html, /메인 스토리 상성 · 2\.8부터<\/summary>\s*<dl[\s\S]*?약점<\/dt><dd>없음<\/dd>[\s\S]*?저항<\/dt><dd>없음<\/dd>/);
-  assert.match(html, /회차 보스 약점<\/dt><dd>.*?바람<\/span><\/dd>/);
-  assert.match(html, /대응<\/h3>.*?회피로 대응한다./);
-  assert.match(html, /href="https:\/\/example\.com\/base-record"/);
-  const variantSection = html.match(/<section class="zzz-boss" id="fixture-boss-variant"[\s\S]*?<\/section>/)?.[0];
+  const primaryDetail = fixtureBoss(options);
+  assert.match(primaryDetail, /고정 약점<\/dt><dd>.*?불<\/span><\/dd>/);
+  assert.match(primaryDetail, /메인 스토리 상성 · 2\.8부터<\/summary>\s*<dl[\s\S]*?약점<\/dt><dd>없음<\/dd>[\s\S]*?저항<\/dt><dd>없음<\/dd>/);
+  assert.match(primaryDetail, /실제 보스 약점<\/dt><dd>.*?바람<\/span><\/dd>/);
+  assert.match(primaryDetail, /대응<\/h3>.*?회피로 대응한다./);
+  assert.match(primaryDetail, /href="https:\/\/example\.com\/base-record"/);
+  const variantSection = bossDetailPage({ ...options, bossId: 'fixture-boss-variant' });
   assert.match(variantSection, /고정 약점<\/dt><dd>미확인<\/dd>/);
-  assert.match(variantSection, /출현 콘텐츠<\/dt><dd>미확인<\/dd>/);
-  assert.match(variantSection, /원형<\/dt><dd><a[^>]* href="#fixture-boss">보스 검증 자료 · 기본 개체<\/a>/);
+  assert.match(variantSection, /출현 콘텐츠<\/dt><dd>위험한 강습전<\/dd>/);
+  assert.match(variantSection, /원형<\/dt><dd><a[^>]* href="[^"]*\/bosses\/fixture-boss\/index\.html">보스 검증 자료 · 기본 개체<\/a>/);
   assert.doesNotMatch(variantSection, /zzz-boss-story|zzz-encounter/);
 });
 
-test('검증된 방부 초상은 회차 추천과 개인 육성에서 같은 게임 ID를 사용한다', () => {
+test('현행 보스는 시유 5지점과 강습 시련·절망만 포함하며 KST 경계를 지킨다', () => {
+  const recommendations = loadRecommendations();
+  const appearances = bossAtlasAppearances(recommendations);
+  const expected = rotations.flatMap(rotation => rotation.battles.flatMap(battle => {
+    const kind = rotation.kind === 'shiyu-critical' && battle.frontier === 5 ? 'shiyu'
+      : rotation.kind === 'deadly-assault' && battle.difficulty === '시련' ? 'trial'
+      : rotation.kind === 'deadly-assault' && battle.difficulty === '절망' ? 'despair' : '';
+    return battle.bossId && kind ? [[battle.bossId, battle.id, kind]] : [];
+  }));
+  assert.deepEqual(appearances.map(row => [row.bossId, row.encounterId, row.kind]), expected);
+  for (const rotation of rotations) {
+    const start = Date.parse(rotation.start);
+    const end = Date.parse(rotation.end);
+    const ids = new Set(rotation.battles.map(battle => battle.id));
+    const rows = at => activeAppearances(appearances, at).filter(row => ids.has(row.encounterId));
+    const selected = appearances.filter(row => ids.has(row.encounterId));
+    assert.deepEqual(rows(start - 1), []);
+    assert.deepEqual(rows(start), selected);
+    assert.deepEqual(rows(end - 1), selected);
+    assert.deepEqual(rows(end), []);
+  }
+  const active = activeAppearances(appearances, Date.parse('2026-12-03T00:00:00+09:00'));
+  assert.deepEqual(new Set(active.map(row => row.kind)), new Set(['shiyu', 'trial', 'despair']));
+  const shared = bossAtlasAppearances({ rotations: [
+    { mode: 'shiyu-defense', start: '2026-12-01', end: '2026-12-10', encounters: [
+      { bossId: 'shared', id: 'ignored-frontier', frontier: 4 }, { bossId: 'shared', id: 'shiyu-5', frontier: 5 },
+    ] },
+    { mode: 'deadly-assault', start: '2026-12-03', end: '2026-12-12', encounters: [
+      { bossId: 'shared', id: 'assault-trial', difficulty: '시련' }, { bossId: 'shared', id: 'assault-despair', difficulty: '절망' },
+    ] },
+  ] });
+  const sharedIds = at => activeAppearances(shared, Date.parse(at)).map(row => row.encounterId);
+  assert.deepEqual(sharedIds('2026-12-03T00:00:00+09:00'), ['shiyu-5', 'assault-trial', 'assault-despair']);
+  assert.deepEqual(sharedIds('2026-12-10T00:00:00+09:00'), ['assault-trial', 'assault-despair']);
+});
+
+test('현재 실제 보스 상성은 회차 근거별로 나누고 권장속성을 약점으로 간주하지 않는다', () => {
+  const recommendations = loadRecommendations();
+  const options = { recommendations, agents: roster.agents, prefix: '../../../../', escape };
+  assert.equal(recommendations.bossCodex.verifiedAt, supplement.verifiedAt);
+  const allEncounters = recommendations.rotations.flatMap(r => r.encounters);
+  for (const { id, bossId, weaknesses, resistances } of supplement.encounterAffinities) {
+    const actual = allEncounters.find(encounter => encounter.id === id);
+    assert.equal(actual.bossId, bossId);
+    assert.equal(actual.affinityVerified, true);
+    assert.deepEqual(actual.bossAffinity, { weaknesses, resistances });
+  }
+  const detail = bossDetailPage({ ...options, bossId: 'integrated-kusarikku' });
+  assert.match(detail, /도감 고정 상성[\s\S]*?고정 약점<\/dt><dd>없음<\/dd>[\s\S]*?이번 위험한 강습전[\s\S]*?#da-20261202-despair-1[\s\S]*?실제 보스 약점<\/dt><dd>.*?불<\/span>[\s\S]*?실제 보스 저항<\/dt><dd>없음<\/dd>/);
+  const data = fixture();
+  data.rotations[0].battles[0].recommendedAttributes = ['에테르'];
+  const unknown = fixtureBoss({ ...options, recommendations: load(data) });
+  assert.match(unknown, /실제 보스 약점<\/dt><dd>미확인<\/dd>/);
+  assert.match(unknown, /지점 권장 속성<\/dt><dd>.*?에테르<\/span>/);
+});
+
+test('과거 방부 근거와 별개로 회차와 육성은 같은 실제 3인 방부 카드·초상·개별 링크를 표시한다', () => {
   const data = fixture();
   data.teams[0].bangboo = { gameId: '54010', name: '팬팬', condition: '조건을 충족할 때 사용한다.' };
   const recommendations = load(data);
@@ -633,11 +732,14 @@ test('검증된 방부 초상은 회차 추천과 개인 육성에서 같은 게
     recommendations, agents: roster.agents, prefix: '../../../', escape,
     catalogAssets: { bangboos: { 54010: { path: 'site/assets/zzz/bangboos/54010.webp' } } },
   };
-  for (const html of [bossPage(args), agentRecommendationContent({ ...args, agent: roster.agents.find(agent => agent.id === '1081') })]) {
-    assert.match(html, /class="zzz-team-bangboo"><summary><img class="zzz-bangboo-icon" src="\.\.\/\.\.\/\.\.\/site\/assets\/zzz\/bangboos\/54010\.webp" alt=""[^>]+>방부 · 팬팬<\/summary>/);
-    assert.match(html, /조건을 충족할 때 사용한다\./);
+  assert.equal(recommendations.teams[0].bangboo.gameId, '54010');
+  assert.equal(recommendations.teams[0].bangboo.condition, '조건을 충족할 때 사용한다.');
+  for (const html of [fixtureBoss(args), agentRecommendationContent({ ...args, agent: roster.agents.find(agent => agent.id === '1081') })]) {
+    assert.match(html, /data-zzz-bangboo-team-id="fixture-team"[\s\S]*?data-zzz-bangboo-id="54005"[^>]*>[\s\S]*?<img[^>]*src="\.\.\/\.\.\/\.\.\/site\/assets\/zzz-bangboo\/54005\.webp"[\s\S]*?class="zzz-bangboo-name" href="[^"]*\/bangboo\/54005\/index\.html\?party=1081%2C1011%2C1031&amp;boos=[^"]*">에밀리온<\/a>/);
+    assert.match(html, /교활한 토끼굴 소속 2명 이상 충족/);
+    assert.doesNotMatch(html, /data-zzz-bangboo-id="54010"/);
   }
-  assert.match(bossPage({ ...args, catalogAssets: {} }), /<summary>방부 · 팬팬<\/summary>/);
+  assert.match(fixtureBoss({ ...args, catalogAssets: {} }), /data-zzz-bangboo-id="54005"/);
 });
 
 test('새 편성 선택기는 모든 출시 프로필에서 원본 순서의 3인만 넣고 현재 편성 하나만 렌더한다', () => {
@@ -667,13 +769,15 @@ test('새 편성 선택기는 모든 출시 프로필에서 원본 순서의 3�
   }
 });
 
-test('레미엘의 22개 근거 편성과 직접 3이상 조건을 분리하고 등록된 루멘과 실제 다음 자리를 표시한다', () => {
+test('레미엘의 25개 근거 편성은 세 운용에 맞게 나뉘고 루멘과 실제 다음 자리를 표시한다', () => {
   const recommendations = loadRecommendations();
   const agent = roster.agents.find(agent => agent.id === '1581');
   const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
   const payload = JSON.parse(html.match(/data-zzz-formation-data>([^<]+)</)[1]);
-  assert.deepEqual(payload.groups.map(group => group.entries.length), [10, 10, 1, 1]);
-  assert.equal(Object.keys(payload.teams).length, 22);
+  assert.deepEqual(payload.groups.map(group => [group.id, group.entries.length]), [
+    ['remielle-vortex', 12], ['remielle-disorder', 12], ['remielle-hypercarry', 1],
+  ]);
+  assert.equal(Object.keys(payload.teams).length, 25);
   assert.match(html, /별도 실전 기록[\s\S]*레미엘·피닉스·버니스[\s\S]*performance-explorer\/rotation\/da-3-3-phase-1/);
   assert.ok(!Object.values(payload.teams).some(team => ['1581', '1641', '1171'].every(id => team.members.includes(id))));
   assert.equal([...html.matchAll(/<select data-zzz-formation-manual-pick>/g)].length, 2);
@@ -687,19 +791,18 @@ test('레미엘의 22개 근거 편성과 직접 3이상 조건을 분리하고 
     const first = segments.segment(rationale)[Symbol.iterator]().next().value.segment.trimEnd();
     const visible = card.split('<details class="zzz-team-evidence">')[0];
     assert.ok(visible.includes('<p class="zzz-team-reason">' + escape(first) + '</p>'), id);
-    assert.equal([...visible.matchAll(/루멘/g)].length, 1, id);
-    assert.ok(!visible.includes('루멘 피해에 적용한다'), id);
+    assert.equal([...visible.matchAll(/class="zzz-formation-lumen"/g)].length, 1, id);
     assert.equal(reasonInCard(card), escape(rationale), id);
-    assert.match(card, /<details class="zzz-team-evidence"><summary>운용·근거<\/summary>[\s\S]*?class="zzz-formation-reason-more"/);
+    assert.match(card, /<details class="zzz-team-evidence"><summary>운용·근거<\/summary>/);
+    assert.doesNotMatch(card, /<summary>더 보기<\/summary>|class="zzz-formation-more"/);
   }
-  for (const [group, element, name] of [
-    ['miyabi-nangong', '에테르', '남궁우'],
-    ['velina-nangong', '바람', '벨리나'],
+  for (const [id, element, name] of [
+    ['guide-1091-1511-1581', '에테르', '남궁우'],
+    ['guide-1511-1561-1581', '바람', '벨리나'],
   ]) {
-    const id = payload.groups.find(row => row.id === group).entries[0].id;
     const template = html.split('data-zzz-formation-template="' + id + '">')[1].split('</template>')[0];
-    assert.ok(template.includes('루멘 · <strong>' + element + '</strong>'), group);
-    assert.ok(template.includes('레미엘 바로 다음 · ' + name), group);
+    assert.ok(template.includes('루멘 · <strong>' + element + '</strong>'), id);
+    assert.ok(template.includes('레미엘 바로 다음 · ' + name), id);
   }
 });
 
@@ -708,12 +811,17 @@ test('회차에서만 대체 가능한 노르마는 별도 링크로 정확한 �
   const agent = roster.agents.find(agent => agent.id === '1571');
   const options = { recommendations, agents: roster.agents, prefix: '', escape };
   const html = agentRecommendationContent({ ...options, agent });
-  assert.match(html, /href="games\/zzz\/bosses\/index.html#da-20261120-trial-1" data-agent-boss="da-20261120-trial-1" data-agent-boss-alternative[^>]*>[^<]*<small>교체 가능<\/small>/);
+  assert.match(html, /href="games\/zzz\/bosses\/infernal-revenant\/index\.html#da-20261120-trial-1" data-agent-boss="da-20261120-trial-1" data-agent-boss-alternative[^>]*>[^<]*<small>교체 가능<\/small>/);
   assert.doesNotMatch(html, /data-agent-boss="infernal-revenant"[^>]*>[^<]*추천 보기/);
-  const boss = bossPage(options);
+  const boss = bossAtlasPage(options);
   const cards = [...boss.matchAll(/data-zzz-boss-card data-search="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(cards.filter(label => label.includes('전투 도감 변형')).length, 4);
-  assert.equal(cards.filter(label => label.includes('불 저항 없음')).length, 1);
+  for (const [term, expectedIds] of [['오버클럭형', ['enemy-300042', 'enemy-300052', 'enemy-300062']], ['환영의 화살 유닛', ['enemy-30015']]]) {
+    const ids = [...boss.matchAll(/data-zzz-boss-card data-search="([^"]+)"[\s\S]*?data-zzz-boss-link="([^"]+)"/g)]
+      .filter(([, label]) => label.includes(term)).map(([, , id]) => id);
+    assert.deepEqual(ids, expectedIds);
+  }
+  assert.doesNotMatch(boss, /data-zzz-boss-link="enemy-300061"/, '안정 10에서 확인된 프라이데이 오버클럭형 기록은 에너지형까지 증명하지 않는다');
+  assert.ok(cards.length > 1);
 });
 
 test('세베리안 슬롯과 노르마 앞자리 안내는 선택할 실제 세 명과 같은 순서로 렌더링된다', () => {
@@ -722,7 +830,7 @@ test('세베리안 슬롯과 노르마 앞자리 안내는 선택할 실제 세 
   const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '../../../../', escape });
   const { cards, payload } = selection(html);
   assert.deepEqual(payload.groups.map(group => [group.id, group.entries.length, group.fixedAgentIds]), [
-    ['stun-support', 6, ['1631']], ['double-stun', 1, ['1631']], ['pen-ratio', 1, ['1631']],
+    ['stun-support', 6, ['1631']], ['double-stun', 1, ['1631', '1621', '1571']], ['pen-ratio', 1, ['1631', '1141', '1211']],
   ]);
   for (const [id, card] of cards) {
     const seats = [...card.matchAll(/data-zzz-formation-seat="([^"]+)"/g)].map(match => match[1]);

@@ -34,6 +34,25 @@ async function catalogLayout(page, selector) {
   return layout;
 }
 
+async function profileClassificationRow(heading) {
+  const classification = heading.locator('.character-classification');
+  const layout = await classification.evaluate(node => {
+    const rows = [...node.querySelectorAll('.character-rank, .character-facet-label')];
+    const rank = node.querySelector('.character-rank');
+    const domOrder = rows.map(element => element === rank ? 'rank' : element.querySelector('.sr-only')?.textContent.trim());
+    const boxes = rows.map(element => element.getBoundingClientRect());
+    return { domOrder, boxes: boxes.map(({ top, bottom, left, right, width }) => ({ top, bottom, left, right, width })) };
+  });
+  assert.equal(layout.domOrder.length, 3);
+  assert.equal(layout.domOrder[0], 'rank');
+  assert.equal(layout.domOrder[1], '속성');
+  assert.ok(['운명의 길', '특성'].includes(layout.domOrder[2]), JSON.stringify(layout.domOrder));
+  const boxes = layout.boxes;
+  assert.ok(boxes.every(box => box.width > 0));
+  assert.ok(Math.max(...boxes.map(box => box.top)) < Math.min(...boxes.map(box => box.bottom)), '등급·속성·특성이 같은 시각적 줄에 위치한다');
+  assert.ok(boxes.slice(1).every((box, i) => box.left >= boxes[i].right - 1), '등급→속성→특성은 시각 배치도 같고 겹치지 않는다');
+}
+
 async function verifyStarRailReturn(page, activate) {
   const catalog = page.locator('#catalog-character');
   const tile = catalog.locator('[data-name="에바네시아"]');
@@ -224,4 +243,4 @@ async function verifyAnchoredParties(page, address, activate, touch) {
   }
 }
 
-module.exports = { catalogLayout, verifyStarRailReturn, verifyAnchoredParties };
+module.exports = { catalogLayout, profileClassificationRow, verifyStarRailReturn, verifyAnchoredParties };
