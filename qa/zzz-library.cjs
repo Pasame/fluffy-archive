@@ -86,7 +86,7 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
           const rank = engineRanks.get(option.id)
           for (const region of [button, panel.locator('h3')]) {
             if (rank) assert.equal(await region.locator(`[data-engine-rank="${rank}"]`).innerText(), `${rank}급`)
-            if (option.kind) assert.equal(await region.locator('.zzz-engine-meta small').innerText(), option.kind)
+            if (option.kind) assert.equal(await region.locator('.weapon-meta small').first().innerText(), option.kind)
           }
           const src = await button.locator('img').evaluate(async img => { await img.decode(); return img.currentSrc })
           assert.equal(src, testUrl(option.image))
@@ -103,14 +103,17 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
             Promise.all(images.map(async img => { await img.decode(); return img.currentSrc }))),
             build.slots.map(s => testUrl(s.image)))
         }
-        const cinema = body.locator('.zzz-profile-cinema')
-        await cinema.locator(':scope > summary').press('Enter')
         for (const item of profile.cinema) {
-          const actual = await cinema.locator(`[data-mindscape="${item.level}"]`).innerText()
+          const step = body.locator(`#mindscape details[data-mindscape="${item.level}"]`)
+          assert.equal(await step.getAttribute('open'), null)
+          await step.locator(':scope > summary').press('Enter')
+          const actual = await step.innerText()
           if (item.verified === false) assert.ok(actual.includes(item.name) && actual.includes('미공개'))
           else assert.ok(actual.includes(item.name) && actual.includes(item.effect))
         }
-        for (const id of profile.teamIds) assert.ok(await body.locator(`[data-zzz-team="${id}"]`).count(), id)
+        for (const id of profile.teamIds) assert.ok(await body.locator(
+          `[data-zzz-team="${id}"], [data-zzz-alternative-team="${id}"], [data-zzz-team-variant="${id}"]`
+        ).count(), id)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       }
     } finally {

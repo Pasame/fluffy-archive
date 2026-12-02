@@ -303,7 +303,9 @@ for (const profile of profiles) {
     const choice = coneSection.match(new RegExp(`<button[^>]+data-choice="cone-${index}"[^>]*>([\\s\\S]*?)</button>`))[1];
     const metadata = coneLabels[cone.id];
     assert.ok(choice.includes('★'.repeat(metadata.rarity)));
-    if (metadata.owner === '파이논' && profile.name !== '파이논') assert.ok(choice.includes('(대체) 파이논 광추'));
+    if (metadata.owner === '파이논' && profile.name !== '파이논') {
+      assert.ok(choice.includes('<small>대체</small>') && choice.includes('class="weapon-owner">파이논 광추<'));
+    }
     if (metadata.rarity === 5) assert.ok(!choice.includes('1재') && !choice.includes('1중첩'));
   }
   let totalNotes = 0;

@@ -54,12 +54,13 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
 
   const currentMarker = '<span class="sr-only"> · 현재 보고 있는 에이전트</span>';
   const choiceList = (count, label) => count >= 5 ? ` class="zzz-team-many-choices" tabindex="0" aria-label="${label}"` : '';
+  const formationNote = item => item.formationNote ? `<p class="zzz-team-reason">${escape(item.formationNote)}</p>` : '';
 
   function alternativeTile(choice, replaced, viewedAgent, compact) {
     const current = choice.agentId === viewedAgent;
     const person = `<span class="zzz-team-alt-person">${portrait(choice.agentId, 28)}<strong>${name(choice.agentId)}${current ? currentMarker : ''}</strong></span>`;
-    const condition = `<p>${escape(choice.condition)}</p>${sourceDisclosure(choice.sources, escape)}`;
-    return `<li data-zzz-team-alternative="${escape(choice.agentId)}" data-zzz-replaces="${escape(replaced)}"${current ? ' class="zzz-team-current"' : ''}>
+    const condition = `<p>${escape(choice.condition)}</p>${formationNote(choice)}${sourceDisclosure(choice.sources, escape)}`;
+    return `<li data-zzz-team-alternative="${escape(choice.agentId)}" data-zzz-replaces="${escape(replaced)}"${current ? ' class="zzz-team-current"' : ''} data-zzz-alternative-team="${escape(choice.teamId)}">
       ${compact ? `<details class="zzz-team-alternative-option"${current ? ' open' : ''}><summary>${person}</summary>${condition}</details>` : person + condition}
     </li>`;
   }
@@ -70,7 +71,7 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
         <span>${name(change.fromAgentId)} <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
         <span class="zzz-team-alt-person">${portrait(change.toAgentId, 28)}<strong>${name(change.toAgentId)}${change.toAgentId === viewedAgent ? currentMarker : ''}</strong><span class="sr-only">로 교체</span></span>
       </li>`).join('')}</ul>
-      <p>${escape(variant.condition)}</p>${sourceDisclosure(variant.sources, escape)}
+      <p>${escape(variant.condition)}</p>${formationNote(variant)}${sourceDisclosure(variant.sources, escape)}
     </li>`;
   }
 
@@ -97,7 +98,7 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
       <h4>${escape(team.name)}${team.scope === 'rotation' ? '<span class="zzz-team-scope">회차 한정</span>' : ''}</h4>
       ${viewedAgent && !primary ? '<p class="zzz-team-context">대체 멤버로 참여할 수 있습니다.</p>' : ''}
       <ul class="zzz-team-members${team.members.some(member => member.alternatives?.length) ? ' zzz-team-members--with-alternatives' : ''}">${team.members.map(member => memberTile(member, viewedAgent)).join('')}</ul>
-      <p class="zzz-team-reason">${escape(reason || team.reason)}</p>
+      <p class="zzz-team-reason">${escape(reason || team.reason)}</p>${formationNote(team)}
       ${variants.length ? `<details class="zzz-team-variants"${variants.some(variant => variant.changes.some(change => change.toAgentId === viewedAgent)) ? ' open' : ''}>
         <summary>여러 슬롯 함께 교체 · ${variants.length}개 편성</summary>
         <ul${choiceList(variants.length, '여러 슬롯을 함께 교체하는 편성 목록')}>${variants.map(variant => linkedVariant(variant, viewedAgent)).join('')}</ul>
@@ -126,9 +127,9 @@ function agentRecommendationContent({ agent, recommendations, agents, prefix, es
   const { teams, encounters, bosses, stages } = bossRecommendations(recommendations);
   const teamCard = teamViews({ agents, prefix, escape, catalogAssets });
   const generalTeams = [...teams.values()].filter(team => team.scope !== 'rotation');
-  const related = relatedTeams(generalTeams, agent.id);
+  const related = relatedTeams(recommendations.guideTeams || generalTeams, agent.id);
   if (!related.length) return '';
-  const teamIds = new Set(related.filter(item => item.primary).map(item => item.team.id));
+  const teamIds = new Set([...teams.values()].filter(team => team.members.some(member => member.agentId === agent.id)).map(team => team.id));
   const matches = ({ available }) => available.some(item => teamIds.has(item.teamId));
   const links = [
     ...bosses.filter(boss => encounters.get(boss.id)?.some(matches)),

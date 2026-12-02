@@ -6,6 +6,7 @@ const rarityById = new Map(require('./hsr-roster.json').characters.map(character
 const releaseDates = require('./hsr-release-order.json').dates;
 const buildConditions = require('./build-conditions.json');
 const { coneDisplay } = require('./cone-labels.cjs');
+const { weaponIdentity } = require('./weapon-card.cjs');
 const AhaEngine = require('../engine.js');
 const CALCULATOR_SLOTS = {
   '1217': { id: 'huohuo', speed: 160 },
@@ -212,7 +213,11 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
 
   function sources(doc, profile) {
     const all = [...doc.sources, ...(profile?.sources || [])];
-    const unique = all.filter((source, index) => all.findIndex(item => item.url === source.url) === index);
+    const visible = profile ? all.filter(source => {
+      const path = new URL(source.url).pathname;
+      return source.topic !== 'equipment' && !/\/(?:light_cone_ranks\.json|relic_sets\.json|relic-sets)\/?$/.test(path);
+    }) : all;
+    const unique = visible.filter((source, index) => visible.findIndex(item => item.url === source.url) === index);
     return `<details class="article-sources"><summary>기준과 출처 · ${escape(doc.updated)}</summary><p>${escape(doc.basis)}</p><ul>${unique.map(source => `<li><a href="${escape(source.url)}" target="_blank" rel="noopener noreferrer">${escape(source.label)} ↗</a></li>`).join('')}</ul></details>`;
   }
 
@@ -359,14 +364,17 @@ ${variantChoices}
       throw new Error(`Invalid target builds: ${doc.id}`);
     }
     const buildChoices = section => builds.length > 1 ? `<div class="filter-chips build-choices" role="group" aria-label="${section === 'relic' ? '유물' : '스탯'} 육성 세팅">${builds.map((build, index) => `<button type="button" data-build-choice="${build.id}" aria-controls="build-relic-${build.id} build-target-${build.id}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>` : '';
-    const coneButtons = profile.cones.map((cone, index) => {
-      const { rarity, ownership, refinementLabel } = coneDisplay(cone, profile.name);
-      return `<button class="cone-choice" type="button" data-choice="cone-${index}" data-cone-id="${escape(cone.id)}" aria-controls="cone-${index}" aria-pressed="${index === 0}">
-        ${image('cones', cone.id, prefix)}<span>${escape(cone.name)}</span>${ownership ? `<small class="cone-owner">${escape(ownership)}</small>` : ''}
-        <small class="cone-rating"><span class="cone-stars" role="img" aria-label="${rarity}성">${'★'.repeat(rarity)}</span>${refinementLabel ? ` · ${refinementLabel}` : ''}</small></button>`;
-    }).join('');
-    const conePanels = profile.cones.map((cone, index) => `<div class="equipment-description" id="cone-${index}" data-choice-panel${index ? ' hidden' : ''}>
-      <h3>${escape(cone.name)}</h3><p>${escape(cone.short)}</p><details><summary>효과 자세히</summary><p>${escape(cone.detail)}</p></details></div>`).join('');
+    const coneIdentities = profile.cones.map(cone => {
+      const { rarity, kind, ownerLabel, refinementLabel } = coneDisplay(cone, profile.name);
+      return weaponIdentity({
+        name: cone.name, imageHtml: image('cones', cone.id, prefix, '', '', 80),
+        rankHtml: `<span class="cone-stars" role="img" aria-label="${rarity}성">${'★'.repeat(rarity)}</span>`,
+        kind, ownerLabel, refinement: refinementLabel,
+      }, escape);
+    });
+    const coneButtons = profile.cones.map((cone, index) => `<button class="weapon-choice" type="button" data-choice="cone-${index}" data-cone-id="${escape(cone.id)}" aria-controls="cone-${index}" aria-pressed="${index === 0}">${coneIdentities[index]}</button>`).join('');
+    const conePanels = profile.cones.map((cone, index) => `<div class="weapon-panel" id="cone-${index}" data-choice-panel>
+      <h3>${coneIdentities[index]}</h3><p>${escape(cone.short)}</p><details><summary>효과 자세히</summary><p>${escape(cone.detail)}</p></details></div>`).join('');
     function relicContents(build) {
       const cavern = build.cavernSets.flatMap(set => Array(set.pieces).fill(set.id));
       const pieces = Object.keys(slots).map((slot, slotIndex) => {
@@ -398,7 +406,7 @@ ${upgradeComparison(profile, doc)}
       <article class="visual-article">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="cone-grid" style="--cone-columns:${profile.cones.length}">${coneButtons}</div>
+          <div class="weapon-grid" role="group" aria-label="광추 선택">${coneButtons}</div>
           ${conePanels}
         </section>
         ${relicSection}

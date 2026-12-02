@@ -136,6 +136,7 @@
     if (locationKey) {
       window.addEventListener('popstate', readChoiceLocation);
       readChoiceLocation();
+      if (locationKey === 'cone') group.dataset.choiceReady = 'true';
     }
   }
 

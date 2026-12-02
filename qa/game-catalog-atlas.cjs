@@ -138,10 +138,13 @@ async function verifyEquipment(page, address, activate, profiles) {
     assert.equal(new URL(page.url()).hash, '#' + noteId);
   }
   if (profile.cinema?.length) {
-    const cinema = page.locator('#mindscape .zzz-profile-cinema');
-    assert.equal(await cinema.getAttribute('open'), null);
-    await activate(cinema.locator(':scope > summary'));
-    for (const level of profile.cinema) assert.ok((await cinema.locator('[data-mindscape="' + level.level + '"]').innerText()).includes(level.effect || '미공개'));
+    for (const level of profile.cinema) {
+      const step = page.locator(`#mindscape details[data-mindscape="${level.level}"]`);
+      assert.equal(await step.getAttribute('open'), null);
+      await activate(step.locator(':scope > summary'));
+      assert.ok((await step.innerText()).includes(level.effect || '미공개'));
+      await activate(step.locator(':scope > summary'));
+    }
   }
   return true;
 }

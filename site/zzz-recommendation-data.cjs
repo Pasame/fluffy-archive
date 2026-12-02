@@ -218,6 +218,53 @@ function selectTeam(team, data, lookups, agents, rotations, sources) {
   };
 }
 
+// Guides group verified substitutions. A boss encounter always keeps its own exact trio.
+function guideTeamCatalog(teams, families, rawTeams, resolve) {
+  const primaryByTeam = new Map();
+  for (const [index, family] of list(families, 'teamFamilies').entries()) {
+    const at = `teamFamilies[${index}]`;
+    const { primaryTeamId, variantTeamIds } = object(family, at);
+    const primary = teams.get(id(primaryTeamId, at));
+    if (primary?.scope !== 'general') invalid(at, '대표 편성은 등록된 범용 편성이어야 합니다.');
+    const ids = list(variantTeamIds, at);
+    if (!ids.length) invalid(at, '대표 편성에 묶을 대체 편성이 필요합니다.');
+    const choices = new Set([
+      ...primary.members.flatMap(member => member.alternatives.map(option => option.teamId)),
+      ...(primary.variants || []).map(option => option.teamId),
+    ]);
+    for (const teamId of [primaryTeamId, ...ids]) {
+      if (primaryByTeam.has(teamId)) invalid(at, `여러 번 묶인 편성 ${teamId}`);
+      primaryByTeam.set(teamId, primaryTeamId);
+    }
+    for (const teamId of ids) {
+      if (teams.get(teamId)?.scope !== 'general' || !choices.has(teamId)) {
+        invalid(at, `대표 편성의 정확한 교체 자리가 등록되지 않은 범용 편성 ${teamId}`);
+      }
+    }
+  }
+  const extra = new Map(rawTeams.filter(team => team.guideSources || team.guideFormationNote).map(team => [
+    team.id, {
+      sources: resolve({ sources: team.guideSources }, `teams.${team.id}.guideSources`),
+      note: team.guideFormationNote === undefined ? undefined : string(team.guideFormationNote, `teams.${team.id}.guideFormationNote`),
+    },
+  ]));
+  function withGuideEvidence(row) {
+    const info = extra.get(row.teamId || row.id);
+    if (!info) return row;
+    return { ...row, ...(info.sources && { sources: [...(row.sources || []), ...info.sources] }),
+      ...(info.note && { formationNote: info.note }) };
+  }
+  return [...teams.values()].filter(team =>
+    team.scope === 'general' && (!primaryByTeam.has(team.id) || primaryByTeam.get(team.id) === team.id)
+  ).map(team => ({
+    ...withGuideEvidence(team),
+    members: team.members.map(member => ({
+      ...member, alternatives: member.alternatives.filter(option => !families || primaryByTeam.get(option.teamId) === team.id).map(withGuideEvidence),
+    })),
+    ...(team.variants && { variants: team.variants.map(withGuideEvidence) }),
+  }));
+}
+
 function encounterLabel(battle, mode, at) {
   const position = mode === 'deadly-assault' ? battle.position : battle.frontier;
   if (!Number.isInteger(position) || position < 1) invalid(at, '전투 위치가 필요합니다.');
@@ -363,21 +410,33 @@ function loadRecommendations({
       if (members.length !== 3) invalid(at, '기본 편성은 에이전트 3명이 필요합니다.');
       members.forEach((member, i) => object(member, `${at}[${i}]`));
       list(team.alternatives, `teams.${team.id}.alternatives`).forEach((option, i) => object(option, `teams.${team.id}.alternatives[${i}]`));
+      if (team.generalGuide !== undefined) {
+        const where = `teams.${team.id}.generalGuide`;
+        const guide = object(team.generalGuide, where);
+        if (team.scope !== 'rotation' || !list(guide.sources, where).length) invalid(where, '회차 편성에는 별도의 범용 공략 근거가 필요합니다.');
+      }
     }
+    const currentTeams = { teams: raw.teams.map(lookups.generalTeam).filter(Boolean) };
     result.teams = raw.teams.map(team => team.scope === 'general'
-      ? selectTeam(team, raw, lookups, generalAvailable, rotationIds, generalSources)
+      ? selectTeam(team, currentTeams, lookups, generalAvailable, rotationIds, generalSources)
       : selectTeam(team, raw, lookups, available, rotationIds, sources));
     requireUnique(result.teams.map(composition), 'teams.members');
     result.bosses = raw.bosses.map(boss => selectBoss(boss, sources));
     if (data.bossCodex !== undefined) result.bossCodex = selectBossCodex(data.bossCodex, sources);
     const teams = new Map(result.teams.map(team => [team.id, team]));
+    if (data.teamFamilies !== undefined || raw.teams.some(team => team.generalGuide)) {
+      const currentViews = new Map(currentTeams.teams.map(row => [row.id,
+        teams.get(row.id).scope === 'general' ? teams.get(row.id) : selectTeam(row, currentTeams, lookups, generalAvailable, rotationIds, generalSources),
+      ]));
+      result.guideTeams = guideTeamCatalog(currentViews, data.teamFamilies, currentTeams.teams, generalSources);
+    }
     result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources, teams, verifiedAt));
     result.verifiedAt = verifiedAt;
   }
 
   if (guide && !result.teams.some(team => composition(team) === [...starterIds].sort().join('/'))) {
     if (result.teams.some(team => team.id === starterGuideId)) invalid('teams.id', `중복 값 ${starterGuideId}`);
-    result.teams.push({
+    const starter = {
       id: starterGuideId, name: '교활한 토끼굴 입문 편성', scope: 'general', guideId: guide.id,
       reason: string(guide.summary, starterGuideId).split(/(?<=\.)\s/, 1)[0],
       members: starterIds.map(agentId => {
@@ -385,7 +444,9 @@ function loadRecommendations({
         if (!agent) invalid(starterGuideId, `한국 출시 명단에 없는 에이전트 ${agentId}`);
         return { agentId, role: agent.specialty, alternatives: [] };
       }),
-    });
+    };
+    result.teams.push(starter);
+    result.guideTeams?.push(starter);
   }
   return result;
 }
