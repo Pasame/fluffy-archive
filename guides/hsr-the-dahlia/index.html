@@ -18,8 +18,151 @@
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1321.png">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="../../site/styles.css?v=3411216ad839">
-    <script src="../../site/app.js?v=15343d7348f5" defer></script>
+    <script data-archive-base="../../" data-catalog-game="hsr">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const here = new URL(location.href);
+  function section(url) {
+    if (!url || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'games/' + game + '/') return 'catalog';
+    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'character' : '';
+    if (relative === 'games/zzz/bosses/') return 'boss';
+    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+  }
+  const current = section(here);
+  if (!current) return;
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+  const filterRows = () => [...document.querySelectorAll('[data-character-filter-row]')];
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  let savedOnLoad = history.state?.[returnKey];
+
+  // Each history entry keeps its own focus, expanded sections and page position.
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  let arriving;
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    if (transfer?.to === path(here)) arriving = transfer.from;
+    sessionStorage.removeItem(transferKey);
+  } catch { /* Private and offline browsing can disable storage. */ }
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      if (!entries[i].url) return;
+      const url = new URL(entries[i].url);
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      if (section(url)) return { url, key: entries[i].key };
+      return;
+    }
+  }
+  const prior = previousDocument();
+  const source = arriving || history.state?.[fromKey] || prior?.url.href || document.referrer;
+  let from;
+  try { if (source) from = new URL(source); }
+  catch { /* Invalid sources leave the static return link in place. */ }
+  const fromSection = section(from);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return]';
+  const returnsToSource = game === 'hsr'
+    ? current === 'character' && fromSection === 'catalog'
+    : fromSection && fromSection !== current;
+  if (returnsToSource) {
+    const label = { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+    function setReturnLink() {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: from.href });
+      back.href = from.href;
+      if (label) back.textContent = label;
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else {
+      setReturnLink();
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const isReturn = returnsToSource && link.matches(returnSelector);
+    if (isReturn) link.href = from.href;
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = new URL(link.href);
+    if (!section(dest)) return;
+    if (isReturn) {
+      const entry = previousDocument();
+      if (entry && path(entry.url) === path(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key);
+      } else if (!entry && history.length > 1) {
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !previousDocument()) {
+        // Older browsers can still return to the previous document in one Back action.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    if (game === 'hsr' && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    writeState({ [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
+      filterScroll: filterRows().map(row => row.scrollLeft),
+    } });
+    try { sessionStorage.setItem(transferKey, JSON.stringify({ to: path(dest), from: location.href })); }
+    catch { /* The browser's own Back action remains available. */ }
+  });
+
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    const links = [...document.links];
+    const link = links[saved.index]?.href === saved.href ? links[saved.index] : links.find(anchor => anchor.href === saved.href);
+    writeState({ [returnKey]: null });
+    if (!link) return;
+    for (const id of saved.teamChoices || []) {
+      const choice = document.getElementById(id);
+      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
+    }
+    document.querySelectorAll('details').forEach((detail, i) => { detail.open = Boolean(saved.open[i]); });
+    filterRows().forEach((row, i) => {
+      const x = saved.filterScroll?.[i];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+    });
+    link.focus({ preventScroll: true });
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = Number.isFinite(saved.linkTop) && link.getClientRects().length
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=6b735211e200">
+    <script src="../../site/app.js?v=ee16ea2c5ced" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -41,11 +184,21 @@
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><a class="back-link" href="../../games/hsr/index.html?view=character">← 캐릭터 육성</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><div><p class="eyebrow">캐릭터 육성</p><h1>달리아</h1><span class="character-classification"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><span class="character-facet-label"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"><span>화염</span></span><span class="character-facet-label"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" loading="lazy" width="16" height="16"><span>공허</span></span></span><p class="profile-role">화염 · 공허. 미격파 적에게도 슈퍼 격파를 부여하는 격파 지원입니다.</p></div></header>
-      <nav class="profile-nav" aria-label="육성 항목"><a href="#cones">광추</a><a href="#relics">유물</a><a href="#targets">이잘키</a><a href="#eidolons">성혼</a><a href="#parties">추천 파티</a></nav>
+    <main id="main" tabindex="-1"><div class="character-guide">
+      <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 육성</a>
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256">
+    <div class="profile-heading-copy">
+      <p class="eyebrow">캐릭터 육성</p>
+      <h1>달리아</h1>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>공허</span></span></span></span>
 
-      <article class="visual-article">
+
+      <p class="profile-role">화염 · 공허. 미격파 적에게도 슈퍼 격파를 부여하는 격파 지원입니다.</p>
+    </div>
+  </header>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+
+      <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
           <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23050" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23050.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
@@ -96,31 +249,160 @@
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>공격 후 적 피해 취약과 자기 피해</p><details><summary>효과 자세히</summary><p>가하는 피해가 32% 증가. 공격 후 피격된 목표를 100%의 기본 확률로 취약 상태에 빠트리고 받는 피해를 16% 증가시킨다, 지속 2턴. 같은 유형의 효과는 중첩되지 않는다</p></details></div>
         </section>
-        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="iron-cavalry" aria-controls="build-relic-iron-cavalry build-target-iron-cavalry" aria-pressed="true">철기군·연마궁 격파</button><button type="button" data-build-choice="eagle-rotation" aria-controls="build-relic-eagle-rotation build-target-eagle-rotation" aria-pressed="false">매 고속 순환</button><button type="button" data-build-choice="pearls-support" aria-controls="build-relic-pearls-support build-target-pearls-support" aria-pressed="false">땀방울 방어력 감소</button></div><div id="build-relic-iron-cavalry" data-build-panel="iron-cavalry"><p class="set-names">곤충 재앙을 잠재우는 철기군 4 · 겁화 연등의 연마궁 2</p>
-        <ul class="relic-grid"><li class="relic-piece"><span class="eyebrow">머리</span><img src="../../site/assets/hsr/relics/119_0.png" alt="곤충 재앙을 잠재우는 철기군 · 머리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">손</span><img src="../../site/assets/hsr/relics/119_1.png" alt="곤충 재앙을 잠재우는 철기군 · 손" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">몸통</span><img src="../../site/assets/hsr/relics/119_2.png" alt="곤충 재앙을 잠재우는 철기군 · 몸통" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP% / 방어력% / 효과 명중</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 (주옵션 제외) · HP% (주옵션 제외) · 방어력% (주옵션 제외)</span></li><li class="relic-piece"><span class="eyebrow">다리</span><img src="../../site/assets/hsr/relics/119_3.png" alt="곤충 재앙을 잠재우는 철기군 · 다리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>속도</strong><span class="relic-substats"><span class="stat-label">부옵션</span>격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">구체</span><img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP% / 방어력%</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% (주옵션 제외) · 방어력% (주옵션 제외)</span></li><li class="relic-piece"><span class="eyebrow">매듭</span><img src="../../site/assets/hsr/relics/316_1.png" alt="겁화 연등의 연마궁 · 매듭" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>에너지 회복효율</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li></ul><details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>화염 약점 적을 공격해 연마궁 효과를 받습니다.</p></details></div><div id="build-relic-eagle-rotation" data-build-panel="eagle-rotation" hidden><p class="set-names">밤낮의 경계를 나는 매 4 · 겁화 연등의 연마궁 2</p>
-        <ul class="relic-grid"><li class="relic-piece"><span class="eyebrow">머리</span><img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">손</span><img src="../../site/assets/hsr/relics/110_1.png" alt="밤낮의 경계를 나는 매 · 손" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">몸통</span><img src="../../site/assets/hsr/relics/110_2.png" alt="밤낮의 경계를 나는 매 · 몸통" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP% / 방어력% / 효과 명중</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 (주옵션 제외) · HP% (주옵션 제외) · 방어력% (주옵션 제외)</span></li><li class="relic-piece"><span class="eyebrow">다리</span><img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>속도</strong><span class="relic-substats"><span class="stat-label">부옵션</span>격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">구체</span><img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP% / 방어력%</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% (주옵션 제외) · 방어력% (주옵션 제외)</span></li><li class="relic-piece"><span class="eyebrow">매듭</span><img src="../../site/assets/hsr/relics/316_1.png" alt="겁화 연등의 연마궁 · 매듭" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>에너지 회복효율 / 격파 특수효과</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 (주옵션 제외) · 효과 명중 · HP% · 방어력%</span></li></ul><details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>매 4세트는 필살기 이후 행동 25% 당김. 화염 약점 적이면 연마궁 격파 특수효과 +40%.</p></details></div><div id="build-relic-pearls-support" data-build-panel="pearls-support" hidden><p class="set-names">곤충 재앙을 잠재우는 철기군 4 · 아공간 이상 사물 수용소 2</p>
-        <ul class="relic-grid"><li class="relic-piece"><span class="eyebrow">머리</span><img src="../../site/assets/hsr/relics/119_0.png" alt="곤충 재앙을 잠재우는 철기군 · 머리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">손</span><img src="../../site/assets/hsr/relics/119_1.png" alt="곤충 재앙을 잠재우는 철기군 · 손" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">몸통</span><img src="../../site/assets/hsr/relics/119_2.png" alt="곤충 재앙을 잠재우는 철기군 · 몸통" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>효과 명중</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">다리</span><img src="../../site/assets/hsr/relics/119_3.png" alt="곤충 재앙을 잠재우는 철기군 · 다리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>속도</strong><span class="relic-substats"><span class="stat-label">부옵션</span>격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li><li class="relic-piece"><span class="eyebrow">구체</span><img src="../../site/assets/hsr/relics/330_0.png" alt="아공간 이상 사물 수용소 · 구체" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP% / 방어력%</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% (주옵션 제외) · 방어력% (주옵션 제외)</span></li><li class="relic-piece"><span class="eyebrow">매듭</span><img src="../../site/assets/hsr/relics/330_1.png" alt="아공간 이상 사물 수용소 · 매듭" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>에너지 회복효율</strong><span class="relic-substats"><span class="stat-label">부옵션</span>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</span></li></ul><details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>땀방울 디버프를 활용하는 격파 지원입니다.</p></details></div></section>
+        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="iron-cavalry" aria-controls="build-relic-iron-cavalry build-target-iron-cavalry" aria-pressed="true">철기군·연마궁 격파</button><button type="button" data-build-choice="eagle-rotation" aria-controls="build-relic-eagle-rotation build-target-eagle-rotation" aria-pressed="false">매 고속 순환</button><button type="button" data-build-choice="pearls-support" aria-controls="build-relic-pearls-support build-target-pearls-support" aria-pressed="false">땀방울 방어력 감소</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-iron-cavalry" data-build-panel="iron-cavalry"><p class="set-names">곤충 재앙을 잠재우는 철기군 4 · 겁화 연등의 연마궁 2</p>
+        <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
+    <span class="profile-gear-slot-label">머리</span>
+    <img src="../../site/assets/hsr/relics/119_0.png" alt="곤충 재앙을 잠재우는 철기군 · 머리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP</strong>
+  </li><li class="relic-piece" data-relic-slot="hands">
+    <span class="profile-gear-slot-label">손</span>
+    <img src="../../site/assets/hsr/relics/119_1.png" alt="곤충 재앙을 잠재우는 철기군 · 손" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력</strong>
+  </li><li class="relic-piece" data-relic-slot="body">
+    <span class="profile-gear-slot-label">몸통</span>
+    <img src="../../site/assets/hsr/relics/119_2.png" alt="곤충 재앙을 잠재우는 철기군 · 몸통" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP% / 방어력% / 효과 명중</strong>
+  </li><li class="relic-piece" data-relic-slot="feet">
+    <span class="profile-gear-slot-label">다리</span>
+    <img src="../../site/assets/hsr/relics/119_3.png" alt="곤충 재앙을 잠재우는 철기군 · 다리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>속도</strong>
+  </li><li class="relic-piece" data-relic-slot="sphere">
+    <span class="profile-gear-slot-label">구체</span>
+    <img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP% / 방어력%</strong>
+  </li><li class="relic-piece" data-relic-slot="rope">
+    <span class="profile-gear-slot-label">매듭</span>
+    <img src="../../site/assets/hsr/relics/316_1.png" alt="겁화 연등의 연마궁 · 매듭" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>에너지 회복효율</strong>
+  </li></ul>
+        <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-relic-substat-priority>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</p>
+    <details class="profile-substat-details" data-relic-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>몸통</dt>
+        <dd data-relic-substat-slots="body">속도 · 격파 특수효과 · 효과 명중 (주옵션 제외) · HP% (주옵션 제외) · 방어력% (주옵션 제외)</dd>
+      </div><div>
+        <dt>다리</dt>
+        <dd data-relic-substat-slots="feet">격파 특수효과 · 효과 명중 · HP% · 방어력%</dd>
+      </div><div>
+        <dt>구체</dt>
+        <dd data-relic-substat-slots="sphere">속도 · 격파 특수효과 · 효과 명중 · HP% (주옵션 제외) · 방어력% (주옵션 제외)</dd>
+      </div></dl>
+    </details>
+  </div>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>화염 약점 적을 공격해 연마궁 효과를 받습니다.</p></details></div><div id="build-relic-eagle-rotation" data-build-panel="eagle-rotation" hidden><p class="set-names">밤낮의 경계를 나는 매 4 · 겁화 연등의 연마궁 2</p>
+        <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
+    <span class="profile-gear-slot-label">머리</span>
+    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP</strong>
+  </li><li class="relic-piece" data-relic-slot="hands">
+    <span class="profile-gear-slot-label">손</span>
+    <img src="../../site/assets/hsr/relics/110_1.png" alt="밤낮의 경계를 나는 매 · 손" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력</strong>
+  </li><li class="relic-piece" data-relic-slot="body">
+    <span class="profile-gear-slot-label">몸통</span>
+    <img src="../../site/assets/hsr/relics/110_2.png" alt="밤낮의 경계를 나는 매 · 몸통" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP% / 방어력% / 효과 명중</strong>
+  </li><li class="relic-piece" data-relic-slot="feet">
+    <span class="profile-gear-slot-label">다리</span>
+    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>속도</strong>
+  </li><li class="relic-piece" data-relic-slot="sphere">
+    <span class="profile-gear-slot-label">구체</span>
+    <img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP% / 방어력%</strong>
+  </li><li class="relic-piece" data-relic-slot="rope">
+    <span class="profile-gear-slot-label">매듭</span>
+    <img src="../../site/assets/hsr/relics/316_1.png" alt="겁화 연등의 연마궁 · 매듭" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>에너지 회복효율 / 격파 특수효과</strong>
+  </li></ul>
+        <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-relic-substat-priority>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</p>
+    <details class="profile-substat-details" data-relic-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>몸통</dt>
+        <dd data-relic-substat-slots="body">속도 · 격파 특수효과 · 효과 명중 (주옵션 제외) · HP% (주옵션 제외) · 방어력% (주옵션 제외)</dd>
+      </div><div>
+        <dt>다리</dt>
+        <dd data-relic-substat-slots="feet">격파 특수효과 · 효과 명중 · HP% · 방어력%</dd>
+      </div><div>
+        <dt>구체</dt>
+        <dd data-relic-substat-slots="sphere">속도 · 격파 특수효과 · 효과 명중 · HP% (주옵션 제외) · 방어력% (주옵션 제외)</dd>
+      </div><div>
+        <dt>매듭</dt>
+        <dd data-relic-substat-slots="rope">속도 · 격파 특수효과 (주옵션 제외) · 효과 명중 · HP% · 방어력%</dd>
+      </div></dl>
+    </details>
+  </div>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>매 4세트는 필살기 이후 행동 25% 당김. 화염 약점 적이면 연마궁 격파 특수효과 +40%.</p></details></div><div id="build-relic-pearls-support" data-build-panel="pearls-support" hidden><p class="set-names">곤충 재앙을 잠재우는 철기군 4 · 아공간 이상 사물 수용소 2</p>
+        <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
+    <span class="profile-gear-slot-label">머리</span>
+    <img src="../../site/assets/hsr/relics/119_0.png" alt="곤충 재앙을 잠재우는 철기군 · 머리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP</strong>
+  </li><li class="relic-piece" data-relic-slot="hands">
+    <span class="profile-gear-slot-label">손</span>
+    <img src="../../site/assets/hsr/relics/119_1.png" alt="곤충 재앙을 잠재우는 철기군 · 손" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력</strong>
+  </li><li class="relic-piece" data-relic-slot="body">
+    <span class="profile-gear-slot-label">몸통</span>
+    <img src="../../site/assets/hsr/relics/119_2.png" alt="곤충 재앙을 잠재우는 철기군 · 몸통" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>효과 명중</strong>
+  </li><li class="relic-piece" data-relic-slot="feet">
+    <span class="profile-gear-slot-label">다리</span>
+    <img src="../../site/assets/hsr/relics/119_3.png" alt="곤충 재앙을 잠재우는 철기군 · 다리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>속도</strong>
+  </li><li class="relic-piece" data-relic-slot="sphere">
+    <span class="profile-gear-slot-label">구체</span>
+    <img src="../../site/assets/hsr/relics/330_0.png" alt="아공간 이상 사물 수용소 · 구체" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP% / 방어력%</strong>
+  </li><li class="relic-piece" data-relic-slot="rope">
+    <span class="profile-gear-slot-label">매듭</span>
+    <img src="../../site/assets/hsr/relics/330_1.png" alt="아공간 이상 사물 수용소 · 매듭" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>에너지 회복효율</strong>
+  </li></ul>
+        <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-relic-substat-priority>속도 · 격파 특수효과 · 효과 명중 · HP% · 방어력%</p>
+    <details class="profile-substat-details" data-relic-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>몸통</dt>
+        <dd data-relic-substat-slots="body">속도 · 격파 특수효과 · HP% · 방어력%</dd>
+      </div><div>
+        <dt>다리</dt>
+        <dd data-relic-substat-slots="feet">격파 특수효과 · 효과 명중 · HP% · 방어력%</dd>
+      </div><div>
+        <dt>구체</dt>
+        <dd data-relic-substat-slots="sphere">속도 · 격파 특수효과 · 효과 명중 · HP% (주옵션 제외) · 방어력% (주옵션 제외)</dd>
+      </div></dl>
+    </details>
+  </div>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>땀방울 디버프를 활용하는 격파 지원입니다.</p></details></div></div></section>
         <section class="visual-section" id="targets">
-          <h2>이 정도면 잘 키웠다</h2>
-          <p class="eyebrow">선택한 세팅 기준 · —는 확인된 수치 없음</p>
+          <h2>목표 스탯(이잘키)</h2>
+          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
 <div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="iron-cavalry" aria-controls="build-relic-iron-cavalry build-target-iron-cavalry" aria-pressed="true">철기군·연마궁 격파</button><button type="button" data-build-choice="eagle-rotation" aria-controls="build-relic-eagle-rotation build-target-eagle-rotation" aria-pressed="false">매 고속 순환</button><button type="button" data-build-choice="pearls-support" aria-controls="build-relic-pearls-support build-target-pearls-support" aria-pressed="false">땀방울 방어력 감소</button></div><div id="build-target-iron-cavalry" data-build-panel="iron-cavalry"><ul class="build-conditions" aria-label="세팅 조건"><li>종결 명함·전광</li><li>화염 약점 적</li></ul>
       <p class="build-summary">화염 약점 적을 공격해 연마궁 효과를 받습니다.</p>
       <table class="stat-tier-table">
@@ -147,27 +429,29 @@
       <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>별도 준종결 목표는 확인되지 않았습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A278:P281" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/the-dahlia" target="_blank" rel="noopener noreferrer">Prydwen · 달리아 빌드 가이드 ↗</a></li></ul></details>
       <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-pearls-support-stat-note-1" tabindex="-1"><strong>효과 명중 · 추천 스탯</strong> 같은 광추 효과 중복 불가. <a href="#build-pearls-support-stat-ref-1" aria-label="효과 명중 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div>
         </section>
-        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">성혼 1은 춤 파트너의 슈퍼 격파와 강인성 감소를 늘립니다. 성혼 2는 새 적에 영락을 자동 부여하고 저항을 낮춥니다.</p><div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>슈퍼 격파 배율 지원 전원 적용·춤 파트너 고정 강인성 감소</span><span class="recommend-tag">추천</span></summary><p>특성이 춤 파트너에게 제공하는 슈퍼 격파 피해 배율이 모든 아군 캐릭터에게 적용되며, 춤 파트너의 배율은 추가로 40% 증가. 춤 파트너가 공격 발동 후, 피격된 적에게 대상의 강인성 최대치의 25%만큼 고정 강인성 감소를 추가로 가한다(최소 10pt, 최대 300pt). 해당 효과는 각 적에게 1회만 발동할 수 있으며, 적이 치명적인 공격을 받으면 해당 목표의 발동 가능 횟수가 초기화된다</p></details><details><summary><span class="eidolon-number">2</span><span>적 저항 −20%·진입 적 영락 자동 부여</span><span class="recommend-tag">추천</span></summary><p>달리아가 필드에 있을 시 모든 적의 모든 속성 저항이 20% 감소. 적이 필드 입장 시 즉시 영락 상태에 빠진다, 지속 3턴</p></details><details><summary><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></summary><p>필살기 +2 · 일반 공격 +1</p></details><details><summary><span class="eidolon-number">4</span><span>추가 공격 +5회·적 피해 취약 +12%</span></summary><p>특성의 추가 공격 피해 횟수가 5회 증가하며, 발동 시 모든 적이 받는 피해가 12% 증가, 지속 2턴</p></details><details><summary><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></summary><p>전투 스킬 +2 · 특성 +2</p></details><details><summary><span class="eidolon-number">6</span><span>춤 파트너 격파 특수효과 +150%·추가 공격으로 행동 당김</span></summary><p>춤 파트너의 격파 특수효과가 150% 증가. 특성의 추가 공격 발동 시 모든 춤 파트너의 다음 행동 게이지가 20% 증가</p></details></div></section>
-        <section class="visual-section" id="parties"><h2>추천 파티</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-rappa-break/index.html" data-party="break" data-party-search="라파 광역 격파 파티 라파 라파 달리아 망귀인 영사">
-      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="라파" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="달리아 대체: 개척자(화합)" data-replacement-badge="1321"><img class="alternative-face" src="../../site/assets/hsr/characters/8006.png" alt="달리아 대체: 개척자(화합)" loading="lazy" width="256" height="256"></span><span title="달리아 대체: 완·매" data-replacement-badge="1321"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="달리아 대체: 완·매" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="영사 대체: 갤러거" data-replacement-badge="1222"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="영사 대체: 갤러거" loading="lazy" width="256" height="256"></span></span></span></div>
-      <strong>라파</strong><span>광역 격파 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-firefly-super-break/index.html" data-party="break" data-party-search="반디 완전연소 슈퍼 격파 파티 반디 반디 달리아 망귀인 영사">
-      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1310.png" alt="반디" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="달리아 대체: 완·매" data-replacement-badge="1321"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="달리아 대체: 완·매" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="망귀인 대체: 완·매" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="망귀인 대체: 완·매" loading="lazy" width="256" height="256"></span><span title="망귀인 대체: 개척자(화합)" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/8006.png" alt="망귀인 대체: 개척자(화합)" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="영사 대체: 갤러거" data-replacement-badge="1222"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="영사 대체: 갤러거" loading="lazy" width="256" height="256"></span></span></span></div>
-      <strong>반디</strong><span>완전연소 슈퍼 격파 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html" data-party="break" data-party-search="부트힐 대치 격파 파티 부트힐 부트힐 망귀인 선데이 갤러거">
-      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="망귀인 대체: 달리아" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/1321.png" alt="망귀인 대체: 달리아" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="선데이 대체: 완·매" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="선데이 대체: 완·매" loading="lazy" width="256" height="256"></span><span title="선데이 대체: 브로냐" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1101.png" alt="선데이 대체: 브로냐" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="갤러거 대체: 영사" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="갤러거 대체: 영사" loading="lazy" width="256" height="256"></span></span></span></div>
-      <strong>부트힐</strong><span>대치 격파 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-xueyi-karma/index.html" data-party="break" data-party-search="설의 업보·슈퍼 격파 파티 설의 설의 망귀인 완·매 갤러거">
-      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1214.png" alt="설의" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="완·매 대체: 개척자(화합)" data-replacement-badge="1303"><img class="alternative-face" src="../../site/assets/hsr/characters/8006.png" alt="완·매 대체: 개척자(화합)" loading="lazy" width="256" height="256"></span><span title="완·매 대체: 달리아" data-replacement-badge="1303"><img class="alternative-face" src="../../site/assets/hsr/characters/1321.png" alt="완·매 대체: 달리아" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="갤러거 대체: 영사" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="갤러거 대체: 영사" loading="lazy" width="256" height="256"></span></span></span></div>
-      <strong>설의</strong><span>업보·슈퍼 격파 <span aria-hidden="true">→</span></span>
-    </a></div></section>
-        <details class="article-sources">
-          <summary>기본 운영과 행적</summary>
+        <details class="profile-operations" id="operations">
+    <summary>기본 운영</summary>
+
           <h3>기본 운영</h3><p>주 격파 딜러가 행동하기 전 결계를 여세요. 필살기로 영락을 걸고, 춤 파트너의 공격으로 달리아의 추가 공격을 이어갑니다.</p><h3>행적 우선순위</h3><p>특성·필살기 &gt; 전투 스킬·일반 공격. 결계·춤 파트너·에너지 행적을 먼저 해금하세요.</p>
           <a class="text-link" href="../../tools/aha/index.html">아하 속도 계산기 →</a>
-        </details>
+
+  </details>
+        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">성혼 1은 춤 파트너의 슈퍼 격파와 강인성 감소를 늘립니다. 성혼 2는 새 적에 영락을 자동 부여하고 저항을 낮춥니다.</p><div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>슈퍼 격파 배율 지원 전원 적용·춤 파트너 고정 강인성 감소</span><span class="recommend-tag">추천</span></summary><p>특성이 춤 파트너에게 제공하는 슈퍼 격파 피해 배율이 모든 아군 캐릭터에게 적용되며, 춤 파트너의 배율은 추가로 40% 증가. 춤 파트너가 공격 발동 후, 피격된 적에게 대상의 강인성 최대치의 25%만큼 고정 강인성 감소를 추가로 가한다(최소 10pt, 최대 300pt). 해당 효과는 각 적에게 1회만 발동할 수 있으며, 적이 치명적인 공격을 받으면 해당 목표의 발동 가능 횟수가 초기화된다</p></details><details><summary><span class="eidolon-number">2</span><span>적 저항 −20%·진입 적 영락 자동 부여</span><span class="recommend-tag">추천</span></summary><p>달리아가 필드에 있을 시 모든 적의 모든 속성 저항이 20% 감소. 적이 필드 입장 시 즉시 영락 상태에 빠진다, 지속 3턴</p></details><details><summary><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></summary><p>필살기 +2 · 일반 공격 +1</p></details><details><summary><span class="eidolon-number">4</span><span>추가 공격 +5회·적 피해 취약 +12%</span></summary><p>특성의 추가 공격 피해 횟수가 5회 증가하며, 발동 시 모든 적이 받는 피해가 12% 증가, 지속 2턴</p></details><details><summary><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></summary><p>전투 스킬 +2 · 특성 +2</p></details><details><summary><span class="eidolon-number">6</span><span>춤 파트너 격파 특수효과 +150%·추가 공격으로 행동 당김</span></summary><p>춤 파트너의 격파 특수효과가 150% 증가. 특성의 추가 공격 발동 시 모든 춤 파트너의 다음 행동 게이지가 20% 증가</p></details></div></section>
+        <section class="visual-section" id="parties"><h2>추천 편성</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-rappa-break/index.html?member=1321" data-party="break" data-party-search="라파 광역 격파 파티 라파 라파 달리아 망귀인 영사">
+      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="라파" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="영사 대체: 갤러거" data-replacement-badge="1222"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="영사 대체: 갤러거" loading="lazy" width="256" height="256"></span></span></span></div>
+      <strong>라파</strong><span>광역 격파 <span aria-hidden="true">→</span></span>
+    </a><a class="party-tile" href="../../guides/hsr-firefly-super-break/index.html?member=1321" data-party="break" data-party-search="반디 완전연소 슈퍼 격파 파티 반디 반디 달리아 망귀인 영사">
+      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1310.png" alt="반디" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="망귀인 대체: 완·매" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="망귀인 대체: 완·매" loading="lazy" width="256" height="256"></span><span title="망귀인 대체: 개척자(화합)" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/8006.png" alt="망귀인 대체: 개척자(화합)" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="영사 대체: 갤러거" data-replacement-badge="1222"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="영사 대체: 갤러거" loading="lazy" width="256" height="256"></span></span></span></div>
+      <strong>반디</strong><span>완전연소 슈퍼 격파 <span aria-hidden="true">→</span></span>
+    </a><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1321&amp;slot=1225" data-party="break" data-party-search="부트힐 대치 격파 파티 부트힐 부트힐 망귀인 선데이 갤러거">
+      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="선데이 대체: 완·매" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="선데이 대체: 완·매" loading="lazy" width="256" height="256"></span><span title="선데이 대체: 브로냐" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1101.png" alt="선데이 대체: 브로냐" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="갤러거 대체: 영사" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="갤러거 대체: 영사" loading="lazy" width="256" height="256"></span></span></span></div>
+      <strong>부트힐</strong><span>망귀인 자리 · 달리아 <span aria-hidden="true">→</span></span>
+    </a><a class="party-tile" href="../../guides/hsr-xueyi-karma/index.html?member=1321&amp;slot=1303" data-party="break" data-party-search="설의 업보·슈퍼 격파 파티 설의 설의 망귀인 완·매 갤러거">
+      <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1214.png" alt="설의" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="갤러거 대체: 영사" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="갤러거 대체: 영사" loading="lazy" width="256" height="256"></span></span></span></div>
+      <strong>설의</strong><span>완·매 자리 · 달리아 <span aria-hidden="true">→</span></span>
+    </a></div></section>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/the-dahlia" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A278:P281" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A115:F118" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a></li></ul></details>
-      </article></main>
+      </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

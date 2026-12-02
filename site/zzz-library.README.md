@@ -14,6 +14,8 @@
 
 `zzz-agent-profiles.json`의 `profiles[]`에는 각 에이전트 ID를 한 번 등록한다. 미출시 행에는 공개된 자료와 공식 한국 획득 예정일을 연결한다. 엔비 데마라는 `agentId: "1011"`, 0호·엔비는 `"1381"`이다. `role`과 `skills`는 운용 역할과 육성 우선순위이며, 화면의 `summary`에도 그 순서를 넣는다. 행마다 한국어 게임 효과와 추천 근거를 함께 확인한다. [육성 원본](zzz-agent-profiles.json) · [에이전트 ID](zzz-agents.json)
 
+목록 카드는 이름 아래에 고유 `rank` 아이콘을, 다음 줄에는 고유 `element`와 `specialty`의 아이콘과 이름을 둔다. 출시 예정이면 마지막 줄에 `releaseVersion`과 미출시를 표시한다. 필터 순서는 속성·특성·등급이다. `baseElement`나 `internalRank`가 있으면 이 값으로도 찾을 수 있다. 피로이스는 카드와 상세에 ∞를 표시하고 S 필터에도 포함한다. 서리는 카드와 상세에 그대로 표시하고 얼음 필터에서도 찾을 수 있다. [도감 원본](zzz-agents.json) · [공통 목록 렌더러](character-catalog.cjs)
+
 | 자료 | 등록 방법 |
 | --- | --- |
 | W-엔진 | `engines[]`에 게임 ID, 등급(`rank`), 특성, 한국어 이름, 이미지 ID와 효과 출처를 등록한다. `ownerAgentId`는 게임 자료의 에이전트별 `WeaponId`로 확인한 도감 ID이고 공용 장비는 `null`이다. `weaponOptions[].kind`는 해당 에이전트에게 전용·대체인지 또는 이벤트 배포인지 표시한다. `reason`에는 활용 이유, `refinement`에는 비교한 개조 단계를 적는다. 장비·획득과 소유자 판정의 출처는 원본에 보관한다. [3.4 WeaponId](https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/store/zzz/avatars.json) |

@@ -18,8 +18,151 @@
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1510.png">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="../../site/styles.css?v=3411216ad839">
-    <script src="../../site/app.js?v=15343d7348f5" defer></script>
+    <script data-archive-base="../../" data-catalog-game="hsr">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const here = new URL(location.href);
+  function section(url) {
+    if (!url || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'games/' + game + '/') return 'catalog';
+    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'character' : '';
+    if (relative === 'games/zzz/bosses/') return 'boss';
+    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+  }
+  const current = section(here);
+  if (!current) return;
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+  const filterRows = () => [...document.querySelectorAll('[data-character-filter-row]')];
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  let savedOnLoad = history.state?.[returnKey];
+
+  // Each history entry keeps its own focus, expanded sections and page position.
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  let arriving;
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    if (transfer?.to === path(here)) arriving = transfer.from;
+    sessionStorage.removeItem(transferKey);
+  } catch { /* Private and offline browsing can disable storage. */ }
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      if (!entries[i].url) return;
+      const url = new URL(entries[i].url);
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      if (section(url)) return { url, key: entries[i].key };
+      return;
+    }
+  }
+  const prior = previousDocument();
+  const source = arriving || history.state?.[fromKey] || prior?.url.href || document.referrer;
+  let from;
+  try { if (source) from = new URL(source); }
+  catch { /* Invalid sources leave the static return link in place. */ }
+  const fromSection = section(from);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return]';
+  const returnsToSource = game === 'hsr'
+    ? current === 'character' && fromSection === 'catalog'
+    : fromSection && fromSection !== current;
+  if (returnsToSource) {
+    const label = { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+    function setReturnLink() {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: from.href });
+      back.href = from.href;
+      if (label) back.textContent = label;
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else {
+      setReturnLink();
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const isReturn = returnsToSource && link.matches(returnSelector);
+    if (isReturn) link.href = from.href;
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = new URL(link.href);
+    if (!section(dest)) return;
+    if (isReturn) {
+      const entry = previousDocument();
+      if (entry && path(entry.url) === path(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key);
+      } else if (!entry && history.length > 1) {
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !previousDocument()) {
+        // Older browsers can still return to the previous document in one Back action.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    if (game === 'hsr' && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    writeState({ [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
+      filterScroll: filterRows().map(row => row.scrollLeft),
+    } });
+    try { sessionStorage.setItem(transferKey, JSON.stringify({ to: path(dest), from: location.href })); }
+    catch { /* The browser's own Back action remains available. */ }
+  });
+
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    const links = [...document.links];
+    const link = links[saved.index]?.href === saved.href ? links[saved.index] : links.find(anchor => anchor.href === saved.href);
+    writeState({ [returnKey]: null });
+    if (!link) return;
+    for (const id of saved.teamChoices || []) {
+      const choice = document.getElementById(id);
+      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
+    }
+    document.querySelectorAll('details').forEach((detail, i) => { detail.open = Boolean(saved.open[i]); });
+    filterRows().forEach((row, i) => {
+      const x = saved.filterScroll?.[i];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+    });
+    link.focus({ preventScroll: true });
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = Number.isFinite(saved.linkTop) && link.getClientRects().length
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=6b735211e200">
+    <script src="../../site/app.js?v=ee16ea2c5ced" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -41,11 +184,21 @@
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><a class="back-link" href="../../games/hsr/index.html?view=character">← 캐릭터 육성</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256"><div><p class="eyebrow">캐릭터 육성</p><h1>히메코•노바</h1><span class="character-classification"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><span class="character-facet-label"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"><span>화염</span></span><span class="character-facet-label"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" loading="lazy" width="16" height="16"><span>지식</span></span></span><p class="profile-role">화염 · 지식. 동행 프로토콜 지원 스킬 · 코어 동력으로 궤도 섬멸 펄스</p></div></header>
-      <nav class="profile-nav" aria-label="육성 항목"><a href="#cones">광추</a><a href="#relics">유물</a><a href="#targets">이잘키</a><a href="#eidolons">성혼</a><a href="#parties">추천 파티</a></nav>
+    <main id="main" tabindex="-1"><div class="character-guide">
+      <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 육성</a>
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256">
+    <div class="profile-heading-copy">
+      <p class="eyebrow">캐릭터 육성</p>
+      <h1>히메코•노바</h1>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>지식</span></span></span></span>
 
-      <article class="visual-article">
+
+      <p class="profile-role">화염 · 지식. 동행 프로토콜 지원 스킬 · 코어 동력으로 궤도 섬멸 펄스</p>
+    </div>
+  </header>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+
+      <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
           <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23060" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23060.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
@@ -87,24 +240,108 @@
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>망각의 정원 · 피해·공격력</p><details><summary>효과 자세히</summary><p>적 처치로 공격력 중첩.</p></details></div>
         </section>
-        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="verdict" aria-controls="build-relic-verdict build-target-verdict" aria-pressed="true">판결 딜러</button><button type="button" data-build-choice="eradication" aria-controls="build-relic-eradication build-target-eradication" aria-pressed="false">섬멸 딜러</button></div><div id="build-relic-verdict" data-build-panel="verdict"><p class="set-names">별을 갈망하는 항법사 아집 4 · 추락한 별의 출항지 2</p>
-        <ul class="relic-grid"><li class="relic-piece"><span class="eyebrow">머리</span><img src="../../site/assets/hsr/relics/131_0.png" alt="별을 갈망하는 항법사 아집 · 머리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 공격력% · 속도</span></li><li class="relic-piece"><span class="eyebrow">손</span><img src="../../site/assets/hsr/relics/131_1.png" alt="별을 갈망하는 항법사 아집 · 손" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 공격력% · 속도</span></li><li class="relic-piece"><span class="eyebrow">몸통</span><img src="../../site/assets/hsr/relics/131_2.png" alt="별을 갈망하는 항법사 아집 · 몸통" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>치명타 확률 / 피해</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 (주옵션 제외) · 치명타 피해 · 공격력% · 속도</span></li><li class="relic-piece"><span class="eyebrow">다리</span><img src="../../site/assets/hsr/relics/131_3.png" alt="별을 갈망하는 항법사 아집 · 다리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력%</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 속도</span></li><li class="relic-piece"><span class="eyebrow">구체</span><img src="../../site/assets/hsr/relics/327_0.png" alt="추락한 별의 출항지 · 구체" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력%</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 속도</span></li><li class="relic-piece"><span class="eyebrow">매듭</span><img src="../../site/assets/hsr/relics/327_1.png" alt="추락한 별의 출항지 · 매듭" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력%</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 속도</span></li></ul><details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>선데이·등황과 함께 판결 지원을 활용합니다.</p></details></div><div id="build-relic-eradication" data-build-panel="eradication" hidden><p class="set-names">지식의 바다에 빠진 학자 4 · 기묘한 나나 낙원 2</p>
-        <ul class="relic-grid"><li class="relic-piece"><span class="eyebrow">머리</span><img src="../../site/assets/hsr/relics/122_0.png" alt="지식의 바다에 빠진 학자 · 머리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>HP</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 공격력% · 속도</span></li><li class="relic-piece"><span class="eyebrow">손</span><img src="../../site/assets/hsr/relics/122_1.png" alt="지식의 바다에 빠진 학자 · 손" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 공격력% · 속도</span></li><li class="relic-piece"><span class="eyebrow">몸통</span><img src="../../site/assets/hsr/relics/122_2.png" alt="지식의 바다에 빠진 학자 · 몸통" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>치명타 확률 / 피해</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 (주옵션 제외) · 치명타 피해 · 공격력% · 속도</span></li><li class="relic-piece"><span class="eyebrow">다리</span><img src="../../site/assets/hsr/relics/122_3.png" alt="지식의 바다에 빠진 학자 · 다리" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>속도</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 공격력%</span></li><li class="relic-piece"><span class="eyebrow">구체</span><img src="../../site/assets/hsr/relics/318_0.png" alt="기묘한 나나 낙원 · 구체" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력% / 화염 피해</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 공격력% (주옵션 제외) · 속도</span></li><li class="relic-piece"><span class="eyebrow">매듭</span><img src="../../site/assets/hsr/relics/318_1.png" alt="기묘한 나나 낙원 · 매듭" width="128" height="128" loading="lazy">
-          <span class="eyebrow">주옵션</span><strong>공격력%</strong><span class="relic-substats"><span class="stat-label">부옵션</span>치명타 확률 · 치명타 피해 · 속도</span></li></ul><details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>웰트·Mar. 7th 등 공격 빈도가 높은 열차 동료와 편성합니다.</p></details></div></section>
+        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="verdict" aria-controls="build-relic-verdict build-target-verdict" aria-pressed="true">판결 딜러</button><button type="button" data-build-choice="eradication" aria-controls="build-relic-eradication build-target-eradication" aria-pressed="false">섬멸 딜러</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-verdict" data-build-panel="verdict"><p class="set-names">별을 갈망하는 항법사 아집 4 · 추락한 별의 출항지 2</p>
+        <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
+    <span class="profile-gear-slot-label">머리</span>
+    <img src="../../site/assets/hsr/relics/131_0.png" alt="별을 갈망하는 항법사 아집 · 머리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP</strong>
+  </li><li class="relic-piece" data-relic-slot="hands">
+    <span class="profile-gear-slot-label">손</span>
+    <img src="../../site/assets/hsr/relics/131_1.png" alt="별을 갈망하는 항법사 아집 · 손" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력</strong>
+  </li><li class="relic-piece" data-relic-slot="body">
+    <span class="profile-gear-slot-label">몸통</span>
+    <img src="../../site/assets/hsr/relics/131_2.png" alt="별을 갈망하는 항법사 아집 · 몸통" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>치명타 확률 / 피해</strong>
+  </li><li class="relic-piece" data-relic-slot="feet">
+    <span class="profile-gear-slot-label">다리</span>
+    <img src="../../site/assets/hsr/relics/131_3.png" alt="별을 갈망하는 항법사 아집 · 다리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력%</strong>
+  </li><li class="relic-piece" data-relic-slot="sphere">
+    <span class="profile-gear-slot-label">구체</span>
+    <img src="../../site/assets/hsr/relics/327_0.png" alt="추락한 별의 출항지 · 구체" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력%</strong>
+  </li><li class="relic-piece" data-relic-slot="rope">
+    <span class="profile-gear-slot-label">매듭</span>
+    <img src="../../site/assets/hsr/relics/327_1.png" alt="추락한 별의 출항지 · 매듭" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력%</strong>
+  </li></ul>
+        <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-relic-substat-priority>치명타 확률 · 치명타 피해 · 공격력% · 속도</p>
+    <details class="profile-substat-details" data-relic-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>몸통</dt>
+        <dd data-relic-substat-slots="body">치명타 확률 (주옵션 제외) · 치명타 피해 · 공격력% · 속도</dd>
+      </div><div>
+        <dt>다리 · 구체 · 매듭</dt>
+        <dd data-relic-substat-slots="feet sphere rope">치명타 확률 · 치명타 피해 · 속도</dd>
+      </div></dl>
+    </details>
+  </div>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>선데이·등황과 함께 판결 지원을 활용합니다.</p></details></div><div id="build-relic-eradication" data-build-panel="eradication" hidden><p class="set-names">지식의 바다에 빠진 학자 4 · 기묘한 나나 낙원 2</p>
+        <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
+    <span class="profile-gear-slot-label">머리</span>
+    <img src="../../site/assets/hsr/relics/122_0.png" alt="지식의 바다에 빠진 학자 · 머리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP</strong>
+  </li><li class="relic-piece" data-relic-slot="hands">
+    <span class="profile-gear-slot-label">손</span>
+    <img src="../../site/assets/hsr/relics/122_1.png" alt="지식의 바다에 빠진 학자 · 손" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력</strong>
+  </li><li class="relic-piece" data-relic-slot="body">
+    <span class="profile-gear-slot-label">몸통</span>
+    <img src="../../site/assets/hsr/relics/122_2.png" alt="지식의 바다에 빠진 학자 · 몸통" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>치명타 확률 / 피해</strong>
+  </li><li class="relic-piece" data-relic-slot="feet">
+    <span class="profile-gear-slot-label">다리</span>
+    <img src="../../site/assets/hsr/relics/122_3.png" alt="지식의 바다에 빠진 학자 · 다리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>속도</strong>
+  </li><li class="relic-piece" data-relic-slot="sphere">
+    <span class="profile-gear-slot-label">구체</span>
+    <img src="../../site/assets/hsr/relics/318_0.png" alt="기묘한 나나 낙원 · 구체" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력% / 화염 피해</strong>
+  </li><li class="relic-piece" data-relic-slot="rope">
+    <span class="profile-gear-slot-label">매듭</span>
+    <img src="../../site/assets/hsr/relics/318_1.png" alt="기묘한 나나 낙원 · 매듭" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력%</strong>
+  </li></ul>
+        <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-relic-substat-priority>치명타 확률 · 치명타 피해 · 공격력% · 속도</p>
+    <details class="profile-substat-details" data-relic-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>몸통</dt>
+        <dd data-relic-substat-slots="body">치명타 확률 (주옵션 제외) · 치명타 피해 · 공격력% · 속도</dd>
+      </div><div>
+        <dt>다리</dt>
+        <dd data-relic-substat-slots="feet">치명타 확률 · 치명타 피해 · 공격력%</dd>
+      </div><div>
+        <dt>구체</dt>
+        <dd data-relic-substat-slots="sphere">치명타 확률 · 치명타 피해 · 공격력% (주옵션 제외) · 속도</dd>
+      </div><div>
+        <dt>매듭</dt>
+        <dd data-relic-substat-slots="rope">치명타 확률 · 치명타 피해 · 속도</dd>
+      </div></dl>
+    </details>
+  </div>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>웰트·Mar. 7th 등 공격 빈도가 높은 열차 동료와 편성합니다.</p></details></div></div></section>
         <section class="visual-section" id="targets">
-          <h2>이 정도면 잘 키웠다</h2>
-          <p class="eyebrow">선택한 세팅 기준 · —는 확인된 수치 없음</p>
+          <h2>목표 스탯(이잘키)</h2>
+          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
 <div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="verdict" aria-controls="build-relic-verdict build-target-verdict" aria-pressed="true">판결 딜러</button><button type="button" data-build-choice="eradication" aria-controls="build-relic-eradication build-target-eradication" aria-pressed="false">섬멸 딜러</button></div><div id="build-target-verdict" data-build-panel="verdict"><ul class="build-conditions" aria-label="세팅 조건"><li>종결 명함·전광</li><li>선데이·등황 편성</li></ul>
       <p class="build-summary">선데이·등황과 함께 판결 지원을 활용합니다.</p>
       <table class="stat-tier-table">
@@ -123,18 +360,20 @@
       <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>섬멸 조합 전용 종결 스탯은 확인되지 않았습니다. 별도 준종결 목표는 확인되지 않았습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A290:P293" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li></ul></details>
 </div>
         </section>
+        <details class="profile-operations" id="operations">
+    <summary>기본 운영</summary>
+
+          <h3>기본 운영</h3><p>아군 필살기·지원 스킬로 프로토콜을 가동. 필살기에서 코어 수와 대상 수를 보며 광선과 펄스를 배분한다.</p><h3>행적 육성 순서</h3><p>특성 → 필살기 → 전투 스킬 → 일반 공격. 승급 2단계 자기 지원 스킬, 4단계 동행 보너스 턴 우선.</p>
+          <a class="text-link" href="../../tools/aha/index.html">아하 속도 계산기 →</a>
+
+  </details>
         <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">지원 스킬 요건을 낮추려면 1돌, 횟수·피해와 동행 제약 완화는 2돌.</p><div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>전투 지원 스킬 촉발 +1회</span><span class="recommend-tag">추천</span></summary><p>판결 필요 필살기 −1회, 섬멸 필요 충전 −3pt. 추가 타격 +1.</p></details><details><summary><span class="eidolon-number">2</span><span>전투 지원 스킬 최대 2회</span><span class="recommend-tag">추천</span></summary><p>지원·필살기 피해 기존의 130%. 수기 신호 턴마다 +1회, 동행 외 대상도 보너스 턴.</p></details><details><summary><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></summary><p>해당 스킬과 대응 강화 스킬의 레벨을 올린다.</p></details><details><summary><span class="eidolon-number">4</span><span>지원 스킬 저항 관통 팀 적용</span></summary><p>히메코 자신은 추가 +10%p.</p></details><details><summary><span class="eidolon-number">5</span><span>전투 스킬·특성 +2</span></summary><p>해당 스킬과 대응 강화 스킬의 레벨을 올린다.</p></details><details><summary><span class="eidolon-number">6</span><span>코어 최대 6 · 화염 저항 관통 +20%</span></summary><p>지원 피해 +75%. 지원·광선에서 코어를 더 얻고 6pt 펄스 추가 광역 160%.</p></details></div></section>
-        <section class="visual-section" id="parties"><h2>추천 파티</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-himeko-nova-team/index.html" data-party="hypercarry" data-party-search="히메코•노바 판결 동행 파티 히메코•노바 히메코•노바 웰트 개척자(기억) 단항•등황">
+        <section class="visual-section" id="parties"><h2>추천 편성</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-himeko-nova-team/index.html?member=1510" data-party="hypercarry" data-party-search="히메코•노바 판결 동행 파티 히메코•노바 히메코•노바 웰트 개척자(기억) 단항•등황">
       <div class="party-faces"><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1510.png" alt="히메코•노바" loading="lazy" width="256" height="256"></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="웰트" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="웰트 대체: 천야•블레이드" data-replacement-badge="1004"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="웰트 대체: 천야•블레이드" loading="lazy" width="256" height="256"></span><span title="웰트 대체: 케리드라" data-replacement-badge="1004"><img class="alternative-face" src="../../site/assets/hsr/characters/1412.png" alt="웰트 대체: 케리드라" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="개척자(기억)" loading="lazy" width="256" height="256"><span class="portrait-options"><span title="개척자(기억) 대체: 선데이" data-replacement-badge="8008"><img class="alternative-face" src="../../site/assets/hsr/characters/1313.png" alt="개척자(기억) 대체: 선데이" loading="lazy" width="256" height="256"></span><span title="개척자(기억) 대체: 로빈•서머레토" data-replacement-badge="8008"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="개척자(기억) 대체: 로빈•서머레토" loading="lazy" width="256" height="256"></span></span></span><span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256"></span></div>
       <strong>히메코•노바</strong><span>메인 딜러 편성 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources">
-          <summary>기본 운영과 행적</summary>
-          <h3>기본 운영</h3><p>아군 필살기·지원 스킬로 프로토콜을 가동. 필살기에서 코어 수와 대상 수를 보며 광선과 펄스를 배분한다.</p><h3>행적 육성 순서</h3><p>특성 → 필살기 → 전투 스킬 → 일반 공격. 승급 2단계 자기 지원 스킬, 4단계 동행 보너스 턴 우선.</p>
-          <a class="text-link" href="../../tools/aha/index.html">아하 속도 계산기 →</a>
-        </details>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 게임 데이터 · Prydwen 개별 빌드</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/himeko-nova" target="_blank" rel="noopener noreferrer">Prydwen · 히메코•노바 빌드와 파티 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 스킬과 승격 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 승급 행적 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 성혼 ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A290:P293" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A127:F130" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a></li></ul></details>
-      </article></main>
+      </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

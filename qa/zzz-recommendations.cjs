@@ -154,7 +154,7 @@ async function verifyZzzRecommendations(browser) {
       const profile = page.locator('[data-zzz-agent-profile="1631"]');
       const recommendations = profile.locator('#recommended-teams');
       const catalogUrl = page.url();
-      const names = () => page.locator('[data-agent]:visible .zzz-agent-name').allTextContents();
+      const names = () => page.locator('[data-agent]:visible .character-name').allTextContents();
       const beforeNames = await names();
       if (touch) await activate(tile);
       else await tile.press('Enter');

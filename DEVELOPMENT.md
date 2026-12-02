@@ -24,7 +24,8 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 작업 | 먼저 볼 원본 | 대표 검증 |
 | --- | --- | --- |
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
-| 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js), [도감 사이의 복귀](site/zzz-agents.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
+| 두 게임의 도감과 상세 | [카드·필터](site/character-catalog.cjs), [상세 머리글·섹션·장비 슬롯](site/character-guide.cjs), [목록 복귀](site/catalog-navigation.js) | [카드 정렬·목록 복귀·고정 편성 검사](qa/character-guides.cjs) |
+| 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
 | 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [두 화면의 공용 편성 카드](site/zzz-recommendation-views.cjs) | [참조·중복·기간 검증](site.zzz-recommendation-views.test.cjs) · [브라우저에서 보스 선택과 도감 복귀](qa/zzz-recommendations.cjs) |
 | 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [노출·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs) |
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
@@ -58,7 +59,9 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 3. `site/zzz-agents.json`의 `agents`에 게임 ID, 한국어 프로필, 첫 획득일, 로컬 초상과 출처 URL을 추가합니다. `aliases`에는 인게임 약칭이나 공식 풀네임을, `guide`에는 해당 버전을 실제로 다루는 가이드 ID를 적습니다. 목록과 상세는 `site/assets/zzz/agents/<ID>.webp`의 같은 초상을 사용합니다. 피로이스는 공식 전용 기호(∞ 형태)를 등급으로 표시하고, 게임 데이터의 내부 S 분류는 `internalRank`와 상세 설명에 기록합니다. 기본 속성이나 특성이 새로 생기면 `site/zzz-agents.cjs`의 필터 목록도 갱신합니다. [피로이스 공식 소개 카드](https://zenless.hoyoverse.com/en-us/news/164674)
 4. `npm run build && npm test`로 공지 명단·등급별 인원·ID·생성 카드·초상·가이드 경로를 대조합니다. 아래 브라우저 검증으로 세 너비에서 카드 전체를 열어 상세·이미지 디코딩·초점 복귀를 검사합니다. 320×568에서는 상단이 두 줄로 배치되는 조건의 첫 카드와 스크립트 없이 열리는 기존 입문 가이드 링크도 확인합니다. 별도 편성 버전은 게임의 편성 초상과 도감 얼굴을 나란히 놓고 대조합니다.
 
-개별 페이지 주소는 `games/zzz/agents/<게임 ID>/index.html`입니다. `?w-engine=`와 `?disc=`에 선택한 장비 ID를 담을 수 있습니다. 도감 링크는 프로젝트 하위 경로와 로컬 파일에서 모두 열리도록 상대 경로를 씁니다. [도감 이동 코드](site/zzz-agents.js)는 첫 링크를 누르는 시점부터 열린 상세와 위치를 기록합니다. [복귀 검사](qa/zzz-recommendations.cjs)는 외부 스크립트를 잠시 보류하고 에이전트와 보스 사이를 터치로 왕복한 뒤 원래 링크·초점·화면 위치를 확인합니다.
+개별 페이지 주소는 `games/zzz/agents/<게임 ID>/index.html`입니다. `?w-engine=`와 `?disc=`에 선택한 장비 ID를 담을 수 있습니다. 도감 링크는 프로젝트 하위 경로와 로컬 파일에서 열리는 상대 경로를 씁니다. [도감 이동 코드](site/catalog-navigation.js)는 두 게임의 목록·상세 머리글에 인라인으로 포함됩니다. 링크를 누른 방문 기록에 카드의 화면 위치, 필터 줄의 스크롤과 초점을 기록합니다. [복귀 검사](qa/zzz-recommendations.cjs)는 외부 스크립트를 잠시 보류한 상태에서도 에이전트와 보스 사이를 왕복합니다.
+
+스타레일 캐릭터 상세의 추천 파티 링크는 `member`에 현재 캐릭터 ID, 대체로 들어갈 때는 `slot`에 원래 멤버 ID를 담습니다. 환락 통합 가이드의 `party` 선택도 함께 유지합니다. 편성 초기화와 투자 순서 선택은 고정한 슬롯을 보존합니다. 젠레스는 확인된 세 명 전체를 기준으로 현재 에이전트의 대표 편성과 교체 경로를 구성합니다. 로빈의 주력 선택과 더블 단조 구분은 [편성 자료 계약](site/zzz-boss-teams.README.md)에 있습니다.
 
 스타레일·젠레스 캐릭터 필터는 작은 화면에서도 세 분류를 모두 표시합니다. 각 줄이 독립적으로 가로 스크롤되며, 공유 주소의 선택 항목과 상세에서 돌아온 필터 위치를 검사합니다. 320×568에서 Tab 키로 각 줄의 마지막 버튼까지 이동할 수 있고 첫 캐릭터의 얼굴과 이름이 보여야 합니다.
 

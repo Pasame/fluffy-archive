@@ -58,9 +58,9 @@ test('원본이 없어도 출시 프로필과 실제 입문 가이드, 편성 �
   assert.equal(agentProfilePath(agent.id), 'games/zzz/agents/1011/index.html');
   assert.throws(() => agentProfilePath('../1011'));
   assert.match(html, /<h1>엔비 데마라<\/h1>/);
-  assert.match(html, /class="zzz-meta-label">A급<\/span>/);
-  assert.match(html, /class="sr-only">속성 <\/span>전기<\/span>/);
-  assert.match(html, /class="sr-only">특성 <\/span>격파<\/span>/);
+  assert.match(html, /class="character-rank-label">A급<\/span>/);
+  assert.match(html, /class="sr-only">속성 <\/span><span>전기<\/span>/);
+  assert.match(html, /class="sr-only">특성 <\/span><span>격파<\/span>/);
   assert.match(html, /<time datetime="2024-07-04"/);
   assert.match(html, /data-zzz-catalog-return/);
   assert.match(html, /엔비의 격파 W-엔진과 6번 디스크/);
@@ -69,16 +69,18 @@ test('원본이 없어도 출시 프로필과 실제 입문 가이드, 편성 �
   assert.doesNotMatch(html, /data-profile-option=/);
 });
 
-test('사진이 있는 상세 메타 정보는 아이콘 옆에 텍스트를 쓰고 목록 모양은 기본값으로 유지한다', () => {
-  const { agentMetaIcons } = require('./site/zzz-catalog-icons.cjs');
+test('도감과 상세가 공통 등급·분류를 쓰고, 상세에서 등급 아이콘 옆에 라벨도 표시한다', () => {
+  const { agentClassification } = require('./site/zzz-catalog-icons.cjs');
   const catalogAssets = { ranks: { A: picture }, elements: { 전기: picture }, specialties: { 격파: picture } };
   const html = render(undefined, catalogAssets);
   assert.equal((html.match(/data-zzz-icon-value=/g) || []).length, 3);
-  assert.equal((html.match(/class="zzz-meta-label"/g) || []).length, 3);
-  assert.match(html, /aria-hidden="true"><span class="zzz-icon zzz-icon--ranks"/);
-  const tile = agentMetaIcons(agent, { catalogAssets, escape });
+  assert.equal((html.match(/class="character-rank-label"/g) || []).length, 1);
+  assert.equal((html.match(/class="character-facet-label"/g) || []).length, 2);
+  assert.match(html, /<span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" aria-hidden="true">[\s\S]*?<span class="character-rank-label">A급<\/span><\/span><span class="character-traits">/);
+  const tile = agentClassification(agent, { catalogAssets, escape });
   assert.equal((tile.match(/data-zzz-icon-value=/g) || []).length, 3);
-  assert.doesNotMatch(tile, /zzz-meta-entry|zzz-meta-label/);
+  assert.match(tile, /class="character-rank"><span[^>]*aria-label="A급"/);
+  assert.doesNotMatch(tile, /character-rank-label/);
 });
 
 test('W-엔진 선택 카드와 상세는 중앙 장비 자료의 S·A·B 등급과 전용·대체를 함께 표시한다', () => {
@@ -118,8 +120,15 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   const html = render(profile);
   const sections = ['w-engines', 'drive-discs', 'setup', 'mindscape', 'recommended-teams'];
   assert.deepEqual([...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]), sections);
-  for (const key of sections) {
-    assert.ok(html.includes(`href="#${key}"`) && html.includes(`id="${key}"`));
+  const toc = html.match(/<nav class="profile-nav zzz-profile-nav"[^>]*>(.*?)<\/nav>/s)[1];
+  const links = [...toc.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)].map(([, id, label]) => [id, label]);
+  assert.deepEqual(links, [
+    ['w-engines', '추천 W-엔진'], ['drive-discs', '추천 드라이브 디스크'], ['setup', '목표 스탯(이잘키)'],
+    ['zzz-profile-operations', '기본 운영'], ['mindscape', '형상 시네마'], ['recommended-teams', '추천 편성'],
+  ]);
+  for (const [id, label] of links) {
+    if (id === 'zzz-profile-operations') continue;
+    assert.ok(html.includes(`id="${id}"`) && html.includes(`<h2 id="heading-${id}">${label}</h2>`));
   }
   assert.deepEqual(profile.weaponOptions.map(option => option.id), ['fixture-a', 'fixture-b']);
   assert.match(html, /data-profile-option="fixture-b"/);
@@ -130,7 +139,8 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   assert.match(html, /data-profile-stat-option="damage" aria-controls="disc-damage target-damage"/);
   assert.match(html, /id="target-speed" data-profile-stat-panel="speed"[\s\S]*스탯 A[\s\S]*1–2/);
   assert.match(html, /id="target-damage" data-profile-stat-panel="damage"[\s\S]*스탯 B[\s\S]*—[\s\S]*3–4/);
-  assert.match(html, /id="setup"[\s\S]*id="zzz-profile-operations"[\s\S]*id="recommended-teams"/);
+  assert.match(html, /id="setup"[^>]*>(?:(?!<\/section>)[\s\S])*<\/section>\s*<details class="profile-operations zzz-profile-operations" id="zzz-profile-operations">\s*<summary>기본 운영<\/summary>[\s\S]*id="mindscape"/);
+  assert.equal(html.match(/id="substats"/g).length, 1);
   for (let i = 1; i <= 6; i++) assert.equal(html.split(`data-disc-slot="${i}"`).length, 3);
   assert.match(html, /추천 형상<\/h3>[\s\S]*?<dt>M2<\/dt><dd>추천 이유<\/dd>/);
   const stages = [...html.matchAll(/data-mindscape="(\d)"/g)].map(match => Number(match[1]));
@@ -188,13 +198,31 @@ test('출처가 있는 각주라도 값 없는 단계, 빈 설명, 알 수 없�
 test('순서가 다른 부옵션은 근거 없는 공통 우선순위로 합치지 않고 슬롯별로 구분한다', () => {
   const data = fixture();
   const build = data.profiles[0].discBuilds[0];
-  build.slots[0].substats = ['치명타 확률', '공격력%'];
-  build.slots.push({ ...build.slots[0], slot: 5, substats: ['공격력%', '치명타 확률'] });
+  build.slots = [1, 2, 3, 4, 5, 6].map(slot => ({
+    ...build.slots[0], slot, substats: slot === 5 ? ['공격력%', '치명타 확률'] : ['치명타 확률', '공격력%'],
+  }));
   const profile = loadAgentProfiles({ roster, docs, data }).get(agent.id);
   const html = render(profile).match(/data-profile-panel="speed">[\s\S]*?<\/article>/)[0];
   assert.doesNotMatch(html, /data-disc-substat-priority/);
-  assert.match(html, /data-disc-substat-slots="4">치명타 확률 → 공격력%<\/dd>/);
+  assert.match(html, /data-disc-substat-slots="1 2 3 4 6">치명타 확률 → 공격력%<\/dd>/);
   assert.match(html, /data-disc-substat-slots="5">공격력% → 치명타 확률<\/dd>/);
+});
+
+test('공통 부옵션 아래에는 원본 순서에서 실제로 달라지는 디스크만 구분한다', () => {
+  const data = fixture();
+  const build = data.profiles[0].discBuilds[0];
+  const general = ['치명타 확률', '공격력%', '치명타 피해'];
+  build.slots = [1, 2, 3, 4, 5, 6].map(slot => ({
+    ...build.slots[0], slot,
+    mainStat: slot === 4 || slot === 5 ? '공격력%' : '옵션 A',
+    substats: slot === 4 || slot === 5 ? general.filter(option => option !== '공격력%') : general,
+  }));
+  const profile = loadAgentProfiles({ roster, docs, data }).get(agent.id);
+  const html = render(profile).match(/data-profile-panel="speed">[\s\S]*?<\/article>/)[0];
+  assert.match(html, /<\/ol>\s*<div class="profile-substats">\s*<h4>공통 부옵션<\/h4>\s*<p data-disc-substat-priority>치명타 확률 → 공격력% → 치명타 피해<\/p>/);
+  assert.match(html, /<summary>부위별 예외 보기<\/summary>/);
+  assert.deepEqual([...html.matchAll(/data-disc-substat-slots="([^"]+)">([^<]+)/g)].map(([, ids, stats]) => [ids, stats]),
+    [['4 5', '치명타 확률 → 치명타 피해']]);
 });
 
 test('도감 ID, 디스크 슬롯 중복 및 확인할 수 없는 이미지 경로를 거부한다', () => {
@@ -340,12 +368,14 @@ test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이�
     const panels = new Map([...html.matchAll(/<article class="zzz-profile-panel" id="disc-([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)].map(([, id, panel]) => [id, panel]));
     for (const build of profile.discBuilds) {
       const panel = panels.get(build.id);
+      assert.match(panel, /<\/ol>\s*<div class="profile-substats">/, `${record.name}/${build.id} describes substats below the slots`);
       const tiles = [...panel.matchAll(/<li data-disc-slot="(\d)">([\s\S]*?)<\/li>/g)];
       assert.equal(tiles.length, 6, `${record.name}/${build.id}`);
       for (const [, number, tile] of tiles) {
         const slot = build.slots[Number(number) - 1];
         assert.ok(tile.includes(`src="../../../../${slot.image}"`) && tile.includes(`<strong data-disc-main-stat>${escape(slot.mainStat)}</strong>`));
-        assert.doesNotMatch(tile, /<h4|<dl|부옵션|주옵션/);
+        assert.match(tile, new RegExp(`profile-gear-slot-label">${number}번.*<img.*profile-gear-stat-label">주옵션`, 's'));
+        assert.doesNotMatch(tile, /<h4|<dl|부옵션/);
         const priorities = [...panel.matchAll(/data-disc-substat-slots="([\d ]+)">([^<]+)<\/dd>/g)];
         const displayed = priorities.find(([, numbers]) => numbers.split(' ').includes(number))?.[2]
           || panel.match(/data-disc-substat-priority>([^<]+)<\/p>/)?.[1];
@@ -356,6 +386,8 @@ test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이�
 
   const pyrois = roster.agents.find(agent => agent.id === '1551');
   const html = agentProfilePage({ agent: pyrois, profile: profiles.get(pyrois.id), prefix: '../../../../', escape });
+  assert.match(html, /class="character-rank-label">전용 등급 \(∞\)<\/span>/);
+  assert.match(html, /class="zzz-rank-note">[^<]*내부 분류는 S입니다\.<\/p>/);
   const lastStage = html.split('data-mindscape="6"')[1].split('</summary>')[0];
   assert.match(lastStage, /M6<\/span><span>여명의 샛별<\/span>[\s\S]*효과 미공개/);
   assert.doesNotMatch(lastStage, /recommend-tag/);

@@ -291,11 +291,32 @@ assert.ok(gallagherSearch.includes('알맞은 타이밍'));
 assert.ok(gallagherSearch.includes('태양과 번개의 여전사'));
 for (const profile of profiles) {
   const page = fs.readFileSync(path.join(root, `guides/${profile.id}/index.html`), 'utf8');
+  const partyCards = page.match(/<section[^>]+id="parties"[\s\S]*?<\/section>/)[0];
+  const linkedSlots = new Set();
+  for (const [, href, card] of partyCards.matchAll(/<a class="party-tile" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const target = new URL(href.replaceAll('&amp;', '&'), 'https://example.org/guides/' + profile.id + '/');
+    const teamId = target.searchParams.get('party') || target.pathname.split('/')[2];
+    const viewed = target.searchParams.get('member');
+    const slot = target.searchParams.get('slot') || viewed;
+    assert.equal(viewed, profile.characterId, `${profile.id}/${teamId} links with the viewed member`);
+    const team = parties.find(item => item.id === teamId).party;
+    const members = team.members.map(member => member.id === slot ? viewed : member.id);
+    assert.deepEqual([...card.matchAll(/<img class="member-face" src="([^"]+)"/g)].map(match => match[1]),
+      members.map(id => '../../' + assets.characters[id].path), `${profile.id}/${teamId} has the four linked portraits`);
+    assert.ok(members.includes(viewed));
+    const key = teamId + '/' + slot;
+    assert.ok(!linkedSlots.has(key), key);
+    linkedSlots.add(key);
+  }
+  const expectedSlots = parties.flatMap(doc => doc.party.members.some(member => member.id === profile.characterId)
+    ? [doc.id + '/' + profile.characterId]
+    : doc.party.alternatives.filter(choice => choice.id === profile.characterId).map(choice => doc.id + '/' + choice.replaces));
+  assert.deepEqual(linkedSlots, new Set(expectedSlots), profile.id + ' preserves every verified slot');
   const rarity = releasedRoster.characters.find(character => character.id === profile.characterId).rarity;
   assert.ok([4, 5].includes(rarity));
   assertCharacterClassification(characterTiles.get(profile.id), profile, rarity, `${profile.id} tile`);
   assertCharacterClassification(page.match(/<header class="profile-header">[\s\S]*?<\/header>/)?.[0], profile, rarity, `${profile.id} guide header`);
-  assert.ok(page.includes('기본 운영과 행적'));
+  assert.match(page, /id="operations">\s*<summary>기본 운영<\/summary>/);
   assert.ok(page.includes('tools/aha/index.html'));
   assert.ok(!page.includes('undefined'));
   const coneSection = page.split('id="cones"')[1].split('<section')[0];

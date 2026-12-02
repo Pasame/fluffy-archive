@@ -6,6 +6,7 @@ const { bosses, rotations } = require('../site/zzz-boss-teams.json');
 const roster = require('../site/zzz-agents.json');
 const { loadAgentProfiles } = require('../site/zzz-agent-profile-data.cjs');
 const { loadCatalogAssets } = require('../site/zzz-catalog-icons.cjs');
+const { catalogLayout, verifyStarRailReturn, verifyAnchoredParties } = require('./character-guides.cjs');
 
 async function loadImages(images) {
   return images.evaluateAll(async nodes => {
@@ -184,6 +185,7 @@ async function verifyGameAtlas(browser, home) {
         await page.goto(home);
         const gameNames = await page.locator('.game-card').evaluateAll(links =>
           Object.fromEntries(links.map(link => [link.href, link.querySelector('strong').textContent])));
+        let starRailLayout;
         for (const [game, art] of Object.entries(gameImages)) {
           await page.goto(address('games/' + game + '/index.html'));
           const icon = page.locator('.game-title img.game-symbol');
@@ -191,14 +193,16 @@ async function verifyGameAtlas(browser, home) {
           assert.equal(await page.locator('.game-title h1').innerText(), gameNames[page.url()]);
           await fits(game);
           if (game === 'hsr') {
+            starRailLayout = await catalogLayout(page, '#catalog-character');
             const firstCharacter = page.locator('[data-character]').first();
             await loadImages(firstCharacter.locator(':scope > img'));
             if (width < 768) {
-              const name = await firstCharacter.locator(':scope > span').first().boundingBox();
+              const name = await firstCharacter.locator('.character-name').boundingBox();
               assert.ok(name.y >= 0 && name.y + name.height <= height, '스타레일 첫 화면의 이름');
             }
             await screenshot('star-rail');
             await verifyFacets(page, '#catalog-character', width);
+            await verifyStarRailReturn(page, activate);
           }
         }
         await page.goto(address('search/index.html'));
@@ -219,19 +223,16 @@ async function verifyGameAtlas(browser, home) {
 
         await page.goto(address('games/zzz/index.html'));
         const first = page.locator('[data-agent]').first();
-        const bounds = await first.locator('.zzz-agent-name').boundingBox();
+        assert.deepEqual(await catalogLayout(page, '#catalog-agents'), starRailLayout, '두 도감의 열·간격·초상 크기');
+        const bounds = await first.locator('.character-name').boundingBox();
         assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= height, '첫 화면의 캐릭터 이름');
-        const iconTops = await first.locator('[data-zzz-icon-value]').evaluateAll(nodes =>
-          nodes.map(node => Math.round(node.getBoundingClientRect().top)));
-        assert.equal(iconTops.length, 3);
-        assert.equal(new Set(iconTops).size, 1, '등급·속성·특성 한 줄');
-        assert.ok(await page.locator('[data-agent] .zzz-agent-name').evaluateAll(names => names.every(name => {
+        assert.ok(await page.locator('[data-agent] .character-name').evaluateAll(names => names.every(name => {
           const box = name.getBoundingClientRect();
           const card = name.closest('a').getBoundingClientRect();
           return box.left >= card.left && box.right <= card.right && name.scrollHeight <= name.clientHeight + 1;
         })), '긴 에이전트 이름의 줄바꿈');
         if (artwork.ranks && width === 320 && colorScheme === 'light') {
-          const icons = page.locator('[data-agent] .zzz-meta-icons img');
+          const icons = page.locator('[data-agent] .character-classification img');
           assert.equal((await loadImages(icons)).length, roster.agents.length * 3);
           assert.equal((await loadImages(page.locator('#catalog-agents fieldset button img'))).length, await page.locator('#catalog-agents fieldset button').count());
         }
@@ -318,6 +319,9 @@ async function verifyGameAtlas(browser, home) {
           await fits(battle.id);
         }
         const equipmentChecked = await verifyEquipment(page, address, activate, profiles);
+        await verifyAnchoredParties(page, address, activate, width < 768);
+        await fits('캐릭터 고정 편성');
+        await screenshot('robin-lineup');
         assert.deepEqual(errors, []);
         report.push({ width, height, colorScheme, equipmentChecked, firstNameBottom: Math.round(bounds.y + bounds.height) });
       } finally {
@@ -325,7 +329,7 @@ async function verifyGameAtlas(browser, home) {
       }
     }
   }
-  console.log('PASS 다섯 게임 이미지, 미출시 검색, 클라렛·쿠사리쿠 복귀, 시유 11전', report.map(r => r.width + '/' + r.colorScheme + ' ' + r.firstNameBottom + 'px').join(', '));
+  console.log('PASS 공통 카드·필터, 두 도감 복귀, 캐릭터 고정·로빈 주력 전환, 다섯 게임 이미지, 미출시 검색, 클라렛·쿠사리쿠 복귀, 시유 11전', report.map(r => r.width + '/' + r.colorScheme + ' ' + r.firstNameBottom + 'px').join(', '));
   console.log(report.every(item => item.equipmentChecked) ? 'PASS 실제 W-엔진·디스크 교체와 주소 복원' : 'INFO 두 가지 장비 세팅을 비교할 수 있는 육성 원본이 아직 없습니다.');
 }
 

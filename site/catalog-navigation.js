@@ -1,16 +1,16 @@
 (() => {
   const script = document.currentScript;
-  const base = script.dataset.zzzBase
-    ? new URL(script.dataset.zzzBase, document.baseURI)
-    : new URL('../games/zzz/', script.src);
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
   const path = url => url.pathname.replace(/\/index\.html$/, '/');
   const here = new URL(location.href);
   function section(url) {
     if (!url || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (!relative) return 'catalog';
-    if (relative === 'bosses/') return 'boss';
-    return /^agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'games/' + game + '/') return 'catalog';
+    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'character' : '';
+    if (relative === 'games/zzz/bosses/') return 'boss';
+    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
   }
   const current = section(here);
   if (!current) return;
@@ -20,10 +20,12 @@
     catch { /* Static files can restrict history APIs. */ }
   }
   const filterRows = () => [...document.querySelectorAll('[data-character-filter-row]')];
-  let savedOnLoad = history.state?.zzzReturn;
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  let savedOnLoad = history.state?.[returnKey];
 
   // Each history entry keeps its own focus, expanded sections and page position.
-  const transferKey = 'fluffy-archive:zzz:next-page';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
   let arriving;
   try {
     const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
@@ -44,19 +46,21 @@
     }
   }
   const prior = previousDocument();
-  const source = arriving || history.state?.zzzFrom || prior?.url.href || document.referrer;
+  const source = arriving || history.state?.[fromKey] || prior?.url.href || document.referrer;
   let from;
   try { if (source) from = new URL(source); }
   catch { /* Invalid sources leave the static return link in place. */ }
   const fromSection = section(from);
-  const returnSelector = '[data-zzz-catalog-return]';
-  const returnsToSource = fromSection && fromSection !== current;
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return]';
+  const returnsToSource = game === 'hsr'
+    ? current === 'character' && fromSection === 'catalog'
+    : fromSection && fromSection !== current;
   if (returnsToSource) {
     const label = { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     function setReturnLink() {
       const back = document.querySelector(returnSelector);
       if (!back) return;
-      writeState({ zzzFrom: from.href });
+      writeState({ [fromKey]: from.href });
       back.href = from.href;
       if (label) back.textContent = label;
     }
@@ -96,12 +100,14 @@
       return;
     }
 
+    if (game === 'hsr' && (current !== 'catalog' || !link.matches('[data-character]'))) return;
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ zzzReturn: {
+    writeState({ [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       filterScroll: filterRows().map(row => row.scrollLeft),
     } });
     try { sessionStorage.setItem(transferKey, JSON.stringify({ to: path(dest), from: location.href })); }
@@ -109,13 +115,17 @@
   });
 
   window.addEventListener('pageshow', event => {
-    const saved = event.persisted ? history.state?.zzzReturn : savedOnLoad;
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
     savedOnLoad = null;
     if (!saved) return;
     const links = [...document.links];
     const link = links[saved.index]?.href === saved.href ? links[saved.index] : links.find(anchor => anchor.href === saved.href);
-    writeState({ zzzReturn: null });
+    writeState({ [returnKey]: null });
     if (!link) return;
+    for (const id of saved.teamChoices || []) {
+      const choice = document.getElementById(id);
+      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
+    }
     document.querySelectorAll('details').forEach((detail, i) => { detail.open = Boolean(saved.open[i]); });
     filterRows().forEach((row, i) => {
       const x = saved.filterScroll?.[i];

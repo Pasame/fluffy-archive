@@ -1,15 +1,10 @@
 const { loadAgentProfiles, statTiers } = require('./zzz-agent-profile-data.cjs');
 const { mindscape } = require('./zzz-mindscape.cjs');
-const { agentMetaIcons, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
+const { agentClassification, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
+const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileSubstats, sameOrder } = require('./character-guide.cjs');
 
-const sections = [
-  ['w-engines', 'W-엔진', '추천 W-엔진'],
-  ['drive-discs', '드라이브 디스크', '추천 드라이브 디스크'],
-  ['setup', '목표 스탯'],
-  ['mindscape', '형상 시네마'],
-  ['recommended-teams', '추천 편성'],
-];
+const sections = guideSections.zzz;
 
 function agentProfilePath(id) {
   if (typeof id !== 'string' || !/^\d+$/.test(id)) throw new Error('젠레스 에이전트의 게임 ID가 필요합니다.');
@@ -51,12 +46,13 @@ function optionButtons(group, label, options, context, { artwork = false, statCh
 function choiceSection(group, label, options, context, render, { artwork = false, statChoices = false } = {}) {
   if (!options?.length) return '<p class="zzz-profile-empty">확인된 자료가 없습니다.</p>';
   const { escape } = context;
-  return `<div data-profile-choice="${group}">
-    ${optionButtons(group, label, options, context, { artwork, statChoices })}
-    ${options.map(option => `<article class="${artwork ? 'weapon-panel' : 'zzz-profile-panel'}" id="${group}-${escape(option.id)}" data-profile-panel="${escape(option.id)}">
+  const panels = options.map(option => `<article class="${artwork ? 'weapon-panel' : 'zzz-profile-panel'}" id="${group}-${escape(option.id)}" data-profile-panel="${escape(option.id)}">
       <h3>${artwork ? engineIdentity(option, context) : escape(option.name)}</h3>
       ${render(option, context)}
-    </article>`).join('')}
+    </article>`).join('');
+  return `<div data-profile-choice="${group}">
+    ${optionButtons(group, label, options, context, { artwork, statChoices })}
+    ${group === 'disc' ? `<div id="substats" class="profile-substat-anchor">${panels}</div>` : panels}
   </div>`;
 }
 
@@ -108,7 +104,7 @@ function setup(profile, context, statChoices) {
   const { escape } = context;
   const stats = profile?.stats || [];
   if (!stats.length) return statTable(stats, escape);
-  return `<p class="zzz-profile-condition">${statChoices ? '선택한 세팅 기준 · ' : ''}—는 확인된 수치 없음</p>${statChoices
+  return `<p class="profile-stat-condition">${statChoices ? '선택한 세팅 기준 · ' : ''}—는 확인된 수치 없음</p>${statChoices
     ? `${optionButtons('disc', '목표 스탯 세팅 선택', profile.discBuilds, context, { statChoices, statOnly: true })}${profile.discBuilds.map(build => `<div class="zzz-profile-target" id="target-${escape(build.id)}" data-profile-stat-panel="${escape(build.id)}">
         <h3>${escape(build.name)} 목표 스탯</h3>
         ${statTable(stats.filter(stat => !stat.profileId || stat.profileId === build.id), escape, build)}
@@ -118,13 +114,10 @@ function setup(profile, context, statChoices) {
 function playNotes(profile, escape) {
   const tips = profile?.guideTips || [];
   if (!profile?.skills?.length && !profile?.summary && !tips.length && !profile?.sources?.length) return '';
-  return `<details class="zzz-profile-disclosure zzz-profile-operations" id="zzz-profile-operations">
-    <summary>기본 운영과 스킬 우선순위</summary>
-    ${profile.skills?.length ? `<p><strong>스킬 우선순위</strong> ${profile.skills.map(escape).join(' → ')}</p>` : ''}
+  return `${profile.skills?.length ? `<p><strong>스킬 우선순위</strong> ${profile.skills.map(escape).join(' → ')}</p>` : ''}
     ${profile.summary ? `<p>${escape(profile.summary)}</p>` : ''}
     ${tips.length ? `<ul class="zzz-profile-tips">${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>` : ''}
-    ${sourceLinks(profile.sources, escape)}
-  </details>`;
+    ${sourceLinks(profile.sources, escape)}`;
 }
 
 function weapon(option, { escape }) {
@@ -135,32 +128,16 @@ function weapon(option, { escape }) {
 }
 
 function discSubstats(build, escape) {
-  const sameOrder = (first, second) => first.length === second.length && first.every((value, index) => value === second[index]);
   const slots = build.slots.filter(slot => slot.substats.length);
   // A source-provided slot list can represent the common priority only when the other lists
   // agree with it as written or differ solely by excluding their own main stat.
   const inferred = slots.length === 6 ? slots.find(candidate => slots.every(slot =>
     sameOrder(candidate.substats, slot.substats) || sameOrder(candidate.substats.filter(value => value !== slot.mainStat), slot.substats))) : undefined;
-  const general = build.substats.length ? build.substats : inferred?.substats;
-  if (!general?.length && !slots.length) return '';
-  const showPerSlot = slots.some(slot => !general || !sameOrder(general, slot.substats));
-  const order = stats => stats.map(escape).join(' → ');
-  const grouped = new Map();
-  if (showPerSlot) {
-    for (const slot of slots) {
-      const key = JSON.stringify(slot.substats);
-      if (!grouped.has(key)) grouped.set(key, { stats: slot.substats, numbers: [] });
-      grouped.get(key).numbers.push(slot.slot);
-    }
-  }
-  return `<div class="zzz-profile-substats">
-      <h4>부옵션 우선순위</h4>
-      ${general?.length ? `<p data-disc-substat-priority>${order(general)}</p>` : ''}
-      ${showPerSlot ? `<details class="zzz-profile-disclosure" data-disc-substat-details>
-        <summary>슬롯별 부옵션 보기</summary>
-        <dl>${[...grouped.values()].map(({ stats, numbers }) => `<div><dt>${numbers.map(number => `${number}번`).join('·')}</dt><dd data-disc-substat-slots="${numbers.join(' ')}">${order(stats)}</dd></div>`).join('')}</dl>
-      </details>` : ''}
-    </div>`;
+  return profileSubstats({
+    general: build.substats.length ? build.substats : inferred?.substats,
+    slots: slots.map(slot => ({ id: slot.slot, label: `${slot.slot}번`, stats: slot.substats })),
+    attrsPrefix: 'disc', heading: 'h4', separator: ' → ', escape,
+  });
 }
 
 function discs(build, { prefix, escape }) {
@@ -168,14 +145,17 @@ function discs(build, { prefix, escape }) {
   const setItems = build.setItems || [];
   const setNames = setItems.length ? setItems.map(set => `${escape(set.name)} ${set.pieces}세트`) : build.sets.map(escape);
   return `${setNames.length ? `<p class="zzz-profile-set-names">${setNames.join(' + ')}</p>` : ''}
-    <ol class="zzz-profile-discs" role="list" aria-label="디스크별 주옵션">${Array.from({ length: 6 }, (_, index) => {
+    <ol class="zzz-profile-discs profile-gear-slots" role="list" aria-label="디스크별 주옵션">${Array.from({ length: 6 }, (_, index) => {
       const number = index + 1;
       const slot = slots.get(number);
-      return `<li data-disc-slot="${number}">
-        <span class="zzz-profile-disc-number">${number}<span class="sr-only">번 디스크</span></span>
-        ${slot ? itemImage(slot, prefix, escape, 80, slot.name) : ''}
-        <strong data-disc-main-stat>${escape(slot?.mainStat || '—')}</strong>
-      </li>`;
+      return profileEquipmentSlot({
+        attrs: `data-disc-slot="${number}"`,
+        slotLabel: `${number}번`,
+        labelContext: '디스크',
+        image: slot && itemImage(slot, prefix, escape, 80, slot.name),
+        mainStat: slot?.mainStat,
+        mainStatAttrs: 'data-disc-main-stat',
+      }, escape);
     }).join('')}</ol>
     ${discSubstats(build, escape)}
     <details class="zzz-profile-disclosure" data-disc-reason>
@@ -195,36 +175,36 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
   const releaseDateTime = upcoming && agent.releaseAt ? agent.releaseAt : agent.released;
   const releaseDate = upcoming && agent.releaseAt ? agent.releaseAt.slice(0, 16).replace('T', ' ') + ' KST' : agent.released;
   const statChoices = profile?.discBuilds?.length > 1 && profile.stats?.some(stat => stat.profileId);
-  const contents = [
-    choiceSection('w-engine', 'W-엔진 선택', profile?.weaponOptions, context, weapon, { artwork: true }),
-    choiceSection('disc', '드라이브 디스크 세팅 선택', profile?.discBuilds, context, discs, { statChoices }),
-    setup(profile, context, statChoices) + playNotes(profile, escape),
-    mindscape(profile?.cinema, profile?.cinemaNote, { escape, sourceLinks }),
-    teamHtml || '<p class="zzz-profile-empty">확인된 편성이 없습니다.</p>',
-  ];
+  const contents = {
+    weapons: choiceSection('w-engine', 'W-엔진 선택', profile?.weaponOptions, context, weapon, { artwork: true }),
+    equipment: choiceSection('disc', '드라이브 디스크 세팅 선택', profile?.discBuilds, context, discs, { statChoices }),
+    stats: setup(profile, context, statChoices),
+    upgrades: mindscape(profile?.cinema, profile?.cinemaNote, { escape, sourceLinks }),
+    teams: teamHtml || '<p class="zzz-profile-empty">확인된 편성이 없습니다.</p>',
+  };
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 에이전트 도감</a>
     ${zzzCatalogTabs({ active: 'agents', prefix })}
-    <header class="zzz-profile-heading">
-      <img src="${prefix}${escape(agent.portrait)}" alt="" width="100" height="100" decoding="async">
-      <div>
-        <h1>${escape(agent.name)}</h1>
-        ${upcoming ? `<p class="zzz-profile-status">${agent.releaseVersion ? `${escape(agent.releaseVersion)} ` : ''}미출시</p>` : ''}
-        <div class="zzz-profile-meta">${agentMetaIcons(agent, { catalogAssets, prefix, escape, showLabels: true })}</div>
-        <dl class="zzz-profile-facts">
+    ${profileHeading({
+      name: agent.name,
+      portrait: `<img class="profile-portrait" src="${prefix}${escape(agent.portrait)}" alt="" width="100" height="100" decoding="async">`,
+      classification: agentClassification(agent, { catalogAssets, prefix, escape, showRankLabel: true }),
+      status: upcoming ? `<p class="zzz-profile-status">${agent.releaseVersion ? `${escape(agent.releaseVersion)} ` : ''}미출시</p>` : '',
+      facts: `<dl class="zzz-profile-facts">
           <div><dt>소속</dt><dd>${escape(agent.faction)}</dd></div>
           <div><dt>${upcoming ? '한국 출시 예정' : '한국 출시일'}</dt><dd><time datetime="${escape(releaseDateTime)}">${escape(releaseDate)}</time></dd></div>
-        </dl>
-        ${profile?.role ? `<p class="zzz-profile-role">${escape(profile.role)}</p>` : ''}
-      </div>
-    </header>
+        </dl>`,
+      role: profile?.role,
+      extraClass: 'zzz-profile-heading',
+      roleClass: 'zzz-profile-role',
+    }, escape)}
     ${agent.rankNote ? `<p class="zzz-rank-note">${escape(agent.rankNote)}</p>` : ''}
-    <nav class="zzz-profile-nav" aria-label="육성 상세 바로가기">
-      ${sections.map(([id, title]) => `<a href="#${id}">${title}</a>`).join('')}
-    </nav>
-    ${sections.map(([id, label, title = label], i) => `<section class="zzz-profile-section" id="${id}" aria-labelledby="heading-${id}">
-      <h2 id="heading-${id}">${title}</h2>
-      ${contents[i]}
+    ${profileNavigation(sections, 'zzz-profile-nav')}
+    ${Object.entries(sections).map(([key, { id, label }]) => key === 'operations'
+      ? profileOperations(sections.operations, playNotes(profile, escape), 'zzz-profile-operations')
+      : `<section class="zzz-profile-section" id="${id}" aria-labelledby="heading-${id}">
+      <h2 id="heading-${id}">${label}</h2>
+      ${contents[key]}
     </section>`).join('')}
     ${guide && hrefFor ? `<section class="zzz-profile-section" aria-labelledby="zzz-profile-related">
       <h2 id="zzz-profile-related">관련 가이드</h2>
