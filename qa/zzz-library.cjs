@@ -1,0 +1,115 @@
+const assert = require('node:assert/strict')
+const { existsSync } = require('node:fs')
+const { join } = require('node:path')
+const { profiles } = require('../site/zzz-agent-profiles.json')
+const catalog = require('../site/zzz-catalog-assets.json')
+const assets = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks'].flatMap(kind => Object.values(catalog[kind]))
+const { bosses, rotations } = require('../site/zzz-boss-teams.json')
+
+async function verifyZzzLibrary(browser, qaContext, testUrl) {
+  for (const width of [320, 390, 1280]) {
+    const context = await qaContext(browser, { viewport: { width, height: 800 }, hasTouch: width < 600 })
+    try {
+      const page = await context.newPage()
+      await page.goto(testUrl('games', 'zzz', 'bosses', 'index.html'))
+      const links = page.locator('.zzz-boss-index a[href^="#"]')
+      const cards = page.locator('section.zzz-boss:not(.zzz-stage)')
+      const stageIds = rotations.flatMap(r => r.battles.filter(b => b.bossId === null).map(b => b.id))
+      assert.deepEqual(await page.locator('section.zzz-stage').evaluateAll(nodes => nodes.map(n => n.id)), stageIds)
+      assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(n => n.id)), bosses.map(b => b.id))
+      for (const id of ['enemy-30004', 'enemy-300042', 'integrated-girtablullu']) {
+        const link = links.and(page.locator(`[href="#${id}"]`))
+        if (width < 600) await link.tap()
+        else {
+          await link.focus()
+          await page.keyboard.press('Enter')
+        }
+        const boss = bosses.find(b => b.id === id)
+        const card = page.locator(`section#${id}`)
+        await card.waitFor({ state: 'visible' })
+        assert.ok((await card.innerText()).includes(boss.counter))
+        const src = await card.locator('.zzz-boss-title img').evaluate(async img => {
+          await img.decode()
+          return img.currentSrc
+        })
+        assert.equal(src, testUrl(boss.image))
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+      if (width === 1280) {
+        const checked = await page.evaluate(async urls => {
+          const dimensions = []
+          for (let i = 0; i < urls.length; i += 16) {
+            const group = await Promise.all(urls.slice(i, i + 16).map(async url => {
+              const image = new Image()
+              image.src = url
+              await image.decode()
+              return [image.naturalWidth, image.naturalHeight]
+            }))
+            dimensions.push(...group)
+          }
+          return dimensions
+        }, assets.map(asset => testUrl(asset.path)))
+        assert.equal(checked.length, assets.length)
+        assert.ok(checked.every(([w, h]) => w > 0 && h > 0))
+      }
+    } finally {
+      await context.close()
+    }
+  }
+  if (existsSync(join(__dirname, '../games/zzz/agents', profiles[0].agentId, 'index.html'))) {
+    await verifyZzzProfilePages(browser, qaContext, testUrl)
+  }
+  console.log(`PASS 젠레스 보스 ${bosses.length}개 · 실제 이미지 ${assets.length}개 디코딩 · 320/390/1280px`)
+}
+
+async function verifyZzzProfilePages(browser, qaContext, testUrl) {
+  for (const width of [320, 390, 1280]) {
+    const context = await qaContext(browser, { viewport: { width, height: 800 }, hasTouch: width < 600 })
+    try {
+      const page = await context.newPage()
+      const cases = width === 1280 ? profiles : profiles.filter(p => ['1011', '1121', '1381', '1551'].includes(p.agentId))
+      for (const profile of cases) {
+        await page.goto(testUrl('games', 'zzz', 'agents', profile.agentId, 'index.html'))
+        const body = page.locator(`[data-zzz-agent-profile="${profile.agentId}"]`)
+        assert.equal(await body.locator('h1').innerText(), profile.name)
+        assert.ok((await body.locator('#setup').innerText()).includes(profile.skills.join(' → ')))
+        for (const option of profile.weaponOptions) {
+          const button = body.locator(`[data-profile-choice="w-engine"] [data-profile-option="${option.id}"]`)
+          if (width < 600) await button.tap()
+          else await button.press('Enter')
+          const panel = body.locator(`#w-engine-${option.id}`)
+          await panel.waitFor({ state: 'visible' })
+          assert.ok((await panel.innerText()).includes(option.reason))
+          const src = await panel.locator('img').evaluate(async img => { await img.decode(); return img.currentSrc })
+          assert.equal(src, testUrl(option.image))
+        }
+        for (const build of profile.discBuilds) {
+          const button = body.locator(`[data-profile-choice="disc"] [data-profile-option="${build.id}"]`)
+          if (width < 600) await button.tap()
+          else await button.press('Enter')
+          const panel = body.locator(`#disc-${build.id}`)
+          await panel.waitFor({ state: 'visible' })
+          assert.deepEqual(await panel.locator('[data-disc-slot] dl > div:first-child dd').allTextContents(),
+            build.slots.map(s => s.mainStat))
+          assert.deepEqual(await panel.locator('[data-disc-slot] img').evaluateAll(images =>
+            Promise.all(images.map(async img => { await img.decode(); return img.currentSrc }))),
+            build.slots.map(s => testUrl(s.image)))
+        }
+        const cinema = body.locator('.zzz-profile-cinema')
+        await cinema.locator(':scope > summary').press('Enter')
+        for (const item of profile.cinema) {
+          const actual = await cinema.locator(`[data-mindscape="${item.level}"]`).innerText()
+          if (item.verified === false) assert.ok(actual.includes(item.name) && actual.includes('미공개'))
+          else assert.ok(actual.includes(item.name) && actual.includes(item.effect))
+        }
+        for (const id of profile.teamIds) assert.ok(await body.locator(`[data-zzz-team="${id}"]`).count(), id)
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+    } finally {
+      await context.close()
+    }
+  }
+  console.log(`PASS 젠레스 에이전트 ${profiles.length}명 · W-엔진 전환 · 세팅별 6슬롯 · M1~M6 · 팀 링크`)
+}
+
+module.exports = { verifyZzzLibrary, verifyZzzProfilePages }

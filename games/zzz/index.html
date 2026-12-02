@@ -18,7 +18,7 @@
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/zzz.jpg">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="../../site/styles.css?v=58ed6f58805d"><style>
+    <link rel="stylesheet" href="../../site/styles.css?v=813d4b43f756"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -59,14 +59,12 @@
   white-space: nowrap;
 }
 .zzz-icon img { display: block; width: 18px; height: 18px; object-fit: contain; }
+.zzz-icon--specialties:has(img), .zzz-icon--elements:has(img) { background: #393741; }
 .zzz-icon--ranks { background: var(--cream); color: var(--cream-text); font-weight: 750; }
 .zzz-icon--ranks[data-zzz-icon-value="A"] { background: var(--soft); color: var(--muted); }
 .zzz-icon--ranks[data-zzz-icon-value="∞"] { background: var(--pink); color: var(--accent); }
 .zzz-catalog .catalog-tabs { margin-bottom: 14px; }
 #catalog-guide:not([hidden]) + #catalog-agents:not([hidden]) { margin-top: 14px; }
-.zzz-filters { margin-top: 12px; }
-.zzz-filters summary { width: fit-content; min-height: 44px; padding: 9px 6px; cursor: pointer; font-weight: 650; }
-.zzz-filters .character-filters { margin: 2px 0 12px; }
 .zzz-catalog .character-results { min-height: 54px; }
 .zzz-agent { align-content: start; color: var(--text); font: inherit; font-weight: 650; line-height: 1.35; }
 .zzz-agent .zzz-agent-portrait { object-fit: cover; object-position: center top; }
@@ -78,7 +76,7 @@
   .page-heading .back-link { margin-bottom: 4px; }
   .game-title .eyebrow { display: none; }
   .game-title .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
-  .zzz-catalog .catalog-tabs { margin-bottom: 10px; }
+  .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
 @media (max-width: 400px) {
   .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .86fr) minmax(0, 1fr); gap: 4px; }
@@ -92,12 +90,15 @@
   .zzz-catalog .character-search input,
   .zzz-catalog .character-sort select { min-height: 44px; }
   .zzz-catalog .character-search { min-height: 44px; padding-block: 0; }
-  .zzz-filters { margin-top: 6px; }
-  .zzz-catalog .character-results { min-height: 44px; padding-block: 2px; }
   .zzz-agent { padding-block: 7px; gap: 5px; }
 }
+@media (max-width: 360px) {
+  .zzz-catalog .catalog-tabs { margin-bottom: 3px; }
+  #catalog-agents .zzz-agent { padding-block: 5px; gap: 4px; }
+  #catalog-agents .zzz-agent > .zzz-agent-portrait { width: 70px; height: 70px; }
+}
 </style>
-    <script src="../../site/app.js?v=248adfe0e466" defer></script>
+    <script src="../../site/app.js?v=99115e1b691c" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -143,24 +144,23 @@
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a></div></div>
     <div id="catalog-agents" data-view-panel="agents">
-      <label class="search-box character-search"><span class="sr-only">에이전트 이름 또는 초성 검색</span>
-        <span aria-hidden="true">⌕</span><input type="search" data-character-query maxlength="80" placeholder="이름 또는 초성 검색"></label>
-      <details class="zzz-filters"><summary>등급·속성·특성 필터</summary>
-        <div class="character-filters"><fieldset class="character-facet"><legend>등급</legend><div class="facet-options">
-      <button type="button" data-character-rarity="S" aria-pressed="false"><span aria-hidden="true"></span><span>S급</span></button><button type="button" data-character-rarity="A" aria-pressed="false"><span aria-hidden="true"></span><span>A급</span></button><button type="button" data-character-rarity="∞" aria-pressed="false"><span aria-hidden="true"></span><span>전용 등급 (∞)</span></button>
-    </div></fieldset><fieldset class="character-facet"><legend>속성</legend><div class="facet-options">
-      <button type="button" data-character-element="물리" aria-pressed="false"><span aria-hidden="true"></span><span>물리</span></button><button type="button" data-character-element="불" aria-pressed="false"><span aria-hidden="true"></span><span>불</span></button><button type="button" data-character-element="얼음" aria-pressed="false"><span aria-hidden="true"></span><span>얼음</span></button><button type="button" data-character-element="전기" aria-pressed="false"><span aria-hidden="true"></span><span>전기</span></button><button type="button" data-character-element="에테르" aria-pressed="false"><span aria-hidden="true"></span><span>에테르</span></button><button type="button" data-character-element="바람" aria-pressed="false"><span aria-hidden="true"></span><span>바람</span></button><button type="button" data-character-element="루멘" aria-pressed="false"><span aria-hidden="true"></span><span>루멘</span></button><button type="button" data-character-element="서리" aria-pressed="false"><span aria-hidden="true"></span><span>서리</span></button><button type="button" data-character-element="현묵" aria-pressed="false"><span aria-hidden="true"></span><span>현묵</span></button><button type="button" data-character-element="서슬" aria-pressed="false"><span aria-hidden="true"></span><span>서슬</span></button>
-    </div></fieldset><fieldset class="character-facet"><legend>특성</legend><div class="facet-options">
-      <button type="button" data-character-path="강공" aria-pressed="false"><span aria-hidden="true"></span><span>강공</span></button><button type="button" data-character-path="격파" aria-pressed="false"><span aria-hidden="true"></span><span>격파</span></button><button type="button" data-character-path="이상" aria-pressed="false"><span aria-hidden="true"></span><span>이상</span></button><button type="button" data-character-path="지원" aria-pressed="false"><span aria-hidden="true"></span><span>지원</span></button><button type="button" data-character-path="방어" aria-pressed="false"><span aria-hidden="true"></span><span>방어</span></button><button type="button" data-character-path="명파" aria-pressed="false"><span aria-hidden="true"></span><span>명파</span></button><button type="button" data-character-path="단조" aria-pressed="false"><span aria-hidden="true"></span><span>단조</span></button>
-    </div></fieldset></div>
-      </details>
+      <div class="search-box character-search"><label class="sr-only" for="zzz-character-query">에이전트 이름 또는 초성 검색</label>
+        <span aria-hidden="true">⌕</span><input id="zzz-character-query" type="search" data-character-query maxlength="80" placeholder="이름 또는 초성 검색"><button type="button" data-character-clear hidden>조건 초기화</button></div>
+      <div class="character-filters zzz-filters" role="group" aria-label="에이전트 필터">
+        <fieldset class="character-facet"><legend>등급</legend><div class="facet-options" data-character-filter-row="rarity">
+      <button type="button" data-character-rarity="S" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span></span><span>S급</span></button><button type="button" data-character-rarity="A" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span></span><span>A급</span></button><button type="button" data-character-rarity="∞" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="∞" role="img" aria-label="전용 등급 (∞)" title="전용 등급 (∞)"><img src="../../site/assets/zzz/ranks/4-infinity.webp" alt="" width="20" height="20" decoding="async"></span></span><span>전용 등급 (∞)</span></button>
+    </div></fieldset><fieldset class="character-facet"><legend>속성</legend><div class="facet-options" data-character-filter-row="element">
+      <button type="button" data-character-element="물리" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="물리" title="물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span></span><span>물리</span></button><button type="button" data-character-element="불" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="불" title="불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span><span>불</span></button><button type="button" data-character-element="얼음" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span><span>얼음</span></button><button type="button" data-character-element="전기" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="전기" title="전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span><span>전기</span></button><button type="button" data-character-element="에테르" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span><span>에테르</span></button><button type="button" data-character-element="바람" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" role="img" aria-label="바람" title="바람"><img src="../../site/assets/zzz/elements/204.webp" alt="" width="20" height="20" decoding="async"></span></span><span>바람</span></button><button type="button" data-character-element="루멘" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="루멘" role="img" aria-label="루멘" title="루멘"><img src="../../site/assets/zzz/elements/300-lumiflux.webp" alt="" width="20" height="20" decoding="async"></span></span><span>루멘</span></button><button type="button" data-character-element="서리" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="서리" role="img" aria-label="서리" title="서리"><img src="../../site/assets/zzz/elements/202-frost.webp" alt="" width="20" height="20" decoding="async"></span></span><span>서리</span></button><button type="button" data-character-element="현묵" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="현묵" role="img" aria-label="현묵" title="현묵"><img src="../../site/assets/zzz/elements/205-auric-ink.webp" alt="" width="20" height="20" decoding="async"></span></span><span>현묵</span></button><button type="button" data-character-element="서슬" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="서슬" role="img" aria-label="서슬" title="서슬"><img src="../../site/assets/zzz/elements/200-honed-edge.webp" alt="" width="20" height="20" decoding="async"></span></span><span>서슬</span></button>
+    </div></fieldset><fieldset class="character-facet"><legend>특성</legend><div class="facet-options" data-character-filter-row="path">
+      <button type="button" data-character-path="강공" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="강공" title="강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span><span>강공</span></button><button type="button" data-character-path="격파" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="격파" title="격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span><span>격파</span></button><button type="button" data-character-path="이상" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="이상" title="이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span><span>이상</span></button><button type="button" data-character-path="지원" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="지원" title="지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span><span>지원</span></button><button type="button" data-character-path="방어" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="방어" title="방어"><img src="../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span></span><span>방어</span></button><button type="button" data-character-path="명파" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="명파" title="명파"><img src="../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span></span><span>명파</span></button><button type="button" data-character-path="단조" aria-pressed="false"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="단조" title="단조"><img src="../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span></span><span>단조</span></button>
+    </div></fieldset>
+      </div>
       <div class="character-results">
         <p class="result-count" role="status" data-character-count>62명</p>
         <label class="character-sort"><span>정렬</span><select data-character-sort>
-          <option value="release-desc">출시순 (최신 먼저)</option><option value="release-asc">출시순 (오래된 먼저)</option>
-          <option value="name-asc">가나다순 (오름차순)</option><option value="name-desc">가나다순 (내림차순)</option>
+          <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
+          <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
         </select></label>
-        <button type="button" data-character-clear hidden>조건 초기화</button>
       </div>
       <div class="character-grid" data-character-grid><a class="character-tile zzz-agent" href="../../games/zzz/agents/1631/index.html"
         data-agent="1631" data-character data-name="세베리안 로웰" data-search="세베리안 로웰"
@@ -168,7 +168,7 @@
         data-release-date="2026-11-11">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1631.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">세베리안 로웰</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" role="img" aria-label="속성 바람" title="속성 바람"><span aria-hidden="true">바람</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" role="img" aria-label="속성 바람" title="속성 바람"><img src="../../site/assets/zzz/elements/204.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1641/index.html"
         data-agent="1641" data-character data-name="피닉스 레파엘라" data-search="피닉스 레파엘라"
@@ -176,7 +176,7 @@
         data-release-date="2026-10-21">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1641.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">피닉스 레파엘라</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1621/index.html"
         data-agent="1621" data-character data-name="록시·이프리타·프라이스" data-search="록시·이프리타·프라이스"
@@ -184,7 +184,7 @@
         data-release-date="2026-09-30">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1621.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">록시·이프리타·프라이스</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" role="img" aria-label="속성 바람" title="속성 바람"><span aria-hidden="true">바람</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" role="img" aria-label="속성 바람" title="속성 바람"><img src="../../site/assets/zzz/elements/204.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1611/index.html"
         data-agent="1611" data-character data-name="클라렛·플린트" data-search="클라렛·플린트"
@@ -192,7 +192,7 @@
         data-release-date="2026-09-09">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1611.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">클라렛·플린트</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><span aria-hidden="true">단조</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="단조" role="img" aria-label="특성 단조" title="특성 단조"><img src="../../site/assets/zzz/specialties/7.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1591/index.html"
         data-agent="1591" data-character data-name="시그리드·드라주르" data-search="시그리드·드라주르"
@@ -200,7 +200,7 @@
         data-release-date="2026-08-19">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1591.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">시그리드·드라주르</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1581/index.html"
         data-agent="1581" data-character data-name="레미엘 댄" data-search="레미엘 댄"
@@ -208,7 +208,7 @@
         data-release-date="2026-07-29">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1581.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">레미엘 댄</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="루멘" role="img" aria-label="속성 루멘" title="속성 루멘"><span aria-hidden="true">루멘</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="루멘" role="img" aria-label="속성 루멘" title="속성 루멘"><img src="../../site/assets/zzz/elements/300-lumiflux.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1571/index.html"
         data-agent="1571" data-character data-name="노르마·할로웰" data-search="노르마·할로웰"
@@ -216,7 +216,7 @@
         data-release-date="2026-07-08">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1571.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">노르마·할로웰</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1561/index.html"
         data-agent="1561" data-character data-name="벨리나·에어기드" data-search="벨리나·에어기드"
@@ -224,7 +224,7 @@
         data-release-date="2026-06-17">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1561.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">벨리나·에어기드</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" role="img" aria-label="속성 바람" title="속성 바람"><span aria-hidden="true">바람</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" role="img" aria-label="속성 바람" title="속성 바람"><img src="../../site/assets/zzz/elements/204.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1551/index.html"
         data-agent="1551" data-character data-name="피로이스" data-search="피로이스"
@@ -232,7 +232,7 @@
         data-release-date="2026-06-17" data-rank-note="공식 소개와 전투 프로필에는 피로이스 전용 기호가 표시됩니다. 게임 데이터의 내부 분류는 S입니다.">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1551.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">피로이스</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="∞" role="img" aria-label="전용 등급 (∞)" title="전용 등급 (∞)"><span aria-hidden="true">∞</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="∞" role="img" aria-label="전용 등급 (∞)" title="전용 등급 (∞)"><img src="../../site/assets/zzz/ranks/4-infinity.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1531/index.html"
         data-agent="1531" data-character data-name="스타라이트·빌리" data-search="스타라이트·빌리|스타라이트 빌리 키드"
@@ -240,7 +240,7 @@
         data-release-date="2026-05-27">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1531.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">스타라이트·빌리</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><span aria-hidden="true">명파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1541/index.html"
         data-agent="1541" data-character data-name="프로미아" data-search="프로미아"
@@ -248,7 +248,7 @@
         data-release-date="2026-05-06">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1541.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">프로미아</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1521/index.html"
         data-agent="1521" data-character data-name="시시아" data-search="시시아"
@@ -256,7 +256,7 @@
         data-release-date="2026-04-15">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1521.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">시시아</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1511/index.html"
         data-agent="1511" data-character data-name="남궁우" data-search="남궁우"
@@ -264,7 +264,7 @@
         data-release-date="2026-03-24">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1511.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">남궁우</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1501/index.html"
         data-agent="1501" data-character data-name="아리아" data-search="아리아"
@@ -272,7 +272,7 @@
         data-release-date="2026-03-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1501.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">아리아</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1491/index.html"
         data-agent="1491" data-character data-name="수나" data-search="수나"
@@ -280,7 +280,7 @@
         data-release-date="2026-02-06">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1491.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">수나</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1431/index.html"
         data-agent="1431" data-character data-name="엽빛나" data-search="엽빛나"
@@ -288,7 +288,7 @@
         data-release-date="2025-12-30">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1431.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">엽빛나</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="서슬" role="img" aria-label="속성 서슬" title="속성 서슬"><span aria-hidden="true">서슬</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="서슬" role="img" aria-label="속성 서슬" title="속성 서슬"><img src="../../site/assets/zzz/elements/200-honed-edge.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1341/index.html"
         data-agent="1341" data-character data-name="자오" data-search="자오"
@@ -296,7 +296,7 @@
         data-release-date="2025-12-30">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1341.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">자오</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><span aria-hidden="true">방어</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1471/index.html"
         data-agent="1471" data-character data-name="반악" data-search="반악"
@@ -304,7 +304,7 @@
         data-release-date="2025-12-17">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1471.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">반악</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><span aria-hidden="true">명파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1481/index.html"
         data-agent="1481" data-character data-name="다이아린" data-search="다이아린"
@@ -312,7 +312,7 @@
         data-release-date="2025-11-26">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1481.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">다이아린</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1051/index.html"
         data-agent="1051" data-character data-name="이드하리" data-search="이드하리|이드하리 머피"
@@ -320,7 +320,7 @@
         data-release-date="2025-11-05">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1051.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">이드하리</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><span aria-hidden="true">명파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1451/index.html"
         data-agent="1451" data-character data-name="루시아" data-search="루시아|루시아 엘로웬"
@@ -328,7 +328,7 @@
         data-release-date="2025-10-15">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1451.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">루시아</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1441/index.html"
         data-agent="1441" data-character data-name="코마노 마나토" data-search="코마노 마나토"
@@ -336,7 +336,7 @@
         data-release-date="2025-10-15">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1441.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">코마노 마나토</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><span aria-hidden="true">명파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1301/index.html"
         data-agent="1301" data-character data-name="오피 &amp; 도깨비불" data-search="오피 &amp; 「도깨비불」|오피&amp;「도깨비불」|오피 마그누손|오피 도깨비불"
@@ -344,7 +344,7 @@
         data-release-date="2025-09-24">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1301.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">오피 &amp; 「도깨비불」</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1461/index.html"
         data-agent="1461" data-character data-name="시드" data-search="「시드」"
@@ -352,7 +352,7 @@
         data-release-date="2025-09-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1461.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">「시드」</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1401/index.html"
         data-agent="1401" data-character data-name="앨리스 타임필드" data-search="앨리스 타임필드"
@@ -360,7 +360,7 @@
         data-release-date="2025-08-06">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1401.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">앨리스 타임필드</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1411/index.html"
         data-agent="1411" data-character data-name="우키나미 유즈하" data-search="우키나미 유즈하"
@@ -368,7 +368,7 @@
         data-release-date="2025-07-16">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1411.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">우키나미 유즈하</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1391/index.html"
         data-agent="1391" data-character data-name="귤복복" data-search="귤복복"
@@ -376,7 +376,7 @@
         data-release-date="2025-06-25">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1391.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">귤복복</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1421/index.html"
         data-agent="1421" data-character data-name="반인호" data-search="반인호"
@@ -384,7 +384,7 @@
         data-release-date="2025-06-06">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1421.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">반인호</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><span aria-hidden="true">방어</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1371/index.html"
         data-agent="1371" data-character data-name="의현" data-search="의현"
@@ -392,7 +392,7 @@
         data-release-date="2025-06-06">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1371.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">의현</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="현묵" role="img" aria-label="속성 현묵" title="속성 현묵"><span aria-hidden="true">현묵</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><span aria-hidden="true">명파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="현묵" role="img" aria-label="속성 현묵" title="속성 현묵"><img src="../../site/assets/zzz/elements/205-auric-ink.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1291/index.html"
         data-agent="1291" data-character data-name="휴고" data-search="휴고|휴고 블라드"
@@ -400,7 +400,7 @@
         data-release-date="2025-05-14">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1291.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">휴고</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1331/index.html"
         data-agent="1331" data-character data-name="비비안" data-search="비비안|비비안 밴시"
@@ -408,7 +408,7 @@
         data-release-date="2025-04-23">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1331.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">비비안</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1361/index.html"
         data-agent="1361" data-character data-name="트리거" data-search="「트리거」"
@@ -416,7 +416,7 @@
         data-release-date="2025-04-02">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1361.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">「트리거」</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1381/index.html"
         data-agent="1381" data-character data-name="0호·엔비" data-search="0호·엔비"
@@ -424,7 +424,7 @@
         data-release-date="2025-03-12">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1381.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">0호·엔비</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1351/index.html"
         data-agent="1351" data-character data-name="펄크라 페리니" data-search="펄크라 페리니"
@@ -432,7 +432,7 @@
         data-release-date="2025-03-12">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1351.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">펄크라 페리니</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1321/index.html"
         data-agent="1321" data-character data-name="이블린 슈발리에" data-search="이블린 슈발리에"
@@ -440,7 +440,7 @@
         data-release-date="2025-02-12">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1321.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">이블린 슈발리에</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1311/index.html"
         data-agent="1311" data-character data-name="아스트라" data-search="아스트라|아스트라 야오"
@@ -448,7 +448,7 @@
         data-release-date="2025-01-22">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1311.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">아스트라</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1201/index.html"
         data-agent="1201" data-character data-name="아사바 하루마사" data-search="아사바 하루마사"
@@ -456,7 +456,7 @@
         data-release-date="2024-12-18">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1201.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">아사바 하루마사</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1091/index.html"
         data-agent="1091" data-character data-name="호시미 미야비" data-search="호시미 미야비"
@@ -464,7 +464,7 @@
         data-release-date="2024-12-18">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1091.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">호시미 미야비</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="서리" role="img" aria-label="속성 서리" title="속성 서리"><span aria-hidden="true">서리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="서리" role="img" aria-label="속성 서리" title="속성 서리"><img src="../../site/assets/zzz/elements/202-frost.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1161/index.html"
         data-agent="1161" data-character data-name="라이터" data-search="라이터"
@@ -472,7 +472,7 @@
         data-release-date="2024-11-27">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1161.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">라이터</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1221/index.html"
         data-agent="1221" data-character data-name="츠키시로 야나기" data-search="츠키시로 야나기"
@@ -480,7 +480,7 @@
         data-release-date="2024-11-06">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1221.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">츠키시로 야나기</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1171/index.html"
         data-agent="1171" data-character data-name="버니스" data-search="버니스|버니스 화이트"
@@ -488,7 +488,7 @@
         data-release-date="2024-10-16">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1171.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">버니스</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1071/index.html"
         data-agent="1071" data-character data-name="카이사르 킹" data-search="카이사르 킹"
@@ -496,7 +496,7 @@
         data-release-date="2024-09-25">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1071.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">카이사르 킹</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><span aria-hidden="true">방어</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1271/index.html"
         data-agent="1271" data-character data-name="세스 로웰" data-search="세스 로웰"
@@ -504,7 +504,7 @@
         data-release-date="2024-09-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1271.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">세스 로웰</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><span aria-hidden="true">방어</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1261/index.html"
         data-agent="1261" data-character data-name="제인 도" data-search="제인 도"
@@ -512,7 +512,7 @@
         data-release-date="2024-09-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1261.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">제인 도</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1251/index.html"
         data-agent="1251" data-character data-name="청의" data-search="청의"
@@ -520,7 +520,7 @@
         data-release-date="2024-08-14">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1251.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">청의</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1241/index.html"
         data-agent="1241" data-character data-name="주연" data-search="주연"
@@ -528,7 +528,7 @@
         data-release-date="2024-07-24">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1241.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">주연</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1041/index.html"
         data-agent="1041" data-character data-name="11호" data-search="「11호」"
@@ -536,7 +536,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1041.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">「11호」</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1181/index.html"
         data-agent="1181" data-character data-name="그레이스 하워드" data-search="그레이스 하워드"
@@ -544,7 +544,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1181.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">그레이스 하워드</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1021/index.html"
         data-agent="1021" data-character data-name="네코미야 마나" data-search="네코미야 마나|네코마타"
@@ -552,7 +552,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1021.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">네코미야 마나</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1031/index.html"
         data-agent="1031" data-character data-name="니콜 데마라" data-search="니콜 데마라"
@@ -560,7 +560,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1031.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">니콜 데마라</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><span aria-hidden="true">에테르</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="속성 에테르" title="속성 에테르"><img src="../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1151/index.html"
         data-agent="1151" data-character data-name="루시" data-search="루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오"
@@ -568,7 +568,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1151.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">루시</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1121/index.html"
         data-agent="1121" data-character data-name="벤 비거" data-search="벤 비거"
@@ -576,7 +576,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1121.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">벤 비거</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><span aria-hidden="true">방어</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1141/index.html"
         data-agent="1141" data-character data-name="본 리카온" data-search="본 리카온"
@@ -584,7 +584,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1141.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">본 리카온</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1081/index.html"
         data-agent="1081" data-character data-name="빌리 키드" data-search="빌리 키드"
@@ -592,7 +592,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1081.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">빌리 키드</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1131/index.html"
         data-agent="1131" data-character data-name="소우카쿠" data-search="소우카쿠"
@@ -600,7 +600,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1131.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">소우카쿠</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1211/index.html"
         data-agent="1211" data-character data-name="알렉산드리나 세바스티안" data-search="알렉산드리나 세바스티안"
@@ -608,7 +608,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1211.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">알렉산드리나 세바스티안</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><span aria-hidden="true">지원</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1111/index.html"
         data-agent="1111" data-character data-name="앤톤 이바노프" data-search="앤톤 이바노프"
@@ -616,7 +616,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1111.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">앤톤 이바노프</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1011/index.html"
         data-agent="1011" data-character data-name="엔비 데마라" data-search="엔비 데마라"
@@ -624,7 +624,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1011.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">엔비 데마라</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><span aria-hidden="true">전기</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="속성 전기" title="속성 전기"><img src="../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1191/index.html"
         data-agent="1191" data-character data-name="엘렌 조" data-search="엘렌 조"
@@ -632,7 +632,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1191.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">엘렌 조</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><span aria-hidden="true">얼음</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="속성 얼음" title="속성 얼음"><img src="../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1061/index.html"
         data-agent="1061" data-character data-name="코린 위크스" data-search="코린 위크스"
@@ -640,7 +640,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1061.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">코린 위크스</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><span aria-hidden="true">강공</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1101/index.html"
         data-agent="1101" data-character data-name="콜레다 벨로보그" data-search="콜레다 벨로보그"
@@ -648,7 +648,7 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1101.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">콜레다 벨로보그</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><span aria-hidden="true">S</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><span aria-hidden="true">불</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><span aria-hidden="true">격파</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a>
 <a class="character-tile zzz-agent" href="../../games/zzz/agents/1281/index.html"
         data-agent="1281" data-character data-name="파이퍼 휠" data-search="파이퍼 휠"
@@ -656,12 +656,12 @@
         data-release-date="2024-07-04">
         <img class="zzz-agent-portrait" src="../../site/assets/zzz/agents/1281.webp" width="100" height="100" alt="" decoding="async">
         <span class="zzz-agent-name">파이퍼 휠</span>
-        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><span aria-hidden="true">A</span></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><span aria-hidden="true">물리</span></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><span aria-hidden="true">이상</span></span></span>
+        <span class="zzz-meta-icons"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="속성 물리" title="속성 물리"><img src="../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="이상" role="img" aria-label="특성 이상" title="특성 이상"><img src="../../site/assets/zzz/specialties/3.webp" alt="" width="20" height="20" decoding="async"></span></span>
       </a></div>
       <p class="empty-state" data-character-empty hidden>이 조건에 맞는 에이전트가 없습니다.</p>
     </div>
   </section>
-  <script src="../../site/zzz-agents.js?v=1033b8642f8f" defer></script>
+  <script src="../../site/zzz-agents.js?v=8163ae7d3040" defer></script>
           <aside class="info-board"><h2>한국 서버 출시 기준</h2>
     <p><time datetime="2026-12-02T00:25:00+09:00">2026-12-02 00:25 KST</time></p>
     <a class="text-link" href="https://zenless.hoyoverse.com/ko-kr/main?page=character" target="_blank" rel="noopener noreferrer">공식 에이전트 소개 <span aria-hidden="true">↗</span></a>

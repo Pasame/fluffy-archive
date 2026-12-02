@@ -268,7 +268,7 @@ test('모든 전투와 대체안은 등록된 하나의 3인 편성을 그대로
 test('같은 보스의 다음 회차에는 이전 효과·상성·한정 추천이 따라오지 않는다', () => {
   const first = battleGuide(data, da, 'da-20261120-despair-1')
   assert.deepEqual(first.bossAffinity, { weaknesses: ['불', '바람'], resistances: [] })
-  assert.equal(first.boss.weaknesses, null)
+  assert.deepEqual(first.boss.weaknesses, [])
   const nextRotation = { id: 'other-season', effects: [{ id: 'new', name: '새 효과' }], battles: [
     { id: 'return', bossId: first.boss.id, effectIds: ['new'], recommendations: [] }
   ] }
@@ -278,7 +278,7 @@ test('같은 보스의 다음 회차에는 이전 효과·상성·한정 추천�
   assert.deepEqual(next.effects, nextRotation.effects)
   assert.deepEqual(next.recommendations, [])
   assert.equal(next.battle.score, undefined)
-  assert.equal(next.bossAffinity.weaknesses, null)
+  assert.deepEqual(next.bossAffinity, { weaknesses: [], resistances: [] })
   assert.equal(battleGuide(db, nextRotation.id, first.battle.id), null)
   assert.equal(battleGuide(db, 'missing', 'return'), null)
   assert.deepEqual(alternativesForTeam(db, 'missing'), [])

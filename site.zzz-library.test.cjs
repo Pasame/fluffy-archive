@@ -1,0 +1,278 @@
+const assert = require('node:assert/strict')
+const { createHash } = require('node:crypto')
+const fs = require('node:fs')
+const path = require('node:path')
+const test = require('node:test')
+const roster = require('./site/zzz-agents.json').agents
+const parties = require('./site/zzz-boss-teams.json')
+const builds = require('./site/zzz-agent-profiles.json')
+const manifest = require('./site/zzz-catalog-assets.json')
+const audit = require('./qa/zzz-boss-index-3.3.json')
+const { teamsForAgent, battleGuide } = require('./site/zzz-boss-teams.cjs')
+
+function index(records, key) {
+  const indexed = new Map(records.map(record => [record[key], record]))
+  assert.equal(indexed.size, records.length, '중복 ' + key)
+  return indexed
+}
+
+function sameMembers(actual, expected) {
+  assert.deepEqual([...actual].sort(), [...expected].sort())
+}
+
+function korean(text) {
+  assert.equal(typeof text, 'string')
+  assert.match(text, /[가-힣]/)
+  assert.doesNotMatch(text, /<Term:|<color=|OfficialName_|CardSkillDesc_/)
+}
+
+function source(url) {
+  assert.equal(new URL(url).protocol, 'https:')
+}
+
+const categories = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks']
+const allAssets = categories.flatMap(kind => Object.values(manifest[kind]))
+const art = index(allAssets, 'id')
+const pending = index(manifest.pending, 'gameId')
+const agents = index(roster, 'id')
+const kits = index(builds.profiles, 'agentId')
+const engines = index(builds.engines, 'gameId')
+const discs = index(builds.discSets, 'gameId')
+const bosses = index(parties.bosses, 'id')
+const bossCards = index(parties.bosses, 'gameId')
+const references = index(parties.sources, 'id')
+
+test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전수 대조한다', () => {
+  assert.equal(builds.verifiedAt, manifest.verifiedAt)
+  assert.match(builds.verifiedAt, /\+09:00$/)
+  builds.releaseSources.forEach(source)
+  sameMembers(kits.keys(), agents.keys())
+  const skillTypes = ['핵심 스킬', '일반 공격', '회피', '지원 스킬', '특수 스킬', '콤보 스킬']
+  for (const [id, kit] of kits) {
+    const agent = agents.get(id)
+    assert.equal(kit.name, agent.name)
+    korean(kit.role)
+    sameMembers(kit.skills, skillTypes)
+    assert.ok(kit.sources.some(s => s.url.endsWith('/' + id + '.json')))
+    assert.ok(kit.sources.some(s => s.url.startsWith('https://www.prydwen.gg/zenless/characters/')))
+    for (const section of [kit, ...kit.weaponOptions, ...kit.discBuilds, ...kit.stats, ...kit.cinema]) {
+      assert.ok(section.sources.length)
+      for (const s of section.sources) {
+        korean(s.label)
+        source(s.url)
+      }
+    }
+    assert.ok(kit.summary.includes(kit.role) && kit.summary.includes(kit.skills.join(' → ')))
+    sameMembers(kit.teamIds, teamsForAgent(parties, id).map(t => t.id))
+    assert.ok(kit.teamIds.length)
+    assert.ok(kit.weaponOptions.length >= 2)
+    index(kit.weaponOptions, 'id')
+    assert.ok(kit.weaponOptions.some(e => e.kind.startsWith('전용')))
+    for (const e of kit.weaponOptions) {
+      const engine = engines.get(e.id)
+      assert.equal(engine?.specialty, agent.specialty)
+      assert.equal(e.name, engine.name)
+      assert.equal(e.image, manifest.engines[e.id].path)
+      korean(e.reason)
+    }
+    assert.ok(kit.stats.length && kit.cinema.some(row => row.recommended))
+    for (const target of kit.stats) {
+      korean(target.condition)
+      assert.ok(kit.discBuilds.some(b => b.id === target.profileId))
+      if (target.recommended === '미확인') assert.match(target.condition, /미확인/)
+      else assert.match(target.recommended, /\d/)
+    }
+    assert.deepEqual(kit.cinema.map(c => c.level), [1, 2, 3, 4, 5, 6])
+    for (const c of kit.cinema) {
+      // Some official Korean titles use Latin letters, including Roxy M4.
+      assert.ok(c.name.trim())
+      if (c.effect === null) {
+        assert.equal(c.verified, false)
+        assert.match(kit.cinemaNote, /미공개|미확인/)
+      }
+      else korean(c.effect)
+    }
+    for (const point of kit.cinema.filter(c => c.recommended)) {
+      assert.ok(point.effect && point.verified !== false)
+      korean(point.reason)
+    }
+    assert.equal(art.get('agents-' + id)?.path, agent.portrait)
+    for (const [kind, name] of [['elements', agent.element], ['ranks', agent.rank], ['specialties', agent.specialty]]) {
+      assert.equal(manifest[kind][name]?.name, name, id + ' ' + name)
+    }
+  }
+  assert.notEqual(kits.get('1011').weaponOptions[0].id, kits.get('1381').weaponOptions[0].id)
+  assert.notEqual(kits.get('1081').weaponOptions[0].id, kits.get('1531').weaponOptions[0].id)
+})
+
+test('4+2 세트와 슬롯별 주·부옵션, 장비 목록의 양방향 참조를 검사한다', () => {
+  const usedDiscs = new Set()
+  const usedEngines = new Set()
+  const fixed = ['HP', '공격력', '방어력']
+  const base = ['공격력%', '방어력%', 'HP%']
+  const allowed = [
+    ...fixed.map(stat => [stat]),
+    [...base, '치명타 확률', '치명타 피해', '이상 마스터리'],
+    [...base, '관통률', '물리 피해', '불 속성 피해', '전기 속성 피해', '얼음 속성 피해', '에테르 피해', '바람 속성 피해'],
+    [...base, '충격력', '이상 장악력', '에너지 자동 회복'],
+  ]
+  const subs = [...fixed, ...base, '치명타 확률', '치명타 피해', '관통 수치', '이상 마스터리']
+  for (const kit of kits.values()) {
+    for (const e of kit.weaponOptions) usedEngines.add(e.id)
+    assert.ok(kit.discBuilds.length)
+    index(kit.discBuilds, 'id')
+    for (const build of kit.discBuilds) {
+      korean(build.condition)
+      assert.notEqual(build.fourPiece, build.twoPiece)
+      const four = discs.get(build.fourPiece)
+      const two = discs.get(build.twoPiece)
+      assert.deepEqual(build.sets, [four.name + ' 4세트', two.name + ' 2세트'])
+      assert.ok(build.reason.includes(four.fourPiece) && build.reason.includes(two.twoPiece))
+      sameMembers(build.slots.map(s => s.setId), [four, four, four, four, two, two].map(d => d.gameId))
+      usedDiscs.add(build.fourPiece)
+      usedDiscs.add(build.twoPiece)
+      assert.deepEqual(build.slots.map(s => s.slot), [1, 2, 3, 4, 5, 6])
+      for (const slot of build.slots) {
+        assert.equal(slot.image, manifest.discs[slot.setId].path)
+        assert.equal(slot.name, discs.get(slot.setId).name)
+        assert.ok(allowed[slot.slot - 1].includes(slot.mainStat), kit.name + ' ' + slot.mainStat)
+        assert.ok(slot.substats.length)
+        assert.equal(new Set(slot.substats).size, slot.substats.length)
+        assert.ok(slot.substats.every(s => subs.includes(s) && s !== slot.mainStat))
+      }
+    }
+  }
+  sameMembers(usedEngines, engines.keys())
+  sameMembers(usedDiscs, discs.keys())
+  for (const item of [...engines.values(), ...discs.values()]) {
+    korean(item.name)
+    const asset = art.get(item.assetId)
+    assert.equal(asset?.gameId, item.gameId)
+    assert.equal(asset.name, item.name)
+    source(item.source)
+    if (discs.has(item.gameId)) {
+      korean(item.fourPiece)
+      assert.match(item.twoPiece, /[가-힣]|HP/)
+    }
+  }
+})
+
+test('인게임 보스 카드, 변형 계보, 이미지 보류, 회차별 전투와 지점을 대조한다', () => {
+  source(audit.source)
+  sameMembers(audit.registeredIds, bossCards.keys())
+  sameMembers(Object.keys(audit.localizedNames), bossCards.keys())
+  sameMembers(Object.keys(audit.gameSprites), bossCards.keys())
+  const excluded = index(audit.excluded, 'gameId')
+  for (const id of excluded.keys()) assert.ok(!bossCards.has(id))
+  for (const b of bosses.values()) {
+    korean(b.name)
+    korean(b.counter)
+    source(b.intelSource)
+    assert.ok(b.intelSource.endsWith('/monster/' + b.gameId + '.json'))
+    assert.ok([b.name, ...(b.aliases ?? [])].includes(audit.localizedNames[b.gameId]), '도감 원문의 한국어 이름 ' + b.gameId)
+    if (!b.contents.length) assert.match(b.contentNote, /미확인/)
+    b.contents.forEach(korean)
+    for (const field of ['weaknesses', 'resistances']) {
+      if (b[field] === null) korean(b.affinityNote)
+      else {
+        assert.ok(Array.isArray(b[field]))
+        assert.equal(new Set(b[field]).size, b[field].length)
+        for (const element of b[field]) assert.ok(manifest.elements[element], element)
+      }
+    }
+    for (const ref of b.sources) source(references.get(ref).url)
+    const seen = new Set([b.id])
+    let parent = b.variantOf
+    while (parent) {
+      assert.ok(bosses.has(parent) && !seen.has(parent), b.name + ' 원본 관계')
+      seen.add(parent)
+      parent = bosses.get(parent).variantOf
+    }
+    if (b.baseEnemy) {
+      assert.ok(!bossCards.has(b.baseEnemy.gameId))
+      korean(b.baseEnemy.name)
+      source(b.baseEnemy.source)
+    }
+    const a = art.get('bosses-' + b.gameId)
+    if (a) {
+      assert.equal(a.name, b.name)
+      assert.equal(a.path, b.image)
+      assert.equal(manifest.bosses[b.id].id, a.id)
+      assert.equal(a.gameSprite, audit.gameSprites[b.gameId])
+      assert.ok(!pending.has(b.gameId))
+    } else {
+      assert.equal(b.image, undefined)
+      assert.equal(pending.get(b.gameId)?.name, b.name)
+    }
+  }
+  assert.equal(parties.bossCodex.verifiedAt, builds.verifiedAt)
+  const story = parties.bossCodex.storyRule
+  assert.deepEqual(story.weaknesses, [])
+  assert.deepEqual(story.resistances, [])
+  story.sources.forEach(id => source(references.get(id).url))
+  for (const entry of pending.values()) {
+    assert.equal(entry.gameSprite, audit.gameSprites[entry.gameId])
+    assert.ok(bossCards.has(entry.gameId))
+    source(entry.source)
+    source(entry.identitySource)
+    korean(entry.reason)
+  }
+  const rotation = parties.rotations.find(r => r.id === 'zzz-33-shiyu-defense-20261127')
+  assert.equal(rotation.battles.filter(b => b.bossId === null).length, 6)
+  for (const r of parties.rotations) {
+    for (const b of r.battles) {
+      const guide = battleGuide(parties, r.id, b.id)
+      assert.equal(guide.boss, b.bossId ? bosses.get(b.bossId) : null)
+      for (const rec of guide.recommendations) {
+        for (const member of rec.team.members) {
+          const ids = kits.get(member.agentId).teamIds
+          if (rec.team.scope === 'general') assert.ok(ids.includes(rec.team.id))
+        }
+      }
+    }
+  }
+  for (const team of parties.teams.filter(t => t.bangboo)) {
+    assert.equal(art.get('bangboos-' + team.bangboo.gameId)?.name, team.bangboo.name)
+  }
+  assert.deepEqual(bossCards.get('30012').weaknesses, ['얼음', '에테르'])
+  assert.deepEqual(bossCards.get('40009').resistances, [])
+  assert.equal(bossCards.get('40009').variantOf, bossCards.get('40006').id)
+  assert.notDeepEqual(bossCards.get('30008').resistances, bossCards.get('300083').resistances)
+})
+
+test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고아 파일이 없다', () => {
+  const paths = new Set()
+  for (const asset of art.values()) {
+    assert.match(asset.path, /^site\/assets\/(?:[\w-]+\/)+[\w-]+\.(?:webp|png|jpe?g)$/)
+    source(asset.source)
+    if (asset.identitySource) source(asset.identitySource)
+    assert.match(asset.gameId, /^\d+$/)
+    const binary = fs.readFileSync(path.join(__dirname, asset.path))
+    assert.equal(createHash('sha256').update(binary).digest('hex'), asset.sha256, asset.name)
+    paths.add(asset.path)
+  }
+  const dir = path.join(__dirname, 'site/assets/zzz')
+  for (const file of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (file.isFile()) {
+      const relative = path.relative(__dirname, path.join(file.parentPath ?? file.path, file.name))
+      assert.ok(paths.has(relative.split(path.sep).join('/')), relative)
+    }
+  }
+  for (const category of ['agents', 'engines', 'discs']) {
+    const expected = category === 'agents' ? agents : category === 'engines' ? engines : discs
+    sameMembers(Object.keys(manifest[category]), expected.keys())
+  }
+  sameMembers(Object.keys(manifest.bosses), parties.bosses.filter(b => b.image).map(b => b.id))
+  sameMembers(Object.keys(manifest.bangboos), new Set(parties.teams.flatMap(t => t.bangboo ? [t.bangboo.gameId] : [])))
+  for (const [kind, key] of [['elements', 'element'], ['specialties', 'specialty'], ['ranks', 'rank']]) {
+    sameMembers(Object.keys(manifest[kind]), new Set(roster.map(a => a[key])))
+  }
+  for (const [name, id] of [['서리','1091'], ['현묵','1371'], ['서슬','1431'], ['루멘','1581']]) {
+    const icon = manifest.elements[name]
+    assert.equal(icon.agentId, id)
+    source(icon.identitySource)
+  }
+  const infinity = art.get('ranks-4-infinity')
+  assert.equal(infinity.agentId, '1551')
+  assert.notEqual(infinity.sha256, art.get('ranks-4').sha256)
+})
