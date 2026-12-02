@@ -739,8 +739,8 @@ test('세베리안 슬롯과 노르마 앞자리 안내는 선택할 실제 세 
   assert.match(second, /data-zzz-slot-rule="1571" data-zzz-slot-from="3" data-zzz-slot-target="2"[\s\S]*?앞자리 <strong>2번 록시/);
   assert.doesNotMatch(cards.get('severian-roxy'), /data-zzz-slot-rule="1571"/);
   const potential = cards.get('guide-1141-1211-1631');
-  assert.match(potential, /class="zzz-team-reason zzz-formation-seat-note" data-zzz-slot-rule="1141"[\s\S]*?잠재력 6단계면 · 빠른 지원/);
+  assert.match(potential, /class="zzz-formation-seat-note" data-zzz-slot-rule="1141"[\s\S]*?잠재력 6단계면 · 빠른 지원/);
   const asLycaon = roster.agents.find(row => row.id === '1141');
   const lycaon = selection(agentRecommendationContent({ recommendations, agents: roster.agents, agent: asLycaon, prefix: '../../../../', escape }));
-  assert.match(lycaon.cards.get('guide-1141-1211-1631'), /class="zzz-team-reason zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141"/);
+  assert.match(lycaon.cards.get('guide-1141-1211-1631'), /class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141"/);
 });

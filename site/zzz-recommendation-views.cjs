@@ -133,7 +133,7 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
           ...(guide ? [{ label: `${agentName} · 자리 연계 공략`, url: guide }] : [])];
       });
       const notes = seatNotes.map(note =>
-        `<p class="zzz-team-reason zzz-formation-seat-note${potentialClass(note)}" data-zzz-slot-rule="${escape(note.agentId)}" data-zzz-slot-from="${note.from}" data-zzz-slot-target="${note.target}">
+        `<p class="zzz-formation-seat-note${potentialClass(note)}" data-zzz-slot-rule="${escape(note.agentId)}" data-zzz-slot-from="${note.from}" data-zzz-slot-target="${note.target}">
           ${potentialLabel(note)}빠른 지원 · <strong>${note.from}번 ${name(note.agentId)}</strong> → ${note.direction === 'previous' ? '앞자리' : '뒷자리'} <strong>${note.target}번 ${name(note.targetId)}</strong>${note.wraps ? ' (순환)' : ''}
         </p>`).join('');
       const seatDetails = seatNotes.map(note => `<div class="zzz-formation-seat-details${potentialClass(note)}">
