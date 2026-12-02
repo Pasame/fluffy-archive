@@ -18,8 +18,214 @@
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1402.png">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="../../site/styles.css?v=6b735211e200">
-    <script src="../../site/app.js?v=ee16ea2c5ced" defer></script>
+    <script data-archive-base="../../" data-catalog-game="hsr">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
+
+  function section(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'games/' + game + '/') return 'catalog';
+    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
+    if (relative === 'games/zzz/bosses/') return 'boss';
+    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+  }
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  let savedOnLoad = history.state?.[returnKey];
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind } = transfer;
+      source = { href, key, kind };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  if (current === 'agent') {
+    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
+    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
+    function readTeamLocation() {
+      const fieldset = teamSwitch();
+      if (!fieldset) return;
+      const requested = new URLSearchParams(location.search).get('team');
+      const options = teamOptions(fieldset);
+      const selected = options.find(option => option.value === requested) || options[0];
+      if (selected) selected.checked = true;
+    }
+    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
+    else readTeamLocation();
+    window.addEventListener('popstate', readTeamLocation);
+    document.addEventListener('change', event => {
+      const input = event.target;
+      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
+      const fieldset = input.closest('[data-zzz-team-main-switch]');
+      if (!fieldset) return;
+      const url = new URL(location.href);
+      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
+      else url.searchParams.set('team', input.value);
+      try { history.replaceState(history.state, '', url); }
+      catch { /* The radio still switches the team on restricted local files. */ }
+    });
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
+    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
+        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const scope = member && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    writeState({ [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem(transferKey, JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    writeState({ [returnKey]: null });
+    for (const id of saved.teamChoices || []) {
+      const choice = document.getElementById(id);
+      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
+    }
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const target = link || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
+    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -29,7 +235,7 @@
           <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
         </a>
         <nav aria-label="주 메뉴">
-          <a href="../../index.html#games">게임</a>
+          <a href="../../index.html#games" aria-current="page">게임</a>
           <a href="../../index.html#tools">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -41,7 +247,7 @@
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><a class="back-link" href="../../games/hsr/index.html?view=party&category=remembrance">← 기억 파티</a>
+    <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=remembrance">← 기억 파티</a>
       <article class="visual-article" data-party-preview="hsr-aglaea-remembrance">
         <script type="application/json" data-preview-data>{"members":[{"id":"1402","name":"아글라이아","role":"본체·의상공 연계 공격","guideId":"hsr-aglaea"},{"id":"1313","name":"선데이","role":"본체·의상공 행동 당김","guideId":"hsr-sunday"},{"id":"1512","name":"로빈•서머레토","role":"공격력·에너지·행동 지원","guideId":"hsr-robin-summeretto"},{"id":"1217","name":"곽향","role":"치유·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1403","name":"트리비","replaces":"1512","reason":"여러 적을 치고 저항 관통·추가 피해가 필요할 때. 아글라이아 필살기 주기를 다시 확인합니다."},{"id":"1309","name":"로빈","replaces":"1512","reason":"자태 중 여러 연계 공격으로 협주를 발동할 때."},{"id":"8008","name":"개척자(기억)","replaces":"1512","reason":"기억 정령과 아글라이아의 추가 행동을 연계할 때."},{"id":"1415","name":"키레네","replaces":"1512","reason":"황금의 후예 지원이 준비되어 아글라이아를 장기적으로 지원할 때."},{"id":"1414","name":"단항•등황","replaces":"1217","reason":"성혼 1 또는 에너지 회복 수단으로 자태를 유지할 수 있고 실드가 필요한 전투."}],"coreMemberIds":["1402"]}</script>
         <header class="party-header"><h1>아글라이아</h1><p data-base-summary>선데이의 행동 당김과 곽향의 에너지 지원으로 지고의 자태를 갱신합니다.</p></header>
@@ -49,52 +255,62 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1402"><div class="roster-member" data-member-preview="1402">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1402.png" alt="아글라이아" loading="lazy" width="256" height="256"></span><strong>아글라이아</strong><span>본체·의상공 연계 공격</span>
-        <a class="text-link" href="../../guides/hsr-aglaea/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aglaea/index.html" data-party-member="1402:roster:1402"><img class="member-face" src="../../site/assets/hsr/characters/1402.png" alt="" loading="lazy" width="256" height="256"><strong>아글라이아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>본체·의상공 연계 공격</span>
+
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1313"><div class="roster-member" data-member-preview="1313">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"></span><strong>선데이</strong><span>본체·의상공 행동 당김</span>
-        <a class="text-link" href="../../guides/hsr-sunday/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1313:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>본체·의상공 행동 당김</span>
+
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1512"><div class="roster-member" data-member-preview="1512">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="로빈•서머레토" loading="lazy" width="256" height="256"><span class="portrait-options"><button type="button" class="replacement-badge" title="로빈•서머레토 대체: 트리비" aria-label="로빈•서머레토 대체: 트리비 선택" data-party-option="1403" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="로빈•서머레토 대체: 트리비" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 대체: 로빈" aria-label="로빈•서머레토 대체: 로빈 선택" data-party-option="1309" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈•서머레토 대체: 로빈" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 대체: 개척자(기억)" aria-label="로빈•서머레토 대체: 개척자(기억) 선택" data-party-option="8008" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="로빈•서머레토 대체: 개척자(기억)" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 대체: 키레네" aria-label="로빈•서머레토 대체: 키레네 선택" data-party-option="1415" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="로빈•서머레토 대체: 키레네" loading="lazy" width="256" height="256"></button></span></span><strong>로빈•서머레토</strong><span>공격력·에너지·행동 지원</span>
-        <a class="text-link" href="../../guides/hsr-robin-summeretto/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>공격력·에너지·행동 지원</span>
+        <div class="portrait-options" role="group" aria-label="로빈•서머레토 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="로빈•서머레토 대신 트리비로 교체" aria-label="로빈•서머레토 대신 트리비로 교체" data-party-option="1403" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 대신 로빈로 교체" aria-label="로빈•서머레토 대신 로빈로 교체" data-party-option="1309" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 대신 개척자(기억)로 교체" aria-label="로빈•서머레토 대신 개척자(기억)로 교체" data-party-option="8008" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 대신 키레네로 교체" aria-label="로빈•서머레토 대신 키레네로 교체" data-party-option="1415" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1403" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256"><strong>트리비</strong><span>로빈•서머레토 대체</span>
-          <a class="text-link" href="../../guides/hsr-tribbie/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1309" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><strong>로빈</strong><span>로빈•서머레토 대체</span>
-          <a class="text-link" href="../../guides/hsr-robin/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="8008" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="개척자(기억)" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span>로빈•서머레토 대체</span>
-          <a class="text-link" href="../../guides/hsr-trailblazer-remembrance/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1415" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="키레네" loading="lazy" width="256" height="256"><strong>키레네</strong><span>로빈•서머레토 대체</span>
-          <a class="text-link" href="../../guides/hsr-cyrene/index.html">육성 보기 →</a></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1512:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1309" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1512:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="8008" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1415" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1512:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span>대체 후보 4명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1512" data-slot="1512" aria-pressed="true">로빈•서머레토로 복원</button>
           <ul><li data-replaces="1512">
-              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 트리비 선택"><img class="" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong></button>
-              <details><summary>교체 조건</summary><p>여러 적을 치고 저항 관통·추가 피해가 필요할 때. 아글라이아 필살기 주기를 다시 확인합니다.</p><a class="text-link" href="../../guides/hsr-tribbie/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1512">
-              <button type="button" class="replacement-character" data-party-option="1309" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 로빈 선택"><img class="" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈</strong></button>
-              <details><summary>교체 조건</summary><p>자태 중 여러 연계 공격으로 협주를 발동할 때.</p><a class="text-link" href="../../guides/hsr-robin/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1512">
-              <button type="button" class="replacement-character" data-party-option="8008" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 개척자(기억) 선택"><img class="" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong></button>
-              <details><summary>교체 조건</summary><p>기억 정령과 아글라이아의 추가 행동을 연계할 때.</p><a class="text-link" href="../../guides/hsr-trailblazer-remembrance/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1512">
-              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 키레네 선택"><img class="" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong></button>
-              <details><summary>교체 조건</summary><p>황금의 후예 지원이 준비되어 아글라이아를 장기적으로 지원할 때.</p><a class="text-link" href="../../guides/hsr-cyrene/index.html">육성 보기 →</a></details>
-            </li></ul>
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1512:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 트리비로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>여러 적을 치고 저항 관통·추가 피해가 필요할 때. 아글라이아 필살기 주기를 다시 확인합니다.</p></details>
+          </li><li data-replaces="1512">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1512:candidate:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1309" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 로빈로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>자태 중 여러 연계 공격으로 협주를 발동할 때.</p></details>
+          </li><li data-replaces="1512">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="8008" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 개척자(기억)로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>기억 정령과 아글라이아의 추가 행동을 연계할 때.</p></details>
+          </li><li data-replaces="1512">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1512:candidate:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 대신 키레네로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>황금의 후예 지원이 준비되어 아글라이아를 장기적으로 지원할 때.</p></details>
+          </li></ul>
         </details></div><div class="roster-slot" data-member-id="1217"><div class="roster-member" data-member-preview="1217">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"><span class="portrait-options"><button type="button" class="replacement-badge" title="곽향 대체: 단항•등황" aria-label="곽향 대체: 단항•등황 선택" data-party-option="1414" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="곽향 대체: 단항•등황" loading="lazy" width="256" height="256"></button></span></span><strong>곽향</strong><span>치유·에너지</span>
-        <a class="text-link" href="../../guides/hsr-huohuo/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·에너지</span>
+        <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 대신 단항•등황로 교체" aria-label="곽향 대신 단항•등황로 교체" data-party-option="1414" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1414" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span>곽향 대체</span>
-          <a class="text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html">육성 보기 →</a></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">곽향 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1217" data-slot="1217" aria-pressed="true">곽향로 복원</button>
           <ul><li data-replaces="1217">
-              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1217" aria-pressed="false" aria-label="곽향 대신 단항•등황 선택"><img class="" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong></button>
-              <details><summary>교체 조건</summary><p>성혼 1 또는 에너지 회복 수단으로 자태를 유지할 수 있고 실드가 필요한 전투.</p><a class="text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html">육성 보기 →</a></details>
-            </li></ul>
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1217" aria-pressed="false" aria-label="곽향 대신 단항•등황로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>성혼 1 또는 에너지 회복 수단으로 자태를 유지할 수 있고 실드가 필요한 전투.</p></details>
+          </li></ul>
         </details></div></div>
           <p class="party-note" data-base-note>아글라이아 성혼 1과 전광 여부에 따라 에너지·속도 세팅이 달라집니다.</p>
         </section>

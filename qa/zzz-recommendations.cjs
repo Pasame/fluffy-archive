@@ -10,6 +10,7 @@ const prefix = '/fluffy-archive/';
 const catalogPath = prefix + 'games/zzz/index.html';
 const bossPath = prefix + 'games/zzz/bosses/index.html';
 const agentPath = prefix + 'games/zzz/agents/1631/index.html';
+const roxyPath = prefix + 'games/zzz/agents/1621/index.html';
 const origins = {
   recommendations: 'https://zzz-recommendations.test',
   schedules: 'https://zzz-schedules.test',
@@ -54,7 +55,7 @@ function buildPages(variant) {
     if (variant === 'schedules') calendar.events.push(...schedules);
     fs.writeFileSync(path.join(site, 'calendar.json'), JSON.stringify(calendar));
     buildArchive(work, require('../art.json'));
-    return new Map([catalogPath, bossPath, agentPath].map(url =>
+    return new Map([catalogPath, bossPath, agentPath, roxyPath].map(url =>
       [url, fs.readFileSync(path.join(work, url.slice(prefix.length)), 'utf8')]));
   } finally {
     assert.equal(path.dirname(path.resolve(work)), temp);
@@ -165,7 +166,8 @@ async function verifyZzzRecommendations(browser) {
       assert.equal(await starter.locator('.zzz-team-members > li').count(), 3);
       const current = starter.locator('.zzz-team-person.zzz-team-current strong');
       assert.equal(await current.evaluate(el => el.firstChild.textContent), agent('1631').name);
-      assert.match(await current.textContent(), /현재 보고 있는 에이전트/);
+      assert.equal(await starter.locator('.zzz-team-current-marker').first().textContent(), '현재 캐릭터');
+      assert.equal(await starter.locator('[data-zzz-team-primary="1631"] a[href]').count(), 0);
       await starter.scrollIntoViewIfNeeded();
       assert.ok(await starter.locator('.zzz-team-members > li > div img').evaluateAll(async images => {
         await Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }));
@@ -264,6 +266,27 @@ async function verifyZzzRecommendations(browser) {
       assert.deepEqual(pageErrors, []);
 
       if (width === 390) {
+        const bossOrigin = origins.recommendations + bossPath + '?q=인페르노#' + trial.id;
+        await page.goto(bossOrigin);
+        const encounter = page.locator('#' + trial.id);
+        const openerSelector = '#' + trial.id + ' [data-zzz-team="severian-roxy"] [data-zzz-team-primary="1621"] [data-party-member]';
+        const opener = page.locator(openerSelector);
+        const effects = encounter.locator('.zzz-encounter-effects');
+        if (await effects.count()) await activate(effects.locator(':scope > summary'));
+        await opener.scrollIntoViewIfNeeded();
+        const originalTop = (await opener.boundingBox()).y;
+        await activate(opener.locator('img'));
+        await page.waitForURL(origins.recommendations + roxyPath);
+        const back = page.locator('[data-zzz-catalog-return]');
+        assert.match(await back.innerText(), /편성으로 돌아가기/);
+        await activate(back);
+        await page.waitForURL(url => url.hash === '#' + trial.id && url.searchParams.get('q') === '인페르노');
+        await page.waitForFunction(selector => document.activeElement?.matches(selector), openerSelector);
+        assert.ok(Math.abs((await opener.boundingBox()).y - originalTop) <= 8);
+        if (await effects.count()) assert.ok(await effects.evaluate(node => node.open));
+        assert.equal(await page.locator('[data-zzz-boss-search]').inputValue(), '인페르노');
+        assert.equal(await encounter.locator('[data-zzz-team="severian-roxy"] .zzz-team-reason').innerText(), matchupReason);
+
         await page.goto(origins.schedules + catalogPath);
         const calendar = page.getByRole('link', { name: '보스 도감', exact: true });
         await Promise.all([page.waitForURL(origins.schedules + bossPath), activate(calendar)]);

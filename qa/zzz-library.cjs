@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const { existsSync } = require('node:fs')
 const { join } = require('node:path')
 const { engines, profiles } = require('../site/zzz-agent-profiles.json')
+const skillBook = require('../site/skill-guides/zzz.json')
 const engineRanks = new Map(engines.map(({ gameId, rank }) => [gameId, rank]))
 const catalog = require('../site/zzz-catalog-assets.json')
 const assets = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks'].flatMap(kind => Object.values(catalog[kind]))
@@ -74,8 +75,11 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
         const body = page.locator(`[data-zzz-agent-profile="${profile.agentId}"]`)
         assert.equal(await body.locator('h1').innerText(), profile.name)
         const operations = body.locator('#zzz-profile-operations')
-        await operations.locator(':scope > summary').press('Enter')
-        assert.ok((await operations.innerText()).includes(profile.skills.join(' → ')))
+        assert.ok(await operations.evaluate(el => el.open))
+        const skills = skillBook.characters[profile.agentId].skills
+        assert.deepEqual(await operations.locator('.skill-priority:visible .skill-caption').evaluateAll(captions =>
+          captions.map(el => el.firstChild.textContent.trim())), skills.map(skill => skill.label))
+        assert.ok(await operations.locator('.skill-flow:visible img').count() >= 2)
         for (const option of profile.weaponOptions) {
           const button = body.locator(`[data-profile-choice="w-engine"] [data-profile-option="${option.id}"]`)
           if (width < 600) await button.tap()
@@ -93,7 +97,8 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
         }
         for (const build of profile.discBuilds) {
           const button = body.locator(`[data-profile-choice="disc"] [data-profile-option="${build.id}"]`)
-          if (width < 600) await button.tap()
+          if (profile.discBuilds.length === 1) assert.equal(await button.count(), 0)
+          else if (width < 600) await button.tap()
           else await button.press('Enter')
           const panel = body.locator(`#disc-${build.id}`)
           await panel.waitFor({ state: 'visible' })

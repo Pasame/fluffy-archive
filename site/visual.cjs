@@ -7,6 +7,7 @@ const releaseDates = require('./hsr-release-order.json').dates;
 const buildConditions = require('./build-conditions.json');
 const { coneDisplay } = require('./cone-labels.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
+const { skillGuide, skillSources } = require('./skill-guide.cjs');
 const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileSubstats } = require('./character-guide.cjs');
 const { characterCard, characterCatalogContent, characterClassification: classificationMarkup } = require('./character-catalog.cjs');
 const AhaEngine = require('../engine.js');
@@ -64,7 +65,7 @@ function substatsForSlot(mainStat, substats) {
   });
 }
 
-function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
+function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skillBook }) {
   const groupForParty = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group])));
   const byName = new Intl.Collator('ko').compare;
   function partyReleaseDate(doc) {
@@ -89,6 +90,8 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
   }
 
   const profileById = new Map(profiles.map(profile => [profile.id, profile]));
+  const guideByMemberId = new Map(docs.filter(doc => doc.game === 'hsr' && (doc.upcoming || profileById.has(doc.id)))
+    .map(doc => [(doc.upcoming || profileById.get(doc.id)).characterId, doc.id]));
 
   const characterFacets = [
     { key: 'element', legend: '속성', labels: 'elements' },
@@ -130,7 +133,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
   function characterPreviewHeading(doc, prefix) {
     const profile = doc.upcoming;
     return profileHeading({
-      name: doc.title,
+      name: profile.name,
       portrait: image('characters', profile.characterId, prefix, 'profile-portrait'),
       classification: characterClassification(profile, profile.rarity, prefix, characterFilters[doc.game]),
       status: `<small class="character-release">${escape(profile.version)} 미출시</small>`,
@@ -153,9 +156,9 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
         const variant = docs.find(item => item.id === id);
         return variant.party.members.find(member => member.id === variant.party.coreMemberIds[0]);
       });
-      return `<a class="party-tile" href="${prefix}guides/${doc.id}/index.html" data-party="${doc.party.category}" data-party-search="${escape(searchText)}" data-party-variants="${escape(JSON.stringify(searchVariants))}">
+      return `<a class="party-tile" href="${prefix}guides/${doc.id}/index.html" data-party="${doc.party.category}" data-party-open data-party-search="${escape(searchText)}" data-party-variants="${escape(JSON.stringify(searchVariants))}">
         <div class="party-faces">${leaders.map(member => image('characters', member.id, prefix, 'member-face', member.name)).join('')}</div>
-        <strong>${escape(doc.title)}</strong><span>효광 · 아하 · 펄 <span aria-hidden="true">→</span></span>
+        <strong>${escape(doc.title)}</strong><span>효광 · 아하 · 펄</span><span>편성 보기 <span aria-hidden="true">→</span></span>
       </a>`;
     }
     const group = groupForParty.get(doc.id);
@@ -171,9 +174,9 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
     }
     const destination = `${group?.id || doc.id}/index.html${params.size ? '?' + params : ''}`;
     const label = pinned && pinned.slot.id !== pinned.character.id ? `${pinned.slot.name} 자리 · ${pinned.character.name}` : doc.party.variant || '메인 딜러 편성';
-    return `<a class="party-tile" href="${prefix}guides/${escape(destination)}" data-party="${doc.party.category}" data-party-search="${escape(searchText)}">
-      <div class="party-faces">${roster.map(member => partyPortrait(member, alternatives, prefix)).join('')}</div>
-      <strong>${escape(doc.party.lead)}</strong><span>${escape(label)} <span aria-hidden="true">→</span></span>
+    return `<a class="party-tile" href="${prefix}guides/${escape(destination)}" data-party="${doc.party.category}" data-party-open data-party-search="${escape(searchText)}">
+      <div class="party-faces">${roster.map(member => image('characters', member.id, prefix, 'member-face', member.name)).join('')}</div>
+      <strong>${escape(doc.party.lead)}</strong><span>${escape(label)}${alternatives.length ? ` · 대체 후보 ${new Set(alternatives.map(candidate => candidate.id)).size}명` : ''}</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a>`;
   }
 
@@ -186,18 +189,20 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
     }));
   }
 
-  function partyPortrait(member, alternatives, prefix, slotId = '') {
-    const replacements = alternatives.filter(candidate => candidate.replaces === member.id);
-    const badges = replacements.map(candidate => {
-      const label = `${member.name} 대체: ${candidate.name}`;
-      const portrait = image('characters', candidate.id, prefix, 'alternative-face', label);
-      return slotId
-        ? `<button type="button" class="replacement-badge" title="${escape(label)}" aria-label="${escape(label)} 선택" data-party-option="${candidate.id}" data-slot="${slotId}" aria-pressed="false" data-replacement-badge="${member.id}">${portrait}</button>`
-        : `<span title="${escape(label)}" data-replacement-badge="${member.id}">${portrait}</span>`;
-    }).join('');
-    const options = badges ? `<span class="portrait-options">${badges}</span>` : '';
-    const portrait = image('characters', member.id, prefix, 'member-face', member.name);
-    return `<span class="party-portrait">${portrait}${options}</span>`;
+  function partyMemberProfile(person, prefix, slot, context) {
+    const guide = guideByMemberId.get(person.id);
+    const face = image('characters', person.id, prefix, 'member-face');
+    const identity = `${face}<strong>${escape(person.name)}</strong>`;
+    const memberKey = `${slot}:${context}:${person.id}`;
+    return guide ? `<a class="hsr-party-member-profile text-link" href="${prefix}guides/${escape(guide)}/index.html" data-party-member="${escape(memberKey)}">${identity}<span class="sr-only" data-formation-profile-action> 육성 보기</span>${context === 'roster' ? '<small data-current-party-member hidden>현재 캐릭터</small>' : ''}</a>`
+      : `<span class="hsr-party-member-profile">${identity}<small>육성 자료 준비 중</small></span>`;
+  }
+
+  function partyReplacementBadges(member, alternatives, prefix) {
+    return alternatives.length ? `<div class="portrait-options" role="group" aria-label="${escape(member.name)} 빠른 교체"><small aria-hidden="true">빠른 교체</small>${alternatives.map(candidate => {
+      const label = `${member.name} 대신 ${candidate.name}로 교체`;
+      return `<button type="button" class="replacement-badge" title="${escape(label)}" aria-label="${escape(label)}" data-party-option="${candidate.id}" data-slot="${member.id}" aria-pressed="false" data-replacement-badge="${member.id}">${image('characters', candidate.id, prefix, 'alternative-face')}</button>`;
+    }).join('')}</div>` : '';
   }
 
   function gameCatalog(ownDocs, prefix, kinds, card) {
@@ -235,7 +240,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [] }) {
         } else if (kind === 'party') {
           content = `<div class="search-box party-search"><label class="sr-only" for="party-query">파티·편성 캐릭터 검색</label><span aria-hidden="true">⌕</span><input id="party-query" type="search" placeholder="파티·편성 캐릭터 검색" maxlength="80" data-party-query></div>
             <div class="filter-chips party-categories" role="group" aria-label="파티 유형">${partyCategories.map(([key, name], index) => `<button type="button" data-category="${key}" aria-pressed="${index === 0}">${name}</button>`).join('')}</div>
-            <div class="section-heading"><h2 data-party-heading>메인 딜러 선택</h2><p class="eyebrow">최신 딜러순 · 작은 얼굴은 대체 후보</p></div>
+            <div class="section-heading"><h2 data-party-heading>메인 딜러 선택</h2><p class="eyebrow">최신 딜러순 · 카드에서 편성 보기</p></div>
             <div class="party-results"><p class="result-count" role="status" data-party-count></p><button type="button" data-party-clear hidden>검색 지우기</button></div>
             <div class="party-grid">${parties.map(doc => partyTile(doc, prefix)).join('')}</div>
             <p class="empty-state" data-party-empty hidden>이 유형에 맞는 파티가 없습니다. 다른 유형을 고르거나 검색어를 바꿔 주세요.</p>`;
@@ -396,6 +401,12 @@ ${variantChoices}
     const profile = profiles.find(item => item.id === doc.id);
     const upgrade = upgrades.characters[profile.characterId];
     const operations = detailedSections(doc.sections);
+    const entry = skillBook?.characters[doc.id];
+    const visualGuide = skillGuide(skillBook, entry, prefix, escape);
+    const enhanced = upgrade && upgrade.kind !== 'affinitive';
+    const basicGuide = enhanced && entry ? skillGuide(skillBook, entry, prefix, escape, { skills: entry.beforeSkills || [], flows: entry.beforeFlows || [] }) : '';
+    const classification = characterFilters[doc.game];
+    const classificationPrefix = `${classification.elements[profile.element]} · ${classification.paths[profile.path]}. `;
     const builds = profile.targetBuilds;
     if (builds && (!builds.length || new Set(builds.map(build => build.id)).size !== builds.length || builds.some(build => !/^[a-z0-9-]+$/.test(build.id)))) {
       throw new Error(`Invalid target builds: ${doc.id}`);
@@ -438,14 +449,14 @@ ${variantChoices}
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>${escape(build.reason)}</p></details>`;
     }
     const relicSection = builds
-      ? `<section class="visual-section" id="${sections.equipment.id}"><h2>${sections.equipment.label}</h2>${buildChoices('relic')}<div id="substats" class="profile-substat-anchor">${builds.map((build, index) => {
+      ? `<section class="visual-section" id="${sections.equipment.id}"><h2>${sections.equipment.label}</h2>${buildChoices('relic')}<div id="substats" class="profile-substat-anchor">${builds.map(build => {
         const relic = build.relicBuild || profile.relicBuilds.find(item => item.id === build.relicBuildId);
         if (!relic) throw new Error(`Missing build equipment: ${doc.id}/${build.id}`);
-        return `<div id="build-relic-${build.id}" data-build-panel="${build.id}"${index ? ' hidden' : ''}>${relicContents(relic)}</div>`;
+        return `<div id="build-relic-${build.id}" data-build-panel="${build.id}">${relicContents(relic)}</div>`;
       }).join('')}</div></section>`
-      : `<section class="visual-section" id="${sections.equipment.id}" data-choice-group data-relic-group><h2>${sections.equipment.label}</h2><div class="filter-chips build-choices" role="group" aria-label="유물 세팅">${profile.relicBuilds.map((build, index) => `<button type="button" data-choice="relic-${index}" data-relic-id="${escape(build.id)}" aria-controls="relic-${index}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div><div id="substats" class="profile-substat-anchor">${profile.relicBuilds.map((build, index) => `<div id="relic-${index}" data-choice-panel${index ? ' hidden' : ''}>${relicContents(build)}</div>`).join('')}</div></section>`;
+      : `<section class="visual-section" id="${sections.equipment.id}" data-choice-group data-relic-group><h2>${sections.equipment.label}</h2>${profile.relicBuilds.length > 1 ? `<div class="filter-chips build-choices" role="group" aria-label="유물 세팅">${profile.relicBuilds.map((build, index) => `<button type="button" data-choice="relic-${index}" data-relic-id="${escape(build.id)}" aria-controls="relic-${index}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>` : ''}<div id="substats" class="profile-substat-anchor">${profile.relicBuilds.map((build, index) => `<div id="relic-${index}" data-choice-panel>${relicContents(build)}</div>`).join('')}</div></section>`;
     const targetPanels = builds
-      ? `${buildChoices('target')}${builds.map((build, index) => `<div id="build-target-${build.id}" data-build-panel="${build.id}"${index ? ' hidden' : ''}>${statTable(profile, build, `build-${build.id}-`)}</div>`).join('')}`
+      ? `${buildChoices('target')}${builds.map(build => `<div id="build-target-${build.id}" data-build-panel="${build.id}">${statTable(profile, build, `build-${build.id}-`)}</div>`).join('')}`
       : statTable(profile, profile);
     const relatedParties = docs.filter(item => item.party && (profile.related.includes(item.id) || item.party.members.some(member => member.guideId === doc.id))).sort(newestPartyFirst);
     return `<div class="character-guide">
@@ -454,7 +465,7 @@ ${variantChoices}
         name: profile.name,
         portrait: image('characters', profile.characterId, prefix, 'profile-portrait'),
         classification: characterClassification(profile, rarityById.get(profile.characterId), prefix, characterFilters[doc.game]),
-        role: profile.role,
+        role: profile.role.startsWith(classificationPrefix) ? profile.role.slice(classificationPrefix.length) : profile.role,
       }, escape)}
       ${profileNavigation(sections)}
 ${upgradeComparison(profile, doc)}
@@ -471,9 +482,11 @@ ${upgradeComparison(profile, doc)}
 ${targetPanels}
         </section>
         ${profileOperations(sections.operations, `
-          ${upgrade ? `<div class="operation-after">${operations}</div><p class="operation-before">${escape(upgrade.before)} <a href="#upgrade-effects">효과 비교 보기 ↑</a></p>` : operations}
-          <a class="text-link" href="${prefix}tools/aha/index.html">아하 속도 계산기 →</a>
-        `)}
+          ${enhanced ? `<div class="operation-after">${visualGuide}</div><div class="operation-before">${basicGuide || `<p>${escape(upgrade.before)}</p>`}</div>` : visualGuide}
+          <details class="equipment-reason${enhanced ? ' operation-after' : ''}"><summary>운영 자세히</summary>${operations}</details>
+          ${skillSources(entry, escape)}
+          ${CALCULATOR_SLOTS[profile.characterId] ? `<a class="text-link" href="${prefix}tools/aha/index.html">아하 속도 계산기 →</a>` : ''}
+        `, '', Boolean(visualGuide))}
         <section class="visual-section" id="${sections.upgrades.id}"><h2>${sections.upgrades.label}</h2><p class="investment-note">${escape(profile.eidolonAdvice)}</p><div class="eidolon-list">${profile.eidolons.map(eidolon => {
           const changed = upgrade?.changes?.find(change => change.rank === eidolon.level);
           return `<details><summary><span class="eidolon-number">${eidolon.level}</span>${changed ? `<span class="rank-before">${escape(changed.originalName)}</span>` : ''}<span${changed ? ' class="rank-after"' : ''}>${escape(eidolon.short)}</span>${eidolon.recommended ? '<span class="recommend-tag">추천</span>' : ''}</summary>${changed ? `<p class="rank-before">${escape(changed.before)}</p>` : ''}<p${changed ? ' class="rank-after"' : ''}>${escape(eidolon.detail)}</p></details>`;
@@ -516,26 +529,22 @@ ${targetPanels}
     const roster = party.members.map(member => {
       const alternatives = (party.alternatives || []).filter(alternative => alternative.replaces === member.id);
       const card = `<div class="roster-member" data-member-preview="${member.id}">
-        ${partyPortrait(member, alternatives, prefix, member.id)}<strong>${escape(member.name)}</strong><span>${escape(member.role)}</span>
-        ${member.guideId ? `<a class="text-link" href="${prefix}guides/${member.guideId}/index.html">육성 보기 →</a>` : ''}
+        ${partyMemberProfile(member, prefix, member.id, 'roster')}<span>${escape(member.role)}</span>
+        ${partyReplacementBadges(member, alternatives, prefix)}
         ${coreIds.has(member.id) ? '<small>메인 고정</small>' : ''}</div>`;
-      const previewCards = alternatives.map(alternative => {
-        const profile = profiles.find(item => item.characterId === alternative.id);
-        return `<div class="roster-member" data-member-preview="${alternative.id}" hidden>
-          ${image('characters', alternative.id, prefix, 'member-face', alternative.name)}<strong>${escape(alternative.name)}</strong><span>${escape(member.name)} 대체</span>
-          ${profile ? `<a class="text-link" href="${prefix}guides/${profile.id}/index.html">육성 보기 →</a>` : ''}</div>`;
-      }).join('');
+      const previewCards = alternatives.map(alternative => `<div class="roster-member" data-member-preview="${alternative.id}" hidden>
+        ${partyMemberProfile(alternative, prefix, member.id, 'roster')}<span>${escape(member.name)} 대체</span></div>`).join('');
       const alternativesHtml = alternatives.length ? `
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">${escape(member.name)} </span>대체 후보 ${alternatives.length}명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="${member.id}" data-slot="${member.id}" aria-pressed="true">${escape(member.name)}로 복원</button>
-          <ul${alternatives.length >= 5 ? ` class="many-alternatives" tabindex="0" aria-label="${escape(member.name)} 대체 후보 목록"` : ''}>${alternatives.map(alternative => {
-            const profile = profiles.find(item => item.characterId === alternative.id);
-            return `<li data-replaces="${member.id}">
-              <button type="button" class="replacement-character" data-party-option="${alternative.id}" data-slot="${member.id}" aria-pressed="false" aria-label="${escape(member.name)} 대신 ${escape(alternative.name)} 선택">${image('characters', alternative.id, prefix)}<strong>${escape(alternative.name)}</strong></button>
-              <details><summary>교체 조건</summary><p>${escape(alternative.reason)}</p>${profile ? `<a class="text-link" href="${prefix}guides/${profile.id}/index.html">육성 보기 →</a>` : ''}</details>
-            </li>`;
-          }).join('')}</ul>
+          <ul${alternatives.length >= 5 ? ` class="many-alternatives" tabindex="0" aria-label="${escape(member.name)} 대체 후보 목록"` : ''}>${alternatives.map(alternative => `<li data-replaces="${member.id}">
+            <div class="replacement-actions">
+              ${partyMemberProfile(alternative, prefix, member.id, 'candidate')}
+              <button type="button" class="replacement-character" data-party-option="${alternative.id}" data-slot="${member.id}" aria-pressed="false" aria-label="${escape(member.name)} 대신 ${escape(alternative.name)}로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>${escape(alternative.reason)}</p></details>
+          </li>`).join('')}</ul>
         </details>` : '';
       return `<div class="roster-slot" data-member-id="${member.id}">${card}${previewCards}<small data-guide-fixed hidden>캐릭터 고정</small>${alternativesHtml}</div>`;
     }).join('');
@@ -549,7 +558,7 @@ ${targetPanels}
     </div>` : '';
     const grouped = groupForParty.has(doc.id);
     const heading = grouped ? `<h2>${escape(party.lead)}</h2>` : `<h1>${escape(party.lead)}</h1>`;
-    return `${grouped ? '' : `<a class="back-link" href="${prefix}games/hsr/index.html?view=party&category=${party.category}">← ${categories[party.category]} 파티</a>`}
+    return `${grouped ? '' : `<a class="back-link" data-party-return href="${prefix}games/hsr/index.html?view=party&category=${party.category}">← ${categories[party.category]} 파티</a>`}
       <article class="visual-article" data-party-preview="${doc.id}">
         <script type="application/json" data-preview-data>${previewData}</script>
         <header class="party-header">${heading}<p data-base-summary>${escape(doc.summary)}</p></header>
@@ -568,7 +577,7 @@ ${targetPanels}
           </div>
         </section>
         ${sources(doc)}
-      </article>`;
+      </article>`.replace(/^[ \t]+$/gm, '');
   }
   function partyGroupDetail(group, prefix) {
     const variants = group.variants.map(id => docs.find(doc => doc.id === id));
@@ -577,7 +586,7 @@ ${targetPanels}
       return `<button type="button" class="party-lead-choice" data-choice="party-${doc.id}" aria-controls="party-${doc.id}" aria-pressed="${index === 0}">${image('characters', member.id, prefix)}<span>${escape(doc.party.lead)}</span></button>`;
     }).join('');
     const panels = variants.map((doc, index) => `<div id="party-${doc.id}" data-choice-panel${index ? ' hidden' : ''}>${partyDetail(doc, prefix)}</div>`).join('');
-    return `<a class="back-link" href="${prefix}games/hsr/index.html?view=party&category=${group.category}">← ${categories[group.category]} 파티</a>
+    return `<a class="back-link" data-party-return href="${prefix}games/hsr/index.html?view=party&category=${group.category}">← ${categories[group.category]} 파티</a>
       <header class="party-header"><h1>${escape(group.title)}</h1><p>효광 · 아하 · 펄 기본 편성</p></header>
       <section data-choice-group data-party-group aria-label="메인 딜러별 파티">
         <div class="party-lead-choices" role="group" aria-label="메인 딜러 선택">${buttons}</div>${panels}

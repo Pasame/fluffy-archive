@@ -201,6 +201,16 @@ for (const doc of parties) {
   const group = groupForParty.get(doc.id);
   const pageHtml = fs.readFileSync(path.join(root, `guides/${group?.id || doc.id}/index.html`), 'utf8');
   const html = group ? pageHtml.split(`id="party-${doc.id}"`)[1].split('data-choice-panel')[1].split('<div id="party-')[0] : pageHtml;
+  const memberLinks = new Map([...html.matchAll(/<a class="hsr-party-member-profile text-link" href="([^"]+)" data-party-member="([^"]+)">([\s\S]*?)<\/a>/g)]
+    .map(([, href, key, content]) => [key, { href, content }]));
+  assert.equal(memberLinks.size, 4 + doc.party.alternatives.length * 2, doc.id + ' has one profile link per mentor and candidate occurrence');
+  for (const [key, { href, content }] of memberLinks) {
+    const id = key.split(':').at(-1);
+    const profile = profiles.find(item => item.characterId === id);
+    assert.equal(href, `../../guides/${profile.id}/index.html`, doc.id + '/' + key);
+    assert.ok(content.includes('<img') && content.includes(encodeHtml(profile.name)));
+    assert.doesNotMatch(content, /<(?:button|summary)\b/);
+  }
   for (const alternative of doc.party.alternatives) {
     assert.ok(!doc.party.coreMemberIds.includes(alternative.replaces), `${doc.id}: fixed damage dealers are not replaced`);
     assert.ok(doc.party.members.some(member => member.id === alternative.replaces), `${doc.id} replacement target exists`);
@@ -281,8 +291,9 @@ for (const doc of previews) {
   const page = fs.readFileSync(path.join(root, `guides/${doc.id}/index.html`), 'utf8');
   assertCharacterClassification(page.match(/<div class="profile-header profile-preview">[\s\S]*?<small class="character-release">/)?.[0],
     doc.upcoming, doc.upcoming.rarity, `${doc.id} preview header`);
-  const rarityFact = page.match(/<dt>성급<\/dt>\s*<dd>([\s\S]*?)<\/dd>/)?.[1];
-  assertCharacterStars(rarityFact, doc.upcoming.rarity, `${doc.id} quick fact`);
+  assert.ok(page.includes('class="character-guide"') && page.includes('aria-label="육성 상세 바로가기"'));
+  assert.ok(page.includes(`<h1>${doc.upcoming.name}</h1>`));
+  assert.ok(!page.includes('<dt>성급</dt>'), `${doc.id} shows the named rating once, in the shared header`);
   assert.ok(page.includes('버전 미출시'));
 }
 const searchPage = fs.readFileSync(path.join(root, 'search/index.html'), 'utf8');
@@ -294,6 +305,8 @@ for (const profile of profiles) {
   const partyCards = page.match(/<section[^>]+id="parties"[\s\S]*?<\/section>/)[0];
   const linkedSlots = new Set();
   for (const [, href, card] of partyCards.matchAll(/<a class="party-tile" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    assert.ok(card.includes('편성 보기'));
+    assert.doesNotMatch(card, /data-replacement-badge|<button\b/, 'read-only summary cards do not mimic replacement controls');
     const target = new URL(href.replaceAll('&amp;', '&'), 'https://example.org/guides/' + profile.id + '/');
     const teamId = target.searchParams.get('party') || target.pathname.split('/')[2];
     const viewed = target.searchParams.get('member');
@@ -317,7 +330,8 @@ for (const profile of profiles) {
   assertCharacterClassification(characterTiles.get(profile.id), profile, rarity, `${profile.id} tile`);
   assertCharacterClassification(page.match(/<header class="profile-header">[\s\S]*?<\/header>/)?.[0], profile, rarity, `${profile.id} guide header`);
   assert.match(page, /id="operations">\s*<summary>기본 운영<\/summary>/);
-  assert.ok(page.includes('tools/aha/index.html'));
+  if (profile.path === 'elation' || ['곽향', '스파클', '히아킨'].includes(profile.name)) assert.ok(page.includes('tools/aha/index.html'));
+  if (profile.id === 'hsr-robin') assert.ok(!page.includes('tools/aha/index.html'));
   assert.ok(!page.includes('undefined'));
   const coneSection = page.split('id="cones"')[1].split('<section')[0];
   for (const [index, cone] of profile.cones.entries()) {
@@ -653,8 +667,9 @@ for (const [index, page] of zzzProfilePages.entries()) {
   assert.ok(html.includes(`<meta property="og:url" content="${siteUrl}${page}">`), `${page} publishes its own URL`);
   assert.ok(html.includes(`<meta property="og:image" content="${siteUrl}${agent.portrait}">`), `${page} uses its own portrait`);
   const sections = [...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(sections, profileSections, `${page} provides the five profile sections in order`);
-  for (const section of profileSections) assert.ok(html.includes(`href="#${section}"`), `${page} links to ${section}`);
+  const expectedSections = agent.releaseStatus === 'upcoming' ? ['w-engines', 'setup', 'mindscape'] : profileSections;
+  assert.deepEqual(sections, expectedSections, `${page} provides confirmed profile sections in order`);
+  for (const section of expectedSections) assert.ok(html.includes(`href="#${section}"`), `${page} links to ${section}`);
   const teamCard = /<section[^>]+id="recommended-teams"[^>]*>[\s\S]*?<article[^>]+data-zzz-team=/;
   if (agent.releaseStatus === 'upcoming') {
     assert.doesNotMatch(html, teamCard, `${page} has no live-team recommendations before release`);

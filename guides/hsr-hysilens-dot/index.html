@@ -18,8 +18,214 @@
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1410.png">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="../../site/styles.css?v=6b735211e200">
-    <script src="../../site/app.js?v=ee16ea2c5ced" defer></script>
+    <script data-archive-base="../../" data-catalog-game="hsr">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
+
+  function section(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'games/' + game + '/') return 'catalog';
+    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
+    if (relative === 'games/zzz/bosses/') return 'boss';
+    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+  }
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  let savedOnLoad = history.state?.[returnKey];
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind } = transfer;
+      source = { href, key, kind };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  if (current === 'agent') {
+    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
+    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
+    function readTeamLocation() {
+      const fieldset = teamSwitch();
+      if (!fieldset) return;
+      const requested = new URLSearchParams(location.search).get('team');
+      const options = teamOptions(fieldset);
+      const selected = options.find(option => option.value === requested) || options[0];
+      if (selected) selected.checked = true;
+    }
+    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
+    else readTeamLocation();
+    window.addEventListener('popstate', readTeamLocation);
+    document.addEventListener('change', event => {
+      const input = event.target;
+      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
+      const fieldset = input.closest('[data-zzz-team-main-switch]');
+      if (!fieldset) return;
+      const url = new URL(location.href);
+      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
+      else url.searchParams.set('team', input.value);
+      try { history.replaceState(history.state, '', url); }
+      catch { /* The radio still switches the team on restricted local files. */ }
+    });
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
+    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
+        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const scope = member && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    writeState({ [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem(transferKey, JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    writeState({ [returnKey]: null });
+    for (const id of saved.teamChoices || []) {
+      const choice = document.getElementById(id);
+      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
+    }
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const target = link || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
+    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -29,7 +235,7 @@
           <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
         </a>
         <nav aria-label="주 메뉴">
-          <a href="../../index.html#games">게임</a>
+          <a href="../../index.html#games" aria-current="page">게임</a>
           <a href="../../index.html#tools">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -41,7 +247,7 @@
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><a class="back-link" href="../../games/hsr/index.html?view=party&category=dot">← 지속 피해 파티</a>
+    <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=dot">← 지속 피해 파티</a>
       <article class="visual-article" data-party-preview="hsr-hysilens-dot">
         <script type="application/json" data-preview-data>{"members":[{"id":"1410","name":"히실렌스","role":"지속 피해·결계","guideId":"hsr-hysilens"},{"id":"1005","name":"카프카","role":"기폭","guideId":"hsr-kafka"},{"id":"1307","name":"블랙 스완","role":"아르카나","guideId":"hsr-black-swan"},{"id":"1217","name":"곽향","role":"회복·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1415","name":"키레네","replaces":"1307","reason":"후예 버프로 히실렌스 일반 공격·스킬 기폭. 첫 필살기 충전 확인."},{"id":"1218","name":"초구","replaces":"1307","reason":"받는 피해 증가와 연소 계열 지속 피해."},{"id":"1108","name":"삼포","replaces":"1307","reason":"보유가 쉬운 풍화 부여와 지속 피해 지원."},{"id":"1309","name":"로빈","replaces":"1307","reason":"다중 행동 당김으로 지속 피해를 빠르게 부여."},{"id":"1303","name":"완·매","replaces":"1307","reason":"격파 효율·저항 관통, 약점 격파 연장."},{"id":"1406","name":"사이퍼","replaces":"1307","reason":"일반 공격으로 SP를 제공하면서 받는 피해를 늘림."},{"id":"1403","name":"트리비","replaces":"1307","reason":"저항 관통과 받는 피해 증가로 지속 피해 증폭."},{"id":"1006","name":"은랑","replaces":"1307","reason":"정련된 새 빛 기준 필살기 광역 방어력 감소·스킬 단일 약점 이식."},{"id":"1414","name":"단항•등황","replaces":"1217","reason":"실드·공격력 지원. 적 피해가 큰 구간."}],"coreMemberIds":["1410"]}</script>
         <header class="party-header"><h1>히실렌스</h1><p data-base-summary>다종 지속 피해 부여 → 결계 피해와 카프카 기폭</p></header>
@@ -49,72 +255,90 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1410"><div class="roster-member" data-member-preview="1410">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1410.png" alt="히실렌스" loading="lazy" width="256" height="256"></span><strong>히실렌스</strong><span>지속 피해·결계</span>
-        <a class="text-link" href="../../guides/hsr-hysilens/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hysilens/index.html" data-party-member="1410:roster:1410"><img class="member-face" src="../../site/assets/hsr/characters/1410.png" alt="" loading="lazy" width="256" height="256"><strong>히실렌스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>지속 피해·결계</span>
+
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1005"><div class="roster-member" data-member-preview="1005">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256"></span><strong>카프카</strong><span>기폭</span>
-        <a class="text-link" href="../../guides/hsr-kafka/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-kafka/index.html" data-party-member="1005:roster:1005"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="" loading="lazy" width="256" height="256"><strong>카프카</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>기폭</span>
+
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1307"><div class="roster-member" data-member-preview="1307">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="블랙 스완" loading="lazy" width="256" height="256"><span class="portrait-options"><button type="button" class="replacement-badge" title="블랙 스완 대체: 키레네" aria-label="블랙 스완 대체: 키레네 선택" data-party-option="1415" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="블랙 스완 대체: 키레네" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대체: 초구" aria-label="블랙 스완 대체: 초구 선택" data-party-option="1218" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1218.png" alt="블랙 스완 대체: 초구" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대체: 삼포" aria-label="블랙 스완 대체: 삼포 선택" data-party-option="1108" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1108.png" alt="블랙 스완 대체: 삼포" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대체: 로빈" aria-label="블랙 스완 대체: 로빈 선택" data-party-option="1309" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="블랙 스완 대체: 로빈" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대체: 완·매" aria-label="블랙 스완 대체: 완·매 선택" data-party-option="1303" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="블랙 스완 대체: 완·매" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대체: 사이퍼" aria-label="블랙 스완 대체: 사이퍼 선택" data-party-option="1406" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1406.png" alt="블랙 스완 대체: 사이퍼" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대체: 트리비" aria-label="블랙 스완 대체: 트리비 선택" data-party-option="1403" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="블랙 스완 대체: 트리비" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대체: 은랑" aria-label="블랙 스완 대체: 은랑 선택" data-party-option="1006" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1006.png" alt="블랙 스완 대체: 은랑" loading="lazy" width="256" height="256"></button></span></span><strong>블랙 스완</strong><span>아르카나</span>
-        <a class="text-link" href="../../guides/hsr-black-swan/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-black-swan/index.html" data-party-member="1307:roster:1307"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="" loading="lazy" width="256" height="256"><strong>블랙 스완</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>아르카나</span>
+        <div class="portrait-options" role="group" aria-label="블랙 스완 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="블랙 스완 대신 키레네로 교체" aria-label="블랙 스완 대신 키레네로 교체" data-party-option="1415" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 초구로 교체" aria-label="블랙 스완 대신 초구로 교체" data-party-option="1218" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 삼포로 교체" aria-label="블랙 스완 대신 삼포로 교체" data-party-option="1108" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1108.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 로빈로 교체" aria-label="블랙 스완 대신 로빈로 교체" data-party-option="1309" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 완·매로 교체" aria-label="블랙 스완 대신 완·매로 교체" data-party-option="1303" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 사이퍼로 교체" aria-label="블랙 스완 대신 사이퍼로 교체" data-party-option="1406" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 트리비로 교체" aria-label="블랙 스완 대신 트리비로 교체" data-party-option="1403" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 은랑로 교체" aria-label="블랙 스완 대신 은랑로 교체" data-party-option="1006" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1415" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="키레네" loading="lazy" width="256" height="256"><strong>키레네</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-cyrene/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1218" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1218.png" alt="초구" loading="lazy" width="256" height="256"><strong>초구</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-jiaoqiu/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1108" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1108.png" alt="삼포" loading="lazy" width="256" height="256"><strong>삼포</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-sampo/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1309" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><strong>로빈</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-robin/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1303" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256"><strong>완·매</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-ruan-mei/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1406" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="사이퍼" loading="lazy" width="256" height="256"><strong>사이퍼</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-cipher/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1403" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256"><strong>트리비</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-tribbie/index.html">육성 보기 →</a></div><div class="roster-member" data-member-preview="1006" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="은랑" loading="lazy" width="256" height="256"><strong>은랑</strong><span>블랙 스완 대체</span>
-          <a class="text-link" href="../../guides/hsr-silver-wolf/index.html">육성 보기 →</a></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1307:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1218" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-jiaoqiu/index.html" data-party-member="1307:roster:1218"><img class="member-face" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"><strong>초구</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1108" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sampo/index.html" data-party-member="1307:roster:1108"><img class="member-face" src="../../site/assets/hsr/characters/1108.png" alt="" loading="lazy" width="256" height="256"><strong>삼포</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1309" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1307:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1303" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1307:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1406" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1307:roster:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1403" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1307:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1006" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1307:roster:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">블랙 스완 </span>대체 후보 8명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1307" data-slot="1307" aria-pressed="true">블랙 스완로 복원</button>
           <ul class="many-alternatives" tabindex="0" aria-label="블랙 스완 대체 후보 목록"><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 키레네 선택"><img class="" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong></button>
-              <details><summary>교체 조건</summary><p>후예 버프로 히실렌스 일반 공격·스킬 기폭. 첫 필살기 충전 확인.</p><a class="text-link" href="../../guides/hsr-cyrene/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1218" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 초구 선택"><img class="" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"><strong>초구</strong></button>
-              <details><summary>교체 조건</summary><p>받는 피해 증가와 연소 계열 지속 피해.</p><a class="text-link" href="../../guides/hsr-jiaoqiu/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1108" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 삼포 선택"><img class="" src="../../site/assets/hsr/characters/1108.png" alt="" loading="lazy" width="256" height="256"><strong>삼포</strong></button>
-              <details><summary>교체 조건</summary><p>보유가 쉬운 풍화 부여와 지속 피해 지원.</p><a class="text-link" href="../../guides/hsr-sampo/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1309" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 로빈 선택"><img class="" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈</strong></button>
-              <details><summary>교체 조건</summary><p>다중 행동 당김으로 지속 피해를 빠르게 부여.</p><a class="text-link" href="../../guides/hsr-robin/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1303" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 완·매 선택"><img class="" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong></button>
-              <details><summary>교체 조건</summary><p>격파 효율·저항 관통, 약점 격파 연장.</p><a class="text-link" href="../../guides/hsr-ruan-mei/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1406" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 사이퍼 선택"><img class="" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256"><strong>사이퍼</strong></button>
-              <details><summary>교체 조건</summary><p>일반 공격으로 SP를 제공하면서 받는 피해를 늘림.</p><a class="text-link" href="../../guides/hsr-cipher/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 트리비 선택"><img class="" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong></button>
-              <details><summary>교체 조건</summary><p>저항 관통과 받는 피해 증가로 지속 피해 증폭.</p><a class="text-link" href="../../guides/hsr-tribbie/index.html">육성 보기 →</a></details>
-            </li><li data-replaces="1307">
-              <button type="button" class="replacement-character" data-party-option="1006" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 은랑 선택"><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑</strong></button>
-              <details><summary>교체 조건</summary><p>정련된 새 빛 기준 필살기 광역 방어력 감소·스킬 단일 약점 이식.</p><a class="text-link" href="../../guides/hsr-silver-wolf/index.html">육성 보기 →</a></details>
-            </li></ul>
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1307:candidate:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 키레네로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>후예 버프로 히실렌스 일반 공격·스킬 기폭. 첫 필살기 충전 확인.</p></details>
+          </li><li data-replaces="1307">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-jiaoqiu/index.html" data-party-member="1307:candidate:1218"><img class="member-face" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"><strong>초구</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1218" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 초구로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>받는 피해 증가와 연소 계열 지속 피해.</p></details>
+          </li><li data-replaces="1307">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sampo/index.html" data-party-member="1307:candidate:1108"><img class="member-face" src="../../site/assets/hsr/characters/1108.png" alt="" loading="lazy" width="256" height="256"><strong>삼포</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1108" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 삼포로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>보유가 쉬운 풍화 부여와 지속 피해 지원.</p></details>
+          </li><li data-replaces="1307">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1307:candidate:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1309" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 로빈로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>다중 행동 당김으로 지속 피해를 빠르게 부여.</p></details>
+          </li><li data-replaces="1307">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1307:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1303" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 완·매로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>격파 효율·저항 관통, 약점 격파 연장.</p></details>
+          </li><li data-replaces="1307">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1307:candidate:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1406" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 사이퍼로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>일반 공격으로 SP를 제공하면서 받는 피해를 늘림.</p></details>
+          </li><li data-replaces="1307">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1307:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 트리비로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>저항 관통과 받는 피해 증가로 지속 피해 증폭.</p></details>
+          </li><li data-replaces="1307">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1307:candidate:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1006" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 은랑로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>정련된 새 빛 기준 필살기 광역 방어력 감소·스킬 단일 약점 이식.</p></details>
+          </li></ul>
         </details></div><div class="roster-slot" data-member-id="1217"><div class="roster-member" data-member-preview="1217">
-        <span class="party-portrait"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"><span class="portrait-options"><button type="button" class="replacement-badge" title="곽향 대체: 단항•등황" aria-label="곽향 대체: 단항•등황 선택" data-party-option="1414" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="곽향 대체: 단항•등황" loading="lazy" width="256" height="256"></button></span></span><strong>곽향</strong><span>회복·에너지</span>
-        <a class="text-link" href="../../guides/hsr-huohuo/index.html">육성 보기 →</a>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>회복·에너지</span>
+        <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 대신 단항•등황로 교체" aria-label="곽향 대신 단항•등황로 교체" data-party-option="1414" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1414" hidden>
-          <img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span>곽향 대체</span>
-          <a class="text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html">육성 보기 →</a></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">곽향 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1217" data-slot="1217" aria-pressed="true">곽향로 복원</button>
           <ul><li data-replaces="1217">
-              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1217" aria-pressed="false" aria-label="곽향 대신 단항•등황 선택"><img class="" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong></button>
-              <details><summary>교체 조건</summary><p>실드·공격력 지원. 적 피해가 큰 구간.</p><a class="text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html">육성 보기 →</a></details>
-            </li></ul>
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1217" aria-pressed="false" aria-label="곽향 대신 단항•등황로 교체">교체</button>
+            </div>
+            <details><summary>교체 조건</summary><p>실드·공격력 지원. 적 피해가 큰 구간.</p></details>
+          </li></ul>
         </details></div></div>
           <p class="party-note" data-base-note>연회의 거품 해금 뒤 필살기로 대상의 기존 지속 피해를 즉시 기폭한다.</p>
         </section>

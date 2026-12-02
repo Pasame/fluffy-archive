@@ -53,6 +53,35 @@
   }
 
   const statNotes = [...document.querySelectorAll('[data-stat-note]')];
+  const profileNav = document.querySelector('.profile-nav');
+  if (profileNav) {
+    const links = [...profileNav.querySelectorAll('a[href^="#"]')];
+    const openSection = hash => {
+      for (const link of links) {
+        if (link.hash === hash) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+      const target = document.getElementById(hash.slice(1));
+      if (target?.matches('details.profile-operations')) target.open = true;
+    };
+    for (const link of links) link.addEventListener('click', () => openSection(link.hash));
+    window.addEventListener('hashchange', () => openSection(location.hash));
+    openSection(location.hash);
+  }
+  const comparisonSwitch = document.querySelector('.upgrade-switch input');
+  if (comparisonSwitch) {
+    const restoreForm = () => { comparisonSwitch.checked = new URLSearchParams(location.search).get('as') !== 'off'; };
+    comparisonSwitch.addEventListener('change', () => {
+      const url = new URL(location.href);
+      if (comparisonSwitch.checked) url.searchParams.delete('as');
+      else url.searchParams.set('as', 'off');
+      try { history.replaceState(history.state, '', url); } catch (error) {
+        if (error.name !== 'SecurityError') throw error;
+      }
+    });
+    window.addEventListener('popstate', restoreForm);
+    restoreForm();
+  }
   if (statNotes.length) {
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
@@ -86,18 +115,20 @@
   const buildButtons = [...document.querySelectorAll('[data-build-choice]')];
   if (buildButtons.length) {
     const buildPanels = [...document.querySelectorAll('[data-build-panel]')];
+    let currentBuild;
     function showBuild(id) {
       const selected = buildButtons.find(button => button.dataset.buildChoice === id) || buildButtons[0];
       for (const button of buildButtons) button.setAttribute('aria-pressed', String(button.dataset.buildChoice === selected.dataset.buildChoice));
       for (const panel of buildPanels) panel.hidden = panel.dataset.buildPanel !== selected.dataset.buildChoice;
       for (const note of statNotes) delete note.dataset.active;
+      currentBuild = selected.dataset.buildChoice;
       return selected.dataset.buildChoice;
     }
     function readBuildLocation() {
       const linked = buildButtons.find(button => location.hash.startsWith(`#build-${button.dataset.buildChoice}-stat-`));
       const requested = linked?.dataset.buildChoice || new URLSearchParams(location.search).get('build');
       const selected = buildButtons.find(button => button.dataset.buildChoice === requested) || buildButtons[0];
-      if (selected.getAttribute('aria-pressed') !== 'true') showBuild(selected.dataset.buildChoice);
+      if (currentBuild !== selected.dataset.buildChoice) showBuild(selected.dataset.buildChoice);
     }
     for (const button of buildButtons) button.addEventListener('click', () => {
       const id = showBuild(button.dataset.buildChoice);
@@ -113,10 +144,23 @@
   function guideMemberSlot(data, params) {
     const id = params.get('member');
     if (!id) return null;
-    if (data.members.some(member => member.id === id)) return { id, slot: id };
+    const requestedSlot = params.get('slot');
+    if ((!requestedSlot || id === requestedSlot) && data.members.some(member => member.id === id)) return { id, slot: id };
     const options = data.alternatives.filter(choice => choice.id === id);
-    const choice = options.find(item => item.replaces === params.get('slot')) || options[0];
+    const choice = requestedSlot ? options.find(item => item.replaces === requestedSlot) : options[0];
     return choice ? { id, slot: choice.replaces } : null;
+  }
+
+  const partyLineups = new Map();
+  function writePartyLineup(params, lineup) {
+    if (lineup) params.set('lineup', lineup);
+    else params.delete('lineup');
+  }
+  function partyHistoryState() {
+    return {
+      ...history.state,
+      hsrPartyLineups: Object.fromEntries([...partyLineups].map(([id, read]) => [id, read()])),
+    };
   }
 
   for (const group of document.querySelectorAll('[data-choice-group]')) {
@@ -155,7 +199,8 @@
       if (!locationKey) return;
       const params = new URLSearchParams(location.search);
       params.set(locationKey, choiceId(button));
-      try { history.replaceState(history.state, '', location.pathname + '?' + params.toString() + location.hash); } catch { /* Local files may restrict history. */ }
+      if (isPartyGroup) writePartyLineup(params, partyLineups.get(choiceId(button))?.());
+      try { history.replaceState(isPartyGroup ? partyHistoryState() : history.state, '', location.pathname + '?' + params.toString() + location.hash); } catch { /* Local files may restrict history. */ }
     });
     if (locationKey) {
       window.addEventListener('popstate', readChoiceLocation);
@@ -195,6 +240,13 @@
       for (const badges of slot.querySelectorAll('.portrait-options')) badges.hidden = true;
       const marker = slot.querySelector('[data-guide-fixed]');
       if (marker) marker.hidden = data.coreMemberIds.includes(pinned.id);
+      const person = preview.querySelector(`[data-member-id="${pinned.slot}"] [data-member-preview="${pinned.id}"] [data-party-member]`);
+      if (person) {
+        person.removeAttribute('href');
+        person.classList.remove('text-link');
+        person.querySelector('[data-formation-profile-action]').hidden = true;
+        person.querySelector('[data-current-party-member]').hidden = false;
+      }
       const position = data.members.findIndex(member => member.id === pinned.slot);
       for (const button of variantChoices) button.hidden = button.dataset.costVariantChoice.split(',')[position] !== pinned.id;
       const costChoices = preview.querySelector('[data-cost-variant-choices]');
@@ -211,6 +263,32 @@
         if (Number(otherId) >= 8000 && Number(id) >= 8000) return '개척자는 한 명만 편성할 수 있습니다.';
       }
       return '';
+    }
+
+    const panel = preview.closest?.('[data-choice-panel]');
+    const isActive = () => !panel?.hidden;
+    const shareableLineup = () => data.members.some(member => selected.get(member.id) !== initial.get(member.id))
+      ? data.members.map(member => selected.get(member.id)).join(',') : '';
+    partyLineups.set(preview.dataset?.partyPreview, shareableLineup);
+
+    function readPartyLineup() {
+      const value = isActive() ? new URLSearchParams(location.search).get('lineup')
+        : history.state?.hsrPartyLineups?.[preview.dataset?.partyPreview];
+      const ids = typeof value === 'string' ? value.split(',') : [];
+      selected = new Map(initial);
+      if (ids?.length === data.members.length) {
+        const lineup = new Map(data.members.map(({ id }, index) => [id, ids[index]]));
+        if ([...lineup].every(([slot, id]) => !blockedReason(slot, id, lineup))) selected = lineup;
+      }
+      renderPreview();
+    }
+
+    function updatePartyLineup() {
+      if (!isActive()) return;
+      const params = new URLSearchParams(location.search);
+      writePartyLineup(params, shareableLineup());
+      try { history.replaceState(partyHistoryState(), '', location.pathname + (params.size ? '?' + params.toString() : '') + location.hash); }
+      catch { /* The selection remains usable on restricted local files. */ }
     }
 
     function renderPreview() {
@@ -301,6 +379,7 @@
       if (blocked) { status.textContent = blocked; return; }
       selected.set(slot, id);
       renderPreview();
+      updatePartyLineup();
       const member = data.members.find(item => item.id === slot);
       const name = id === slot ? member.name : data.alternatives.find(item => item.replaces === slot && item.id === id).name;
       status.textContent = id === slot ? `${member.name} 기본 편성으로 복원했습니다.` : `${member.name} 대신 ${name} 편성`;
@@ -316,16 +395,19 @@
       }
       selected = lineup;
       renderPreview();
+      updatePartyLineup();
       status.textContent = '대체 편성으로 변경했습니다.';
     });
     reset.addEventListener('click', () => {
       selected = new Map(initial);
       renderPreview();
+      updatePartyLineup();
       status.textContent = '기본 편성으로 복원했습니다.';
       preview.querySelector('.roster-member:not([hidden]) a')?.focus();
     });
-    status.textContent = pinned ? `${characterNames.get(pinned.id)} 고정 편성` : '대체 후보에서 얼굴을 고르면 미리보기 편성이 바뀝니다.';
-    renderPreview();
+    status.textContent = pinned ? `${characterNames.get(pinned.id)} 고정 편성` : '초상 또는 이름으로 육성을 보고, 교체 버튼으로 편성을 바꿀 수 있습니다.';
+    readPartyLineup();
+    window.addEventListener('popstate', readPartyLineup);
   }
 
   const gameCatalog = document.querySelector('[data-game-catalog]');
@@ -537,10 +619,14 @@
   const indexedEntries = entries.map(entry => ({
     entry,
     text: normalize(entry.dataset.search),
+    name: normalize(entry.dataset.searchName || '').replace(/\s+/g, ''),
+    aliases: (entry.dataset.searchAliases || '').split('|').filter(Boolean).map(alias => normalize(alias).replace(/\s+/g, '')),
     compact: null,
     chosung: null,
     compactChosung: null,
   }));
+  const grid = catalog.querySelector('.doc-grid');
+  let renderedOrder = entries;
 
   function readLocation() {
     const params = new URLSearchParams(location.search);
@@ -552,11 +638,14 @@
     const words = normalize(query?.value || '').split(' ').filter(Boolean);
     const selectedGame = game?.value || '';
     const kind = type?.value || selectedKind;
+    const term = words.join('');
+    const ranked = [[], [], [], []];
     let count = 0;
     for (const item of indexedEntries) {
       const { entry, text } = item;
       const matches = (!selectedGame || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && words.every(word => {
         if (text.includes(word)) return true;
+        if (item.name && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, word))) return true;
         if (!hasChosung(word)) return false;
         if (item.chosung === null) item.chosung = toChosung(text);
         if (item.chosung.includes(word)) return true;
@@ -567,7 +656,23 @@
         return item.compactChosung.includes(word);
       });
       entry.hidden = !matches;
-      if (matches) count++;
+      if (matches) {
+        count++;
+        let rank = 3;
+        if (term && item.name) {
+          if (item.name === term) rank = 0;
+          else if (item.aliases.includes(term)) rank = 1;
+          else if ([item.name, ...item.aliases].some(alias => matchesQueryText(alias, term))) rank = 2;
+        }
+        ranked[rank].push(entry);
+      }
+    }
+    if (grid && query) {
+      const next = term ? ranked.flat().concat(entries.filter(entry => entry.hidden)) : entries;
+      if (next.some((entry, index) => entry !== renderedOrder[index])) {
+        grid.append(...next);
+        renderedOrder = next;
+      }
     }
     catalog.querySelector('[data-count]').textContent = `자료 ${count}개`;
     catalog.querySelector('[data-empty]').hidden = count !== 0;

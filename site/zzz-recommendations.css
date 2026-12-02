@@ -71,8 +71,12 @@
   object-position: center top;
   background: var(--soft);
 }
-.zzz-team-person > span, .zzz-encounter-period, .zzz-team-source-condition, .zzz-team-position-status { color: var(--muted); }
+.zzz-team-role, .zzz-encounter-period, .zzz-team-source-condition, .zzz-team-position-status { color: var(--muted); }
 .zzz-team-current { background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.zzz-team-person-link { display: grid; justify-items: center; gap: 3px; min-width: 0; min-height: 44px; }
+.zzz-team-current-marker { color: var(--accent); font-size: .75rem; }
+.zzz-team a[data-party-member] strong { text-decoration: underline; text-underline-offset: .18em; }
+.zzz-team a[data-party-member]:hover { color: var(--accent); }
 .zzz-team summary, .zzz-other-teams > summary, .zzz-other-battles > summary,
 .zzz-boss summary, .zzz-stage-index > summary {
   display: list-item;
@@ -91,10 +95,9 @@
   border-radius: 8px;
   background-color: var(--soft);
 }
-.zzz-team-alt-person { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.zzz-team-alt-person { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; min-height: 44px; }
 .zzz-team-alt-person img { flex: none; }
 .zzz-team-alternative-option > summary { padding-block: 7px; }
-.zzz-team-alternative-option .zzz-team-alt-person { vertical-align: middle; }
 .zzz-team-alternatives .zzz-team-many-choices, .zzz-team-variants .zzz-team-many-choices {
   max-height: min(22rem, 56vh);
   max-height: min(22rem, 56dvh);
@@ -124,16 +127,18 @@
 @media (max-width: 520px) {
   .zzz-team-members--with-alternatives { grid-template-columns: minmax(0, 1fr); }
   .zzz-team-members--with-alternatives .zzz-team-person {
+    justify-items: start;
+    padding-inline: 4px;
+    text-align: start;
+  }
+  .zzz-team-members--with-alternatives .zzz-team-person-link {
     grid-template-columns: 44px minmax(0, 1fr);
     align-items: center;
     justify-items: start;
     column-gap: 8px;
-    padding-inline: 4px;
-    text-align: start;
   }
-  .zzz-team-members--with-alternatives .zzz-team-person > img { grid-row: span 2; }
-  .zzz-team-members--with-alternatives .zzz-team-person > strong { align-self: end; }
-  .zzz-team-members--with-alternatives .zzz-team-person > span { align-self: start; }
+  .zzz-team-members--with-alternatives .zzz-team-person-link:has(.zzz-team-current-marker) > img { grid-row: span 2; }
+  .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
   .zzz-team-alternatives { margin-inline-start: 10px; }
 }
 .zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }

@@ -41,7 +41,8 @@ test('젠레스 추천에서 W-엔진의 실제 주인·등급과 현재 에이�
   for (const record of zzzData.profiles) {
     const html = agentProfilePage({ agent: agents.get(record.agentId), profile: normalized.get(record.agentId), prefix: '../../../../', escape });
     const weapons = equipmentArea(html, 'w-engines');
-    equipmentArea(html, 'drive-discs');
+    if (record.discBuilds.length) equipmentArea(html, 'drive-discs');
+    else assert.doesNotMatch(html, /href="#drive-discs"/);
     assert.match(section(html, 'setup'), /목표 스탯 출처/);
     for (const option of record.weaponOptions) {
       const engine = engines.get(option.id);

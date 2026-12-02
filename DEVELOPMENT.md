@@ -1,5 +1,7 @@
 # 개발 안내
 
+캐릭터 목록·상세·스킬·편성을 추가할 때는 [캐릭터 도감 작성 기준](docs/character-guides.md)을 먼저 채웁니다. `site/skill-guide.cjs`는 두 게임의 스킬 표시를 공유하며 데이터·이미지 검사는 `site.skill-guides.test.cjs`, 실제 상호작용 검사는 `qa/guide-skills.cjs`에서 실행합니다.
+
 Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 정적 HTML을 생성합니다. 브라우저에서는 순수 JavaScript를 실행합니다. 프로젝트 경로 아래의 상대 링크와 오프라인 실행을 모두 지원합니다.
 
 ## 작업 시작

@@ -68,6 +68,8 @@ async function verifyStarRailReturn(page, activate) {
 }
 
 async function verifyAnchoredParties(page, address, activate, touch) {
+  const roundtrip = page.viewportSize().width === 390 && await page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches);
+  const checkFocus = selector => page.waitForFunction(selector => document.activeElement?.matches(selector), selector);
   await page.goto(address('guides/hsr-trailblazer-elation/index.html#parties'));
   const routes = page.locator('#parties a[href*="party=hsr-evanescia-elation"]');
   assert.equal(await routes.count(), 2, '환락 개척자는 효광과 아하 각각의 자리에 들어갈 수 있다');
@@ -76,9 +78,39 @@ async function verifyAnchoredParties(page, address, activate, touch) {
   const locked = team.locator('[data-member-id="1511"]');
   assert.equal(await locked.locator('[data-member-preview]:visible').getAttribute('data-member-preview'), '8010');
   assert.equal(await locked.locator('[data-slot-alternatives]:visible, .portrait-options:visible').count(), 0);
+  assert.equal(await locked.locator('[data-current-party-member]:visible').innerText(), '현재 캐릭터');
+  assert.equal(await locked.locator('[data-member-preview]:visible a[href]').count(), 0, '고정한 자신의 육성을 다시 열지 않는다');
   const sustain = team.locator('[data-member-id="1503"]');
   await activate(sustain.locator('summary[data-alternative-summary]'));
+  if (roundtrip) {
+    const candidate = '[data-party-member="1503:candidate:1217"]';
+    const original = page.url();
+    await activate(sustain.locator(candidate).locator('img'));
+    await page.waitForURL(address('guides/hsr-huohuo/index.html'));
+    const back = page.locator('[data-catalog-return]');
+    assert.match(await back.innerText(), /편성으로 돌아가기/);
+    await activate(back);
+    await page.waitForURL(original);
+    await checkFocus(candidate);
+    assert.equal(await sustain.locator('[data-member-preview]:visible').getAttribute('data-member-preview'), '1503', '후보 육성을 읽어도 선택은 바뀌지 않는다');
+    assert.ok(await sustain.locator('[data-slot-alternatives]').evaluate(node => node.open));
+  }
   await activate(sustain.locator('.replacement-character[data-party-option="1217"]'));
+  const sharedHsr = page.url();
+  assert.equal(new URL(sharedHsr).searchParams.get('lineup'), '1505,1502,8010,1217');
+  if (roundtrip) {
+    const selector = '[data-party-member="1503:roster:1217"]';
+    const companion = sustain.locator(selector);
+    await companion.scrollIntoViewIfNeeded();
+    const originalTop = (await companion.boundingBox()).y;
+    await activate(companion.locator('strong'));
+    await page.waitForURL(address('guides/hsr-huohuo/index.html'));
+    await page.goBack();
+    await page.waitForURL(sharedHsr);
+    await checkFocus(selector);
+    assert.ok(Math.abs((await companion.boundingBox()).y - originalTop) <= 8);
+    assert.equal(await sustain.locator('[data-member-preview]:visible').getAttribute('data-member-preview'), '1217');
+  }
   await activate(team.locator('[data-party-reset]'));
   assert.equal(await locked.locator('[data-member-preview]:visible').getAttribute('data-member-preview'), '8010');
   assert.equal(await sustain.locator('[data-member-preview]:visible').getAttribute('data-member-preview'), '1503');
@@ -102,6 +134,50 @@ async function verifyAnchoredParties(page, address, activate, touch) {
   assert.ok(await current.locator('[data-zzz-alternative-team="claret-norma-robin"]').count());
   assert.equal(await page.locator('#recommended-teams [data-zzz-replaces="1661"]').count(), 0);
   assert.deepEqual(await members(page.locator('[data-zzz-team="sunbringer-claret-robin"]:visible')), ['1601', '1611', '1661']);
+  const sharedZzz = page.url();
+  assert.equal(new URL(sharedZzz).searchParams.get('team'), await claret.getAttribute('value'));
+  if (roundtrip) {
+    const selector = '[data-zzz-team-branch="1"] [data-party-member="roster:2:1621"]';
+    const companion = page.locator(selector);
+    await companion.scrollIntoViewIfNeeded();
+    const originalTop = (await companion.boundingBox()).y;
+    await activate(companion.locator('img'));
+    await page.waitForURL(address('games/zzz/agents/1621/index.html'));
+    const back = page.locator('[data-zzz-catalog-return]');
+    assert.match(await back.innerText(), /편성으로 돌아가기/);
+    await activate(back);
+    await page.waitForURL(sharedZzz);
+    await checkFocus(selector);
+    assert.ok(Math.abs((await companion.boundingBox()).y - originalTop) <= 8);
+    assert.ok(await claret.isChecked());
+    const isolated = await page.context().newPage();
+    try {
+      await isolated.goto(sharedHsr);
+      const selected = isolated.locator('[data-party-preview]:visible [data-member-preview]:visible');
+      assert.deepEqual(await selected.evaluateAll(nodes => nodes.map(node => node.dataset.memberPreview)), ['1505', '1502', '8010', '1217']);
+      await isolated.goto(sharedZzz);
+      assert.deepEqual(await members(isolated.locator('[data-zzz-team-branch]:visible')), ['1611', '1621', '1661']);
+      await isolated.goto(address('games/zzz/agents/1621/index.html'));
+      assert.match(await isolated.locator('[data-zzz-catalog-return]').innerText(), /에이전트 도감/);
+    } finally {
+      await isolated.close();
+    }
+  }
+  if (!touch && await page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches)) {
+    const companion = current.locator('[data-party-member="roster:2:1621"]');
+    const [newTab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      companion.click({ modifiers: ['ControlOrMeta'] }),
+    ]);
+    try {
+      await newTab.waitForURL(address('games/zzz/agents/1621/index.html'));
+      assert.match(await newTab.locator('[data-zzz-catalog-return]').innerText(), /에이전트 도감/);
+      assert.equal(page.url(), sharedZzz);
+      assert.ok(await claret.isChecked());
+    } finally {
+      await newTab.close();
+    }
+  }
 }
 
 module.exports = { catalogLayout, verifyStarRailReturn, verifyAnchoredParties };

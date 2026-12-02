@@ -1,4 +1,5 @@
 const { catalogAssetPath, zzzCatalogTabs, zzzIcon } = require('./zzz-catalog-icons.cjs');
+const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 
 const bossPath = 'games/zzz/bosses/index.html';
 
@@ -43,7 +44,13 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
     return `<img src="${prefix}${escape(agent.portrait)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">`;
   }
 
-  const currentMarker = '<span class="sr-only"> · 현재 보고 있는 에이전트</span>';
+  function memberProfile(id, viewedAgent, size, key, className) {
+    const current = id === viewedAgent;
+    const contents = `${portrait(id, size)}<strong>${name(id)}</strong>`;
+    return current ? `<span class="${className}">${contents}<small class="zzz-team-current-marker">현재 캐릭터</small></span>`
+      : `<a class="${className}" href="${prefix}${agentProfilePath(id)}" data-party-member="${escape(key)}">${contents}<span class="sr-only"> 육성 보기</span></a>`;
+  }
+
   const choiceList = (count, label) => count >= 5 ? ` class="zzz-team-many-choices" tabindex="0" aria-label="${label}"` : '';
   const formationNote = item => item.formationNote ? `<p class="zzz-team-reason">${escape(item.formationNote)}</p>` : '';
   const optionEvidence = option => `<p>${escape(option.condition)}</p>${formationNote(option)}
@@ -52,10 +59,10 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
 
   function alternativeTile(choice, replaced, viewedAgent, compact) {
     const current = choice.agentId === viewedAgent;
-    const person = `<span class="zzz-team-alt-person">${portrait(choice.agentId, 28)}<strong>${name(choice.agentId)}${current ? currentMarker : ''}</strong></span>`;
+    const person = memberProfile(choice.agentId, viewedAgent, 28, `alternative:${replaced}:${choice.teamId}:${choice.agentId}`, 'zzz-team-alt-person');
     const condition = optionEvidence(choice);
     return `<li data-zzz-team-alternative="${escape(choice.agentId)}" data-zzz-replaces="${escape(replaced)}"${current ? ' class="zzz-team-current"' : ''} data-zzz-alternative-team="${escape(choice.teamId)}">
-      ${compact ? `<details class="zzz-team-alternative-option"${current ? ' open' : ''}><summary>${person}</summary>${condition}</details>` : person + condition}
+      ${person}${compact ? `<details class="zzz-team-alternative-option"${current ? ' open' : ''}><summary><span class="sr-only">${name(choice.agentId)} </span>교체 조건</summary>${condition}</details>` : condition}
     </li>`;
   }
 
@@ -68,7 +75,7 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
           const before = priorSlots.get(agentId);
           const status = before === index + 1 ? '유지' : before ? `${before}번에서 이동` : '새 멤버';
           return `<li data-zzz-team-position="${index + 1}" data-zzz-team-target-member="${escape(agentId)}"${agentId === viewedAgent ? ' class="zzz-team-current"' : ''}>
-            <span>${index + 1}번</span><span class="zzz-team-alt-person">${portrait(agentId, 28)}<strong>${name(agentId)}${agentId === viewedAgent ? currentMarker : ''}</strong></span>
+            <span>${index + 1}번</span>${memberProfile(agentId, viewedAgent, 28, `reorder:${variant.teamId}:${index + 1}:${agentId}`, 'zzz-team-alt-person')}
             <span class="zzz-team-position-status">${status}</span>
           </li>`;
         }).join('')}</ol>
@@ -78,19 +85,19 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
     return `<li data-zzz-team-variant="${escape(variant.teamId)}">
       <ul class="zzz-team-changes">${variant.changes.map(change => `<li data-zzz-team-alternative="${escape(change.toAgentId)}" data-zzz-replaces="${escape(change.fromAgentId)}"${change.toAgentId === viewedAgent ? ' class="zzz-team-current"' : ''}>
         <span>${name(change.fromAgentId)} <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
-        <span class="zzz-team-alt-person">${portrait(change.toAgentId, 28)}<strong>${name(change.toAgentId)}${change.toAgentId === viewedAgent ? currentMarker : ''}</strong><span class="sr-only">로 교체</span></span>
+        ${memberProfile(change.toAgentId, viewedAgent, 28, `variant:${variant.teamId}:${change.fromAgentId}:${change.toAgentId}`, 'zzz-team-alt-person')}
       </li>`).join('')}</ul>
       ${optionEvidence(variant)}
     </li>`;
   }
 
-  function memberTile(member, viewedAgent) {
+  function memberTile(member, viewedAgent, index) {
     const current = member.agentId === viewedAgent;
     const choices = member.alternatives || [];
     return `<li class="zzz-team-member">
         <div class="zzz-team-person${current ? ' zzz-team-current' : ''}" data-zzz-team-primary="${escape(member.agentId)}">
-          ${portrait(member.agentId, 44)}<strong>${name(member.agentId)}${current ? currentMarker : ''}</strong>
-          <span>${escape(member.role)}</span>
+          ${memberProfile(member.agentId, viewedAgent, 44, `roster:${index + 1}:${member.agentId}`, 'zzz-team-person-link')}
+          <span class="zzz-team-role">${escape(member.role)}</span>
         </div>
         ${choices.length ? `<details class="zzz-team-alternatives"${choices.some(choice => choice.agentId === viewedAgent) ? ' open' : ''}>
           <summary>${name(member.agentId)} 대체 ${choices.length}명</summary>
@@ -105,7 +112,7 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
     const bangbooImage = bangboo?.gameId && catalogAssetPath(catalogAssets, 'bangboos', bangboo.gameId);
     return `<article class="zzz-team" data-zzz-team="${escape(team.id)}">
       <h4>${escape(team.name)}${team.scope === 'rotation' ? '<span class="zzz-team-scope">회차 한정</span>' : ''}</h4>
-      <ul class="zzz-team-members${team.members.some(member => member.alternatives?.length) ? ' zzz-team-members--with-alternatives' : ''}">${team.members.map(member => memberTile(member, viewedAgent)).join('')}</ul>
+      <ul class="zzz-team-members${team.members.some(member => member.alternatives?.length) ? ' zzz-team-members--with-alternatives' : ''}">${team.members.map((member, index) => memberTile(member, viewedAgent, index)).join('')}</ul>
       <p class="zzz-team-reason">${escape(reason || team.reason)}</p>${formationNote(team)}
       ${variants.length ? `<details class="zzz-team-variants"${variants.some(variant => variant.changes.some(change => change.toAgentId === viewedAgent)) ? ' open' : ''}>
         <summary>${variants.every(variant => variant.reordered) ? '순서와 대체 멤버 함께 변경' : '여러 슬롯 함께 교체'} · ${variants.length}개 편성</summary>

@@ -126,7 +126,7 @@ function normalizeProfile(record, { root, engines, discSets, catalogAssets, agen
     if (!Number.isInteger(item.level) || item.level < 1 || item.level > 6 || !text(item.name) || (verified && !text(item.effect))) {
       fail(where, 'M1~M6 번호, 이름과 효과가 필요합니다.');
     }
-    return { level: item.level, name: text(item.name), effect: verified ? text(item.effect) : null,
+      return { level: item.level, name: text(item.name), effect: verified ? text(item.effect) : null, short: verified ? text(item.short) : '',
       recommended: verified && item.recommended === true && Boolean(text(item.reason)), reason: verified ? text(item.reason) : '' };
   }, { allowUnverified: true }).sort((a, b) => a.level - b.level);
   const stats = sourced(record.stats, `${at}.stats`, (stat, where) => {
