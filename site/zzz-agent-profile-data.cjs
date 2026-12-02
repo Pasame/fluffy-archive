@@ -135,8 +135,13 @@ function normalizeProfile(record, { root, engines, discSets, catalogAssets, agen
       fail(where, '스탯 이름과 확인한 목표가 필요합니다.');
     }
     if (stat.profileId !== undefined && !discBuilds.some(build => build.id === stat.profileId)) fail(where, '목표 스탯과 연결된 디스크 세팅이 없습니다.');
-    return { name: text(stat.name), profileId: stat.profileId, ...values, condition: text(stat.condition),
-      annotations: statAnnotations(stat.annotations, values, `${where}.annotations`) };
+    const calculated = [...new Set(strings(stat.calculated, `${where}.calculated`))];
+    if (calculated.some(key => !Object.hasOwn(values, key) || !values[key] || values[key] === '—')) {
+      fail(where, '값이 있는 목표 스탯 단계만 자체 계산으로 표시할 수 있습니다.');
+    }
+    return { name: text(stat.name), profileId: stat.profileId, ...values, condition: text(stat.condition), calculated,
+      annotations: statAnnotations(stat.annotations, values, `${where}.annotations`),
+      inlineConditions: statAnnotations(stat.inlineConditions, values, `${where}.inlineConditions`) };
   }, { keyOf: value => `${value.profileId ?? ''}/${value.name}` });
   const role = overviewSources.length ? text(record.role) : '';
   const skills = overviewSources.length ? strings(record.skills, `${at}.skills`) : [];

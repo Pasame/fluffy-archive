@@ -113,7 +113,9 @@ async function verifyEarlyReturn(browser, pages) {
     releaseScripts();
     await page.waitForLoadState('load');
     await page.waitForFunction(selector => document.activeElement?.matches(selector), bossSelector);
-    assert.ok(Math.abs((await opener.boundingBox()).y - originalTop) <= 8, '장비 패널의 배치가 바뀌어도 같은 편성 링크가 원래 위치에 보인다');
+    const returnedTop = (await opener.boundingBox()).y;
+    assert.ok(Math.abs(returnedTop - originalTop) <= 8,
+      `편성 링크 복귀 위치 ${originalTop} → ${returnedTop}: ${JSON.stringify(await page.evaluate(() => ({ scroll: scrollY, height: document.documentElement.scrollHeight, viewport: innerHeight })))}`);
   } finally {
     releaseScripts();
     await context.close();
@@ -137,6 +139,7 @@ async function verifyZzzRecommendations(browser) {
       }
       await servePages(context, pages);
       const page = await context.newPage();
+      page.setDefaultTimeout(20000);
       page.setDefaultNavigationTimeout(20000);
       const activate = control => touch ? control.tap() : control.click();
       const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -161,8 +164,8 @@ async function verifyZzzRecommendations(browser) {
       else await tile.press('Enter');
       await page.waitForURL(origins.recommendations + agentPath);
       assert.equal(await profile.locator('h1').innerText(), agent('1631').name);
-      const starter = recommendations.locator('[data-zzz-team="severian-roxy"]');
-      assert.equal(await starter.count(), 1);
+      const starter = recommendations.locator('[data-zzz-formation-active] [data-zzz-team]');
+      assert.equal(await starter.getAttribute('data-zzz-team'), 'severian-roxy');
       assert.equal(await starter.locator('.zzz-team-members > li').count(), 3);
       const current = starter.locator('.zzz-team-person.zzz-team-current strong');
       assert.equal(await current.evaluate(el => el.firstChild.textContent), agent('1631').name);
@@ -173,35 +176,37 @@ async function verifyZzzRecommendations(browser) {
         await Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }));
         return images.every(image => image.naturalWidth > 0 && new URL(image.src).pathname.startsWith('/fluffy-archive/site/assets/'));
       }));
-      const more = recommendations.locator('.zzz-other-teams');
-      assert.equal(await recommendations.locator('[data-zzz-team]:visible').count(), 2);
+      assert.equal(await recommendations.locator('[data-zzz-team]:visible').count(), 1);
       assert.ok(await fits());
       assert.ok(await profile.evaluate(el => el.scrollWidth <= el.clientWidth));
 
       if (width === 320) {
         const solo = party.alternatives.find(item => item.teamId === 'severian-norma');
-        const replaced = party.members[solo.slots[0] - 1].agentId;
-        const selector = `[data-zzz-alternative-team="${solo.teamId}"]`;
-        const alternatives = starter.locator('.zzz-team-alternatives').filter({ has: page.locator(selector) });
-        const count = await alternatives.locator('[data-zzz-alternative-team]').count();
-        assert.equal(await alternatives.locator(':scope > summary').innerText(), `${agent(replaced).name} 대체 ${count}명`);
-        await activate(alternatives.locator(':scope > summary'));
-        const candidate = alternatives.locator(selector);
-        assert.equal(await candidate.getAttribute('data-zzz-replaces'), replaced);
-        const disclosure = candidate.locator('details.zzz-team-alternative-option > summary');
-        if (await disclosure.count()) await activate(disclosure);
-        assert.equal(await candidate.locator('p').first().innerText(), solo.condition);
-        await activate(starter.locator('.zzz-team-variants > summary'));
-        const linked = starter.locator('.zzz-team-variants [data-zzz-team-variant="severian-dialyn"]');
-        assert.equal(await linked.locator('.zzz-team-changes li').count(), 2);
-        assert.equal(await linked.locator('p').first().innerText(), party.alternatives.find(item => item.teamId === 'severian-dialyn').condition);
-        await activate(more.locator(':scope > summary'));
-        assert.ok(await recommendations.locator('[data-zzz-team]:visible').count() >= 3);
         const evidence = starter.locator(':scope > .zzz-team-evidence');
         assert.ok(!(await evidence.getByRole('link').first().isVisible()));
         await activate(evidence.locator('summary'));
         const source = data.sources.find(item => item.id === party.sources[0]);
         assert.ok((await evidence.getByRole('link').evaluateAll(links => links.map(a => a.href))).includes(source.url));
+        const stun = recommendations.locator('[data-zzz-formation-open="stun"]');
+        await activate(stun);
+        assert.match(await stun.innerText(), /2명/);
+        await activate(recommendations.locator('[data-formation-focus="pick:stun:1571"]'));
+        assert.equal(await starter.getAttribute('data-zzz-team'), solo.teamId);
+        const disclosure = starter.locator('.zzz-formation-transition');
+        await activate(disclosure.locator('summary'));
+        assert.equal(await disclosure.locator('p').first().innerText(), solo.condition);
+        await activate(recommendations.locator('[data-formation-focus="pick:stun:1621"]'));
+        await activate(recommendations.locator('[data-zzz-formation-open="pair"]'));
+        const linked = recommendations.locator('[data-formation-focus="pair:severian-dialyn"]');
+        assert.equal(await linked.locator('img').count(), 3);
+        await activate(linked);
+        assert.equal(await starter.getAttribute('data-zzz-team'), 'severian-dialyn');
+        assert.equal(new URL(page.url()).searchParams.get('formation'), 'severian-dialyn');
+        const linkedCondition = starter.locator('.zzz-formation-transition');
+        await activate(linkedCondition.locator('summary'));
+        assert.equal(await linkedCondition.locator('p').first().innerText(),
+          party.alternatives.find(item => item.teamId === 'severian-dialyn').condition);
+        assert.equal(await recommendations.locator('[data-zzz-team]:visible').count(), 1);
       }
 
       const link = profile.locator(bossSelector);
@@ -255,7 +260,10 @@ async function verifyZzzRecommendations(browser) {
       await page.waitForURL(urlBefore);
       await page.waitForFunction(selector => document.activeElement?.matches(selector), bossSelector);
       assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - previousScroll) < 8, '보스에서 돌아올 때 육성 상세의 스크롤을 유지한다');
-      if (width === 320) assert.ok(await recommendations.locator('[data-zzz-team]:visible').count() >= 3);
+      if (width === 320) {
+        assert.equal(await starter.getAttribute('data-zzz-team'), 'severian-dialyn');
+        assert.equal(await recommendations.locator('[data-zzz-team]:visible').count(), 1);
+      }
       await activate(page.locator('[data-zzz-catalog-return]'));
       await page.waitForURL(catalogUrl);
       await page.waitForFunction(() => document.activeElement?.dataset.agent === '1631');

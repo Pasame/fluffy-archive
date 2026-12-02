@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,12 +205,13 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../site/app.js?v=51acdd53a4df" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -507,7 +493,7 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-break-main-stat-row-1"><th scope="row" id="build-break-main-stat-row-1-label">속도</th><td id="build-break-main-stat-row-1-value" data-tier="추천 스탯">160+</td><td id="build-break-main-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-break-main-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-break-main-stat-row-2"><th scope="row" id="build-break-main-stat-row-2-label">격파 특수효과</th><td id="build-break-main-stat-row-2-value" data-tier="추천 스탯">전투 200%</td><td id="build-break-main-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-break-main-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트가 철기군에 제시한 추천 기준입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A270:P273" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트가 철기군에 제시한 추천 기준입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
 </div><div id="build-target-eagle-wave" data-build-panel="eagle-wave"><ul class="build-conditions" aria-label="세팅 조건"><li>다수 적</li></ul>
       <p class="build-summary">적이 많을 때 「관의 울림」으로 필살기 회전을 높입니다.</p>
       <table class="stat-tier-table">
@@ -515,7 +501,7 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-eagle-wave-stat-row-1"><th scope="row" id="build-eagle-wave-stat-row-1-label">속도</th><td id="build-eagle-wave-stat-row-1-value" data-tier="추천 스탯">166.7+</td><td id="build-eagle-wave-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-eagle-wave-stat-row-1-final" data-tier="종결">—</td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트에서 다수 적을 대상으로 제시한 세팅입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A270:P273" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트에서 다수 적을 대상으로 제시한 세팅입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
 </div><div id="build-target-guide-general" data-build-panel="guide-general">
       <p class="build-summary">속도의 선택 기준과 전투 중 격파 목표를 함께 확인합니다.</p>
       <table class="stat-tier-table">
@@ -523,7 +509,7 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-guide-general-stat-row-1"><th scope="row" id="build-guide-general-stat-row-1-label">속도</th><td id="build-guide-general-stat-row-1-value" data-tier="추천 스탯">134 / 143 / 158</td><td id="build-guide-general-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-guide-general-stat-row-1-final" data-tier="종결">143 / 158<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-general-stat-ref-1" href="#build-guide-general-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-guide-general-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-guide-general-stat-tooltip-1" role="tooltip">공개 가이드의 범용 종결 속도 후보입니다. 댄스! 댄스! 댄스! 5중첩 파티는 별도의 167 세팅을 사용합니다.</span></span></td></tr><tr id="build-guide-general-stat-row-2"><th scope="row" id="build-guide-general-stat-row-2-label">격파 특수효과</th><td id="build-guide-general-stat-row-2-value" data-tier="추천 스탯">200%</td><td id="build-guide-general-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-guide-general-stat-row-2-final" data-tier="종결">200%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-general-stat-ref-2" href="#build-guide-general-stat-note-2" aria-label="격파 특수효과 · 종결 각주 2" aria-describedby="build-guide-general-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-guide-general-stat-tooltip-2" role="tooltip">가이드의 전투 진입 후 목표는 250%+.</span></span></td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>공개 가이드의 범용 권장·종결 기준입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><ul><li><a href="https://foreverhan.tistory.com/2198" target="_blank" rel="noopener noreferrer">영원한 주말 · 영사 세팅 가이드 ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>공개 가이드의 범용 권장·종결 기준입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-6">영원한 주말 · 영사 세팅 가이드</a></p></details>
       <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-guide-general-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 공개 가이드의 범용 종결 속도 후보입니다. 댄스! 댄스! 댄스! 5중첩 파티는 별도의 167 세팅을 사용합니다. <a href="#build-guide-general-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-guide-general-stat-note-2" tabindex="-1"><strong>격파 특수효과 · 종결</strong> 가이드의 전투 진입 후 목표는 250%+. <a href="#build-guide-general-stat-ref-2" aria-label="격파 특수효과 · 종결 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-guide-ddd" data-build-panel="guide-ddd"><ul class="build-conditions" aria-label="세팅 조건"><li>파티원 댄댄댄 5중첩</li></ul>
       <p class="build-summary">파티원의 댄스! 댄스! 댄스! 5중첩을 쓰는 속도 조율입니다.</p>
       <table class="stat-tier-table">
@@ -531,8 +517,9 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-guide-ddd-stat-row-1"><th scope="row" id="build-guide-ddd-stat-row-1-label">속도</th><td id="build-guide-ddd-stat-row-1-value" data-tier="추천 스탯">—</td><td id="build-guide-ddd-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-guide-ddd-stat-row-1-final" data-tier="종결">167<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-ddd-stat-ref-1" href="#build-guide-ddd-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-guide-ddd-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-guide-ddd-stat-tooltip-1" role="tooltip">공개 가이드가 댄스! 댄스! 댄스! 5중첩을 전제로 제시한 속도입니다.</span></span></td></tr><tr id="build-guide-ddd-stat-row-2"><th scope="row" id="build-guide-ddd-stat-row-2-label">격파 특수효과</th><td id="build-guide-ddd-stat-row-2-value" data-tier="추천 스탯">200%</td><td id="build-guide-ddd-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-guide-ddd-stat-row-2-final" data-tier="종결">200%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-ddd-stat-ref-2" href="#build-guide-ddd-stat-note-2" aria-label="격파 특수효과 · 종결 각주 2" aria-describedby="build-guide-ddd-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-guide-ddd-stat-tooltip-2" role="tooltip">가이드의 전투 진입 후 목표는 250%+.</span></span></td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>공개 가이드의 행동 당김이 있는 파티 분기입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><ul><li><a href="https://foreverhan.tistory.com/2198" target="_blank" rel="noopener noreferrer">영원한 주말 · 영사 세팅 가이드 ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>공개 가이드의 행동 당김이 있는 파티 분기입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-6">영원한 주말 · 영사 세팅 가이드</a></p></details>
       <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-guide-ddd-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 공개 가이드가 댄스! 댄스! 댄스! 5중첩을 전제로 제시한 속도입니다. <a href="#build-guide-ddd-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-guide-ddd-stat-note-2" tabindex="-1"><strong>격파 특수효과 · 종결</strong> 가이드의 전투 진입 후 목표는 250%+. <a href="#build-guide-ddd-stat-ref-2" aria-label="격파 특수효과 · 종결 스탯으로 돌아가기">↑</a></li></ol></div></div>
+
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -544,43 +531,57 @@
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">4순위</span><ul><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1222_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       </span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>전투 스킬로 부원을 불러 행동을 앞당기세요. 격파 직전 필살기를 사용하면 격파 피해 취약을 걸고 부원이 즉시 움직입니다.</p><h3>행적 우선순위</h3><p>필살기 &gt; 특성 &gt; 전투 스킬 &gt; 일반 공격. 공격력과 격파 특수효과를 연결하는 행적을 해금하세요.</p></details>
-          <details class="equipment-reason"><summary>스킬·운용 근거</summary><ul><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">4.7 한국어 게임 스킬 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">4.7 행적 강화 데이터 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/lingsha" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a></li><li><a href="https://www.ejk.gg/hsr/characters/lingsha" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a></li></ul></details>
+          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
-        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">성혼 1은 강인성 감소 속도와 파티 격파 피해를 높이는 첫 투자입니다. 성혼 2는 필살기로 팀 격파 특수효과를 더합니다.</p><div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>약점 격파 효율 +50%·격파된 적 방어력 −20%</span><span class="recommend-tag">추천</span></summary><p>영사의 약점 격파 효율이 50% 증가. 적 유닛의 약점이 격파될 시 해당 적의 방어력이 20% 감소</p></details><details><summary><span class="eidolon-number">2</span><span>필살기 후 팀 격파 특수효과 +40%(3턴)</span><span class="recommend-tag">추천</span></summary><p>필살기 발동 시 모든 아군의 격파 특수효과가 40% 증가. 지속 3턴</p></details><details><summary><span class="eidolon-number">3</span><span>필살기 +2 · 특성 +2</span></summary><p>필살기 +2 · 특성 +2</p></details><details><summary><span class="eidolon-number">4</span><span>부원 행동마다 HP 최저 아군 추가 치유</span></summary><p>부원 행동 시 현재 HP가 가장 낮은 아군의 HP를 영사 공격력의 40%만큼 회복</p></details><details><summary><span class="eidolon-number">5</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>전투 스킬 +2 · 일반 공격 +1</p></details><details><summary><span class="eidolon-number">6</span><span>부원 유지 중 모든 적 저항 −20%·부원 추가 4타</span></summary><p>부원이 필드에 있을 시 모든 적의 모든 속성 저항이 20% 감소. 부원이 공격 시 추가로 피해를 4회 가하고, 피해를 가할 때마다 랜덤 단일 적에게 영사 공격력의 50%만큼 화염 속성 피해와 5pt의 강인성 감소 수치를 가한다. 강인성 수치가 0을 초과하고 화염 속성 약점을 보유한 목표를 우선으로 선택한다</p></details></div></section>
-        <section class="visual-section" id="parties"><h2>추천 편성</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-the-herta-erudition/index.html?member=1222&amp;slot=1414" data-party="hypercarry" data-party-open data-party-search="더 헤르타 이중 지식 파티 더 헤르타 더 헤르타 아낙사 트리비 단항•등황">
+        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2>
+          <p class="investment-note">성혼 1은 강인성 감소 속도와 파티 격파 피해를 높이는 첫 투자입니다. 성혼 2는 필살기로 팀 격파 특수효과를 더합니다.</p>
+
+          <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>약점 격파 효율 +50%·격파된 적 방어력 −20%</span><span class="recommend-tag">추천</span></summary><p>영사의 약점 격파 효율이 50% 증가. 적 유닛의 약점이 격파될 시 해당 적의 방어력이 20% 감소</p></details><details><summary><span class="eidolon-number">2</span><span>필살기 후 팀 격파 특수효과 +40%(3턴)</span><span class="recommend-tag">추천</span></summary><p>필살기 발동 시 모든 아군의 격파 특수효과가 40% 증가. 지속 3턴</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">4</span><span>부원 행동마다 HP 최저 아군 추가 치유</span></summary><p>부원 행동 시 현재 HP가 가장 낮은 아군의 HP를 영사 공격력의 40%만큼 회복</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">6</span><span>부원 유지 중 모든 적 저항 −20%·부원 추가 4타</span></summary><p>부원이 필드에 있을 시 모든 적의 모든 속성 저항이 20% 감소. 부원이 공격 시 추가로 피해를 4회 가하고, 피해를 가할 때마다 랜덤 단일 적에게 영사 공격력의 50%만큼 화염 속성 피해와 5pt의 강인성 감소 수치를 가한다. 강인성 수치가 0을 초과하고 화염 속성 약점을 보유한 목표를 우선으로 선택한다</p></details></div></section>
+        <section class="visual-section" id="parties"><h2>이 캐릭터로 가능한 편성</h2><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><div class="profile-party-by-lead" aria-label="메인 딜러 선택"><details><summary>더 헤르타 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-the-herta-erudition/index.html?member=1222&amp;slot=1414" data-party="hypercarry" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1401.png" alt="더 헤르타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1405.png" alt="아낙사" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>더 헤르타</strong><span>단항•등황 자리 · 영사 · 대체 후보 6명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-rappa-break/index.html?member=1222" data-party="break" data-party-open data-party-search="라파 광역 격파 파티 라파 라파 달리아 망귀인 영사">
+      <strong>더 헤르타</strong><span>단항•등황 대체 · 대체 후보 6명</span>
+      <span class="pinned-party-roster">더 헤르타 · 아낙사 · 트리비 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>라파 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-rappa-break/index.html?member=1222" data-party="break" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="라파" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>라파</strong><span>광역 격파 · 대체 후보 2명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-topaz-team/index.html?member=1222&amp;slot=1304" data-party="followup" data-party-open data-party-search="토파즈·비소 집중 추가 공격 파티 비소 · 토파즈 토파즈&amp;복순이 비소 로빈 어벤츄린">
+      <strong>라파</strong><span>기본 멤버 · 대체 후보 2명</span>
+      <span class="pinned-party-roster">라파 · 달리아 · 망귀인 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>비소 · 토파즈 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-topaz-team/index.html?member=1222&amp;slot=1304" data-party="followup" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1112.png" alt="토파즈&amp;복순이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1220.png" alt="비소" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>비소 · 토파즈</strong><span>어벤츄린 자리 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-jade-pure-fiction/index.html?member=1222" data-party="followup" data-party-open data-party-search="제이드 수금업자 광역 공격 파티 제이드 제이드 헤르타 트리비 영사">
+      <strong>비소 · 토파즈</strong><span>어벤츄린 대체</span>
+      <span class="pinned-party-roster">토파즈&amp;복순이 · 비소 · 로빈 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>제이드 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-jade-pure-fiction/index.html?member=1222" data-party="followup" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1314.png" alt="제이드" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>제이드</strong><span>수금업자 광역 공격 · 대체 후보 3명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-firefly-super-break/index.html?member=1222" data-party="break" data-party-open data-party-search="반디 완전연소 슈퍼 격파 파티 반디 반디 달리아 망귀인 영사">
+      <strong>제이드</strong><span>기본 멤버 · 대체 후보 3명</span>
+      <span class="pinned-party-roster">제이드 · 헤르타 · 트리비 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>반디 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-firefly-super-break/index.html?member=1222" data-party="break" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1310.png" alt="반디" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>반디</strong><span>완전연소 슈퍼 격파 · 대체 후보 2명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1222&amp;slot=1301" data-party="break" data-party-open data-party-search="부트힐 대치 격파 파티 부트힐 부트힐 망귀인 선데이 갤러거">
+      <strong>반디</strong><span>기본 멤버 · 대체 후보 2명</span>
+      <span class="pinned-party-roster">반디 · 달리아 · 망귀인 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>부트힐 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1222&amp;slot=1301" data-party="break" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>부트힐</strong><span>갤러거 자리 · 영사 · 대체 후보 3명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-xueyi-karma/index.html?member=1222&amp;slot=1301" data-party="break" data-party-open data-party-search="설의 업보·슈퍼 격파 파티 설의 설의 망귀인 완·매 갤러거">
+      <strong>부트힐</strong><span>갤러거 대체 · 대체 후보 3명</span>
+      <span class="pinned-party-roster">부트힐 · 망귀인 · 선데이 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>설의 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-xueyi-karma/index.html?member=1222&amp;slot=1301" data-party="break" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1214.png" alt="설의" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>설의</strong><span>갤러거 자리 · 영사 · 대체 후보 2명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-sushang-team/index.html?member=1222&amp;slot=1301" data-party="break" data-party-open data-party-search="소상 물리 격파 파티 소상 소상 개척자(화합) 완·매 갤러거">
+      <strong>설의</strong><span>갤러거 대체 · 대체 후보 2명</span>
+      <span class="pinned-party-roster">설의 · 망귀인 · 완·매 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>소상 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-sushang-team/index.html?member=1222&amp;slot=1301" data-party="break" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1206.png" alt="소상" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/8006.png" alt="개척자(화합)" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>소상</strong><span>갤러거 자리 · 영사 · 대체 후보 3명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-hook-team/index.html?member=1222&amp;slot=1105" data-party="hypercarry" data-party-open data-party-search="후크 연소·화염 피해 파티 후크 후크 아스타 정운 나타샤">
+      <strong>소상</strong><span>갤러거 대체 · 대체 후보 3명</span>
+      <span class="pinned-party-roster">소상 · 개척자(화합) · 완·매 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>후크 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-hook-team/index.html?member=1222&amp;slot=1105" data-party="hypercarry" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1109.png" alt="후크" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="아스타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="정운" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>후크</strong><span>나타샤 자리 · 영사 · 대체 후보 3명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-himeko-team/index.html?member=1222&amp;slot=1301" data-party="followup" data-party-open data-party-search="히메코·헤르타 허구 이야기 파티 히메코 · 헤르타 히메코 헤르타 로빈 갤러거">
+      <strong>후크</strong><span>나타샤 대체 · 대체 후보 3명</span>
+      <span class="pinned-party-roster">후크 · 아스타 · 정운 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details><details><summary>히메코 · 헤르타 <small>1개 편성</small></summary><div class="party-grid"><a class="party-tile" href="../../guides/hsr-himeko-team/index.html?member=1222&amp;slot=1301" data-party="followup" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1003.png" alt="히메코" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>히메코 · 헤르타</strong><span>갤러거 자리 · 영사 · 대체 후보 3명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/lingsha" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A270:P273" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://foreverhan.tistory.com/2198" target="_blank" rel="noopener noreferrer">영원한 주말 · 영사 세팅 가이드 ↗</a></li></ul></details>
+      <strong>히메코 · 헤르타</strong><span>갤러거 대체 · 대체 후보 3명</span>
+      <span class="pinned-party-roster">히메코 · 헤르타 · 로빈 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a></div></details></div></section>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/lingsha" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A270:P273" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 철기군 · 격파 · 목표 스탯 · 매 · 다수 적</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/2198" target="_blank" rel="noopener noreferrer">영원한 주말 · 영사 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯 · 범용 격파 · 속도 조율 · 목표 스탯 · 댄댄댄 5중첩 · 167</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/lingsha" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>

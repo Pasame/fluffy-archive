@@ -26,6 +26,7 @@ function control(dataset = {}) {
     getAttribute(name) { return attributes[name] ?? null; },
     removeAttribute(name) { delete attributes[name]; },
     closest() { return null; },
+    querySelector() { return null; },
     addEventListener(name, callback) { events[name] = callback; },
     focus() { this.focused = true; },
   };
@@ -220,8 +221,14 @@ const partyTiles = [
   control({ party: 'elation', partySearch: '환락 하이퍼캐리 에바네시아 은랑 LV.999 스파키 웨이브 효광 아하 펄', partyVariants: JSON.stringify([
     { search: '환락 하이퍼캐리 에바네시아 효광 아하 펄', href: '/party?party=eva' },
     { search: '환락 하이퍼캐리 스파키 효광 아하 펄', href: '/party?party=sparxie' },
+    { search: '환락 하이퍼캐리 에바네시아 효광 아하 곽향', href: '/party?party=eva&member=1217&slot=1503', label: '펄 대체 · 곽향' },
   ]) }),
 ];
+const partyLabels = partyTiles.map(tile => {
+  const label = control();
+  tile.querySelector = selector => selector === '[data-party-match]' ? label : null;
+  return label;
+});
 const partyCategories = ['dot', 'elation'].map(category => control({ category }));
 const partyCatalog = {
   dataset: { defaultKind: 'party' },
@@ -232,7 +239,14 @@ const searchPartyPage = runPage({ catalog: partyCatalog, query: '?view=party&cat
 assert.deepEqual(partyTiles.map(tile => tile.hidden), [true, false], 'party name and multiple member terms combine with category');
 partyQuery.value = '곽향';
 partyQuery.events.input();
-assert.equal(partyEmpty.hidden, false);
+assert.equal(partyEmpty.hidden, true);
+assert.equal(partyTiles[1].getAttribute('href'), '/party?party=eva&member=1217&slot=1503');
+assert.equal(partyLabels[1].textContent, '펄 대체 · 곽향');
+partyQuery.value = '곽향 펄';
+partyQuery.events.input();
+assert.equal(partyEmpty.hidden, false, 'the substitute and the replaced member cannot match the same four');
+partyQuery.value = '곽향';
+partyQuery.events.input();
 partyCategories[0].events.click();
 assert.deepEqual(partyTiles.map(tile => tile.hidden), [false, true]);
 assert.equal(searchPartyPage.url().searchParams.get('pq'), '곽향');
@@ -278,6 +292,7 @@ function previewFixture(data, costs, goals, variantKeys = []) {
     { content: { cloneNode() { return { key, querySelector: () => ({key}) }; } } },
   ]));
   const variantChoices = variantKeys.map(key => control({costVariantChoice: key}));
+  const variantCount = control();
   const region = () => ({hidden: true, children: [], replaceChildren(...children) { this.children = children; }});
   const fields = {
     '[data-preview-data]': { textContent: JSON.stringify(data) },
@@ -285,12 +300,13 @@ function previewFixture(data, costs, goals, variantKeys = []) {
     '[data-cost-base]': {}, '[data-cost-breakdown]': {}, '[data-cost-plan]': {}, '[data-cost-variant]': {},
     '[data-cost-default]': {}, '[data-cost-default-references]': {},
     '[data-cost-selected]': region(), '[data-cost-selected-references]': region(),
+    '[data-cost-variant-choices]': { querySelector: () => variantCount },
     '[data-cost-goal]': {}, '[data-cost-goal-breakdown]': {},
     '[data-preview-status]': control(), '[data-party-reset]': control(),
     '[data-preview-operation]': { querySelector: () => operations },
     '[data-base-note]': {}, '[data-base-operation]': {}, '[data-operation-heading]': {}, '[data-base-summary]': {}, '[data-preview-scope]': {},
     '[data-calculator-link]': control(), '[data-calculator-unavailable]': {},
-    '.roster-member:not([hidden]) a': control(),
+    '.roster-member:not([hidden]) a[href]': control(),
   };
   return {
     fields, slots, buttons, operations, variantChoices,
@@ -384,11 +400,13 @@ for (const slot of ['1502', '1511']) {
   pinned.pick(slot, slot);
   assert.deepEqual(pinned.selected(), expected, 'the viewed member cannot be removed');
   const wrongVariant = pinned.variantChoices.find(button => button.hidden);
+  assert.equal(pinned.fields['[data-cost-variant-choices]'].querySelector('summary').textContent, '투자 순서가 있는 대체 편성 1개');
   wrongVariant.events.click();
   assert.deepEqual(pinned.selected(), expected, 'a preset cannot remove the pinned member from its slot');
   pinned.pick('1503', '1217');
   assert.notDeepEqual(pinned.selected(), expected, 'other slots can still change');
   pinned.fields['[data-party-reset]'].events.click();
+  assert.equal(pinned.fields['.roster-member:not([hidden]) a[href]'].focused, true);
   assert.deepEqual(pinned.selected(), expected, 'reset restores this character guide formation');
 }
 const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0, '1217': 0, '1415': 1 },

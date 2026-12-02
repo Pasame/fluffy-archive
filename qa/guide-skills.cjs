@@ -36,12 +36,15 @@ async function verifyGuideSkills(page, address, activate, screenshot) {
     await switcher.press('Space');
     assert.equal(await switcher.isChecked(), false);
     assert.notEqual(await flow.innerText(), after);
+    assert.ok(await page.locator('.profile-role').isVisible(), '강화 여부와 무관한 역할은 유지된다');
     assert.equal(new URL(page.url()).searchParams.get('as'), 'off');
     await page.reload();
     assert.equal(await switcher.isChecked(), false);
     if (id === 'zzz-profile-operations') {
       assert.ok(await box.locator('.operation-before .skill-priority').isVisible());
       assert.ok(!(await box.innerText()).includes('낙하 습격'));
+    } else {
+      assert.match(await box.locator('.operation-before').innerText(), /정련 미적용 스킬 우선순위는 확인되지 않았습니다/);
     }
     await switcher.check();
     assert.equal(await flow.innerText(), after);
@@ -52,6 +55,44 @@ async function verifyGuideSkills(page, address, activate, screenshot) {
   assert.equal(await lucy.locator('.skill-priority > li').first().locator('.skill-caption').first().innerText().then(x => x.split('\n')[0]), '특수 스킬');
   assert.match(await lucy.innerText(), /멧돼지/);
   assert.equal(await page.locator('.upgrade-switch').count(), 0);
+  assert.equal(await lucy.getByText('운영 자세히', { exact: true }).count(), 0);
+  if (page.viewportSize().width !== 390 || !await page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches)) return;
+
+  await activate(lucy.getByRole('link', { name: /스킬·운용 근거/ }));
+  assert.ok(await page.locator('#profile-sources').evaluate(element => element.open));
+  const sourceUrls = await page.locator('#profile-sources a[href^="https:"]').evaluateAll(links => links.map(link => link.href));
+  assert.equal(new Set(sourceUrls).size, sourceUrls.length);
+
+  for (const [slug, before, after] of [
+    ['acheron', /추가 공격은 발생하지 않습니다/, /필살기 피해로 계산되는 추가 공격/],
+    ['jing-yuan', /최대 10단/, /최대 30단/],
+    ['imbibitor-lunae', /추가 공격이 발동하지 않습니다/, /전투 스킬 포인트를 5pt 소모/],
+  ]) {
+    await page.goto(address(`guides/hsr-${slug}/index.html?as=off#operations`));
+    const switcher = page.getByRole('switch', { name: /기연 성혼 적용/ });
+    assert.equal(await switcher.isChecked(), false);
+    const comparison = page.locator('.upgrade-comparison');
+    assert.match(await comparison.innerText(), before);
+    assert.doesNotMatch(await comparison.innerText(), after);
+    assert.ok(await page.locator('.profile-role').isVisible());
+    assert.match(await page.locator('#eidolons .investment-note:visible').innerText(), /일반 성혼/);
+    await activate(switcher);
+    assert.match(await comparison.innerText(), after);
+  }
+  await page.goto(address('guides/hsr-acheron/index.html#eidolons'));
+  assert.ok(await page.locator('#eidolons .eidolon-static').count(), '동일한 성장 설명은 펼치지 않는다');
+
+  await page.goto(address('games/zzz/agents/1021/index.html?as=off#zzz-profile-operations'));
+  assert.match(await page.locator('#zzz-profile-operations .operation-before').innerText(), /확인된 스킬만/);
+  await page.goto(address('games/zzz/agents/1121/index.html#setup'));
+  const counter = page.getByRole('link', { name: '반격 피해 목표 스탯 보기' });
+  await Promise.all([page.waitForURL(await counter.evaluate(link => link.href)), activate(counter)]);
+  assert.equal(new URL(page.url()).searchParams.get('disc'), 'counter');
+  assert.match(await page.locator('#target-counter').innerText(), /1,400–2,600\+/);
+  await page.goto(address('games/zzz/agents/1651/index.html#setup'));
+  assert.equal(await page.locator('#setup .calculated-stat').innerText(), '출시 전 자체 계산');
+  await page.goto(address('guides/hsr-topaz/index.html?build=topaz-duke-duran#targets'));
+  assert.equal(await page.locator('#build-target-topaz-duke-duran .stat-value-context').innerText(), '화염 구체 기준');
 }
 
 module.exports = { verifyGuideSkills };

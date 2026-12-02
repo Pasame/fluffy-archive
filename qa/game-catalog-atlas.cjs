@@ -252,7 +252,7 @@ async function verifyGameAtlas(browser, home) {
         const beforeFilters = await filterOffsets();
         await activate(tile);
         await page.locator('[data-zzz-agent-profile="1611"]').waitFor();
-        const group = page.locator('#recommended-teams [data-zzz-team="claret-sharp"]').first();
+        const group = page.locator('#recommended-teams [data-zzz-formation-active] [data-zzz-team="claret-sharp"]');
         const members = await group.locator('[data-zzz-team-primary]').evaluateAll(nodes => nodes.map(node => node.dataset.zzzTeamPrimary));
         assert.equal(members.length, 3);
         const bossLink = page.locator('[data-agent-boss="kusarikku"]');
@@ -305,6 +305,11 @@ async function verifyGameAtlas(browser, home) {
         const matches = page.locator('[data-zzz-boss-card]:visible');
         assert.equal(await matches.count(), 1);
         assert.equal(await matches.innerText(), '쿠사리쿠');
+        await query.fill('불 저항 없음');
+        assert.equal(await matches.count(), 1);
+        assert.equal(await matches.locator('a').getAttribute('href'), '#enemy-200093');
+        await query.fill('전투 도감 변형');
+        assert.equal(await matches.count(), 4);
         await query.fill('');
         const index = page.locator('.zzz-stage-index');
         await activate(index.locator('summary'));

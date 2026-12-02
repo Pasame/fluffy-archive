@@ -21,7 +21,7 @@ function mindscape(levels, note, { escape, sourceLinks }) {
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       ${item.effect ? `<p><strong>${escape(item.name)}</strong> · ${escape(item.effect)}</p>` : ''}
-      ${sourceLinks(item.sources, escape)}
+      ${sourceLinks(item.sources, escape, item)}
     </details>`;
   });
   return `${advice}

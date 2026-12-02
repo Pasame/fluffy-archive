@@ -6,7 +6,8 @@ const skillBook = require('../site/skill-guides/zzz.json')
 const engineRanks = new Map(engines.map(({ gameId, rank }) => [gameId, rank]))
 const catalog = require('../site/zzz-catalog-assets.json')
 const assets = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks'].flatMap(kind => Object.values(catalog[kind]))
-const { bosses, rotations } = require('../site/zzz-boss-teams.json')
+const { bosses, rotations, teams } = require('../site/zzz-boss-teams.json')
+const publishedMembers = new Map(teams.map(team => [team.id, team.members.map(member => member.agentId)]))
 
 async function verifyZzzLibrary(browser, qaContext, testUrl) {
   for (const width of [320, 390, 1280]) {
@@ -116,9 +117,42 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
           if (item.verified === false) assert.ok(actual.includes(item.name) && actual.includes('미공개'))
           else assert.ok(actual.includes(item.name) && actual.includes(item.effect))
         }
-        for (const id of profile.teamIds) assert.ok(await body.locator(
-          `[data-zzz-team="${id}"], [data-zzz-alternative-team="${id}"], [data-zzz-team-variant="${id}"]`
-        ).count(), id)
+        if (profile.teamIds.length) {
+          const selector = body.locator('[data-zzz-formation]')
+          const payload = JSON.parse(await selector.locator('[data-zzz-formation-data]').textContent())
+          const choices = new Set(payload.groups.flatMap(group => group.entries.map(entry => entry.id)))
+          const templateRows = await selector.locator('template[data-zzz-formation-template]').evaluateAll(nodes =>
+            nodes.map(template => {
+              const card = template.content.querySelector('[data-zzz-team]')
+              return [
+                template.dataset.zzzFormationTemplate,
+                card?.dataset.zzzTeam,
+                [...template.content.querySelectorAll('[data-zzz-team-primary]')].map(person => person.dataset.zzzTeamPrimary),
+              ]
+            }))
+          const templates = new Map(templateRows.map(([key, cardId, members]) => [key, {cardId, members}]))
+          assert.equal(templates.size, templateRows.length, '동일 편성으로 연결되는 템플릿은 하나만 있어야 한다')
+          const current = selector.locator('[data-zzz-formation-active] [data-zzz-team]')
+          assert.equal(await current.count(), 1, '열려 있는 편성 하나만 실제 본문에 표시한다')
+          for (const id of profile.teamIds) {
+            assert.ok(choices.has(id), profile.agentId + '/' + id + ' selection')
+            assert.equal(templates.get(id)?.cardId, id, profile.agentId + '/' + id + ' card')
+            assert.deepEqual(templates.get(id).members, publishedMembers.get(id), profile.agentId + '/' + id + ' ordered members')
+          }
+          if (profile === cases[0]) {
+            const activeId = await current.getAttribute('data-zzz-team')
+            const other = profile.teamIds.find(id => id !== activeId)
+            if (other) {
+              const shared = new URL(page.url())
+              shared.searchParams.set('formation', other)
+              shared.hash = 'recommended-teams'
+              await page.goto(shared.href)
+              await selector.locator('[data-zzz-formation-active] [data-zzz-team="' + other + '"]').waitFor({ state: 'visible' })
+              assert.deepEqual(await current.locator('[data-zzz-team-primary]').evaluateAll(nodes =>
+                nodes.map(person => person.dataset.zzzTeamPrimary)), publishedMembers.get(other))
+            }
+          }
+        }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       }
     } finally {

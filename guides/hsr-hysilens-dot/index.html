@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,12 +205,13 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../site/app.js?v=51acdd53a4df" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -262,7 +248,7 @@
 
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1307"><div class="roster-member" data-member-preview="1307">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-black-swan/index.html" data-party-member="1307:roster:1307"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="" loading="lazy" width="256" height="256"><strong>블랙 스완</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>아르카나</span>
-        <div class="portrait-options" role="group" aria-label="블랙 스완 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="블랙 스완 대신 키레네로 교체" aria-label="블랙 스완 대신 키레네로 교체" data-party-option="1415" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 초구로 교체" aria-label="블랙 스완 대신 초구로 교체" data-party-option="1218" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 삼포로 교체" aria-label="블랙 스완 대신 삼포로 교체" data-party-option="1108" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1108.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 로빈로 교체" aria-label="블랙 스완 대신 로빈로 교체" data-party-option="1309" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 완·매로 교체" aria-label="블랙 스완 대신 완·매로 교체" data-party-option="1303" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 사이퍼로 교체" aria-label="블랙 스완 대신 사이퍼로 교체" data-party-option="1406" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 트리비로 교체" aria-label="블랙 스완 대신 트리비로 교체" data-party-option="1403" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 대신 은랑로 교체" aria-label="블랙 스완 대신 은랑로 교체" data-party-option="1006" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="블랙 스완 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 키레네" aria-label="블랙 스완 자리 교체 · 키레네" data-party-option="1415" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 초구" aria-label="블랙 스완 자리 교체 · 초구" data-party-option="1218" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 삼포" aria-label="블랙 스완 자리 교체 · 삼포" data-party-option="1108" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1108.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 로빈" aria-label="블랙 스완 자리 교체 · 로빈" data-party-option="1309" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 완·매" aria-label="블랙 스완 자리 교체 · 완·매" data-party-option="1303" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 사이퍼" aria-label="블랙 스완 자리 교체 · 사이퍼" data-party-option="1406" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 트리비" aria-label="블랙 스완 자리 교체 · 트리비" data-party-option="1403" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="블랙 스완 자리 교체 · 은랑" aria-label="블랙 스완 자리 교체 · 은랑" data-party-option="1006" data-slot="1307" aria-pressed="false" data-replacement-badge="1307"><img class="alternative-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1415" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1307:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1218" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-jiaoqiu/index.html" data-party-member="1307:roster:1218"><img class="member-face" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"><strong>초구</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블랙 스완 대체</span></div><div class="roster-member" data-member-preview="1108" hidden>
@@ -278,55 +264,55 @@
           <ul class="many-alternatives" tabindex="0" aria-label="블랙 스완 대체 후보 목록"><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1307:candidate:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 키레네로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1415" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 키레네">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>후예 버프로 히실렌스 일반 공격·스킬 기폭. 첫 필살기 충전 확인.</p></details>
           </li><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-jiaoqiu/index.html" data-party-member="1307:candidate:1218"><img class="member-face" src="../../site/assets/hsr/characters/1218.png" alt="" loading="lazy" width="256" height="256"><strong>초구</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1218" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 초구로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1218" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 초구">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>받는 피해 증가와 연소 계열 지속 피해.</p></details>
           </li><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sampo/index.html" data-party-member="1307:candidate:1108"><img class="member-face" src="../../site/assets/hsr/characters/1108.png" alt="" loading="lazy" width="256" height="256"><strong>삼포</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1108" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 삼포로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1108" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 삼포">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>보유가 쉬운 풍화 부여와 지속 피해 지원.</p></details>
           </li><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1307:candidate:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1309" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 로빈로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1309" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 로빈">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>다중 행동 당김으로 지속 피해를 빠르게 부여.</p></details>
           </li><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1307:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1303" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 완·매로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1303" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 완·매">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>격파 효율·저항 관통, 약점 격파 연장.</p></details>
           </li><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1307:candidate:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1406" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 사이퍼로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1406" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 사이퍼">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>일반 공격으로 SP를 제공하면서 받는 피해를 늘림.</p></details>
           </li><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1307:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 트리비로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1403" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 트리비">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>저항 관통과 받는 피해 증가로 지속 피해 증폭.</p></details>
           </li><li data-replaces="1307">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1307:candidate:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1006" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 대신 은랑로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1006" data-slot="1307" aria-pressed="false" aria-label="블랙 스완 자리 교체 · 은랑">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>정련된 새 빛 기준 필살기 광역 방어력 감소·스킬 단일 약점 이식.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1217"><div class="roster-member" data-member-preview="1217">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>회복·에너지</span>
-        <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 대신 단항•등황로 교체" aria-label="곽향 대신 단항•등황로 교체" data-party-option="1414" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 자리 교체 · 단항•등황" aria-label="곽향 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"></button></div>
         </div><div class="roster-member" data-member-preview="1414" hidden>
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
@@ -335,7 +321,7 @@
           <ul><li data-replaces="1217">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
-              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1217" aria-pressed="false" aria-label="곽향 대신 단항•등황로 교체">교체</button>
+              <button type="button" class="replacement-character" data-party-option="1414" data-slot="1217" aria-pressed="false" aria-label="곽향 자리 교체 · 단항•등황">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>실드·공격력 지원. 적 피해가 큰 구간.</p></details>
           </li></ul>

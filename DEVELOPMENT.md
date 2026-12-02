@@ -1,6 +1,6 @@
 # 개발 안내
 
-캐릭터 목록·상세·스킬·편성을 추가할 때는 [캐릭터 도감 작성 기준](docs/character-guides.md)을 먼저 채웁니다. `site/skill-guide.cjs`는 두 게임의 스킬 표시를 공유하며 데이터·이미지 검사는 `site.skill-guides.test.cjs`, 실제 상호작용 검사는 `qa/guide-skills.cjs`에서 실행합니다.
+캐릭터 목록·상세·스킬·편성을 추가할 때는 [캐릭터 도감 작성 기준](docs/character-guides.md)을 먼저 확인합니다. 공통 스킬 표시는 `site/skill-guide.cjs`, 데이터·이미지 검사는 `node --test site.skill-guides.test.cjs`에 있습니다. `qa/guide-skills.cjs`와 `qa/character-guides.cjs`의 상호작용 검사는 `node qa/game-catalog-atlas.cjs`에서 실행합니다.
 
 Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 정적 HTML을 생성합니다. 브라우저에서는 순수 JavaScript를 실행합니다. 프로젝트 경로 아래의 상대 링크와 오프라인 실행을 모두 지원합니다.
 
@@ -19,16 +19,17 @@ npm test
 npm start
 ```
 
-Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈로 실행합니다. 서버 기본 주소는 `http://127.0.0.1:8767/fluffy-archive/`입니다. 포트가 사용 중이면 `AHA_PORT`를 지정합니다.
+Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈로 실행합니다. 서버 기본 주소는 `http://127.0.0.1:8767/`이고 GitHub Pages 경로를 재현하려면 `/fluffy-archive/`로 엽니다. 포트가 사용 중이면 `AHA_PORT`를 지정합니다.
 
 ## 기능별 원본과 검증
 
 | 작업 | 먼저 볼 원본 | 대표 검증 |
 | --- | --- | --- |
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
-| 두 게임의 도감과 상세 | [카드·필터](site/character-catalog.cjs), [상세 머리글·섹션·장비 슬롯](site/character-guide.cjs), [목록 복귀](site/catalog-navigation.js) | [카드 정렬·목록 복귀·고정 편성 검사](qa/character-guides.cjs) |
+| 공통 도감 구성요소 | [카드·필터](site/character-catalog.cjs), [상세 머리글·섹션·장비 슬롯](site/character-guide.cjs), [목록·검색 복귀](site/catalog-navigation.js) | `node qa/game-catalog-atlas.cjs`로 [카드 정렬·목록 복귀·고정 편성 검사](qa/character-guides.cjs)를 실행합니다. |
+| 등록형 새 게임 도감 | [등록 스키마](site/registered-catalog.cjs), [가상 fixture](qa/fixtures/catalog/fixture.cjs) | `node --test site.registered-catalog.test.cjs`로 임시 루트에서 등록과 생성 결과를 검증합니다. |
 | 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
-| 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [두 화면의 공용 편성 카드](site/zzz-recommendation-views.cjs) | [참조·중복·기간 검증](site.zzz-recommendation-views.test.cjs) · [브라우저에서 보스 선택과 도감 복귀](qa/zzz-recommendations.cjs) |
+| 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [공용 편성 카드](site/zzz-recommendation-views.cjs), [개인 추천 분류](site/zzz-formation-catalog.cjs) | [편성 분류 검증](site.zzz-formation-catalog.test.cjs) · `node qa/formation-journeys.cjs [홈 URL]` |
 | 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [노출·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs) |
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
 | 캐릭터·파티·육성 기준 | [본문과 파티](site/content.json), [세팅별 장비와 스탯](site/profiles.json), [파티 그룹](site/party-groups.json), [출시 캐릭터](site/hsr-roster.json), [출시 순서](site/hsr-release-order.json) | 관련 가이드 ID, 대체 가능 슬롯, 세팅·조건·각주를 확인합니다. 자체 산정한 스탯은 [site.stat-calculations.test.cjs](site.stat-calculations.test.cjs)로 검산합니다. |
@@ -63,7 +64,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 개별 페이지 주소는 `games/zzz/agents/<게임 ID>/index.html`입니다. `?w-engine=`와 `?disc=`에 선택한 장비 ID를 담을 수 있습니다. 도감 링크는 프로젝트 하위 경로와 로컬 파일에서 열리는 상대 경로를 씁니다. [도감 이동 코드](site/catalog-navigation.js)는 두 게임의 목록·상세 머리글에 인라인으로 포함됩니다. 링크를 누른 방문 기록에 카드의 화면 위치, 필터 줄의 스크롤과 초점을 기록합니다. [복귀 검사](qa/zzz-recommendations.cjs)는 외부 스크립트를 잠시 보류한 상태에서도 에이전트와 보스 사이를 왕복합니다.
 
-스타레일 캐릭터 상세의 추천 파티 링크는 `member`에 현재 캐릭터 ID, 대체로 들어갈 때는 `slot`에 원래 멤버 ID를 담습니다. 환락 통합 가이드의 `party` 선택도 함께 유지합니다. 편성 초기화와 투자 순서 선택은 고정한 슬롯을 보존합니다. 젠레스는 확인된 세 명 전체를 기준으로 현재 에이전트의 대표 편성과 교체 경로를 구성합니다. 로빈의 주력 선택과 더블 단조 구분은 [편성 자료 계약](site/zzz-boss-teams.README.md)에 있습니다.
+스타레일 4인 파티의 기본·대체 멤버는 파티 목록 색인과 개인 상세의 가능한 편성에 모두 연결합니다. 링크의 `member`는 현재 캐릭터 ID, 대체의 `slot`은 원래 멤버 ID이며, 환락 통합은 `party` 선택도 유지합니다. 초기화와 투자 순서 선택은 고정 슬롯을 보존합니다. 젠레스는 확인된 3인 전체를 운용별로 분류하고 `?formation=<편성ID>#recommended-teams`로 복원합니다. 로빈의 주력 선택과 레미엘의 4가지 운용은 [편성 자료 계약](site/zzz-boss-teams.README.md)에 있습니다.
 
 스타레일·젠레스 캐릭터 필터는 작은 화면에서도 세 분류를 모두 표시합니다. 각 줄이 독립적으로 가로 스크롤되며, 공유 주소의 선택 항목과 상세에서 돌아온 필터 위치를 검사합니다. 320×568에서 Tab 키로 각 줄의 마지막 버튼까지 이동할 수 있고 첫 캐릭터의 얼굴과 이름이 보여야 합니다.
 
@@ -72,6 +73,14 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 에이전트의 스킬·W-엔진·디스크·형상은 [육성 원본](site/zzz-agent-profiles.json), 보스·에이전트·장비의 그림과 원본 주소는 [이미지 목록](site/zzz-catalog-assets.json)에 있습니다. [등록 문서](site/zzz-library.README.md)에 고유 상성, 회차 효과, 개체별 초상을 구분하는 방법이 있습니다. `npm run test:zzz-library`는 도감 ID, 장비 연결, 로컬 파일의 해시와 이미지 보류 내역을 검사합니다.
 
 홈·자료실의 대표 아이콘은 [게임별 이미지](site/game-images.json)의 `local`로 정합니다. 검색은 캐릭터 초상, 편성의 대표 멤버, 공통 가이드의 게임 아이콘을 사용합니다. `node qa/game-catalog-atlas.cjs`는 로컬 파일에서, `node qa/game-catalog-atlas.cjs https://pasame.github.io/fluffy-archive/`는 공개 사이트에서 미출시 캐릭터 검색, 클라렛→쿠사리쿠 왕복, 시유 11개 전투를 검사합니다. 두 명령 모두 전체 브라우저 QA와 같은 Playwright 환경을 사용합니다.
+
+### 새 게임 도감 등록
+
+원신(`genshin`)·이환(`nte`)·명조(`wuwa`)의 현재 자료는 `site/content.json`의 입문 가이드입니다. 실제 도감을 추가할 때는 [등록 스키마](site/registered-catalog.cjs)에 맞춘 `site/game-catalogs/<게임ID>.json`을 작성합니다. [캐릭터 도감 작성 기준](docs/character-guides.md)은 한국어 표기, 게임별 팀 인원·장비 부위·코스트, 출처와 검수의 기준입니다. 기존 스타레일·젠레스에는 전용 원본을 유지합니다.
+
+[fixture](qa/fixtures/catalog/fixture.cjs)는 명조 ID로 가상 데이터와 로컬 그림을 임시 루트에만 등록합니다. `node --test site.registered-catalog.test.cjs`는 검색·목록·상세·편성의 정적 출력과 잘못된 등록 거부를 검사합니다. 공개 자료나 운영 도감 데이터에 fixture를 넣지 않습니다.
+
+`node qa/registered-catalog.cjs`는 320·1280px 오프라인 브라우저에서 같은 예제로 장비 5부위, 공유 세팅·편성, 동료와 검색 결과 복귀를 확인합니다.
 
 ## 기능을 연결하는 기준
 
@@ -92,6 +101,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 - PR 직전에 다시 원격을 fetch하고 열린 PR을 조회합니다. 최신 `origin/main`을 작업 브랜치에 반영한 뒤 `npm run build && npm test`를 실행합니다. 생성 HTML에서 충돌이 생기면 양쪽 원본 변경을 보존하고 재빌드합니다.
 - 화면 변경은 320·390·1280px에서 직접 조작합니다. 키보드, 좁은 화면 넘침, 선택 복원, 실제 이미지와 링크를 확인합니다. 자료실 도구는 프로젝트 접두 경로와 로컬 파일에서도 열어 봅니다.
 - 설치된 Playwright로 `node ui.qa.test.cjs`를 실행하면 계산기·가이드 미리보기, 장비 세팅 링크, 2·3파티 전환, 별 필터, 마감 목록과 팝오버의 포인터 이동을 실제 브라우저에서 검증합니다. 필요에 따라 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 지정합니다. 브라우저에서 파일 주소를 열 수 없는 환경에서는 프로젝트 서버를 실행하고 `QA_HTTP_ORIGIN=http://127.0.0.1:8767`을 지정합니다. 그 밖의 HTTP 주소는 차단합니다. 기존 디렉터리를 `QA_SCREENSHOTS_DIR`에 지정하면 화면을 저장합니다.
+- `node qa/formation-journeys.cjs [홈 URL]`은 같은 Playwright 환경으로 두 게임의 검색 복귀, 스타레일 대체 자리 딥링크, 젠레스 보스 검색·추천/직접 편성 구분을 320·390·1280px에서 검증합니다. 홈 URL 생략 시 빌드된 로컬 `index.html`을 열며, 로컬 서버는 `node qa/formation-journeys.cjs http://127.0.0.1:8767/`처럼 전달합니다. 공개 사이트를 검사할 때도 홈 주소 끝에 `/`를 둡니다.
 - [CI](.github/workflows/ci.yml)는 빌드·테스트 후 추적 파일 변경과 미추적 산출물까지 검사합니다. PR에 검증 결과와 공유 파일·형식의 변경 사항을 적고 최신 커밋의 CI를 확인합니다.
 - 머지를 요청받으면 한 건씩 진행합니다. 다음 PR에 새 `origin/main`을 반영한 뒤 앞선 기능과 다음 기능을 함께 검증하고 CI를 다시 확인합니다. GitHub Pages는 `main`의 루트에서 배포됩니다.
 

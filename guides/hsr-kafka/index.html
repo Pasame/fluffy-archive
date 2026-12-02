@@ -27,17 +27,22 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
 
-  function section(url) {
+  function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
-    if (relative === 'games/' + game + '/') return 'catalog';
-    if (game === 'hsr') return /^guides\/hsr-[a-z0-9-]+\/$/.test(relative) ? 'hsr-guide' : '';
-    if (relative === 'games/zzz/bosses/') return 'boss';
-    return /^games\/zzz\/agents\/\d+\/$/.test(relative) ? 'agent' : '';
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
   }
+  const section = url => route(url)?.page || '';
   const current = section(here);
   if (!current) return;
 
@@ -54,6 +59,7 @@
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
   let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
     const navigation = window.navigation;
@@ -77,14 +83,15 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind } = transfer;
-      source = { href, key, kind };
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = source.kind === 'member' ? '← 편성으로 돌아가기'
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
     const setReturnLink = () => {
@@ -93,40 +100,19 @@
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('readystatechange', setReturnLink, { once: true });
     } else setReturnLink();
   }
 
-  if (current === 'agent') {
-    const teamSwitch = () => document.querySelector('[data-zzz-team-main-switch]');
-    const teamOptions = fieldset => [...fieldset.querySelectorAll('[data-zzz-team-main-option]')];
-    function readTeamLocation() {
-      const fieldset = teamSwitch();
-      if (!fieldset) return;
-      const requested = new URLSearchParams(location.search).get('team');
-      const options = teamOptions(fieldset);
-      const selected = options.find(option => option.value === requested) || options[0];
-      if (selected) selected.checked = true;
-    }
-    if (document.readyState === 'loading') document.addEventListener('readystatechange', readTeamLocation, { once: true });
-    else readTeamLocation();
-    window.addEventListener('popstate', readTeamLocation);
-    document.addEventListener('change', event => {
-      const input = event.target;
-      if (!input.matches('[data-zzz-team-main-option]') || !input.checked) return;
-      const fieldset = input.closest('[data-zzz-team-main-switch]');
-      if (!fieldset) return;
-      const url = new URL(location.href);
-      if (input === teamOptions(fieldset)[0]) url.searchParams.delete('team');
-      else url.searchParams.set('team', input.value);
-      try { history.replaceState(history.state, '', url); }
-      catch { /* The radio still switches the team on restricted local files. */ }
-    });
-  }
-
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -136,7 +122,8 @@
     const dest = parseURL(link.href);
     const next = section(dest);
     if (!next) return;
-    if (fromSection && link.matches(returnSelector) && address(dest) === address(from)) {
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -159,23 +146,25 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'hsr-guide' ? 'party' : 'catalog';
-    if (game === 'hsr' && !member && !link.hasAttribute('data-party-open')
-        && (current !== 'catalog' || !link.matches('[data-character]'))) return;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
     const scope = member && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
-    writeState({ [returnKey]: {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
-      teamChoices: [...document.querySelectorAll('[data-zzz-team-main-option]:checked')].map(input => input.id),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
-      sessionStorage.setItem(transferKey, JSON.stringify({
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
   });
@@ -186,10 +175,6 @@
     savedOnLoad = null;
     if (!saved) return;
     writeState({ [returnKey]: null });
-    for (const id of saved.teamChoices || []) {
-      const choice = document.getElementById(id);
-      if (choice?.matches('[data-zzz-team-main-option]')) choice.checked = true;
-    }
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
@@ -220,12 +205,13 @@
       ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
       : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
     window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=cfd035ed72c2">
+    <link rel="stylesheet" href="../../site/styles.css?v=f1da36a67134">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script src="../../site/app.js?v=51acdd53a4df" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -256,13 +242,13 @@
       <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-lightning.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>번개</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>공허</span></span></span></span>
 
 
-      <p class="profile-role">동료 지속 피해 기폭 · 3.4 정련된 새 빛 강화.</p>
+      <p class="profile-role">동료의 지속 피해를 기폭합니다.</p>
     </div>
   </header>
       <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
 <section class="upgrade-comparison visual-section" aria-label="정련된 새 빛 (AS) 전후 비교">
       <div class="section-heading"><h2>정련된 새 빛 (AS)</h2>
-        <label class="upgrade-switch"><input type="checkbox" role="switch" checked aria-controls="upgrade-effects"> 정련된 새 빛 (AS) 적용</label></div>
+        <label class="upgrade-switch"><input type="checkbox" role="switch" checked aria-controls="upgrade-effects operations eidolons"> 정련된 새 빛 (AS) 적용</label></div>
       <div id="upgrade-effects"><p class="eyebrow">3.4 버전 · <span class="upgrade-before">적용 전</span><span class="upgrade-after">적용 후</span></p>
         <p><span class="upgrade-before">동료의 일반 공격에만 추가 공격이 반응하며 턴마다 1회 발동합니다.</span><span class="upgrade-after">동료의 공격에 추가 공격이 반응합니다. 발동 횟수는 최대 2회까지 쌓이며 카프카 턴 종료 시 1회 회복합니다.</span></p>
         <details class="equipment-reason"><summary>변경 효과 자세히</summary>
@@ -272,8 +258,7 @@
 지정된 단일 적 또는 인접한 목표가 지속 피해 상태인 경우, 현재 대상이 받는 모든 지속 피해는 즉시 기존 피해의 75%/50%만큼 피해를 생성한다</span></dd><dt>필살기 · 비극 끝의 떨리는 소리</dt><dd><span class="upgrade-before">모든 적에게 카프카 공격력의 80%만큼 번개 속성 피해를 가하고, 피격된 적을 100%의 기본 확률로 감전 상태에 빠트리며, 현재 대상이 받는 감전 상태는 즉시 기존 피해 100%만큼의 피해를 생성한다. 감전 상태 지속 시간: 2턴
 감전 상태인 적은 턴이 시작될 때마다 카프카 공격력의 290%만큼 번개 속성 지속 피해를 받는다</span><span class="upgrade-after">모든 적에게 카프카 공격력의 80%만큼 번개 속성 피해를 가하고, 피격된 적을 100%의 기본 확률로 감전 상태에 빠트리며, 현재 대상이 받는 지속 피해류 디버프 상태는 즉시 기존 피해의 120%만큼 피해를 생성한다. 감전 상태 지속 시간: 2턴
 감전 상태인 적은 턴이 시작될 때마다 카프카 공격력의 290%만큼 번개 속성 지속 피해를 받는다</span></dd><dt>특성 · 상냥함이 곧 잔혹함</dt><dd><span class="upgrade-before">카프카의 동료가 적에게 일반 공격을 발동하면 카프카는 즉시 추가 공격을 발동하고 해당 목표에게 카프카 공격력의 140%만큼 번개 속성 피해를 가하며, 100%의 기본 확률로 피격된 적을 필살기와 동일한 감전 상태에 빠트린다, 지속 시간: 2턴. 해당 효과는 턴마다 1회만 발동한다</span><span class="upgrade-after">카프카의 동료가 적에게 공격을 발동하면 카프카는 즉시 추가 공격을 발동하고 주목표에게 카프카 공격력의 140%만큼 번개 속성 피해를 가하며, 피격된 적을 100%의 기본 확률로 필살기와 동일한 감전 상태에 빠트린다, 감전 상태 지속 시간: 2턴. 해당 효과는 최대 2회 발동하며, 카프카의 턴 종료 시 1회 회복된다</span></dd><dt>행적 · 고통</dt><dd><span class="upgrade-before">필살기 발동 시 적은 「현재 받는 감전 상태가 즉시 피해를 생성」에서 「현재 받는 모든 지속 피해류 디버프 상태가 즉시 피해를 생성」으로 변경된다</span><span class="upgrade-after">아군의 효과 명중이 75% 이상일 시, 카프카가 해당 목표의 공격력을 100% 증가시킨다</span></dd><dt>행적 · 약탈</dt><dd><span class="upgrade-before">감전 상태인 적이 처치될 시 카프카는 추가로 에너지를 5pt 회복한다</span><span class="upgrade-after">감전 상태의 적이 처치될 시 카프카는 추가로 에너지를 5pt 회복한다</span></dd><dt>행적 · 가시</dt><dd><span class="upgrade-before">필살기, 비술, 특성으로 발동한 추가 공격이 적을 감전 상태에 빠트릴 기본 확률이 30% 증가한다</span><span class="upgrade-after">필살기 발동 후 특성의 추가 공격 발동 가능 횟수가 1회 회복되며, 특성의 추가 공격은 대상이 현재 받는 모든 지속 피해류 디버프 상태가 즉시 기존 피해의 80%만큼 피해를 생성하게 한다</span></dd><dt>성혼 1 · 다카포</dt><dd><span class="upgrade-before">특성으로 추가 공격 발동 시 100%의 기본 확률로 목표가 받는 지속 피해가 30% 증가한다. 지속 시간: 2턴</span><span class="upgrade-after">공격 발동 시 100%의 기본 확률로 목표가 받는 지속 피해가 30% 증가한다, 지속 시간: 2턴</span></dd><dt>성혼 2 · 포르티시시모</dt><dd><span class="upgrade-before">카프카가 필드에 있으면 모든 아군이 가하는 지속 피해가 25% 증가한다</span><span class="upgrade-after">카프카가 필드에 있으면 모든 아군이 가하는 지속 피해가 33% 증가한다</span></dd><dt>성혼 4 · 레치타티보</dt><dd><span class="upgrade-before">적이 카프카가 부여한 감전 상태로 인해 피해를 받으면 카프카는 에너지 2pt를 추가로 회복한다</span><span class="upgrade-after">적이 카프카가 부여한 감전 상태로 인해 피해를 받으면 카프카는 에너지를 2pt 추가로 회복한다</span></dd></dl>
-          <a href="https://hsr.hoyoverse.com/en-us/news/157441">공식 업데이트 안내 ↗</a>
- · <a href="https://github.com/Mar-7th/StarRailRes/tree/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr">4.7 한국어 스킬·행적·성혼 원본 ↗</a>
+          <p class="profile-reference-links"><a class="text-link" href="#profile-source-4">HoYoverse · 3.4 정련된 새 빛 강화</a> · <a class="text-link" href="#profile-source-2">StarRailRes 4.7 고정 버전 · 스킬·행적·성혼</a></p>
         </details>
       </div><p class="upgrade-before eyebrow">아래 육성 세팅과 추천 파티는 정련된 새 빛 (AS) 적용 후 기준입니다.</p>
     </section>
@@ -486,7 +471,7 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-kafka-eagle-tutorial-stat-row-1"><th scope="row" id="build-kafka-eagle-tutorial-stat-row-1-label">속도</th><td id="build-kafka-eagle-tutorial-stat-row-1-value" data-tier="추천 스탯">166.7+</td><td id="build-kafka-eagle-tutorial-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-kafka-eagle-tutorial-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-kafka-eagle-tutorial-stat-row-2"><th scope="row" id="build-kafka-eagle-tutorial-stat-row-2-label">효과 명중</th><td id="build-kafka-eagle-tutorial-stat-row-2-value" data-tier="추천 스탯">75%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-kafka-eagle-tutorial-stat-ref-1" href="#build-kafka-eagle-tutorial-stat-note-1" aria-label="효과 명중 · 추천 스탯 각주 1" aria-describedby="build-kafka-eagle-tutorial-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-kafka-eagle-tutorial-stat-tooltip-1" role="tooltip">정련된 새 빛 행적의 공격력 버프 발동 기준.</span></span></td><td id="build-kafka-eagle-tutorial-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-kafka-eagle-tutorial-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 추천 시트의 초보자 임무 광추 기준입니다. 공개 가이드에서 이 세팅의 준종결 또는 종결 수치를 확인하지 못했습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A86:P89" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/kafka" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 실전 권장 스탯 ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 추천 시트의 초보자 임무 광추 기준입니다. 공개 가이드에서 이 세팅의 준종결 또는 종결 수치를 확인하지 못했습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-3">Prydwen · 강화 카프카 육성 가이드</a></p></details>
       <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-kafka-eagle-tutorial-stat-note-1" tabindex="-1"><strong>효과 명중 · 추천 스탯</strong> 정련된 새 빛 행적의 공격력 버프 발동 기준. <a href="#build-kafka-eagle-tutorial-stat-ref-1" aria-label="효과 명중 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-kafka-eagle-signature" data-build-panel="kafka-eagle-signature"><ul class="build-conditions" aria-label="세팅 조건"><li>종결 명함·전광</li></ul>
       <p class="build-summary">원본 종결 표의 명함·전용 광추 세팅입니다.</p>
       <table class="stat-tier-table">
@@ -494,7 +479,7 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-kafka-eagle-signature-stat-row-1"><th scope="row" id="build-kafka-eagle-signature-stat-row-1-label">속도</th><td id="build-kafka-eagle-signature-stat-row-1-value" data-tier="추천 스탯">—</td><td id="build-kafka-eagle-signature-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-kafka-eagle-signature-stat-row-1-final" data-tier="종결">167<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-kafka-eagle-signature-stat-ref-1" href="#build-kafka-eagle-signature-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-kafka-eagle-signature-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-kafka-eagle-signature-stat-tooltip-1" role="tooltip">시트는 전용 광추의 전투 속도 중첩 반영 여부를 명시하지 않습니다.</span></span></td></tr><tr id="build-kafka-eagle-signature-stat-row-2"><th scope="row" id="build-kafka-eagle-signature-stat-row-2-label">효과 명중</th><td id="build-kafka-eagle-signature-stat-row-2-value" data-tier="추천 스탯">75%</td><td id="build-kafka-eagle-signature-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-kafka-eagle-signature-stat-row-2-final" data-tier="종결">75%</td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>원본은 매·루샤카를 전제로 합니다. 초보자 임무 세팅과 광추가 다릅니다. 공개 가이드에서 이 세팅의 준종결 수치를 확인하지 못했습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A39:F42" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/kafka" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 실전 권장 스탯 ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>원본은 매·루샤카를 전제로 합니다. 초보자 임무 세팅과 광추가 다릅니다. 공개 가이드에서 이 세팅의 준종결 수치를 확인하지 못했습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-6">붕스 세팅정리 · 종결 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-3">Prydwen · 강화 카프카 육성 가이드</a></p></details>
       <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-kafka-eagle-signature-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 시트는 전용 광추의 전투 속도 중첩 반영 여부를 명시하지 않습니다. <a href="#build-kafka-eagle-signature-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-kafka-prisoner-dot" data-build-panel="kafka-prisoner-dot"><ul class="build-conditions" aria-label="세팅 조건"><li>4돌 이상 권장</li><li>전광</li><li>공격력 전투 중</li></ul>
       <p class="build-summary">개인 지속 피해에 투자하며 전용 광추의 속도 중첩을 활용합니다.</p>
       <table class="stat-tier-table">
@@ -502,8 +487,10 @@
         <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
         <tbody><tr id="build-kafka-prisoner-dot-stat-row-1"><th scope="row" id="build-kafka-prisoner-dot-stat-row-1-label">속도</th><td id="build-kafka-prisoner-dot-stat-row-1-value" data-tier="추천 스탯">160+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-kafka-prisoner-dot-stat-ref-1" href="#build-kafka-prisoner-dot-stat-note-1" aria-label="속도 · 추천 스탯 각주 1" aria-describedby="build-kafka-prisoner-dot-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-kafka-prisoner-dot-stat-tooltip-1" role="tooltip">시트는 전용 광추 속도 중첩 반영 여부를 명시하지 않습니다.</span></span></td><td id="build-kafka-prisoner-dot-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-kafka-prisoner-dot-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-kafka-prisoner-dot-stat-row-2"><th scope="row" id="build-kafka-prisoner-dot-stat-row-2-label">효과 명중</th><td id="build-kafka-prisoner-dot-stat-row-2-value" data-tier="추천 스탯">75%</td><td id="build-kafka-prisoner-dot-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-kafka-prisoner-dot-stat-row-2-final" data-tier="종결">—</td></tr><tr id="build-kafka-prisoner-dot-stat-row-3"><th scope="row" id="build-kafka-prisoner-dot-stat-row-3-label">공격력</th><td id="build-kafka-prisoner-dot-stat-row-3-value" data-tier="추천 스탯">전투 2400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-kafka-prisoner-dot-stat-ref-2" href="#build-kafka-prisoner-dot-stat-note-2" aria-label="공격력 · 추천 스탯 각주 2" aria-describedby="build-kafka-prisoner-dot-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-kafka-prisoner-dot-stat-tooltip-2" role="tooltip">바다의 일각 첫 피해 증가 발동 조건.</span></span></td><td id="build-kafka-prisoner-dot-stat-row-3-nearFinal" data-tier="준종결">전투 3600<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-kafka-prisoner-dot-stat-ref-3" href="#build-kafka-prisoner-dot-stat-note-3" aria-label="공격력 · 준종결 각주 3" aria-describedby="build-kafka-prisoner-dot-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-kafka-prisoner-dot-stat-tooltip-3" role="tooltip">자체 계산 · 바다의 일각 2단계 발동 구간. 전투 공격력 3600 이상에서 지속 피해 증가량이 12%에서 24%로 오릅니다.</span></span><small class="calculated-stat">자체 계산</small></td><td id="build-kafka-prisoner-dot-stat-row-3-final" data-tier="종결">—</td></tr></tbody>
       </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>원본은 카프카 4돌 이상을 권장합니다. 장신구 공격력 기준은 전투 중 표시 공격력입니다. 이 세팅의 별도 종결 수치는 확인하지 못했습니다.</p><ul><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A86:P89" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/kafka" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 실전 권장 스탯 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/relic_sets.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 유물 세트 효과 ↗</a></li></ul></details>
+      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>원본은 카프카 4돌 이상을 권장합니다. 장신구 공격력 기준은 전투 중 표시 공격력입니다. 이 세팅의 별도 종결 수치는 확인하지 못했습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-3">Prydwen · 강화 카프카 육성 가이드</a></p><p class="profile-reference-links"><a class="text-link" href="#profile-stat-source-1">StarRailRes 4.7 · 유물 세트 효과</a></p></details>
       <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-kafka-prisoner-dot-stat-note-1" tabindex="-1"><strong>속도 · 추천 스탯</strong> 시트는 전용 광추 속도 중첩 반영 여부를 명시하지 않습니다. <a href="#build-kafka-prisoner-dot-stat-ref-1" aria-label="속도 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-kafka-prisoner-dot-stat-note-2" tabindex="-1"><strong>공격력 · 추천 스탯</strong> 바다의 일각 첫 피해 증가 발동 조건. <a href="#build-kafka-prisoner-dot-stat-ref-2" aria-label="공격력 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-kafka-prisoner-dot-stat-note-3" tabindex="-1"><strong>공격력 · 준종결</strong> 자체 계산 · 바다의 일각 2단계 발동 구간. 전투 공격력 3600 이상에서 지속 피해 증가량이 12%에서 24%로 오릅니다. <a href="#build-kafka-prisoner-dot-stat-ref-3" aria-label="공격력 · 준종결 스탯으로 돌아가기">↑</a></li></ol></div></div>
+          <details class="article-sources profile-sources" id="profile-stat-sources"><summary>목표 스탯 발동 조건의 근거</summary>
+      <ul id="profile-stat-source-list"><li id="profile-stat-source-1"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/relic_sets.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 유물 세트 효과 ↗</a><small>목표 스탯 · 죄수 · 바다의 일각</small></li></ul></details>
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -514,24 +501,31 @@
       </span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li class="skill-max"><span class="skill-icon"><img src="../../site/assets/skills/hsr/11005_talent.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">특성
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/11005_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       </span></li></ul></li></ol></div></div></div><div class="operation-before"><div class="skill-guide"><div class="guide-flow"><h3>전투 흐름</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/flow-users.svg" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>동료가 주 대상에 지속 피해 부여</strong></span></li><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1005_skill.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>전투 스킬로 주 대상의 지속 피해 기폭</strong></span></li><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1005_ultimate.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>광역 감전과 기폭</strong><small>고통 행적 해금 후 모든 지속 피해</small></span></li><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1005_talent.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>동료 일반 공격에 카프카 추가 공격으로 감전</strong><small>자동</small></span></li></ol>
-      </div></div></div>
+      </div><p class="profile-stat-condition">정련 미적용 스킬 우선순위는 확인되지 않았습니다.</p></div></div>
           <details class="equipment-reason operation-after"><summary>운영 자세히</summary><h3>지속 피해를 터뜨리는 역할</h3><p>번개·공허 · 전투 스킬·필살기·추가 공격으로 동료의 지속 피해 기폭 → 지속 피해 동료도 육성</p><ul><li>강화 전투 스킬 → 주 대상과 인접 적의 지속 피해 기폭</li><li>고통 · 효과 명중 75% 이상인 아군(본인 포함) → 공격력 +100%</li></ul><h3>행적 우선순위</h3><p>필살기·전투 스킬 → 특성 → 일반 공격</p><ul><li>고통(승급 2단계) → 효과 명중 75% 조건의 공격력 지원 해금</li><li>가시(승급 6단계) · 필살기 → 추가 공격 횟수 1회 회복. 추가 공격 → 대상의 지속 피해 80%만큼 기폭.</li><li>약탈(승급 4단계) · 감전된 적 처치 → 에너지 5pt 회복</li></ul><h3>간단한 운영 순서</h3><ul><li>블랙 스완·히실렌스 등으로 지속 피해 부여 → 카프카 전투 스킬·필살기로 기폭</li><li>동료가 적에게 일반 공격·기타 공격 → 강화 특성 추가 공격. 최대 2회 보유, 카프카 턴 종료 시 1회 회복.</li><li>「초보자 임무 시작 전」 → 적 방어력 감소 필요. 루샤카 → 지원할 동료를 1번, 카프카를 다른 자리에 배치.</li><li>매 세트 → 행동 게이지, 전광 → 속도. 첫 행동은 전광 스택을 반영해 계산(최대 3스택).</li></ul></details>
-          <details class="equipment-reason"><summary>스킬·운용 근거</summary><ul><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">4.7 한국어 게임 스킬 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">4.7 행적 강화 데이터 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/kafka" target="_blank" rel="noopener noreferrer">Prydwen · 강화 카프카 육성 가이드 ↗</a></li><li><a href="https://www.ejk.gg/hsr/characters/kafka" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a></li><li><a href="https://hsr.hoyoverse.com/en-us/news/157441" target="_blank" rel="noopener noreferrer">3.4 · 정련된 새 빛 공식 안내 ↗</a></li></ul></details>
+          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
-        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2><p class="investment-note">명함으로 기폭·공격력 지원. 추가 투자는 1돌 → 2돌. 대체 광추로 회전 지원 가능.</p><div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span class="rank-before">다카포</span><span class="rank-after">적이 받는 지속 피해 +30%</span><span class="recommend-tag">추천</span></summary><p class="rank-before">특성으로 추가 공격 발동 시 100%의 기본 확률로 목표가 받는 지속 피해가 30% 증가한다. 지속 시간: 2턴</p><p class="rank-after">강화 후 모든 공격 → 기본 확률 100%로 2턴 적용. 동료 지속 피해 포함.</p></details><details><summary><span class="eidolon-number">2</span><span class="rank-before">포르티시시모</span><span class="rank-after">모든 아군 지속 피해 +33%</span><span class="recommend-tag">추천</span></summary><p class="rank-before">카프카가 필드에 있으면 모든 아군이 가하는 지속 피해가 25% 증가한다</p><p class="rank-after">카프카가 필드에 있을 때 적용.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>전투 스킬의 직접 피해·지속 피해 기폭 배율 상승.</p></details><details><summary><span class="eidolon-number">4</span><span class="rank-before">레치타티보</span><span class="rank-after">본인 감전 피해 → 에너지 회복</span></summary><p class="rank-before">적이 카프카가 부여한 감전 상태로 인해 피해를 받으면 카프카는 에너지 2pt를 추가로 회복한다</p><p class="rank-after">카프카가 부여한 감전 피해 발생 시 에너지 +2pt.</p></details><details><summary><span class="eidolon-number">5</span><span>필살기·특성 레벨 +2</span></summary><p>필살기 감전·기폭 배율과 특성 직접 피해 상승.</p></details><details><summary><span class="eidolon-number">6</span><span>감전 피해 배율 +156%p · 지속 +1턴</span></summary><p>필살기·비술·특성 추가 공격으로 부여한 카프카의 감전 강화.</p></details></div></section>
-        <section class="visual-section" id="parties"><h2>추천 편성</h2><div class="party-grid"><a class="party-tile" href="../../guides/hsr-hysilens-dot/index.html?member=1005" data-party="dot" data-party-open data-party-search="히실렌스 지속 피해 파티 히실렌스 히실렌스 카프카 블랙 스완 곽향">
+        <section class="visual-section" id="eidolons"><h2>성혼과 추천 돌파</h2>
+          <p class="investment-note operation-after">명함으로 기폭·공격력 지원. 추가 투자는 1돌 → 2돌. 대체 광추로 회전 지원 가능.</p>
+          <p class="investment-note operation-before">정련 미적용 성혼 효과입니다. 미적용 투자 우선순위는 확인되지 않았습니다.</p>
+          <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span class="rank-before">다카포</span><span class="rank-after">적이 받는 지속 피해 +30%</span><span class="recommend-tag operation-after">추천</span></summary><p class="rank-before">특성으로 추가 공격 발동 시 100%의 기본 확률로 목표가 받는 지속 피해가 30% 증가한다. 지속 시간: 2턴</p><p class="rank-after">강화 후 모든 공격 → 기본 확률 100%로 2턴 적용. 동료 지속 피해 포함.</p></details><details><summary><span class="eidolon-number">2</span><span class="rank-before">포르티시시모</span><span class="rank-after">모든 아군 지속 피해 +33%</span><span class="recommend-tag operation-after">추천</span></summary><p class="rank-before">카프카가 필드에 있으면 모든 아군이 가하는 지속 피해가 25% 증가한다</p><p class="rank-after">카프카가 필드에 있을 때 적용.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>전투 스킬의 직접 피해·지속 피해 기폭 배율 상승.</p></details><details><summary><span class="eidolon-number">4</span><span class="rank-before">레치타티보</span><span class="rank-after">본인 감전 피해 → 에너지 회복</span></summary><p class="rank-before">적이 카프카가 부여한 감전 상태로 인해 피해를 받으면 카프카는 에너지 2pt를 추가로 회복한다</p><p class="rank-after">카프카가 부여한 감전 피해 발생 시 에너지 +2pt.</p></details><details><summary><span class="eidolon-number">5</span><span>필살기·특성 레벨 +2</span></summary><p>필살기 감전·기폭 배율과 특성 직접 피해 상승.</p></details><details><summary><span class="eidolon-number">6</span><span>감전 피해 배율 +156%p · 지속 +1턴</span></summary><p>필살기·비술·특성 추가 공격으로 부여한 카프카의 감전 강화.</p></details></div></section>
+        <section class="visual-section" id="parties"><h2>이 캐릭터로 가능한 편성</h2><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><div class="party-grid"><a class="party-tile" href="../../guides/hsr-hysilens-dot/index.html?member=1005" data-party="dot" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1410.png" alt="히실렌스" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="블랙 스완" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"></div>
-      <strong>히실렌스</strong><span>메인 딜러 편성 · 대체 후보 9명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-kafka-black-swan-dot/index.html?member=1005" data-party="dot" data-party-open data-party-search="카프카·블랙 스완 지속 피해 기폭 파티 카프카·블랙 스완 카프카 블랙 스완 완·매 곽향">
+      <strong>히실렌스</strong><span>기본 멤버 · 대체 후보 9명</span>
+      <span class="pinned-party-roster">히실렌스 · 카프카 · 블랙 스완 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a><a class="party-tile" href="../../guides/hsr-kafka-black-swan-dot/index.html?member=1005" data-party="dot" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="블랙 스완" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"></div>
-      <strong>카프카·블랙 스완</strong><span>지속 피해 기폭 · 대체 후보 5명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-sampo-team/index.html?member=1005" data-party="dot" data-party-open data-party-search="삼포·루카 지속 피해 기폭 파티 삼포 · 루카 삼포 루카 카프카 곽향">
+      <strong>카프카·블랙 스완</strong><span>기본 멤버 · 대체 후보 5명</span>
+      <span class="pinned-party-roster">카프카 · 블랙 스완 · 완·매 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+    </a><a class="party-tile" href="../../guides/hsr-sampo-team/index.html?member=1005" data-party="dot" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1108.png" alt="삼포" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1111.png" alt="루카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"></div>
-      <strong>삼포 · 루카</strong><span>보유 캐릭터 활용 · 대체 후보 1명</span><span>편성 보기 <span aria-hidden="true">→</span></span>
+      <strong>삼포 · 루카</strong><span>기본 멤버 · 대체 후보 1명</span>
+      <span class="pinned-party-roster">삼포 · 루카 · 카프카 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 데이터 · 3.4 정련된 새 빛 강화 · Prydwen 장비 참고</p><ul><li><a href="https://www.hoyolab.com/article/47394097" target="_blank" rel="noopener noreferrer">공식 4.7 업데이트 공지 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/tree/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 고정 버전 · 스킬·행적·성혼 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/kafka" target="_blank" rel="noopener noreferrer">Prydwen · 강화 카프카 육성 가이드 ↗</a></li><li><a href="https://hsr.hoyoverse.com/en-us/news/157441" target="_blank" rel="noopener noreferrer">HoYoverse · 3.4 정련된 새 빛 강화 ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A86:P89" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a></li><li><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A39:F42" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 강화 카프카 스킬 데이터 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 강화 행적과 효과 명중 조건 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 강화 성혼 데이터 ↗</a></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 데이터 · 3.4 정련된 새 빛 강화 · Prydwen 장비 참고</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.hoyolab.com/article/47394097" target="_blank" rel="noopener noreferrer">공식 4.7 업데이트 공지 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/tree/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 고정 버전 · 스킬·행적·성혼 ↗</a><small>캐릭터 가이드 · 정련된 새 빛 (AS) 전후</small></li><li id="profile-source-3"><a href="https://www.prydwen.gg/star-rail/characters/kafka" target="_blank" rel="noopener noreferrer">Prydwen · 강화 카프카 육성 가이드 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯 · 매 · 초보자 임무 · 목표 스탯 · 매 · 명함전광 종결 · 목표 스탯 · 죄수 · 바다의 일각</small></li><li id="profile-source-4"><a href="https://hsr.hoyoverse.com/en-us/news/157441" target="_blank" rel="noopener noreferrer">HoYoverse · 3.4 정련된 새 빛 강화 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 정련된 새 빛 (AS) 전후</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A86:P89" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 매 · 초보자 임무 · 목표 스탯 · 죄수 · 바다의 일각</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A39:F42" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 매 · 명함전광 종결</small></li><li id="profile-source-7"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 강화 카프카 스킬 데이터 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-8"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 강화 행적과 효과 명중 조건 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-9"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 강화 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-10"><a href="https://www.ejk.gg/hsr/characters/kafka" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>

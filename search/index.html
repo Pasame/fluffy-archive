@@ -18,8 +18,199 @@
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/raccoon.png">
     <link rel="icon" href="../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
-    <link rel="stylesheet" href="../site/styles.css?v=cfd035ed72c2">
-    <script src="../site/app.js?v=839dc4f9fa1f" defer></script>
+    <script data-archive-base="../" data-catalog-game="search">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  let savedOnLoad = history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current === 'boss') {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    const scope = member && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    writeState({ [returnKey]: null });
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const target = link || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../site/styles.css?v=f1da36a67134">
+    <script src="../site/app.js?v=51acdd53a4df" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -68,9 +259,10 @@
     <option value="party">파티</option>
     <option value="guide">입문 가이드</option>
     <option value="tool">도구</option>
+    <option value="boss">보스</option>
             </select></label>
         </div>
-        <p class="result-count" data-count role="status">자료 211개</p>
+        <p class="result-count" data-count role="status">자료 312개</p>
         <div class="doc-grid">
       <a class="doc-card" href="../guides/hsr-aha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에이언즈★아하" data-search-aliases="" data-search="에이언즈★아하 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 환락 「아하」가 처음 울리는 순간 슈룸 모험기 기본 세팅 꿈같은 유희 속 별을 밝히는 연극인 신의 순간의 조건별 대안 부러진 용골 사도 지정 → 원력 8pt 필살기 · 환락만상 3턴 동안 아군 승격 운영 주 딜러를 사도로 지정. 사도·자신의 행동과 웃음 40pt 달성으로 확보. 8pt에서 필살기, 승격은 3턴. 행적 순서 특성 전투 스킬 일반 공격. 승급 4단계 치유·실드 획득 먼저. 기초 속도 +12 팀 방어력 무시 16% 다른 단일 아군에게 사용 시 +10pt와 부여. 효과 1턴 재사용 대기. 환락도 +20% 후 적 받는 피해 +10% 2턴.">
         <div class="doc-top">
@@ -568,7 +760,7 @@
         <p>HP를 소모해 강화 평타와 전체 추가 공격 발동</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-jing-yuan/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="경원" data-search-aliases="" data-search="경원 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 지식 추가 공격 신군 기연 성혼 EX 동트기 전 별이 밤하늘을 밝힐 때 생명은 불태워야 하는 것 밀 내음이 가득한 꿈 은하 함락의 날 재와 뼈마저 불사르는 대공 기묘한 나나 낙원 살소토 대안 회전을 멈춘 피해 구체 · 공격력 선데이 딜러 135 중심 성혼으로 최대 30단 신군의 단수를 쌓기 전투 스킬·필살기로 단수 누적 → 행동. 선데이로 경원과 행동 조율. 활성화 상한 10단. 경원이 제어 상태면 신군이 행동할 수 없어 정화 우선. 행적 순서 특성 스킬·필살기 일반 4.7 만 균의 잔, 고요한 등불 도달 시 즉시 시작·신군 4턴 강화 +240%, 스킬 +8단·필살기 +15단(기본 증가량 포함). 보유 기본 돌파 단계와 관계없이 가능. 치피 +36% +48% +18%. 사용 후 몽신 획득 다음 +48%. 상시 방어력 무시 32% 지원 스킬이 없는 캐릭터도 효과 적용. 경원은 없이 방무를 활용. 자기 턴 시작 에너지 +10pt 적 방깎 공격받은 −12% 2턴. 자신이 약점 부여한 적에게만 +60%. 경원에게 부여 전용 증가는 적용되지 않음. 치확 +20% 필살기·추가 +40% 필살기와 모두 강화. +24% 조건부 공격이 본인과 같은 속성의 2기 이상 명중">
+      <a class="doc-card" href="../guides/hsr-jing-yuan/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="경원" data-search-aliases="" data-search="경원 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 지식 추가 공격 신군 기연 성혼 EX 동트기 전 별이 밤하늘을 밝힐 때 생명은 불태워야 하는 것 밀 내음이 가득한 꿈 은하 함락의 날 재와 뼈마저 불사르는 대공 기묘한 나나 낙원 살소토 대안 회전을 멈춘 피해 구체 · 공격력 선데이 딜러 135 중심 성혼으로 최대 30단 신군의 단수를 쌓기 전투 스킬·필살기로 단수 누적 → 행동. 선데이로 경원과 행동 조율. 경원이 제어 상태면 신군이 행동할 수 없어 정화를 우선합니다. 행적 순서 특성 스킬·필살기 일반 4.7 만 균의 잔, 고요한 등불 상한 도달 시 즉시 시작·신군 4턴 강화 +240%, 스킬 +8단·필살기 +15단(기본 증가량 포함). 보유 기본 돌파 단계와 관계없이 활성화 가능. 치피 +36% +48% +18%. 사용 후 몽신 획득 다음 +48%. 상시 방어력 무시 32% 지원 스킬이 없는 캐릭터도 효과 적용. 경원은 없이 방무를 활용. 자기 턴 시작 에너지 +10pt 적 방깎 공격받은 −12% 2턴. 자신이 약점 부여한 적에게만 +60%. 경원에게 부여 전용 증가는 적용되지 않음. 치확 +20% 필살기·추가 +40% 필살기와 모두 강화. +24% 조건부 공격이 본인과 같은 속성의 2기 이상 명중">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1204.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1758,6 +1950,814 @@
         </div>
         <h3>로빈</h3>
         <p>에테르 · 방어 · 미지의 영역</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#infernal-revenant" data-entry data-game="zzz" data-kind="boss" data-search-name="연옥을 누비는 자" data-search-aliases="" data-search="연옥을 누비는 자 젠레스 존 제로 ZZZ 보스 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30052.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>연옥을 누비는 자</h3>
+        <p>위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#kusarikku" data-entry data-game="zzz" data-kind="boss" data-search-name="쿠사리쿠" data-search-aliases="" data-search="쿠사리쿠 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40010.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>쿠사리쿠</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#scorched-phaethon" data-entry data-game="zzz" data-kind="boss" data-search-name="태양의 잔불·파에톤" data-search-aliases="" data-search="태양의 잔불·파에톤 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40005.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>태양의 잔불·파에톤</h3>
+        <p>스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#integrated-girtablullu" data-entry data-game="zzz" data-kind="boss" data-search-name="융합·기르타블리르" data-search-aliases="융합" data-search="융합·기르타블리르 젠레스 존 제로 ZZZ 보스 융합 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40009.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>융합·기르타블리르</h3>
+        <p>융합 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#haytor" data-entry data-game="zzz" data-kind="boss" data-search-name="헤이토" data-search-aliases="기본 개체" data-search="헤이토 젠레스 존 제로 ZZZ 보스 기본 개체 · 시유 방어전 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30039.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>헤이토</h3>
+        <p>기본 개체 · 시유 방어전 · 제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#airspace-sentinel" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 강습 유닛·「공역 수호자」" data-search-aliases="「공역 수호자」" data-search="자율 강습 유닛·「공역 수호자」 젠레스 존 제로 ZZZ 보스 「공역 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30048.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 강습 유닛·「공역 수호자」</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#conqueror" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 전술 유닛·「정복자」" data-search-aliases="「정복자」" data-search="자율 전술 유닛·「정복자」 젠레스 존 제로 ZZZ 보스 「정복자」 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30055.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 전술 유닛·「정복자」</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#miasmic-terror-raptor" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈믹·자율 보조 유닛·「테러 랩터」" data-search-aliases="미아즈믹|미아즈믹·「테러 랩터」" data-search="미아즈믹·자율 보조 유닛·「테러 랩터」 젠레스 존 제로 ZZZ 보스 미아즈믹 미아즈믹·「테러 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30036.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈믹·자율 보조 유닛·「테러 랩터」</h3>
+        <p>미아즈믹 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#miasmic-thracian" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈믹·트라키안" data-search-aliases="미아즈믹" data-search="미아즈믹·트라키안 젠레스 존 제로 ZZZ 보스 미아즈믹 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/930178.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈믹·트라키안</h3>
+        <p>미아즈믹 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30003" data-entry data-game="zzz" data-kind="boss" data-search-name="록스프링" data-search-aliases="" data-search="록스프링 젠레스 존 제로 ZZZ 보스 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30003.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>록스프링</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30004" data-entry data-game="zzz" data-kind="boss" data-search-name="그레텔" data-search-aliases="" data-search="그레텔 젠레스 존 제로 ZZZ 보스 스토리 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30004.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>그레텔</h3>
+        <p>스토리 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30005" data-entry data-game="zzz" data-kind="boss" data-search-name="한스" data-search-aliases="" data-search="한스 젠레스 존 제로 ZZZ 보스 스토리 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30005.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>한스</h3>
+        <p>스토리 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30006" data-entry data-game="zzz" data-kind="boss" data-search-name="프라이데이" data-search-aliases="" data-search="프라이데이 젠레스 존 제로 ZZZ 보스 스토리 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30006.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>프라이데이</h3>
+        <p>스토리 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30007" data-entry data-game="zzz" data-kind="boss" data-search-name="죽음의 도살자" data-search-aliases="" data-search="죽음의 도살자 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30007.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>죽음의 도살자</h3>
+        <p>스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30008" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 전술 유닛·「티폰·챌린저」" data-search-aliases="기본 개체|「티폰·챌린저」" data-search="자율 전술 유닛·「티폰·챌린저」 젠레스 존 제로 ZZZ 보스 기본 개체 「티폰·챌린저」 · 시유 방어전 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30008.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 전술 유닛·「티폰·챌린저」</h3>
+        <p>기본 개체 · 시유 방어전 · 제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30009" data-entry data-game="zzz" data-kind="boss" data-search-name="미지의 복합 침식체" data-search-aliases="" data-search="미지의 복합 침식체 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30009.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미지의 복합 침식체</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30010" data-entry data-game="zzz" data-kind="boss" data-search-name="마리오네트·검은 베일" data-search-aliases="" data-search="마리오네트·검은 베일 젠레스 존 제로 ZZZ 보스 스토리">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30010.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>마리오네트·검은 베일</h3>
+        <p>스토리</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30011" data-entry data-game="zzz" data-kind="boss" data-search-name="마리오네트·회색 베일" data-search-aliases="" data-search="마리오네트·회색 베일 젠레스 존 제로 ZZZ 보스 스토리">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30011.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>마리오네트·회색 베일</h3>
+        <p>스토리</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30012" data-entry data-game="zzz" data-kind="boss" data-search-name="마리오네트·쌍둥이" data-search-aliases="" data-search="마리오네트·쌍둥이 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30012.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>마리오네트·쌍둥이</h3>
+        <p>스토리 · 악명 사냥</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30013" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈마 워커·스콥스" data-search-aliases="" data-search="미아즈마 워커·스콥스 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30013.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈마 워커·스콥스</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30014" data-entry data-game="zzz" data-kind="boss" data-search-name="염원의 피날레·아리아" data-search-aliases="" data-search="염원의 피날레·아리아 젠레스 존 제로 ZZZ 보스 스토리">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30014.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>염원의 피날레·아리아</h3>
+        <p>스토리</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30015" data-entry data-game="zzz" data-kind="boss" data-search-name="「A-H0L0」형 스마트 전술 구조체·환영의 화살 유닛" data-search-aliases="환영의 화살 유닛" data-search="「A-H0L0」형 스마트 전술 구조체·환영의 화살 유닛 젠레스 존 제로 ZZZ 보스 환영의 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30015.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>「A-H0L0」형 스마트 전술 구조체·환영의 화살 유닛</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30019" data-entry data-game="zzz" data-kind="boss" data-search-name="레이더 폭도·횡포자" data-search-aliases="기본 개체|횡포자" data-search="레이더 폭도·횡포자 젠레스 존 제로 ZZZ 보스 기본 개체 횡포자 · 전문가 도전실 시유 방어전 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30019.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>레이더 폭도·횡포자</h3>
+        <p>기본 개체 · 전문가 도전실 · 시유 방어전 · 제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30020" data-entry data-game="zzz" data-kind="boss" data-search-name="플라스마·도플갱어·제인" data-search-aliases="도플갱어·제인" data-search="플라스마·도플갱어·제인 젠레스 존 제로 ZZZ 보스 도플갱어·제인 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30020.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>플라스마·도플갱어·제인</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30021" data-entry data-game="zzz" data-kind="boss" data-search-name="「오버로드 침식체·폼페이」" data-search-aliases="" data-search="「오버로드 침식체·폼페이」 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30021.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>「오버로드 침식체·폼페이」</h3>
+        <p>스토리 · 악명 사냥</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30022" data-entry data-game="zzz" data-kind="boss" data-search-name="제인 도" data-search-aliases="" data-search="제인 도 젠레스 존 제로 ZZZ 보스 스토리">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30022.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>제인 도</h3>
+        <p>스토리</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30023" data-entry data-game="zzz" data-kind="boss" data-search-name="트라키안" data-search-aliases="" data-search="트라키안 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30023.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>트라키안</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30024" data-entry data-game="zzz" data-kind="boss" data-search-name="새크리파이스·브랑그" data-search-aliases="" data-search="새크리파이스·브랑그 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30024.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>새크리파이스·브랑그</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30026" data-entry data-game="zzz" data-kind="boss" data-search-name="테러 랩터" data-search-aliases="" data-search="테러 랩터 젠레스 존 제로 ZZZ 보스 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30026.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>테러 랩터</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30027" data-entry data-game="zzz" data-kind="boss" data-search-name="벌목기" data-search-aliases="" data-search="벌목기 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30027.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>벌목기</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30030" data-entry data-game="zzz" data-kind="boss" data-search-name="암연 징벌자" data-search-aliases="" data-search="암연 징벌자 젠레스 존 제로 ZZZ 보스 스토리">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30030.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>암연 징벌자</h3>
+        <p>스토리</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30031" data-entry data-game="zzz" data-kind="boss" data-search-name="팔리쿠스" data-search-aliases="" data-search="팔리쿠스 젠레스 존 제로 ZZZ 보스 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30031.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>팔리쿠스</h3>
+        <p>제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30032" data-entry data-game="zzz" data-kind="boss" data-search-name="편리 공생 에테리얼 무리·코드: 제페토" data-search-aliases="제페토" data-search="편리 공생 에테리얼 무리·코드: 제페토 젠레스 존 제로 ZZZ 보스 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30032.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>편리 공생 에테리얼 무리·코드: 제페토</h3>
+        <p>제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30033" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈마 프리스트" data-search-aliases="" data-search="미아즈마 프리스트 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30033.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈마 프리스트</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30034" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈마 핀드·네임리스" data-search-aliases="" data-search="미아즈마 핀드·네임리스 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30034.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈마 핀드·네임리스</h3>
+        <p>스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30035" data-entry data-game="zzz" data-kind="boss" data-search-name="새크리파이스·사악한 어릿광대" data-search-aliases="" data-search="새크리파이스·사악한 어릿광대 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30035.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>새크리파이스·사악한 어릿광대</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30037" data-entry data-game="zzz" data-kind="boss" data-search-name="「변절자」" data-search-aliases="" data-search="「변절자」 젠레스 존 제로 ZZZ 보스 스토리">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30037.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>「변절자」</h3>
+        <p>스토리</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30038" data-entry data-game="zzz" data-kind="boss" data-search-name="「모독자」" data-search-aliases="" data-search="「모독자」 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30038.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>「모독자」</h3>
+        <p>스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30040" data-entry data-game="zzz" data-kind="boss" data-search-name="꿈잡이·코마노 마나토" data-search-aliases="" data-search="꿈잡이·코마노 마나토 젠레스 존 제로 ZZZ 보스 스토리">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30040.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>꿈잡이·코마노 마나토</h3>
+        <p>스토리</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30041" data-entry data-game="zzz" data-kind="boss" data-search-name="방황하는 사냥꾼" data-search-aliases="" data-search="방황하는 사냥꾼 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30041.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>방황하는 사냥꾼</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30042" data-entry data-game="zzz" data-kind="boss" data-search-name="악몽에 묶인 자·엽석연" data-search-aliases="" data-search="악몽에 묶인 자·엽석연 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30042.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>악몽에 묶인 자·엽석연</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30044" data-entry data-game="zzz" data-kind="boss" data-search-name="새크리파이스·약속의 수호자" data-search-aliases="" data-search="새크리파이스·약속의 수호자 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30044.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>새크리파이스·약속의 수호자</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30045" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈믹·횡포자" data-search-aliases="미아즈믹" data-search="미아즈믹·횡포자 젠레스 존 제로 ZZZ 보스 미아즈믹 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30045.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈믹·횡포자</h3>
+        <p>미아즈믹 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30046" data-entry data-game="zzz" data-kind="boss" data-search-name="명 받은 자·「테러 랩터」" data-search-aliases="명 받은 자·「」" data-search="명 받은 자·「테러 랩터」 젠레스 존 제로 ZZZ 보스 자·「」 · 스토리 기이한 미궁">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30046.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>명 받은 자·「테러 랩터」</h3>
+        <p>명 받은 자·「」 · 스토리 · 기이한 미궁</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30047" data-entry data-game="zzz" data-kind="boss" data-search-name="빛나는 맹세·빌리" data-search-aliases="" data-search="빛나는 맹세·빌리 젠레스 존 제로 ZZZ 보스 모의 세계 섬멸전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30047.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>빛나는 맹세·빌리</h3>
+        <p>모의 세계 섬멸전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30049" data-entry data-game="zzz" data-kind="boss" data-search-name="탈피·아바루스" data-search-aliases="" data-search="탈피·아바루스 젠레스 존 제로 ZZZ 보스">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30049.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>탈피·아바루스</h3>
+        <p></p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30050" data-entry data-game="zzz" data-kind="boss" data-search-name="탈피·스콥스" data-search-aliases="" data-search="탈피·스콥스 젠레스 존 제로 ZZZ 보스">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30050.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>탈피·스콥스</h3>
+        <p></p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30051" data-entry data-game="zzz" data-kind="boss" data-search-name="도플갱어·스타라이트·빌리" data-search-aliases="" data-search="도플갱어·스타라이트·빌리 젠레스 존 제로 ZZZ 보스 기이한 미궁">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30051.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>도플갱어·스타라이트·빌리</h3>
+        <p>기이한 미궁</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30053" data-entry data-game="zzz" data-kind="boss" data-search-name="우리딤" data-search-aliases="" data-search="우리딤 젠레스 존 제로 ZZZ 보스 기이한 미궁">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30053.png" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>우리딤</h3>
+        <p>기이한 미궁</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30054" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 전술 유닛·「아레스」" data-search-aliases="「아레스」" data-search="자율 전술 유닛·「아레스」 젠레스 존 제로 ZZZ 보스 「아레스」">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30054.png" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 전술 유닛·「아레스」</h3>
+        <p></p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-30056" data-entry data-game="zzz" data-kind="boss" data-search-name="탈피·체페슈" data-search-aliases="탈피" data-search="탈피·체페슈 젠레스 존 제로 ZZZ 보스 탈피">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30056.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>탈피·체페슈</h3>
+        <p>탈피</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-35001" data-entry data-game="zzz" data-kind="boss" data-search-name="상호 공생 에테리얼 무리·코드: 니네베" data-search-aliases="니네베" data-search="상호 공생 에테리얼 무리·코드: 니네베 젠레스 존 제로 ZZZ 보스 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/35001.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>상호 공생 에테리얼 무리·코드: 니네베</h3>
+        <p>제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40000" data-entry data-game="zzz" data-kind="boss" data-search-name="태초의 악몽·「창조주」" data-search-aliases="" data-search="태초의 악몽·「창조주」 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40000.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>태초의 악몽·「창조주」</h3>
+        <p>스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40001" data-entry data-game="zzz" data-kind="boss" data-search-name="고독한 불협의 노래·베스퍼" data-search-aliases="" data-search="고독한 불협의 노래·베스퍼 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40001.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>고독한 불협의 노래·베스퍼</h3>
+        <p>스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40002" data-entry data-game="zzz" data-kind="boss" data-search-name="피의 청소부" data-search-aliases="" data-search="피의 청소부 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40002.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>피의 청소부</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40003" data-entry data-game="zzz" data-kind="boss" data-search-name="레플리카·피의 청소부" data-search-aliases="레플리카" data-search="레플리카·피의 청소부 젠레스 존 제로 ZZZ 보스 레플리카 · 스토리 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40003.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>레플리카·피의 청소부</h3>
+        <p>레플리카 · 스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40006" data-entry data-game="zzz" data-kind="boss" data-search-name="기르타블리르" data-search-aliases="" data-search="기르타블리르 젠레스 존 제로 ZZZ 보스 스토리 · 악명 사냥 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40006.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>기르타블리르</h3>
+        <p>스토리 · 악명 사냥 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40007" data-entry data-game="zzz" data-kind="boss" data-search-name="융합·태초의 악몽·「창조주」" data-search-aliases="융합|융합·태초의 악몽" data-search="융합·태초의 악몽·「창조주」 젠레스 존 제로 ZZZ 보스 융합 악몽 · 모의 세계 섬멸전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40007.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>융합·태초의 악몽·「창조주」</h3>
+        <p>융합 · 모의 세계 섬멸전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40008" data-entry data-game="zzz" data-kind="boss" data-search-name="기르타블리르·퇴행 변종" data-search-aliases="퇴행 변종" data-search="기르타블리르·퇴행 변종 젠레스 존 제로 ZZZ 보스 퇴행 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40008.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>기르타블리르·퇴행 변종</h3>
+        <p>퇴행 변종 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40011" data-entry data-game="zzz" data-kind="boss" data-search-name="융합·태양의 잔불·파에톤" data-search-aliases="융합|융합·태양의 잔불" data-search="융합·태양의 잔불·파에톤 젠레스 존 제로 ZZZ 보스 융합 잔불 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40011.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>융합·태양의 잔불·파에톤</h3>
+        <p>융합 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40012" data-entry data-game="zzz" data-kind="boss" data-search-name="에테르 이형체·트루비아" data-search-aliases="" data-search="에테르 이형체·트루비아 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40012.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>에테르 이형체·트루비아</h3>
+        <p>스토리 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40014" data-entry data-game="zzz" data-kind="boss" data-search-name="융합·기르타블리르·퇴행 변종" data-search-aliases="융합·퇴행 변종|융합·퇴행 변종" data-search="융합·기르타블리르·퇴행 변종 젠레스 존 제로 ZZZ 보스 융합·퇴행 · 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40014.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>융합·기르타블리르·퇴행 변종</h3>
+        <p>융합·퇴행 변종 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40015" data-entry data-game="zzz" data-kind="boss" data-search-name="융합·연옥을 누비는 자" data-search-aliases="융합" data-search="융합·연옥을 누비는 자 젠레스 존 제로 ZZZ 보스 융합 · 모의 세계 섬멸전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/40015.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>융합·연옥을 누비는 자</h3>
+        <p>융합 · 모의 세계 섬멸전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200014" data-entry data-game="zzz" data-kind="boss" data-search-name="노토리우스·하티" data-search-aliases="" data-search="노토리우스·하티 젠레스 존 제로 ZZZ 보스 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200014.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>노토리우스·하티</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200015" data-entry data-game="zzz" data-kind="boss" data-search-name="하티 리더·에너지형" data-search-aliases="" data-search="하티 리더·에너지형 젠레스 존 제로 ZZZ 보스 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200015.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>하티 리더·에너지형</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200034" data-entry data-game="zzz" data-kind="boss" data-search-name="노토리우스·무장 하티" data-search-aliases="" data-search="노토리우스·무장 하티 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200034.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>노토리우스·무장 하티</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200072" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 전술 유닛·「실드 가드」" data-search-aliases="「실드 가드」" data-search="자율 전술 유닛·「실드 가드」 젠레스 존 제로 ZZZ 보스 「실드 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200072.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 전술 유닛·「실드 가드」</h3>
+        <p>제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200073" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 전술 유닛·「실드 가드 Ω형」" data-search-aliases="「실드 가드 Ω형」" data-search="자율 전술 유닛·「실드 가드 Ω형」 젠레스 존 제로 ZZZ 보스 「실드 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200073.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 전술 유닛·「실드 가드 Ω형」</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200092" data-entry data-game="zzz" data-kind="boss" data-search-name="특전 강습 폭파범" data-search-aliases="기본 개체" data-search="특전 강습 폭파범 젠레스 존 제로 ZZZ 보스 기본 개체 · 공동 기이한 미궁">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200092.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>특전 강습 폭파범</h3>
+        <p>기본 개체 · 제로 공동 · 기이한 미궁</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200093" data-entry data-game="zzz" data-kind="boss" data-search-name="특전 강습 폭파범" data-search-aliases="전투 도감 변형 · 불 저항 없음" data-search="특전 강습 폭파범 젠레스 존 제로 ZZZ 보스 전투 도감 변형 · 불 저항 없음">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200093.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>특전 강습 폭파범</h3>
+        <p>전투 도감 변형 · 불 저항 없음</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-200172" data-entry data-game="zzz" data-kind="boss" data-search-name="주모자·지명수배 행동대원" data-search-aliases="" data-search="주모자·지명수배 행동대원 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/200172.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>주모자·지명수배 행동대원</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300005" data-entry data-game="zzz" data-kind="boss" data-search-name="노토리우스·듀라한" data-search-aliases="" data-search="노토리우스·듀라한 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300005.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>노토리우스·듀라한</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300015" data-entry data-game="zzz" data-kind="boss" data-search-name="노토리우스·타나토스" data-search-aliases="" data-search="노토리우스·타나토스 젠레스 존 제로 ZZZ 보스 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300015.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>노토리우스·타나토스</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300022" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 강습 유닛·「가디언 Ⅲ형」" data-search-aliases="「가디언 Ⅲ형」" data-search="자율 강습 유닛·「가디언 Ⅲ형」 젠레스 존 제로 ZZZ 보스 「가디언 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300022.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 강습 유닛·「가디언 Ⅲ형」</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300041" data-entry data-game="zzz" data-kind="boss" data-search-name="그레텔·에너지형" data-search-aliases="에너지형" data-search="그레텔·에너지형 젠레스 존 제로 ZZZ 보스 에너지형 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300041.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>그레텔·에너지형</h3>
+        <p>에너지형 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300042" data-entry data-game="zzz" data-kind="boss" data-search-name="그레텔·오버클럭형" data-search-aliases="오버클럭형" data-search="그레텔·오버클럭형 젠레스 존 제로 ZZZ 보스 오버클럭형 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300042.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>그레텔·오버클럭형</h3>
+        <p>오버클럭형 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300051" data-entry data-game="zzz" data-kind="boss" data-search-name="한스·에너지형" data-search-aliases="에너지형" data-search="한스·에너지형 젠레스 존 제로 ZZZ 보스 에너지형 · 전문가 도전실 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300051.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>한스·에너지형</h3>
+        <p>에너지형 · 전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300052" data-entry data-game="zzz" data-kind="boss" data-search-name="한스·오버클럭형" data-search-aliases="오버클럭형" data-search="한스·오버클럭형 젠레스 존 제로 ZZZ 보스 오버클럭형 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300052.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>한스·오버클럭형</h3>
+        <p>오버클럭형 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300061" data-entry data-game="zzz" data-kind="boss" data-search-name="프라이데이·에너지형" data-search-aliases="에너지형" data-search="프라이데이·에너지형 젠레스 존 제로 ZZZ 보스 에너지형 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300061.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>프라이데이·에너지형</h3>
+        <p>에너지형 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300062" data-entry data-game="zzz" data-kind="boss" data-search-name="프라이데이·오버클럭형" data-search-aliases="오버클럭형" data-search="프라이데이·오버클럭형 젠레스 존 제로 ZZZ 보스 오버클럭형 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300062.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>프라이데이·오버클럭형</h3>
+        <p>오버클럭형 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300071" data-entry data-game="zzz" data-kind="boss" data-search-name="갓 태어난 죽음의 도살자" data-search-aliases="갓 태어난" data-search="갓 태어난 죽음의 도살자 젠레스 존 제로 ZZZ 보스 · 스토리 악명 사냥 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300071.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>갓 태어난 죽음의 도살자</h3>
+        <p>갓 태어난 · 스토리 · 악명 사냥 · 제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300072" data-entry data-game="zzz" data-kind="boss" data-search-name="노토리우스·죽음의 도살자" data-search-aliases="노토리우스" data-search="노토리우스·죽음의 도살자 젠레스 존 제로 ZZZ 보스 노토리우스 · 스토리 공동 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300072.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>노토리우스·죽음의 도살자</h3>
+        <p>노토리우스 · 스토리 · 제로 공동 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300081" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 전술 유닛·「티폰·슬러거」" data-search-aliases="「티폰·슬러거」" data-search="자율 전술 유닛·「티폰·슬러거」 젠레스 존 제로 ZZZ 보스 「티폰·슬러거」 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300081.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 전술 유닛·「티폰·슬러거」</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300082" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 강습 유닛·「티폰·디스트로이어」" data-search-aliases="" data-search="자율 강습 유닛·「티폰·디스트로이어」 젠레스 존 제로 ZZZ 보스 위험한 강습전 · 기이한 미궁">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300082.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 강습 유닛·「티폰·디스트로이어」</h3>
+        <p>위험한 강습전 · 기이한 미궁</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300083" data-entry data-game="zzz" data-kind="boss" data-search-name="자율 전술 유닛·「티폰·챌린저」" data-search-aliases="전투 도감 변형 · 에테르 저항 없음|「티폰·챌린저」" data-search="자율 전술 유닛·「티폰·챌린저」 젠레스 존 제로 ZZZ 보스 전투 도감 변형 · 에테르 저항 없음 「티폰·챌린저」">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300083.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>자율 전술 유닛·「티폰·챌린저」</h3>
+        <p>전투 도감 변형 · 에테르 저항 없음</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300121" data-entry data-game="zzz" data-kind="boss" data-search-name="노토리우스·마리오네트" data-search-aliases="" data-search="노토리우스·마리오네트 젠레스 존 제로 ZZZ 보스 스토리 · 공동 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300121.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>노토리우스·마리오네트</h3>
+        <p>스토리 · 제로 공동 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300191" data-entry data-game="zzz" data-kind="boss" data-search-name="레이더 폭도·횡포자" data-search-aliases="전투 도감 변형 · 얼음 저항 없음|횡포자" data-search="레이더 폭도·횡포자 젠레스 존 제로 ZZZ 보스 전투 도감 변형 · 얼음 저항 없음 횡포자">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300191.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>레이더 폭도·횡포자</h3>
+        <p>전투 도감 변형 · 얼음 저항 없음</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300211" data-entry data-game="zzz" data-kind="boss" data-search-name="노토리우스·폼페이" data-search-aliases="" data-search="노토리우스·폼페이 젠레스 존 제로 ZZZ 보스 스토리 · 공동 위험한 강습전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300211.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>노토리우스·폼페이</h3>
+        <p>스토리 · 제로 공동 · 위험한 강습전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300301" data-entry data-game="zzz" data-kind="boss" data-search-name="플라스마·도플갱어·암연 징벌자" data-search-aliases="플라스마·도플갱어|도플갱어·암연 징벌자" data-search="플라스마·도플갱어·암연 징벌자 젠레스 존 제로 ZZZ 보스 플라스마·도플갱어 도플갱어·암연 · 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300301.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>플라스마·도플갱어·암연 징벌자</h3>
+        <p>플라스마·도플갱어 · 제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300371" data-entry data-game="zzz" data-kind="boss" data-search-name="도플갱어·「변절자」" data-search-aliases="도플갱어" data-search="도플갱어·「변절자」 젠레스 존 제로 ZZZ 보스 도플갱어 · 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300371.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>도플갱어·「변절자」</h3>
+        <p>도플갱어 · 제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300372" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈믹·도플갱어·「변절자」" data-search-aliases="미아즈믹" data-search="미아즈믹·도플갱어·「변절자」 젠레스 존 제로 ZZZ 보스 미아즈믹 · 공동 기이한 미궁">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300372.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈믹·도플갱어·「변절자」</h3>
+        <p>미아즈믹 · 제로 공동 · 기이한 미궁</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300391" data-entry data-game="zzz" data-kind="boss" data-search-name="헤이토" data-search-aliases="전투 도감 변형 · 전기 저항 없음" data-search="헤이토 젠레스 존 제로 ZZZ 보스 전투 도감 변형 · 전기 저항 없음">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300391.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>헤이토</h3>
+        <p>전투 도감 변형 · 전기 저항 없음</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300401" data-entry data-game="zzz" data-kind="boss" data-search-name="플라스마·도플갱어·코마노 마나토" data-search-aliases="도플갱어·코마노 마나토" data-search="플라스마·도플갱어·코마노 마나토 젠레스 존 제로 ZZZ 보스 도플갱어·코마노 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300401.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>플라스마·도플갱어·코마노 마나토</h3>
+        <p>시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-300402" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈믹·도플갱어·코마노 마나토" data-search-aliases="미아즈믹|미아즈믹·코마노 마나토" data-search="미아즈믹·도플갱어·코마노 마나토 젠레스 존 제로 ZZZ 보스 미아즈믹 미아즈믹·코마노 · 전문가 도전실 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/300402.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈믹·도플갱어·코마노 마나토</h3>
+        <p>미아즈믹 · 전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-930166" data-entry data-game="zzz" data-kind="boss" data-search-name="체페슈" data-search-aliases="" data-search="체페슈 젠레스 존 제로 ZZZ 보스 공동 · 기이한 미궁">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/930166.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>체페슈</h3>
+        <p>제로 공동 · 기이한 미궁</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-930169" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈마 침식자·아바루스" data-search-aliases="" data-search="미아즈마 침식자·아바루스 젠레스 존 제로 ZZZ 보스 전문가 도전실 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/930169.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈마 침식자·아바루스</h3>
+        <p>전문가 도전실 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-930170" data-entry data-game="zzz" data-kind="boss" data-search-name="마신 황금 「Bangboo」" data-search-aliases="" data-search="마신 황금 「Bangboo」 젠레스 존 제로 ZZZ 보스 이벤트 · 공동">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/930170.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>마신 황금 「Bangboo」</h3>
+        <p>이벤트 · 제로 공동</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-930175" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈믹·도플갱어·제인" data-search-aliases="미아즈믹|미아즈믹·제인" data-search="미아즈믹·도플갱어·제인 젠레스 존 제로 ZZZ 보스 미아즈믹 미아즈믹·제인 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/930175.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈믹·도플갱어·제인</h3>
+        <p>미아즈믹 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-930176" data-entry data-game="zzz" data-kind="boss" data-search-name="미아즈믹·도플갱어·암연 징벌자" data-search-aliases="미아즈믹|미아즈믹·암연 징벌자" data-search="미아즈믹·도플갱어·암연 징벌자 젠레스 존 제로 ZZZ 보스 미아즈믹 미아즈믹·암연 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/930176.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>미아즈믹·도플갱어·암연 징벌자</h3>
+        <p>미아즈믹 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40016" data-entry data-game="zzz" data-kind="boss" data-search-name="융합·새크리파이스·사악한 어릿광대" data-search-aliases="융합|융합·사악한 어릿광대" data-search="융합·새크리파이스·사악한 어릿광대 젠레스 존 제로 ZZZ 보스 융합 융합·사악한 · 모의 세계 섬멸전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/games/zzz.jpg" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>융합·새크리파이스·사악한 어릿광대</h3>
+        <p>융합 · 모의 세계 섬멸전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/index.html#enemy-40017" data-entry data-game="zzz" data-kind="boss" data-search-name="융합·헤이토" data-search-aliases="융합" data-search="융합·헤이토 젠레스 존 제로 ZZZ 보스 융합 · 모의 세계 섬멸전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/games/zzz.jpg" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>융합·헤이토</h3>
+        <p>융합 · 모의 세계 섬멸전</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a></div>
         <div class="empty-state" data-empty hidden>

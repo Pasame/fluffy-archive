@@ -1,0 +1,197 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { prepareCatalogFixture } = require('./fixtures/catalog/fixture.cjs');
+
+async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
+  const fixture = prepareCatalogFixture();
+  const address = relative => new URL(relative, pathToFileURL(fixture.root + path.sep)).href;
+  const profilePath = id => `games/wuwa/characters/${id}/index.html`;
+  const [testLead, teammate] = fixture.data.characters;
+  const [defaultBuild, alternateBuild] = testLead.builds;
+  const [firstTeam, scenario] = fixture.data.teams;
+  const memberKey = `${scenario.id}:3:${teammate.id}`;
+  const result = [];
+  try {
+    if (screenshots) fs.mkdirSync(screenshots, { recursive: true });
+    for (const width of [320, 1280]) {
+      const context = await browser.newContext({
+        viewport: { width, height: width === 320 ? 568 : 900 },
+        hasTouch: width === 320, offline: true, serviceWorkers: 'block',
+      });
+      const errors = [];
+      await context.route(/^https?:\/\//i, route => route.abort());
+      context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
+      try {
+        const page = await context.newPage();
+        const press = target => width === 320 ? target.tap() : target.click();
+        const fit = async (screen, document = page) => {
+          const measure = await document.evaluate(() => ({ content: window.document.documentElement.scrollWidth, viewport: window.innerWidth }));
+          assert.ok(measure.content <= measure.viewport + 1, `${width}px ${screen} 가로 넘침 ${JSON.stringify(measure)}`);
+        };
+        const open = async (link, url) => {
+          await Promise.all([page.waitForURL(url), press(link)]);
+        };
+        const checkBuild = async (document, build) => {
+          const equipment = document.locator('#equipment [data-build-panel]:visible');
+          const stats = document.locator('#targets [data-build-panel]:visible');
+          assert.equal(await equipment.count(), 1);
+          assert.equal(await stats.count(), 1);
+          assert.equal(await equipment.getAttribute('data-build-panel'), build.id);
+          assert.equal(await stats.getAttribute('data-build-panel'), build.id);
+          assert.equal(await equipment.locator('[data-registered-slot]').count(), build.slots.length);
+          for (const slot of build.slots) {
+            const item = equipment.locator(`[data-registered-slot="${slot.id}"]`);
+            assert.equal(await item.locator('strong').innerText(), slot.mainStat);
+            assert.equal(await item.locator('img').evaluate(async image => {
+              image.loading = 'eager';
+              await image.decode();
+              return image.naturalWidth ? image.currentSrc : '';
+            }), address(slot.image));
+          }
+          for (const row of build.targetStats) {
+            const line = stats.getByRole('row').filter({ has: document.getByRole('rowheader', { name: row.name, exact: false }) });
+            assert.equal(await line.count(), 1);
+            for (const [key, label] of [['recommended', '추천 스탯'], ['nearFinal', '준종결'], ['final', '종결']]) {
+              const value = await line.locator(`[data-tier="${label}"]`).textContent();
+              assert.ok(value.startsWith(row[key] || '—'), `${build.id}/${row.name}/${label}`);
+            }
+          }
+        };
+        const checkPartyWeapon = async (document, formation, weapon) => {
+          const team = document.locator('[data-registered-team]:visible');
+          assert.equal(await team.count(), 1);
+          assert.equal(await team.getAttribute('data-registered-team'), formation.id);
+          assert.equal(await team.getAttribute('data-formation-scope'), formation.scope);
+          assert.deepEqual(await team.locator('[data-registered-member]').evaluateAll(nodes =>
+            nodes.map(node => node.dataset.registeredMember)), formation.members.map(member => member.id));
+          assert.equal(await team.locator('[data-formation-current]').getAttribute('data-registered-member'), testLead.id);
+          assert.equal(await team.locator('[data-formation-current] a').count(), 0);
+          if (formation.condition) assert.match(await team.innerText(), new RegExp(formation.condition));
+          const currentWeapon = document.locator('#weapons [data-choice-panel]:visible');
+          assert.equal(await currentWeapon.count(), 1);
+          assert.ok((await currentWeapon.innerText()).includes(weapon.name));
+          assert.equal(await document.locator('#weapons [data-choice-id][aria-pressed="true"]').getAttribute('data-choice-id'), weapon.id);
+        };
+
+        await page.goto(address('games/wuwa/index.html'));
+        await fit('등록 허브');
+        const panel = page.locator('#catalog-character');
+        const cards = panel.locator('[data-registered-character]:visible');
+        const query = panel.locator('[data-character-query]');
+        assert.equal(await cards.count(), 3);
+        for (const [key, choice] of [['element', testLead.element], ['path', testLead.path], ['rarity', testLead.rarity]]) {
+          const chip = panel.locator(`[data-character-${key}="${choice}"]`);
+          assert.ok(await chip.isVisible());
+          await press(chip);
+          assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+        }
+        await panel.locator('[data-character-sort]').selectOption('name-asc');
+        await query.fill('ㄴㅊㅂㅈ');
+        assert.equal(await cards.count(), 1);
+        assert.equal(await cards.first().getAttribute('data-registered-character'), testLead.id);
+        const hubURL = page.url();
+        await open(cards.first(), address(profilePath(testLead.id)));
+
+        assert.equal(await page.locator('h1').innerText(), testLead.name);
+        await fit('기본 프로필');
+        await checkBuild(page, defaultBuild);
+        await checkPartyWeapon(page, firstTeam, testLead.weapons[0]);
+        await press(page.locator(`#equipment [data-build-choice="${alternateBuild.id}"]`));
+        await checkBuild(page, alternateBuild);
+        await press(page.locator(`#targets [data-build-choice="${defaultBuild.id}"]`));
+        await checkBuild(page, defaultBuild);
+        await press(page.locator(`#targets [data-build-choice="${alternateBuild.id}"]`));
+        const alternateWeapon = testLead.weapons[1];
+        await press(page.locator(`#weapons [data-choice-id="${alternateWeapon.id}"]`));
+        await press(page.locator(`#parties [data-choice-id="${scenario.id}"]`));
+        await press(page.locator('.profile-nav [href="#parties"]'));
+        await fitsSelection(page);
+        await fit('선택 편성');
+
+        const share = page.url();
+        const url = new URL(share);
+        for (const [key, value] of [['build', alternateBuild.id], ['weapon', alternateWeapon.id], ['formation', scenario.id]]) {
+          assert.equal(url.searchParams.get(key), value);
+        }
+        assert.equal(url.hash, '#parties');
+        const shared = await context.newPage();
+        try {
+          await shared.goto(share);
+          await fitsSelection(shared);
+          await shared.reload();
+          await fitsSelection(shared);
+          await fit('공유 주소 새로고침', shared);
+        } finally {
+          await shared.close();
+        }
+        await page.bringToFront();
+
+        const memberLink = page.locator(`[data-party-member="${memberKey}"]`);
+        await memberLink.scrollIntoViewIfNeeded();
+        const before = await memberLink.boundingBox();
+        assert.ok(before);
+        await open(memberLink, address(profilePath(teammate.id)));
+        await fit('동료 프로필');
+        assert.equal(await page.locator('h1').innerText(), teammate.name);
+        const back = page.locator('[data-catalog-return]');
+        await page.waitForFunction(() => document.querySelector('[data-catalog-return]')?.textContent.includes('편성으로 돌아가기'));
+        await open(back, share);
+        await page.waitForFunction(key => document.activeElement?.dataset.partyMember === key, memberKey);
+        await fitsSelection(page);
+        const after = await memberLink.boundingBox();
+        assert.ok(after && Math.abs(after.y - before.y) <= 8, '같은 편성 링크의 화면 위치를 복원한다');
+        if (screenshots) await page.screenshot({ path: path.join(screenshots, `registered-catalog-${width}.png`) });
+        await open(back, hubURL);
+        await page.waitForFunction(id => document.activeElement?.dataset.registeredCharacter === id, testLead.id);
+        assert.equal(await query.inputValue(), 'ㄴㅊㅂㅈ');
+        assert.equal(await panel.locator('[data-character-sort]').inputValue(), 'name-asc');
+        assert.equal(await panel.locator('[aria-pressed="true"][data-character-rarity]').getAttribute('data-character-rarity'), testLead.rarity);
+        await fit('목록 복귀');
+
+        await page.goto(address('search/index.html'));
+        const search = page.locator('[data-query]');
+        await page.locator('[data-game-filter]').selectOption('wuwa');
+        await search.fill(alternateWeapon.name);
+        const hit = page.locator(`[data-entry][data-search-name="${testLead.name}"]:visible`);
+        assert.equal(await hit.count(), 1);
+        const searchURL = page.url();
+        await fit('통합 검색');
+        await open(hit, address(profilePath(testLead.id)));
+        await page.waitForFunction(() => document.querySelector('[data-catalog-return]')?.textContent.includes('검색 결과로'));
+        await open(back, searchURL);
+        assert.equal(await search.inputValue(), alternateWeapon.name);
+        assert.equal(await page.locator('[data-game-filter]').inputValue(), 'wuwa');
+        await page.waitForFunction(name => document.activeElement?.dataset.searchName === name, testLead.name);
+        assert.deepEqual(errors, []);
+        result.push(width);
+
+        async function fitsSelection(document) {
+          await checkBuild(document, alternateBuild);
+          await checkPartyWeapon(document, scenario, alternateWeapon);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    fixture.cleanup();
+  }
+  return result;
+}
+
+if (require.main === module) {
+  (async () => {
+    const { chromium } = require('playwright');
+    const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROME_PATH });
+    try {
+      const widths = await verifyRegisteredCatalog(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
+      console.log(`PASS 등록형 가상 도감 · 필터/초성, 두 장비·스탯 세팅, 편성/무기 공유, 동료·목록 복귀, 통합 검색 · ${widths.join('/')}px 오프라인`);
+    } finally {
+      await browser.close();
+    }
+  })().catch(error => { console.error(error); process.exitCode = 1; });
+}
+
+module.exports = { verifyRegisteredCatalog };
