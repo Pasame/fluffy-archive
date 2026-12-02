@@ -151,7 +151,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=813d4b43f756"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=14b15394e1af"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -200,6 +200,8 @@
 #catalog-guide:not([hidden]) + #catalog-agents:not([hidden]) { margin-top: 14px; }
 .zzz-catalog .character-results { min-height: 54px; }
 .zzz-agent { align-content: start; color: var(--text); font: inherit; font-weight: 650; line-height: 1.35; }
+.zzz-agent-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 4px; }
+.zzz-agent-title .character-release { white-space: nowrap; }
 .zzz-agent .zzz-agent-portrait { object-fit: cover; object-position: center top; }
 .zzz-agent .zzz-icon img { width: 18px; height: 18px; border-radius: 0; background: transparent; }
 .zzz-filters .facet-options button > span:empty { display: none; }
@@ -280,14 +282,26 @@
   font-weight: 650;
 }
 .zzz-team-alternatives ul { font-size: .8125rem; }
+.zzz-team-alternatives > summary { border-top: 1px solid var(--line); line-height: 1.4; word-break: keep-all; }
 .zzz-team-alternatives li {
-  margin-top: 5px;
-  padding: 5px;
+  margin-bottom: 5px;
+  padding: 6px;
   border-radius: 8px;
   background-color: var(--soft);
 }
-.zzz-team-alternatives img { margin: 0 0 4px; }
-.zzz-team-alternatives p, .zzz-team-variants p, .zzz-team-bangboo p { margin: 3px 0 0; }
+.zzz-team-alt-person { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.zzz-team-alt-person img { flex: none; }
+.zzz-team-alternative-option > summary { padding-block: 7px; }
+.zzz-team-alternative-option .zzz-team-alt-person { vertical-align: middle; }
+.zzz-team-alternatives .zzz-team-many-choices, .zzz-team-variants .zzz-team-many-choices {
+  max-height: min(22rem, 56vh);
+  max-height: min(22rem, 56dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 4px;
+  scroll-padding: 4px;
+}
+.zzz-team-alternatives p, .zzz-team-variants p, .zzz-team-bangboo p { margin: 4px 0 0; }
 .zzz-team-bangboo { font-size: .8125rem; }
 .zzz-team-bangboo .zzz-bangboo-icon {
   display: inline-block;
@@ -304,7 +318,22 @@
   background-color: var(--soft);
   font-size: .8125rem;
 }
-.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 4px; border-radius: 6px; }
+@media (max-width: 520px) {
+  .zzz-team-members--with-alternatives { grid-template-columns: minmax(0, 1fr); }
+  .zzz-team-members--with-alternatives .zzz-team-person {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 8px;
+    padding-inline: 4px;
+    text-align: start;
+  }
+  .zzz-team-members--with-alternatives .zzz-team-person > img { grid-row: span 2; }
+  .zzz-team-members--with-alternatives .zzz-team-person > strong { align-self: end; }
+  .zzz-team-members--with-alternatives .zzz-team-person > span { align-self: start; }
+  .zzz-team-alternatives { margin-inline-start: 10px; }
+}
 .zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
   display: inline-flex;
@@ -403,6 +432,7 @@
   object-fit: cover;
 }
 .zzz-profile-heading h1 { margin: 0; }
+.zzz-profile-status { display: inline-block; margin: 4px 0; padding: 1px 6px; border-radius: 6px; background: var(--soft); color: var(--accent); font-size: .8125rem; font-weight: 650; }
 .zzz-profile-meta { margin-block: 4px; }
 .zzz-profile-meta .zzz-meta-icons--labeled { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 10px; white-space: normal; }
 .zzz-profile-meta .zzz-meta-entry { display: inline-flex; align-items: center; gap: 4px; font-size: .875rem; }
@@ -417,6 +447,7 @@
 .zzz-profile-facts div { display: flex; flex-wrap: wrap; gap: 0 6px; }
 .zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
 .zzz-profile-facts dd { margin: 0; }
+.zzz-profile-role { margin: 6px 0 0; font-size: .875rem; }
 .zzz-profile-nav { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .zzz-profile-nav a, .zzz-profile-options button {
   display: inline-flex;
@@ -450,68 +481,105 @@
   gap: 6px;
   margin-bottom: 10px;
 }
+.zzz-profile-options--engines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 122px), 1fr));
+}
 .zzz-profile-options[hidden], .zzz-profile-panel[hidden] { display: none; }
 .zzz-profile-options button { cursor: pointer; max-width: 100%; }
-.zzz-profile-options small, .zzz-profile-panel h3 small { display: block; color: var(--muted); font-size: .8125rem; }
-.zzz-profile-panel h3 small { display: inline; margin-inline-start: 8px; }
+.zzz-profile-options--engines button {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 8px 5px;
+  background: var(--soft);
+  text-align: center;
+  line-height: 1.4;
+}
+.zzz-profile-options--engines button img { width: min(100%, 88px); height: auto; aspect-ratio: 1; }
+.zzz-engine-meta { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; }
+.zzz-engine-meta small { color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.zzz-engine-grade { padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.zzz-profile-panel h3 > .zzz-engine-meta { margin-inline-start: 8px; vertical-align: middle; }
 .zzz-profile-options button[aria-pressed="true"] {
   background: var(--soft);
   border-color: var(--accent);
   color: var(--text);
 }
 .zzz-profile-panel {
-  padding: 12px;
+  padding: clamp(8px, 2vw, 16px);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
 .zzz-profile-panel + .zzz-profile-panel:not([hidden]) { margin-top: 10px; }
-.zzz-profile-panel h3, .zzz-profile-discs h4 { margin: 0; font-size: 1rem; }
+.zzz-profile-panel h3, .zzz-profile-target h3, .zzz-profile-substats h4 { margin: 0; font-size: 1rem; }
 .zzz-profile-options img, .zzz-profile-panel img {
   display: block;
   object-fit: contain;
   flex-shrink: 0;
 }
-.zzz-profile-weapon { display: flex; align-items: flex-start; gap: 10px; }
-.zzz-profile-disc-sets { display: grid; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
-.zzz-profile-disc-sets li { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
-.zzz-profile-disc-sets p { margin: 0; color: var(--muted); }
+.zzz-profile-panel h3 > img { display: inline-block; margin-inline-end: 8px; vertical-align: middle; }
+[data-profile-choice-ready] .zzz-profile-panel h3 > img { display: none; }
+.zzz-profile-set-names { color: var(--muted); font-size: .875rem; }
 .zzz-profile-discs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
   padding: 0;
   margin: 10px 0;
   list-style: none;
 }
 .zzz-profile-discs li {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  align-items: center;
   gap: 6px;
-  align-items: flex-start;
   min-width: 0;
-  padding: 8px;
+  padding: 12px 4px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--soft);
+  text-align: center;
 }
-.zzz-profile-discs dl { margin: 4px 0 0; font-size: .875rem; }
-.zzz-profile-discs dt { color: var(--muted); }
-.zzz-profile-discs dd { margin: 0; }
-.zzz-profile-stats { overflow-x: auto; }
-.zzz-profile-stats table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.zzz-profile-stats th, .zzz-profile-stats td {
-  padding: 6px;
-  border-bottom: 1px solid var(--line);
-  text-align: start;
-  vertical-align: top;
+.zzz-profile-disc-number {
+  position: absolute;
+  inset: 3px auto auto 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
 }
-.zzz-profile-stats small { display: block; font-weight: normal; color: var(--muted); }
-.zzz-profile-sources summary, .zzz-profile-cinema summary {
+.zzz-profile-discs img { width: min(100%, 80px); height: auto; aspect-ratio: 1; }
+.zzz-profile-discs [data-disc-main-stat] { grid-row: 2; font-size: .875rem; line-height: 1.35; word-break: keep-all; }
+.zzz-profile-substats { margin-block: 12px 4px; }
+.zzz-profile-substats h4 { font-size: .875rem; }
+.zzz-profile-substats p, .zzz-profile-disclosure dl { font-size: .875rem; }
+.zzz-profile-disclosure dl { display: grid; gap: 6px; margin: 0 0 6px; }
+.zzz-profile-disclosure dl > div {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.zzz-profile-disclosure dt { font-weight: 650; }
+.zzz-profile-disclosure dd { margin: 0; }
+.zzz-stat-value { position: relative; display: inline-block; max-inline-size: 100%; padding-inline-end: 24px; }
+.zzz-stat-value > .stat-note { position: absolute; inset: -6px 0 auto auto; }
+.zzz-stat-value .stat-note-link { display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; }
+.zzz-stat-value .stat-note-link sup { transform: translateY(-2px); }
+.zzz-stat-table th, .zzz-stat-table td { vertical-align: top; }
+.zzz-stat-sources small { display: block; margin-bottom: 6px; color: var(--muted); }
+.zzz-profile-sources summary, .zzz-profile-cinema summary, .zzz-profile-disclosure > summary {
   width: fit-content;
   min-height: 44px;
-  padding: 9px 0;
+  padding: 10px 0;
   cursor: pointer;
   color: var(--accent);
+  font-weight: 650;
 }
+.zzz-profile-operations { margin-top: 8px; padding-block: 4px; border-top: 1px solid var(--line); }
 .zzz-profile-tips, .zzz-profile-sources ul, .zzz-profile-cinema ol {
   margin: 4px 0 0;
   padding-inline-start: 1.2rem;
@@ -519,16 +587,18 @@
 .zzz-profile-tips li, .zzz-profile-cinema li { margin-bottom: 6px; }
 .zzz-profile-cinema-reason { display: block; }
 .zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
+@media (max-width: 680px) {
+  .zzz-profile-discs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 600px) {
-  .zzz-profile-discs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .zzz-profile-nav a { padding-inline: 8px; font-size: .875rem; }
 }
 @media (max-width: 380px) {
-  .zzz-profile-discs li { flex-direction: column; }
-  .zzz-profile-stats th, .zzz-profile-stats td { font-size: .875rem; padding: 4px; }
+  .zzz-profile-discs li { gap: 4px; }
+  .zzz-profile-discs img { width: min(100%, 64px); }
 }
 </style>
-    <script src="../../../../site/app.js?v=99115e1b691c" defer></script>
+    <script src="../../../../site/app.js?v=548b431aec75" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -557,76 +627,45 @@
       <img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="100" height="100" decoding="async">
       <div>
         <h1>「11호」</h1>
+
         <div class="zzz-profile-meta"><span class="zzz-meta-icons zzz-meta-icons--labeled"><span class="zzz-meta-entry"><span aria-hidden="true"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="zzz-meta-label">S급</span></span><span class="zzz-meta-entry"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="속성 불" title="속성 불"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="zzz-meta-label"><span class="sr-only">속성 </span>불</span></span><span class="zzz-meta-entry"><span aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" role="img" aria-label="특성 강공" title="특성 강공"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="zzz-meta-label"><span class="sr-only">특성 </span>강공</span></span></span></div>
         <dl class="zzz-profile-facts">
           <div><dt>소속</dt><dd>오볼로스 소대</dd></div>
           <div><dt>한국 출시일</dt><dd><time datetime="2024-07-04">2024-07-04</time></dd></div>
         </dl>
+        <p class="zzz-profile-role">불 속성 강화 일반 공격</p>
       </div>
     </header>
 
     <nav class="zzz-profile-nav" aria-label="육성 상세 바로가기">
-      <a href="#setup">세팅</a><a href="#w-engines">W-엔진</a><a href="#drive-discs">드라이브 디스크</a><a href="#mindscape">형상 시네마</a><a href="#recommended-teams">추천 편성</a>
+      <a href="#w-engines">W-엔진</a><a href="#drive-discs">드라이브 디스크</a><a href="#setup">목표 스탯</a><a href="#mindscape">형상 시네마</a><a href="#recommended-teams">추천 편성</a>
     </nav>
-    <section class="zzz-profile-section" id="setup" aria-labelledby="heading-setup">
-      <h2 id="heading-setup">세팅</h2>
-      <p><strong>역할</strong> 불 속성 강화 일반 공격</p>
-    <p><strong>스킬 우선순위</strong> 핵심 스킬 → 일반 공격 → 콤보 스킬 → 특수 스킬 → 회피 → 지원 스킬</p>
-
-
-    <div class="zzz-profile-stats">
-      <table><thead><tr><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr><th scope="row">치명타 피해<small>60레벨 기준 추천 범위. 아래 주옵션과 세트를 착용한 상태에서 확인하며, 동료의 일시 버프는 별도로 계산한다.</small><details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1041.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">육성 공략 <span aria-hidden="true">↗</span></a></li></ul>
-  </details></th>
-          <td>140%+</td><td>—</td><td>—</td></tr><tr><th scope="row">공격력<small>60레벨 기준 추천 범위. 아래 주옵션과 세트를 착용한 상태에서 확인하며, 동료의 일시 버프는 별도로 계산한다.</small><details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1041.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">육성 공략 <span aria-hidden="true">↗</span></a></li></ul>
-  </details></th>
-          <td>2800~3000+</td><td>—</td><td>—</td></tr></tbody>
-      </table>
-    </div>
-    <details class="zzz-profile-sources">
-    <summary>출처</summary>
-    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1041.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">육성 공략 <span aria-hidden="true">↗</span></a></li></ul>
-  </details>
-    </section><section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
-      <h2 id="heading-w-engines">W-엔진</h2>
+    <section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
+      <h2 id="heading-w-engines">추천 W-엔진</h2>
       <div data-profile-choice="w-engine">
-    <div class="zzz-profile-options" role="group" aria-label="W-엔진 선택" data-profile-options hidden>
+    <div class="zzz-profile-options zzz-profile-options--engines" role="group" aria-label="W-엔진 선택" data-profile-options hidden>
       <button type="button" data-profile-option="14104" aria-controls="w-engine-14104" aria-pressed="false">
-        <img src="../../../../site/assets/zzz/engines/14104.webp" alt="" width="36" height="36" loading="lazy" decoding="async"><span>유황석<small>전용</small></span>
+        <img src="../../../../site/assets/zzz/engines/14104.webp" alt="" width="88" height="88" loading="lazy" decoding="async"><span>유황석</span><span class="zzz-engine-meta"><span class="zzz-engine-grade" data-engine-rank="S">S급</span><small>전용</small></span>
       </button><button type="button" data-profile-option="13004" aria-controls="w-engine-13004" aria-pressed="false">
-        <img src="../../../../site/assets/zzz/engines/13004.webp" alt="" width="36" height="36" loading="lazy" decoding="async"><span>별빛 엔진<small>대체</small></span>
+        <img src="../../../../site/assets/zzz/engines/13004.webp" alt="" width="88" height="88" loading="lazy" decoding="async"><span>별빛 엔진</span><span class="zzz-engine-meta"><span class="zzz-engine-grade" data-engine-rank="A">A급</span><small>대체</small></span>
       </button>
     </div>
     <article class="zzz-profile-panel" id="w-engine-14104" data-profile-panel="14104">
-      <h3>유황석<small>전용</small></h3>
-      <div class="zzz-profile-weapon">
-    <img src="../../../../site/assets/zzz/engines/14104.webp" alt="" width="60" height="60" loading="lazy" decoding="async">
-    <div>
+      <h3><img src="../../../../site/assets/zzz/engines/14104.webp" alt="" width="60" height="60" loading="lazy" decoding="async">유황석<span class="zzz-engine-meta"><span class="zzz-engine-grade" data-engine-rank="S">S급</span><small>전용</small></span></h3>
       <p>화력 진압 일반 공격을 연속으로 적중시켜 공격력 중첩을 유지한다.</p>
 
-      <p class="zzz-profile-condition">개조 1단계 기준</p>
+    <p class="zzz-profile-condition">개조 1단계 기준</p>
 
-    </div>
-  </div>
       <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Weapons/14104.json" target="_blank" rel="noopener noreferrer">W-엔진 한국어 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">육성 공략 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
     </article><article class="zzz-profile-panel" id="w-engine-13004" data-profile-panel="13004">
-      <h3>별빛 엔진<small>대체</small></h3>
-      <div class="zzz-profile-weapon">
-    <img src="../../../../site/assets/zzz/engines/13004.webp" alt="" width="60" height="60" loading="lazy" decoding="async">
-    <div>
+      <h3><img src="../../../../site/assets/zzz/engines/13004.webp" alt="" width="60" height="60" loading="lazy" decoding="async">별빛 엔진<span class="zzz-engine-meta"><span class="zzz-engine-grade" data-engine-rank="A">A급</span><small>대체</small></span></h3>
       <p>빠른 지원·회피 반격 직후 공격력 증가를 발동할 수 있는 강공 대안이다.</p>
 
-      <p class="zzz-profile-condition">개조 1단계 기준</p>
+    <p class="zzz-profile-condition">개조 1단계 기준</p>
 
-    </div>
-  </div>
       <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Weapons/13004.json" target="_blank" rel="noopener noreferrer">W-엔진 한국어 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">육성 공략 <span aria-hidden="true">↗</span></a></li></ul>
@@ -634,7 +673,7 @@
     </article>
   </div>
     </section><section class="zzz-profile-section" id="drive-discs" aria-labelledby="heading-drive-discs">
-      <h2 id="heading-drive-discs">드라이브 디스크</h2>
+      <h2 id="heading-drive-discs">추천 드라이브 디스크</h2>
       <div data-profile-choice="disc">
     <div class="zzz-profile-options" role="group" aria-label="드라이브 디스크 세팅 선택" data-profile-options hidden>
       <button type="button" data-profile-option="default" aria-controls="disc-default" aria-pressed="false">
@@ -643,63 +682,86 @@
     </div>
     <article class="zzz-profile-panel" id="disc-default" data-profile-panel="default">
       <h3>기본 세팅</h3>
-      <p>복어 일렉트로 4세트 효과는 궁극기 피해가 20% 오르고 사용 뒤 12초간 공격력이 15% 오른다. 딱따구리 일렉트로 2세트 효과는 치명타 확률+8%.</p>
-    <p class="zzz-profile-condition">범용 추천 파티에서 불 속성 강화 일반 공격 역할로 운용할 때.</p>
-    <ul class="zzz-profile-disc-sets"><li data-disc-set="31100">
-      <img src="../../../../site/assets/zzz/discs/31100.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><div><strong>복어 일렉트로 4세트</strong><p>궁극기 피해가 20% 오르고 사용 뒤 12초간 공격력이 15% 오른다.</p></div>
-    </li><li data-disc-set="31000">
-      <img src="../../../../site/assets/zzz/discs/31000.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><div><strong>딱따구리 일렉트로 2세트</strong><p>치명타 확률+8%</p></div>
-    </li></ul>
-    <ol class="zzz-profile-discs"><li data-disc-slot="1">
-        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="" width="42" height="42" loading="lazy" decoding="async">
-        <div><h4>1번 · 복어 일렉트로</h4>
-          <dl><div><dt>주 옵션</dt><dd>HP</dd></div>
-            <div><dt>부 옵션</dt><dd>치명타 확률 · 치명타 피해 · 공격력% · 이상 마스터리 · 관통 수치 · 공격력</dd></div>
-          </dl>
-        </div>
+      <p class="zzz-profile-set-names">복어 일렉트로 4세트 + 딱따구리 일렉트로 2세트</p>
+    <ol class="zzz-profile-discs" role="list" aria-label="디스크별 주옵션"><li data-disc-slot="1">
+        <span class="zzz-profile-disc-number">1<span class="sr-only">번 디스크</span></span>
+        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="복어 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+        <strong data-disc-main-stat>HP</strong>
       </li><li data-disc-slot="2">
-        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="" width="42" height="42" loading="lazy" decoding="async">
-        <div><h4>2번 · 복어 일렉트로</h4>
-          <dl><div><dt>주 옵션</dt><dd>공격력</dd></div>
-            <div><dt>부 옵션</dt><dd>치명타 확률 · 치명타 피해 · 공격력% · 이상 마스터리 · 관통 수치</dd></div>
-          </dl>
-        </div>
+        <span class="zzz-profile-disc-number">2<span class="sr-only">번 디스크</span></span>
+        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="복어 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+        <strong data-disc-main-stat>공격력</strong>
       </li><li data-disc-slot="3">
-        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="" width="42" height="42" loading="lazy" decoding="async">
-        <div><h4>3번 · 복어 일렉트로</h4>
-          <dl><div><dt>주 옵션</dt><dd>방어력</dd></div>
-            <div><dt>부 옵션</dt><dd>치명타 확률 · 치명타 피해 · 공격력% · 이상 마스터리 · 관통 수치 · 공격력</dd></div>
-          </dl>
-        </div>
+        <span class="zzz-profile-disc-number">3<span class="sr-only">번 디스크</span></span>
+        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="복어 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+        <strong data-disc-main-stat>방어력</strong>
       </li><li data-disc-slot="4">
-        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="" width="42" height="42" loading="lazy" decoding="async">
-        <div><h4>4번 · 복어 일렉트로</h4>
-          <dl><div><dt>주 옵션</dt><dd>치명타 확률</dd></div>
-            <div><dt>부 옵션</dt><dd>치명타 피해 · 공격력% · 이상 마스터리 · 관통 수치 · 공격력</dd></div>
-          </dl>
-        </div>
+        <span class="zzz-profile-disc-number">4<span class="sr-only">번 디스크</span></span>
+        <img src="../../../../site/assets/zzz/discs/31100.webp" alt="복어 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+        <strong data-disc-main-stat>치명타 확률</strong>
       </li><li data-disc-slot="5">
-        <img src="../../../../site/assets/zzz/discs/31000.webp" alt="" width="42" height="42" loading="lazy" decoding="async">
-        <div><h4>5번 · 딱따구리 일렉트로</h4>
-          <dl><div><dt>주 옵션</dt><dd>관통률</dd></div>
-            <div><dt>부 옵션</dt><dd>치명타 확률 · 치명타 피해 · 공격력% · 이상 마스터리 · 관통 수치 · 공격력</dd></div>
-          </dl>
-        </div>
+        <span class="zzz-profile-disc-number">5<span class="sr-only">번 디스크</span></span>
+        <img src="../../../../site/assets/zzz/discs/31000.webp" alt="딱따구리 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+        <strong data-disc-main-stat>관통률</strong>
       </li><li data-disc-slot="6">
-        <img src="../../../../site/assets/zzz/discs/31000.webp" alt="" width="42" height="42" loading="lazy" decoding="async">
-        <div><h4>6번 · 딱따구리 일렉트로</h4>
-          <dl><div><dt>주 옵션</dt><dd>공격력%</dd></div>
-            <div><dt>부 옵션</dt><dd>치명타 확률 · 치명타 피해 · 이상 마스터리 · 관통 수치 · 공격력</dd></div>
-          </dl>
-        </div>
+        <span class="zzz-profile-disc-number">6<span class="sr-only">번 디스크</span></span>
+        <img src="../../../../site/assets/zzz/discs/31000.webp" alt="딱따구리 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+        <strong data-disc-main-stat>공격력%</strong>
       </li></ol>
-
+    <div class="zzz-profile-substats">
+      <h4>부옵션 우선순위</h4>
+      <p data-disc-substat-priority>치명타 확률 → 치명타 피해 → 공격력% → 이상 마스터리 → 관통 수치 → 공격력</p>
+      <details class="zzz-profile-disclosure" data-disc-substat-details>
+        <summary>슬롯별 부옵션 보기</summary>
+        <dl><div><dt>1번·3번·5번</dt><dd data-disc-substat-slots="1 3 5">치명타 확률 → 치명타 피해 → 공격력% → 이상 마스터리 → 관통 수치 → 공격력</dd></div><div><dt>2번</dt><dd data-disc-substat-slots="2">치명타 확률 → 치명타 피해 → 공격력% → 이상 마스터리 → 관통 수치</dd></div><div><dt>4번</dt><dd data-disc-substat-slots="4">치명타 피해 → 공격력% → 이상 마스터리 → 관통 수치 → 공격력</dd></div><div><dt>6번</dt><dd data-disc-substat-slots="6">치명타 확률 → 치명타 피해 → 이상 마스터리 → 관통 수치 → 공격력</dd></div></dl>
+      </details>
+    </div>
+    <details class="zzz-profile-disclosure" data-disc-reason>
+      <summary>이 조합을 추천하는 이유</summary>
+      <p>복어 일렉트로 4세트 효과는 궁극기 피해가 20% 오르고 사용 뒤 12초간 공격력이 15% 오른다. 딱따구리 일렉트로 2세트 효과는 치명타 확률+8%.</p>
+      <p class="zzz-profile-condition">범용 추천 파티에서 불 속성 강화 일반 공격 역할로 운용할 때.</p>
+      <dl class="zzz-profile-disc-sets"><div data-disc-set="31100">
+        <dt>복어 일렉트로 4세트</dt><dd>궁극기 피해가 20% 오르고 사용 뒤 12초간 공격력이 15% 오른다.</dd>
+      </div><div data-disc-set="31000">
+        <dt>딱따구리 일렉트로 2세트</dt><dd>치명타 확률+8%</dd>
+      </div></dl>
+    </details>
       <details class="zzz-profile-sources">
     <summary>출처</summary>
     <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Suits/31100.json" target="_blank" rel="noopener noreferrer">복어 일렉트로 세트 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Suits/31000.json" target="_blank" rel="noopener noreferrer">딱따구리 일렉트로 세트 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">육성 공략 <span aria-hidden="true">↗</span></a></li></ul>
   </details>
     </article>
   </div>
+    </section><section class="zzz-profile-section" id="setup" aria-labelledby="heading-setup">
+      <h2 id="heading-setup">목표 스탯</h2>
+      <p class="zzz-profile-condition">—는 확인된 수치 없음</p><table class="stat-tier-table zzz-stat-table" role="table">
+      <caption class="sr-only">추천 스탯·준종결·종결 비교</caption>
+      <thead role="rowgroup"><tr role="row"><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
+      <tbody role="rowgroup"><tr role="row">
+          <th scope="row">공격력</th>
+          <td data-tier="추천">—</td><td data-tier="준종결">—</td><td data-tier="종결">2,800–3,000+</td>
+        </tr><tr role="row">
+          <th scope="row">치명타 확률</th>
+          <td data-tier="추천">—</td><td data-tier="준종결">—</td><td data-tier="종결">80%+</td>
+        </tr><tr role="row">
+          <th scope="row">치명타 피해</th>
+          <td data-tier="추천">—</td><td data-tier="준종결">—</td><td data-tier="종결">140%+</td>
+        </tr></tbody>
+    </table>
+    <details class="zzz-profile-sources zzz-stat-sources">
+    <summary>목표 스탯 출처</summary>
+    <ul><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">Prydwen · 60레벨 엔드게임 목표 <span aria-hidden="true">↗</span></a><small>공격력 · 치명타 확률 · 치명타 피해</small></li></ul>
+  </details>
+    <details class="zzz-profile-disclosure zzz-profile-operations" id="zzz-profile-operations">
+    <summary>기본 운영과 스킬 우선순위</summary>
+    <p><strong>스킬 우선순위</strong> 핵심 스킬 → 일반 공격 → 콤보 스킬 → 특수 스킬 → 회피 → 지원 스킬</p>
+
+
+    <details class="zzz-profile-sources">
+    <summary>출처</summary>
+    <ul><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1041.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/soldier-11" target="_blank" rel="noopener noreferrer">육성 공략 <span aria-hidden="true">↗</span></a></li></ul>
+  </details>
+  </details>
     </section><section class="zzz-profile-section" id="mindscape" aria-labelledby="heading-mindscape">
       <h2 id="heading-mindscape">형상 시네마</h2>
       <ul class="zzz-profile-tips"><li><strong>추천 M2</strong> · 화력 진압을 이어 갈수록 일반·대시 공격과 회피 반격이 강해진다.<small class="zzz-profile-condition zzz-profile-cinema-reason">일반 공격 화력 진압을 연속으로 성공시킬 때</small></li></ul>
@@ -749,7 +811,7 @@
       <article class="zzz-team" data-zzz-team="soldier-foundry">
       <h4>11호 불속성 그로기</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1041">
           <img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」<span class="sr-only"> · 현재 보고 있는 에이전트</span></strong>
           <span>불 속성 강화 일반 공격</span>
@@ -767,11 +829,10 @@
           <span>협동 공격·실드</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="벤 비거 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1151">
-            <img src="../../../../site/assets/zzz/agents/1151.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시</strong>
-            <p>보호막과 협동 공격보다 루시의 공격력 지원을 쓸 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1151.json" target="_blank" rel="noopener noreferrer">루시 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>벤 비거 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1151" data-zzz-replaces="1121">
+      <span class="zzz-team-alt-person"><img src="../../../../site/assets/zzz/agents/1151.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시</strong></span><p>보호막과 협동 공격보다 루시의 공격력 지원을 쓸 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1151.json" target="_blank" rel="noopener noreferrer">루시 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">벤을 편성하면 콜레다의 일부 공격이 협동 공격으로 바뀐다. 벤의 실드를 받은 11호는 그로기 중 불 속성 피해 보너스를 활용한다.</p>
@@ -781,7 +842,7 @@
     </article><article class="zzz-team" data-zzz-team="soldier-lucy">
       <h4>11호와 루시</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1041">
           <img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」<span class="sr-only"> · 현재 보고 있는 에이전트</span></strong>
           <span>불 일반 공격</span>
@@ -799,11 +860,10 @@
           <span>공격력 지원</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="루시 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1121">
-            <img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>벤 비거</strong>
-            <p>패링과 실드가 필요하고 콜레다의 벤 협동 공격을 이용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json" target="_blank" rel="noopener noreferrer">벤 비거 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>루시 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1121" data-zzz-replaces="1151">
+      <span class="zzz-team-alt-person"><img src="../../../../site/assets/zzz/agents/1121.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>벤 비거</strong></span><p>패링과 실드가 필요하고 콜레다의 벤 협동 공격을 이용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1121.json" target="_blank" rel="noopener noreferrer">벤 비거 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">콜레다가 불 그로기를 쌓는 동안 루시가 공격력을 올리고 11호가 불 일반 공격을 이어간다.</p>
@@ -817,7 +877,7 @@
     </section>
 
   </article>
-  <script src="../../../../site/zzz-agent-profile.js?v=a50b8553b6f4" defer></script></main>
+  <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

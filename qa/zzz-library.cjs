@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict')
 const { existsSync } = require('node:fs')
 const { join } = require('node:path')
-const { profiles } = require('../site/zzz-agent-profiles.json')
+const { engines, profiles } = require('../site/zzz-agent-profiles.json')
+const engineRanks = new Map(engines.map(({ gameId, rank }) => [gameId, rank]))
 const catalog = require('../site/zzz-catalog-assets.json')
 const assets = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks'].flatMap(kind => Object.values(catalog[kind]))
 const { bosses, rotations } = require('../site/zzz-boss-teams.json')
@@ -72,7 +73,9 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
         await page.goto(testUrl('games', 'zzz', 'agents', profile.agentId, 'index.html'))
         const body = page.locator(`[data-zzz-agent-profile="${profile.agentId}"]`)
         assert.equal(await body.locator('h1').innerText(), profile.name)
-        assert.ok((await body.locator('#setup').innerText()).includes(profile.skills.join(' → ')))
+        const operations = body.locator('#zzz-profile-operations')
+        await operations.locator(':scope > summary').press('Enter')
+        assert.ok((await operations.innerText()).includes(profile.skills.join(' → ')))
         for (const option of profile.weaponOptions) {
           const button = body.locator(`[data-profile-choice="w-engine"] [data-profile-option="${option.id}"]`)
           if (width < 600) await button.tap()
@@ -80,7 +83,12 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
           const panel = body.locator(`#w-engine-${option.id}`)
           await panel.waitFor({ state: 'visible' })
           assert.ok((await panel.innerText()).includes(option.reason))
-          const src = await panel.locator('img').evaluate(async img => { await img.decode(); return img.currentSrc })
+          const rank = engineRanks.get(option.id)
+          for (const region of [button, panel.locator('h3')]) {
+            if (rank) assert.equal(await region.locator(`[data-engine-rank="${rank}"]`).innerText(), `${rank}급`)
+            if (option.kind) assert.equal(await region.locator('.zzz-engine-meta small').innerText(), option.kind)
+          }
+          const src = await button.locator('img').evaluate(async img => { await img.decode(); return img.currentSrc })
           assert.equal(src, testUrl(option.image))
         }
         for (const build of profile.discBuilds) {
@@ -89,7 +97,7 @@ async function verifyZzzProfilePages(browser, qaContext, testUrl) {
           else await button.press('Enter')
           const panel = body.locator(`#disc-${build.id}`)
           await panel.waitFor({ state: 'visible' })
-          assert.deepEqual(await panel.locator('[data-disc-slot] dl > div:first-child dd').allTextContents(),
+          assert.deepEqual(await panel.locator('[data-disc-slot] [data-disc-main-stat]').allTextContents(),
             build.slots.map(s => s.mainStat))
           assert.deepEqual(await panel.locator('[data-disc-slot] img').evaluateAll(images =>
             Promise.all(images.map(async img => { await img.decode(); return img.currentSrc }))),

@@ -5,6 +5,8 @@ const dataPath = 'site/zzz-agent-profiles.json';
 const optionId = /^[a-z0-9][a-z0-9_-]*$/i;
 const assetPath = /^site\/assets\/(?:[\w-]+\/)*[\w-]+\.(?:avif|webp|png|jpe?g)$/i;
 const starterNames = new Map([['1081', '빌리'], ['1011', '엔비'], ['1031', '니콜']]);
+const statTiers = [['recommended', '추천'], ['nearFinal', '준종결'], ['final', '종결']];
+const engineRanks = new Set(['S', 'A', 'B']);
 
 function readOptional(file, fallback) {
   try {
@@ -75,6 +77,18 @@ function choice(record, at) {
   return { id: record.id, name: text(record.name), reason: text(record.reason), condition: text(record.condition) };
 }
 
+function statAnnotations(value, values, at) {
+  if (value === undefined) return {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(at, '단계별 각주 객체가 필요합니다.');
+  return Object.fromEntries(Object.entries(value).map(([key, note]) => {
+    const where = `${at}.${key}`;
+    if (!Object.hasOwn(values, key)) fail(where, '추천·준종결·종결 단계만 각주를 붙일 수 있습니다.');
+    if (!values[key] || values[key] === '—') fail(where, '값이 없는 단계에는 각주를 붙일 수 없습니다.');
+    if (!text(note)) fail(where, '단계별 각주 설명이 필요합니다.');
+    return [key, text(note)];
+  }));
+}
+
 function normalizeProfile(record, { root, engines, discSets, catalogAssets }, at) {
   const overviewSources = sources(record.sources, `${at}.sources`);
   const weaponOptions = sourced(record.weaponOptions, `${at}.weaponOptions`, (option, where) => {
@@ -82,7 +96,8 @@ function normalizeProfile(record, { root, engines, discSets, catalogAssets }, at
     if (engines.size && (!engine || engine.name !== option.name)) fail(where, 'W-엔진 ID와 카탈로그 이름을 확인하세요.');
     const asset = catalogAssets?.engines?.[option.id];
     if (asset?.path && option.image && asset.path !== option.image) fail(`${where}.image`, 'W-엔진 이미지 목록과 경로가 다릅니다.');
-    return { ...choice(option, where), kind: text(option.kind), detail: text(option.detail), refinement: text(option.refinement),
+    return { ...choice(option, where), ...(engine?.rank ? { rank: engine.rank } : {}),
+      kind: text(option.kind), detail: text(option.detail), refinement: text(option.refinement),
       image: image(root, asset?.path ?? option.image, `${where}.image`) };
   });
   const discBuilds = sourced(record.discBuilds, `${at}.discBuilds`, (build, where) => {
@@ -113,12 +128,13 @@ function normalizeProfile(record, { root, engines, discSets, catalogAssets }, at
       recommended: verified && item.recommended === true && Boolean(text(item.reason)), reason: verified ? text(item.reason) : '' };
   }, { allowUnverified: true }).sort((a, b) => a.level - b.level);
   const stats = sourced(record.stats, `${at}.stats`, (stat, where) => {
-    if (!text(stat.name) || ![stat.recommended, stat.nearFinal, stat.final].some(text)) {
+    const values = Object.fromEntries(statTiers.map(([key]) => [key, text(stat[key])]));
+    if (!text(stat.name) || !Object.values(values).some(value => value && value !== '—')) {
       fail(where, '스탯 이름과 확인한 목표가 필요합니다.');
     }
     if (stat.profileId !== undefined && !discBuilds.some(build => build.id === stat.profileId)) fail(where, '목표 스탯과 연결된 디스크 세팅이 없습니다.');
-    return { name: text(stat.name), profileId: stat.profileId, recommended: text(stat.recommended), nearFinal: text(stat.nearFinal),
-      final: text(stat.final), condition: text(stat.condition) };
+    return { name: text(stat.name), profileId: stat.profileId, ...values, condition: text(stat.condition),
+      annotations: statAnnotations(stat.annotations, values, `${where}.annotations`) };
   }, { keyOf: value => `${value.profileId ?? ''}/${value.name}` });
   const role = overviewSources.length ? text(record.role) : '';
   const skills = overviewSources.length ? strings(record.skills, `${at}.skills`) : [];
@@ -137,7 +153,10 @@ function loadAgentProfiles({ root = path.join(__dirname, '..'), roster, docs = [
   if (!data || !Array.isArray(data.profiles)) fail(dataPath, 'profiles 배열이 필요합니다.');
   const known = new Map(roster.agents.map(agent => [agent.id, agent.name]));
   const catalog = { root, catalogAssets,
-    engines: new Map((data.engines ?? []).map(engine => [engine.gameId, engine])),
+    engines: new Map((data.engines ?? []).map((engine, index) => {
+      if (engine.rank !== undefined && !engineRanks.has(engine.rank)) fail(`engines[${index}].rank`, 'W-엔진 등급은 S·A·B 중 하나여야 합니다.');
+      return [engine.gameId, engine];
+    })),
     discSets: new Map((data.discSets ?? []).map(set => [set.gameId, set])),
   };
   const profiles = new Map();
@@ -163,4 +182,4 @@ function loadAgentProfiles({ root = path.join(__dirname, '..'), roster, docs = [
   return profiles;
 }
 
-module.exports = { loadAgentProfiles };
+module.exports = { loadAgentProfiles, statTiers };

@@ -177,10 +177,16 @@ async function verifyZzzRecommendations(browser) {
       assert.ok(await profile.evaluate(el => el.scrollWidth <= el.clientWidth));
 
       if (width === 320) {
-        await activate(starter.locator('.zzz-team-alternatives > summary'));
-        assert.equal(await starter.locator('.zzz-team-alternatives li p').first().innerText(), party.alternatives.find(item => item.slots.length === 1).condition);
+        const solo = party.alternatives.find(item => item.slots.length === 1);
+        const replaced = party.members[solo.slots[0] - 1].agentId;
+        const alternatives = starter.locator('.zzz-team-alternatives');
+        assert.equal(await alternatives.locator(':scope > summary').innerText(), `${agent(replaced).name} 대체 1명`);
+        await activate(alternatives.locator(':scope > summary'));
+        assert.equal(await alternatives.locator('[data-zzz-team-alternative]').getAttribute('data-zzz-replaces'), replaced);
+        assert.equal(await alternatives.locator('li p').first().innerText(), solo.condition);
         await activate(starter.locator('.zzz-team-variants > summary'));
-        assert.equal(await starter.locator('.zzz-team-variants .zzz-team-changes li').count(), 2);
+        assert.equal(await starter.locator('.zzz-team-variants [data-zzz-team-variant]').count(), 1);
+        assert.equal(await starter.locator('.zzz-team-variants [data-zzz-team-variant] .zzz-team-changes li').count(), 2);
         assert.equal(await starter.locator('.zzz-team-variants p').first().innerText(), party.alternatives.find(item => item.slots.length === 2).condition);
         await activate(more.locator(':scope > summary'));
         assert.ok(await recommendations.locator('[data-zzz-team]:visible').count() >= 3);

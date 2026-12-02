@@ -30,7 +30,8 @@ async function verifyZzzAgents(page, width, home) {
   assert.equal(photos.length, agents.length);
   assert.ok(photos.every(Boolean));
   const releaseNames = releases.flatMap(release => [...(release.S || []), ...(release.A || []), ...(release.special || [])]);
-  assert.deepEqual((await visibleNames()).sort(), releaseNames.sort());
+  const announced = agents.filter(agent => agent.releaseStatus === 'upcoming');
+  assert.deepEqual((await visibleNames()).sort(), [...releaseNames, ...announced.map(agent => agent.name)].sort());
   assert.ok(await fits());
   const verifyFirstCard = async () => {
     for (const target of [cards.first(), cards.first().locator('.zzz-agent-portrait'), cards.first().locator('.zzz-agent-name')]) {
@@ -104,7 +105,8 @@ async function verifyZzzAgents(page, width, home) {
     assert.deepEqual(await visibleNames(), [...agents].sort(order).map(agent => agent.name));
   }
   for (const [query, expected] of [
-    ['ㅅㅂㄹㅇ', ['세베리안 로웰', '이블린 슈발리에']], ['네코마타', ['네코미야 마나']],
+    ['ㅅㅂㄹㅇ', ['세베리안 로웰', '이블린 슈발리에', '태양을 가져온 자']], ['네코마타', ['네코미야 마나']],
+    ['선브링어', ['태양을 가져온 자']], ['카프카', ['카프카']], ['로빈', ['로빈']],
     ['ㅅㅂㄹㅇㄹㅇ', ['세베리안 로웰']],
     ['엔비', ['엔비 데마라', '0호·엔비']],
   ]) {
@@ -130,21 +132,45 @@ async function verifyZzzAgents(page, width, home) {
   assert.equal(await visible.count(), agents.length);
   assert.equal(await sort.inputValue(), 'name-asc');
   assert.equal(await search.evaluate(el => el === document.activeElement), true);
-  for (const [element, name] of [['서리', '호시미 미야비'], ['현묵', '의현'], ['서슬', '엽빛나']]) {
-    await activate(facet(element));
-    assert.deepEqual(await visibleNames(), [name]);
+  const catalogUrl = page.url();
+  for (const [group, variant, id] of [['얼음', '서리', '1091'], ['에테르', '현묵', '1371'], ['물리', '서슬', '1431'], ['불', '요원', '1601']]) {
+    assert.equal(await facet(variant).count(), 0);
+    await activate(facet(group));
+    const expected = agents.filter(agent => agent.element === group || agent.element === variant).map(agent => agent.name);
+    assert.deepEqual((await visibleNames()).sort(), expected.sort(), group);
+    assert.ok(await visible.locator('[data-zzz-icon-value="' + variant + '"]').isVisible(), variant);
+    const legacy = new URL(catalogUrl);
+    legacy.searchParams.set('element', variant);
+    legacy.searchParams.set('rarity', '∞');
+    await page.goto(legacy.href);
+    assert.equal(await facet(group).getAttribute('aria-pressed'), 'true');
+    assert.equal(await facet('S급').getAttribute('aria-pressed'), 'true');
+    assert.ok(await visible.and(page.locator('[data-agent="' + id + '"]')).isVisible());
+    assert.equal(new URL(page.url()).searchParams.get('element'), group);
+    assert.equal(new URL(page.url()).searchParams.get('rarity'), 'S');
+    await activate(clear);
   }
-  await activate(clear);
-  await activate(page.locator('[data-character-rarity="∞"]'));
-  assert.deepEqual(await visibleNames(), ['피로이스']);
-  const special = visible.first();
+  assert.equal(await page.locator('[data-character-rarity="∞"]').count(), 0);
+  await activate(facet('S급'));
+  assert.deepEqual((await visibleNames()).sort(), agents.filter(agent => ['S','∞'].includes(agent.rank)).map(agent => agent.name).sort());
+  const special = visible.and(page.locator('[data-agent="1551"]'));
+  assert.ok(await special.locator('[data-zzz-icon-value="∞"]').isVisible());
   await special.press('Enter');
   await page.waitForURL(url => url.pathname.endsWith('/agents/1551/index.html'));
   const back = page.locator('[data-zzz-catalog-return]');
   await back.focus();
   await back.press('Enter');
   await page.waitForFunction(() => document.activeElement?.dataset.agent === '1551');
-  assert.equal(await page.locator('[data-character-rarity="∞"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await facet('S급').getAttribute('aria-pressed'), 'true');
+  await activate(clear);
+  const previews = page.getByRole('switch', {name: '미출시 포함'});
+  await activate(previews);
+  assert.deepEqual((await visibleNames()).sort(), releaseNames.sort());
+  await page.reload();
+  assert.equal(await previews.isChecked(), false);
+  assert.ok(await page.locator('[data-agent="1651"]').isHidden());
+  await activate(previews);
+  assert.ok(await page.locator('[data-agent="1651"] .character-release').isVisible());
   await activate(page.getByRole('button', { name: '입문 가이드' }));
   await follow(page.locator('#catalog-guide .doc-card'), '/guides/zzz-first-squad/index.html');
   assert.equal(await page.locator('h1').innerText(), '교활한 토끼굴로 배우는 첫 편성과 W-엔진');

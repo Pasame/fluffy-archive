@@ -650,8 +650,9 @@ ${toolAssets}  </head>
     <option value="${key}">${value}</option>`).join('');
   const searchEntries = [...entries, ...zzzRoster.agents.map(agent => ({
     id: `zzz-agent-${agent.id}`, game: 'zzz', kind: 'character', title: agent.name, href: agentProfilePath(agent.id),
-    portrait: agent.portrait, summary: `${agent.element} · ${agent.specialty} · ${agent.faction}`,
-    tags: [...(agent.aliases || []), agent.rank],
+    portrait: agent.portrait,
+    summary: [agent.element, agent.specialty, agent.faction, agent.releaseStatus === 'upcoming' && `${agent.releaseVersion} 미출시`].filter(Boolean).join(' · '),
+    tags: [...(agent.aliases || []), agent.rank, agent.internalRank, agent.baseElement].filter(Boolean),
   }))];
 
   write('search/index.html', layout({

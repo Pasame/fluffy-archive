@@ -2,6 +2,8 @@ const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const data = require('./site/zzz-boss-teams.json')
 const { activeRotations, teamsForAgent, alternativesForTeam, battleGuide } = require('./site/zzz-boss-teams.cjs')
+const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs')
+const { agentRecommendationContent, bossPage } = require('./site/zzz-recommendation-views.cjs')
 const calendar = require('./site/calendar.json')
 const roster = require('./site/zzz-agents.json')
 const day = /^\d{4}-\d{2}-\d{2}$/
@@ -47,6 +49,8 @@ function rosterAt(catalog, cutoff, openings) {
   const openedAt = new Map(openings.map(row => [row.agentId, timestamp(row.at)]))
   return catalog.agents.filter(agent => {
     assert.match(agent.released, day)
+    if (agent.releaseStatus === 'upcoming') return false
+    if (agent.releaseAt) return timestamp(agent.releaseAt) <= timestamp(cutoff)
     if (agent.released !== date) return agent.released < date
     if (openedAt.has(agent.id)) return openedAt.get(agent.id) <= timestamp(cutoff)
     return timestamp(catalog.verifiedAt) <= timestamp(cutoff)
@@ -55,7 +59,11 @@ function rosterAt(catalog, cutoff, openings) {
 
 function validate(db, catalog) {
   const cutoff = timestamp(db.verifiedAt)
+  const generalVerifiedAt = db.generalVerifiedAt ?? db.verifiedAt
+  const generalCutoff = timestamp(generalVerifiedAt)
+  assert.ok(generalCutoff >= cutoff && generalCutoff <= timestamp(catalog.verifiedAt), '범용 편성 확인 시각')
   const agents = index(rosterAt(catalog, db.verifiedAt, db.openingsOnCutoffDate), '도감 ID')
+  const generalAgents = index(rosterAt(catalog, generalVerifiedAt, db.openingsOnCutoffDate), '범용 편성 도감 ID')
   const bosses = index(db.bosses, '보스 ID')
   const rotations = index(db.rotations, '회차 ID')
   const teams = index(db.teams, '파티 ID')
@@ -73,8 +81,10 @@ function validate(db, catalog) {
     text(source.label, '출처 제목')
     text(source.appliesTo, '출처 적용 버전·회차')
     assert.equal(new URL(source.url).protocol, 'https:', '출처 URL')
-    assert.match(source.checkedOnKst, day, '출처 확인일')
-    assert.ok(timestamp(source.checkedOnKst + 'T00:00:00+09:00') <= cutoff, '기준 이후 확인일')
+    assert.match(source.checkedOnKst.slice(0, 10), day, '출처 확인일')
+    const sourceAt = source.checkedOnKst.length === 10
+      ? source.checkedOnKst + 'T00:00:00+09:00' : source.checkedOnKst
+    assert.ok(timestamp(sourceAt) <= generalCutoff, '기준 이후 확인일')
   }
 
   for (const boss of bosses.values()) {
@@ -95,8 +105,9 @@ function validate(db, catalog) {
     assert.equal(team.members.length, 3, '3인 파티')
     const ids = team.members.map(member => member.agentId)
     unique(ids, '파티 내 에이전트')
+    const available = team.scope === 'general' ? generalAgents : agents
     for (const member of team.members) {
-      assert.ok(agents.has(member.agentId), '미출시 또는 없는 도감 ID ' + member.agentId)
+      assert.ok(available.has(member.agentId), '미출시 또는 없는 도감 ID ' + member.agentId)
       text(member.role, '슬롯 역할')
     }
     const signature = ids.slice().sort().join(',')
@@ -114,6 +125,7 @@ function validate(db, catalog) {
       const other = teams.get(option.teamId)
       assert.ok(other, '대체 파티 참조')
       assert.ok(other.scope === 'general' || other.rotationId === team.rotationId, '대체 파티의 적용 회차')
+      for (const member of other.members) assert.ok(available.has(member.agentId), '대체 편성 출시 범위')
       text(option.condition, '대체 조건')
       references(option, sources)
       const changed = other.members.flatMap((m, i) => m.agentId === ids[i] ? [] : [i + 1])
@@ -174,6 +186,7 @@ function validate(db, catalog) {
         assert.ok(team.scope === 'general' || team.rotationId === rotation.id, '다른 회차의 한정 파티')
         for (const { agentId } of team.members) {
           const agent = agents.get(agentId)
+          assert.ok(agent, '회차 스냅샷 기준 미출시 ' + agentId)
           const opening = db.openingsOnCutoffDate.find(row => row.agentId === agentId)
           assert.ok(Date.parse(opening?.at || agent.released + 'T00:00:00+09:00') < Date.parse(rotation.end),
             '회차 종료 이후 출시 ' + agentId)
@@ -185,20 +198,93 @@ function validate(db, catalog) {
     }
     unique(positions, '회차 내 전투 위치')
   }
-  return { agents, teams, bosses, rotations, battles }
+  return { agents, generalAgents, teams, bosses, rotations, battles }
 }
 
 const da = 'zzz-33-deadly-assault-20261120'
 const sd = 'zzz-33-shiyu-defense-20261127'
 
 test('출처·슬롯·회차를 검증하고, 기준 시각의 도감 전체를 범용 편성에서 찾는다', () => {
-  const { agents, bosses, rotations, teams, battles } = validate(data, roster)
-  for (const agent of agents.values()) assert.ok(teamsForAgent(data, agent.id).length, agent.name + ' 범용 편성')
+  const { agents, generalAgents, bosses, rotations, teams, battles } = validate(data, roster)
+  for (const agent of generalAgents.values()) assert.ok(teamsForAgent(data, agent.id).length, agent.name + ' 범용 편성')
   for (const rotation of rotations.values()) {
     const schedule = calendar.events.find(event => event.id === rotation.id)
     if (schedule) assert.deepEqual([rotation.start, rotation.end], [schedule.start, schedule.end])
   }
-  console.log(`도감 ${agents.size}명 · 회차 ${rotations.size}개 · 전투 ${battles.length}개 · 보스 ${bosses.size}종 · 파티 ${teams.size}개`)
+  console.log(`범용 도감 ${generalAgents.size}명 · 회차 기준 도감 ${agents.size}명 · 회차 ${rotations.size}개 · 전투 ${battles.length}개 · 보스 ${bosses.size}종 · 파티 ${teams.size}개`)
+})
+
+test('3.4 범용 편성과 3.3 전투 기록에 서로 다른 출시·출처 기준을 적용한다', () => {
+  const { agents, generalAgents } = validate(data, roster)
+  assert.equal(agents.size, 62)
+  assert.equal(generalAgents.size, 64)
+  for (const id of ['1601', '1661']) {
+    assert.ok(!agents.has(id) && generalAgents.has(id))
+    assert.ok(teamsForAgent(data, id).every(team => team.scope === 'general'))
+  }
+  assert.ok(!generalAgents.has('1651'))
+  assert.deepEqual(teamsForAgent(data, '1651'), [])
+  const newer = 'sunbringer-roxy-robin'
+  const changed = structuredClone(data)
+  assert.ok(loadRecommendations({ data }).teams.some(t => t.id === newer))
+  changed.rotations[0].battles[0].recommendations[0].teamId = newer
+  assert.throws(() => loadRecommendations({ data: changed }), /회차 종료까지 출시되지 않은/)
+  const futureSource = structuredClone(data)
+  futureSource.sources.find(s => s.id === 'guide-1601-34').checkedOnKst = '2026-12-02T19:05:27+09:00'
+  assert.throws(() => loadRecommendations({ data: futureSource }), /확인 기준 이후 출처/)
+  const futureAgent = structuredClone(data)
+  futureAgent.teams.find(t => t.id === newer).members[0].agentId = '1651'
+  assert.throws(() => loadRecommendations({ data: futureAgent }), /미출시/)
+  const lateRoster = { ...roster, verifiedAt: '2027-01-02T00:00:00+09:00' }
+  futureAgent.generalVerifiedAt = lateRoster.verifiedAt
+  assert.throws(() => loadRecommendations({ data: futureAgent, roster: lateRoster }), /미출시/)
+})
+
+test('개인 추천은 최신 대체를 보존하고 회차 추천은 당시 사용 가능한 대체만 표시한다', () => {
+  const fixture = structuredClone(data)
+  const main = fixture.teams.find(t => t.id === 'claret-sharp')
+  const rotation = fixture.rotations.find(r => r.id === da)
+  const change = (id, replacements, sources = ['skill-1611']) => {
+    const members = main.members.map((m, i) => ({ ...m, agentId: replacements[i + 1] || m.agentId }))
+    fixture.teams.push({ id, name: id, scope: 'general', members, rationale: '대체 시점 검증', sources })
+    main.alternatives.push({ teamId: id, slots: Object.keys(replacements).map(Number), condition: id, sources })
+  }
+  change('fixture-live-single', { 3: '1661' })
+  change('fixture-live-linked', { 1: '1601', 2: '1571' })
+  const latestSource = { id: 'fixture-post-snapshot', label: '스냅샷 이후에 확인된 최신 조합',
+    url: 'https://example.com/verified-later', checkedOnKst: '2026-12-02T12:00:00+09:00' }
+  fixture.sources.push(latestSource)
+  change('fixture-late-evidence', { 2: '1131' }, [latestSource.id])
+
+  const opens = '2026-12-01T06:00:00+09:00'
+  const nearBoundary = { id: '9991', name: '회차 종료에 개방', released: '2026-12-01', releaseAt: opens,
+    portrait: roster.agents[0].portrait }
+  const testRoster = { ...roster, agents: [...roster.agents, nearBoundary] }
+  rotation.end = opens
+  change('fixture-at-close', { 3: nearBoundary.id })
+
+  const recommendations = loadRecommendations({ data: fixture, roster: testRoster })
+  const shared = recommendations.teams.find(t => t.id === main.id)
+  const variants = t => [...t.members.flatMap(m => m.alternatives), ...(t.variants || [])].map(option => option.teamId)
+  assert.deepEqual(new Set(variants(shared)), new Set([
+    'claret-norma', 'fixture-live-single', 'fixture-live-linked', 'fixture-late-evidence', 'fixture-at-close',
+  ]))
+  const match = r => r.encounters.flatMap(encounter => encounter.recommendations).find(rec => rec.teamId === main.id)
+  const early = match(recommendations.rotations.find(r => r.id === da))
+  const later = match(recommendations.rotations.find(r => r.id === sd))
+  assert.deepEqual(variants(early.teamSnapshot), ['claret-norma'])
+  assert.deepEqual(variants(later.teamSnapshot), ['claret-norma', 'fixture-at-close'])
+  assert.notStrictEqual(early.teamSnapshot, shared)
+
+  const options = { recommendations, agents: testRoster.agents, prefix: '', escape: String }
+  const profile = agentRecommendationContent({ ...options, agent: roster.agents.find(a => a.id === '1611') })
+  assert.match(profile, /data-zzz-team-alternative="1661" data-zzz-replaces="1211"/)
+  assert.match(profile, /data-zzz-team-variant="fixture-live-linked"/)
+  assert.match(profile, /fixture-late-evidence/)
+  const boss = bossPage(options)
+  assert.doesNotMatch(boss, /fixture-live|fixture-late-evidence|data-zzz-team-alternative="1661"/)
+  assert.match(boss, /data-zzz-team-alternative="1571" data-zzz-replaces="1621"/)
+  assert.equal([...boss.matchAll(/data-zzz-team-alternative="9991"/g)].length, 1)
 })
 
 test('회차는 KST 시작 순간을 포함하고 종료 순간을 제외한다', () => {

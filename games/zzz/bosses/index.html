@@ -151,7 +151,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=813d4b43f756"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=14b15394e1af"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -200,6 +200,8 @@
 #catalog-guide:not([hidden]) + #catalog-agents:not([hidden]) { margin-top: 14px; }
 .zzz-catalog .character-results { min-height: 54px; }
 .zzz-agent { align-content: start; color: var(--text); font: inherit; font-weight: 650; line-height: 1.35; }
+.zzz-agent-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 4px; }
+.zzz-agent-title .character-release { white-space: nowrap; }
 .zzz-agent .zzz-agent-portrait { object-fit: cover; object-position: center top; }
 .zzz-agent .zzz-icon img { width: 18px; height: 18px; border-radius: 0; background: transparent; }
 .zzz-filters .facet-options button > span:empty { display: none; }
@@ -280,14 +282,26 @@
   font-weight: 650;
 }
 .zzz-team-alternatives ul { font-size: .8125rem; }
+.zzz-team-alternatives > summary { border-top: 1px solid var(--line); line-height: 1.4; word-break: keep-all; }
 .zzz-team-alternatives li {
-  margin-top: 5px;
-  padding: 5px;
+  margin-bottom: 5px;
+  padding: 6px;
   border-radius: 8px;
   background-color: var(--soft);
 }
-.zzz-team-alternatives img { margin: 0 0 4px; }
-.zzz-team-alternatives p, .zzz-team-variants p, .zzz-team-bangboo p { margin: 3px 0 0; }
+.zzz-team-alt-person { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.zzz-team-alt-person img { flex: none; }
+.zzz-team-alternative-option > summary { padding-block: 7px; }
+.zzz-team-alternative-option .zzz-team-alt-person { vertical-align: middle; }
+.zzz-team-alternatives .zzz-team-many-choices, .zzz-team-variants .zzz-team-many-choices {
+  max-height: min(22rem, 56vh);
+  max-height: min(22rem, 56dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 4px;
+  scroll-padding: 4px;
+}
+.zzz-team-alternatives p, .zzz-team-variants p, .zzz-team-bangboo p { margin: 4px 0 0; }
 .zzz-team-bangboo { font-size: .8125rem; }
 .zzz-team-bangboo .zzz-bangboo-icon {
   display: inline-block;
@@ -304,7 +318,22 @@
   background-color: var(--soft);
   font-size: .8125rem;
 }
-.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 4px; border-radius: 6px; }
+@media (max-width: 520px) {
+  .zzz-team-members--with-alternatives { grid-template-columns: minmax(0, 1fr); }
+  .zzz-team-members--with-alternatives .zzz-team-person {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 8px;
+    padding-inline: 4px;
+    text-align: start;
+  }
+  .zzz-team-members--with-alternatives .zzz-team-person > img { grid-row: span 2; }
+  .zzz-team-members--with-alternatives .zzz-team-person > strong { align-self: end; }
+  .zzz-team-members--with-alternatives .zzz-team-person > span { align-self: start; }
+  .zzz-team-alternatives { margin-inline-start: 10px; }
+}
 .zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
   display: inline-flex;
@@ -379,7 +408,7 @@
   .zzz-catalog-tabs > button, .zzz-catalog-tabs > a { padding-inline: 2px; font-size: .8125rem; }
 }
 </style>
-    <script src="../../../site/app.js?v=99115e1b691c" defer></script>
+    <script src="../../../site/app.js?v=548b431aec75" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -655,7 +684,7 @@
     <article class="zzz-team" data-zzz-team="severian-roxy">
       <h4>세베리안 바람 강공</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong>
           <span>바람 일반 공격</span>
@@ -667,11 +696,10 @@
           <span>바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="록시·이프리타·프라이스 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1571">
-            <img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong>
-            <p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>록시·이프리타·프라이스 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong></span><p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
@@ -682,11 +710,17 @@
       </li></ul>
       <p class="zzz-team-reason">바람 약점을 두 명이 공격하고 휩쓰는 서리가 세베리안의 일반 공격을 강화한다.</p>
       <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체</summary>
-        <ul><li>
-          <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481">록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>다이아린</strong><span class="sr-only">로 교체</span></li><li data-zzz-team-alternative="1211">수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></li></ul>
-          <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-        </li></ul>
+        <summary>여러 슬롯 함께 교체 · 1개 편성</summary>
+        <ul><li data-zzz-team-variant="severian-dialyn">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only">로 교체</span></span>
+      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1491">
+        <span>수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></span>
+      </li></ul>
+      <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
       </details>
 
       <details class="zzz-team-evidence"><summary>근거 · 실전 클리어 기록</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
@@ -714,11 +748,17 @@
       </li></ul>
       <p class="zzz-team-reason">다이아린의 그로기와 리나의 관통률을 겹쳐 바람 강공으로 연옥 중 이상 피해 감소를 피한다.</p>
       <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체</summary>
-        <ul><li>
-          <ul class="zzz-team-changes"><li data-zzz-team-alternative="1621">다이아린 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>록시·이프리타·프라이스</strong><span class="sr-only">로 교체</span></li><li data-zzz-team-alternative="1491">알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>수나</strong><span class="sr-only">로 교체</span></li></ul>
-          <p>록시와 수나를 함께 쓸 수 있다면 다른 바람 요원 보너스와 수나의 그로기 약체화를 함께 활용한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-        </li></ul>
+        <summary>여러 슬롯 함께 교체 · 1개 편성</summary>
+        <ul><li data-zzz-team-variant="severian-roxy">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1621" data-zzz-replaces="1481">
+        <span>다이아린 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only">로 교체</span></span>
+      </li><li data-zzz-team-alternative="1491" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only">로 교체</span></span>
+      </li></ul>
+      <p>록시와 수나를 함께 쓸 수 있다면 다른 바람 요원 보너스와 수나의 그로기 약체화를 함께 활용한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
       </details>
 
       <details class="zzz-team-evidence"><summary>근거 · 실전 클리어 기록</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
@@ -746,11 +786,17 @@
       </li></ul>
       <p class="zzz-team-reason">시그리드의 얼음과 록시의 바람이 모두 약점이며 강공 치명타 피해 효과를 활용한 이 회차 기록이 있다.</p>
       <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체</summary>
-        <ul><li>
-          <ul class="zzz-team-changes"><li data-zzz-team-alternative="1571">록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>노르마·할로웰</strong><span class="sr-only">로 교체</span></li><li data-zzz-team-alternative="1311">수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>아스트라</strong><span class="sr-only">로 교체</span></li></ul>
-          <p>록시·수나를 다른 시련에 쓰면 노르마·아스트라로 격파와 지원을 함께 교체한다. 이 경우 시그리드의 얼음 약점을 중심으로 공격한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json" target="_blank" rel="noopener noreferrer">아스트라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-        </li></ul>
+        <summary>여러 슬롯 함께 교체 · 1개 편성</summary>
+        <ul><li data-zzz-team-variant="sigrid-ice">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only">로 교체</span></span>
+      </li><li data-zzz-team-alternative="1311" data-zzz-replaces="1491">
+        <span>수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only">로 교체</span></span>
+      </li></ul>
+      <p>록시·수나를 다른 시련에 쓰면 노르마·아스트라로 격파와 지원을 함께 교체한다. 이 경우 시그리드의 얼음 약점을 중심으로 공격한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json" target="_blank" rel="noopener noreferrer">노르마·할로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1311.json" target="_blank" rel="noopener noreferrer">아스트라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
       </details>
 
       <details class="zzz-team-evidence"><summary>근거 · 실전 클리어 기록</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
@@ -796,7 +842,7 @@
     <article class="zzz-team" data-zzz-team="claret-sharp">
       <h4>클라렛 예리 피해</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1611">
           <img src="../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong>
           <span>방어력 기반 예리 공격</span>
@@ -808,11 +854,10 @@
           <span>바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="록시·이프리타·프라이스 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1571">
-            <img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong>
-            <p>록시를 바람 파티에 배정했을 때 노르마가 격파를 맡고 리나가 전기 조건을 유지한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>록시·이프리타·프라이스 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong></span><p>록시를 바람 파티에 배정했을 때 노르마가 격파를 맡고 리나가 전기 조건을 유지한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
@@ -828,7 +873,7 @@
     </article><article class="zzz-team" data-zzz-team="claret-norma">
       <h4>클라렛과 노르마</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1611">
           <img src="../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong>
           <span>전기 예리 공격</span>
@@ -840,11 +885,10 @@
           <span>창조물·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="노르마·할로웰 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1621">
-            <img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong>
-            <p>록시가 비어 있고 같은 진영의 바람 격파를 붙여 전기·바람 적을 상대할 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>노르마·할로웰 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1621" data-zzz-replaces="1571">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong></span><p>록시가 비어 있고 같은 진영의 바람 격파를 붙여 전기·바람 적을 상대할 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
@@ -899,17 +943,16 @@
     <article class="zzz-team" data-zzz-team="phoenix-triple">
       <h4>피닉스 삼중 이상</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1641">
           <img src="../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong>
           <span>작열·불 이상</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="피닉스 레파엘라 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1541">
-            <img src="../../../site/assets/zzz/agents/1541.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>프로미아</strong>
-            <p>불 내성이나 얼음 약점인 적에게 프로미아의 얼음 이상과 난개 지원이 필요할 때 쓴다. 이상 3인 조건은 유지된다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>피닉스 레파엘라 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1541" data-zzz-replaces="1641">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1541.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>프로미아</strong></span><p>불 내성이나 얼음 약점인 적에게 프로미아의 얼음 이상과 난개 지원이 필요할 때 쓴다. 이상 3인 조건은 유지된다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
@@ -931,17 +974,16 @@
     </article><article class="zzz-team" data-zzz-team="promeia-anomaly">
       <h4>프로미아 삼중 이상</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1541">
           <img src="../../../site/assets/zzz/agents/1541.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>프로미아</strong>
           <span>얼음 이상·난개 지원</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="프로미아 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1641">
-            <img src="../../../site/assets/zzz/agents/1641.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong>
-            <p>적이 불에 약하고 피닉스의 작열과 이상 치명타 지원을 활용할 때 교체한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>프로미아 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1641" data-zzz-replaces="1541">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1641.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong></span><p>적이 불에 약하고 피닉스의 작열과 이상 치명타 지원을 활용할 때 교체한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1641.json" target="_blank" rel="noopener noreferrer">피닉스 레파엘라 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
@@ -999,17 +1041,16 @@
     <article class="zzz-team" data-zzz-team="phoenix-triple">
       <h4>피닉스 삼중 이상</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1641">
           <img src="../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong>
           <span>작열·불 이상</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="피닉스 레파엘라 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1541">
-            <img src="../../../site/assets/zzz/agents/1541.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>프로미아</strong>
-            <p>불 내성이나 얼음 약점인 적에게 프로미아의 얼음 이상과 난개 지원이 필요할 때 쓴다. 이상 3인 조건은 유지된다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>피닉스 레파엘라 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1541" data-zzz-replaces="1641">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1541.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>프로미아</strong></span><p>불 내성이나 얼음 약점인 적에게 프로미아의 얼음 이상과 난개 지원이 필요할 때 쓴다. 이상 3인 조건은 유지된다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1541.json" target="_blank" rel="noopener noreferrer">프로미아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1581.json" target="_blank" rel="noopener noreferrer">레미엘 댄 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1561">
@@ -1031,7 +1072,7 @@
     </article><article class="zzz-team" data-zzz-team="severian-roxy">
       <h4>세베리안 바람 강공</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong>
           <span>바람 일반 공격</span>
@@ -1043,11 +1084,10 @@
           <span>바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="록시·이프리타·프라이스 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1571">
-            <img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong>
-            <p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>록시·이프리타·프라이스 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong></span><p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
@@ -1058,11 +1098,17 @@
       </li></ul>
       <p class="zzz-team-reason">세베리안과 록시가 바람 약점을 치고, 부조화 10초에 세베리안의 치명타 일반 공격을 집중할 수 있다.</p>
       <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체</summary>
-        <ul><li>
-          <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481">록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>다이아린</strong><span class="sr-only">로 교체</span></li><li data-zzz-team-alternative="1211">수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></li></ul>
-          <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-        </li></ul>
+        <summary>여러 슬롯 함께 교체 · 1개 편성</summary>
+        <ul><li data-zzz-team-variant="severian-dialyn">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only">로 교체</span></span>
+      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1491">
+        <span>수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></span>
+      </li></ul>
+      <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
       </details>
 
       <details class="zzz-team-evidence"><summary>근거 · 상성·스킬 대조</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://wikiwiki.jp/zenless/危局強襲戦" target="_blank" rel="noopener noreferrer">3.3 제3기 한국과 같은 시각대의 전투 상세·조작 점수·종료 정정 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.reddit.com/r/ZZZ_Discussion/comments/1y0owkq/deadly_assault_333_20261120_discussion/" target="_blank" rel="noopener noreferrer">11월 20일 전투 기록 · 네 상대와 아시아 서버 단축 종료 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.youtube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">절망 기르타블리르 · 레미엘·피닉스·벨리나 플레이 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://zolotube.com/watch?v=IDX6yqsuFDA" target="_blank" rel="noopener noreferrer">같은 플레이 영상의 제목과 편성 기록 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1621.json" target="_blank" rel="noopener noreferrer">록시·이프리타·프라이스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
@@ -1103,7 +1149,7 @@
     <article class="zzz-team" data-zzz-team="ellen-ice">
       <h4>엘렌 얼음 편성</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1191">
           <img src="../../../site/assets/zzz/agents/1191.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>엘렌 조</strong>
           <span>급랭 충전·얼음 공격</span>
@@ -1115,11 +1161,10 @@
           <span>얼음 저항 감소·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="본 리카온 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1161">
-            <img src="../../../site/assets/zzz/agents/1161.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>라이터</strong>
-            <p>라이터가 사기를 확보하고 격앙을 유지할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1161.json" target="_blank" rel="noopener noreferrer">라이터 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>본 리카온 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1161" data-zzz-replaces="1141">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1161.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>라이터</strong></span><p>라이터가 사기를 확보하고 격앙을 유지할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1161.json" target="_blank" rel="noopener noreferrer">라이터 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1131">
@@ -1135,7 +1180,7 @@
     </article><article class="zzz-team" data-zzz-team="evelyn-chain">
       <h4>이블린 콤보</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <img src="../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong>
           <span>콤보 스킬 공격</span>
@@ -1147,11 +1192,10 @@
           <span>불 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="라이터 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1101">
-            <img src="../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong>
-            <p>라이터가 없거나 콜레다의 콤보 피해 지원을 활용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1101.json" target="_blank" rel="noopener noreferrer">콜레다 벨로보그 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>라이터 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1101" data-zzz-replaces="1161">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong></span><p>라이터가 없거나 콜레다의 콤보 피해 지원을 활용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1101.json" target="_blank" rel="noopener noreferrer">콜레다 벨로보그 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
@@ -1201,7 +1245,7 @@
     <article class="zzz-team" data-zzz-team="severian-norma">
       <h4>세베리안과 노르마</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong>
           <span>바람 일반 공격</span>
@@ -1213,11 +1257,10 @@
           <span>창조물·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="노르마·할로웰 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1621">
-            <img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong>
-            <p>록시가 있고 다른 바람 동료의 핵심 패시브 보너스를 우선할 때 교체한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>노르마·할로웰 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1621" data-zzz-replaces="1571">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong></span><p>록시가 있고 다른 바람 동료의 핵심 패시브 보너스를 우선할 때 교체한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
@@ -1233,7 +1276,7 @@
     </article><article class="zzz-team" data-zzz-team="hugo-stun">
       <h4>휴고 이중 격파</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1291">
           <img src="../../../site/assets/zzz/agents/1291.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>휴고</strong>
           <span>결산</span>
@@ -1251,11 +1294,10 @@
           <span>얼음 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="라이터 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1311">
-            <img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong>
-            <p>리카온 단독으로 그로기를 낼 수 있고 라이터를 불 파티에 배정할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/hugo" target="_blank" rel="noopener noreferrer">휴고 · 단독 및 이중 격파 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>라이터 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1311" data-zzz-replaces="1161">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong></span><p>리카온 단독으로 그로기를 낼 수 있고 라이터를 불 파티에 배정할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/hugo" target="_blank" rel="noopener noreferrer">휴고 · 단독 및 이중 격파 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">얼음 약점 코어를 리카온과 라이터가 격파한 뒤 휴고가 남은 그로기 시간을 결산한다.</p>
@@ -1299,7 +1341,7 @@
     <article class="zzz-team" data-zzz-team="severian-norma">
       <h4>세베리안과 노르마</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong>
           <span>바람 일반 공격</span>
@@ -1311,11 +1353,10 @@
           <span>창조물·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="노르마·할로웰 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1621">
-            <img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong>
-            <p>록시가 있고 다른 바람 동료의 핵심 패시브 보너스를 우선할 때 교체한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>노르마·할로웰 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1621" data-zzz-replaces="1571">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong></span><p>록시가 있고 다른 바람 동료의 핵심 패시브 보너스를 우선할 때 교체한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
@@ -1331,7 +1372,7 @@
     </article><article class="zzz-team" data-zzz-team="s0-aftershock">
       <h4>0호·엔비 여진</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1381">
           <img src="../../../site/assets/zzz/agents/1381.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>0호·엔비</strong>
           <span>은빛 표식·여진 공격</span>
@@ -1349,11 +1390,10 @@
           <span>대기 중 불 여진</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="오피 &amp; 「도깨비불」 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1311">
-            <img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong>
-            <p>오피가 없고 트리거의 여진에 공격력 지원을 더할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/anby-demara-soldier-0" target="_blank" rel="noopener noreferrer">0호·엔비 · 여진 편성 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>오피 &amp; 「도깨비불」 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1311" data-zzz-replaces="1301">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong></span><p>오피가 없고 트리거의 여진에 공격력 지원을 더할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://www.prydwen.gg/zenless/characters/anby-demara-soldier-0" target="_blank" rel="noopener noreferrer">0호·엔비 · 여진 편성 공략 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">전기 약점을 노리며 위장 중 회피 반격으로 부위를 깬 뒤 0호·엔비가 여진을 이어간다.</p>
@@ -1397,7 +1437,7 @@
     <article class="zzz-team" data-zzz-team="claret-sharp">
       <h4>클라렛 예리 피해</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1611">
           <img src="../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong>
           <span>방어력 기반 예리 공격</span>
@@ -1409,11 +1449,10 @@
           <span>바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="록시·이프리타·프라이스 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1571">
-            <img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong>
-            <p>록시를 바람 파티에 배정했을 때 노르마가 격파를 맡고 리나가 전기 조건을 유지한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>록시·이프리타·프라이스 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong></span><p>록시를 바람 파티에 배정했을 때 노르마가 격파를 맡고 리나가 전기 조건을 유지한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1211">
@@ -1429,7 +1468,7 @@
     </article><article class="zzz-team" data-zzz-team="seed-cissia">
       <h4>시드 이중 강공</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1461">
           <img src="../../../site/assets/zzz/agents/1461.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「시드」</strong>
           <span>교대 강공·병기 지원</span>
@@ -1441,11 +1480,10 @@
           <span>전기 강공·치명타 피해 지원</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="시시아 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1301">
-            <img src="../../../site/assets/zzz/agents/1301.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong>
-            <p>시시아를 다른 전기 팀에 쓰거나 대기 중 불 공격이 유리할 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1301.json" target="_blank" rel="noopener noreferrer">오피 &amp; 「도깨비불」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>시시아 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1301" data-zzz-replaces="1521">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1301.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong></span><p>시시아를 다른 전기 팀에 쓰거나 대기 중 불 공격이 유리할 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1301.json" target="_blank" rel="noopener noreferrer">오피 &amp; 「도깨비불」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
@@ -1495,7 +1533,7 @@
     <article class="zzz-team" data-zzz-team="angels">
       <h4>AOD 에테르 이상</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1501">
           <img src="../../../site/assets/zzz/agents/1501.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아리아</strong>
           <span>응원 에너지·에테르 이상</span>
@@ -1513,11 +1551,10 @@
           <span>에테르 장막·공격력 지원</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="수나 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1411">
-            <img src="../../../site/assets/zzz/agents/1411.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong>
-            <p>수나의 장막 대신 이상 지원을 우선하거나 수나를 다른 파티에 보낼 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://zenless-builds.com/en/characters/nangong-yu" target="_blank" rel="noopener noreferrer">남궁우 · AOD와 유즈하 교체 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>수나 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1411" data-zzz-replaces="1491">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1411.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong></span><p>수나의 장막 대신 이상 지원을 우선하거나 수나를 다른 파티에 보낼 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://zenless-builds.com/en/characters/nangong-yu" target="_blank" rel="noopener noreferrer">남궁우 · AOD와 유즈하 교체 운용 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">수나의 장막과 아리아의 에테르 이상이 방 효과를 받고 남궁우는 길어진 그로기 동안 이상 축적을 돕는다.</p>
@@ -1527,7 +1564,7 @@
     </article><article class="zzz-team" data-zzz-team="yixuan-dialyn">
       <h4>의현과 다이아린</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1371">
           <img src="../../../site/assets/zzz/agents/1371.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>의현</strong>
           <span>관입 공격</span>
@@ -1539,11 +1576,10 @@
           <span>격파·궁극기 연결</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="다이아린 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1391">
-            <img src="../../../site/assets/zzz/agents/1391.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>귤복복</strong>
-            <p>의현의 필드 시간을 길게 두고 대기 중 격파와 데시벨 지원을 원할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json" target="_blank" rel="noopener noreferrer">귤복복 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>다이아린 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1391" data-zzz-replaces="1481">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1391.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>귤복복</strong></span><p>의현의 필드 시간을 길게 두고 대기 중 격파와 데시벨 지원을 원할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1391.json" target="_blank" rel="noopener noreferrer">귤복복 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
@@ -3420,7 +3456,7 @@
     <article class="zzz-team" data-zzz-team="manato-pan">
       <h4>마나토 관입</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1441">
           <img src="../../../site/assets/zzz/agents/1441.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코마노 마나토</strong>
           <span>불 관입 공격</span>
@@ -3438,11 +3474,10 @@
           <span>명파 지원·절명</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="반인호 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1451">
-            <img src="../../../site/assets/zzz/agents/1451.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시아</strong>
-            <p>루시아의 에테르 장막과 명파 지원을 사용할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>반인호 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1451" data-zzz-replaces="1421">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1451.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시아</strong></span><p>루시아의 에테르 장막과 명파 지원을 사용할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">불·물리 권장 전반에서 마나토의 불 관입과 대기 중 펄크라의 물리 격파를 함께 쓴다.</p>
@@ -3452,7 +3487,7 @@
     </article><article class="zzz-team" data-zzz-team="soldier-foundry">
       <h4>11호 불속성 그로기</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1041">
           <img src="../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」</strong>
           <span>불 속성 강화 일반 공격</span>
@@ -3470,11 +3505,10 @@
           <span>협동 공격·실드</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="벤 비거 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1151">
-            <img src="../../../site/assets/zzz/agents/1151.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시</strong>
-            <p>보호막과 협동 공격보다 루시의 공격력 지원을 쓸 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1151.json" target="_blank" rel="noopener noreferrer">루시 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>벤 비거 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1151" data-zzz-replaces="1121">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1151.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시</strong></span><p>보호막과 협동 공격보다 루시의 공격력 지원을 쓸 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1151.json" target="_blank" rel="noopener noreferrer">루시 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">불 약점 적을 콜레다·벤으로 묶어 상대하고 11호가 그로기 중 불 공격을 집중한다.</p>
@@ -3503,7 +3537,7 @@
     <article class="zzz-team" data-zzz-team="severian-roxy">
       <h4>세베리안 바람 강공</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong>
           <span>바람 일반 공격</span>
@@ -3515,11 +3549,10 @@
           <span>바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="록시·이프리타·프라이스 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1571">
-            <img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong>
-            <p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>록시·이프리타·프라이스 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong></span><p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
@@ -3530,18 +3563,24 @@
       </li></ul>
       <p class="zzz-team-reason">바람 권장 후반에서 강화 특수 스킬 뒤 세베리안의 일반 공격을 여러 적에게 이어간다.</p>
       <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체</summary>
-        <ul><li>
-          <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481">록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>다이아린</strong><span class="sr-only">로 교체</span></li><li data-zzz-team-alternative="1211">수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></li></ul>
-          <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-        </li></ul>
+        <summary>여러 슬롯 함께 교체 · 1개 편성</summary>
+        <ul><li data-zzz-team-variant="severian-dialyn">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only">로 교체</span></span>
+      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1491">
+        <span>수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></span>
+      </li></ul>
+      <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
       </details>
 
       <details class="zzz-team-evidence"><summary>근거 · 상성·스킬 대조</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://wikiwiki.jp/zenless/式輿防衛戦/シーズン62" target="_blank" rel="noopener noreferrer">시유 시즌 62 · 지점 전후반별 출현 적과 상성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://game8.jp/zenless/606135" target="_blank" rel="noopener noreferrer">11월 27일 시유 · 지점별 속성과 적용 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1621.json" target="_blank" rel="noopener noreferrer">록시·이프리타·프라이스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
     </article><article class="zzz-team" data-zzz-team="evelyn-chain">
       <h4>이블린 콤보</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <img src="../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong>
           <span>콤보 스킬 공격</span>
@@ -3553,11 +3592,10 @@
           <span>불 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="라이터 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1101">
-            <img src="../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong>
-            <p>라이터가 없거나 콜레다의 콤보 피해 지원을 활용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1101.json" target="_blank" rel="noopener noreferrer">콜레다 벨로보그 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>라이터 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1101" data-zzz-replaces="1161">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong></span><p>라이터가 없거나 콜레다의 콤보 피해 지원을 활용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1101.json" target="_blank" rel="noopener noreferrer">콜레다 벨로보그 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
@@ -3592,7 +3630,7 @@
     <article class="zzz-team" data-zzz-team="evelyn-chain">
       <h4>이블린 콤보</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <img src="../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong>
           <span>콤보 스킬 공격</span>
@@ -3604,11 +3642,10 @@
           <span>불 지원·격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="라이터 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1101">
-            <img src="../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong>
-            <p>라이터가 없거나 콜레다의 콤보 피해 지원을 활용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1101.json" target="_blank" rel="noopener noreferrer">콜레다 벨로보그 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>라이터 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1101" data-zzz-replaces="1161">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong></span><p>라이터가 없거나 콜레다의 콤보 피해 지원을 활용할 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1101.json" target="_blank" rel="noopener noreferrer">콜레다 벨로보그 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
@@ -3624,7 +3661,7 @@
     </article><article class="zzz-team" data-zzz-team="manato-pan">
       <h4>마나토 관입</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1441">
           <img src="../../../site/assets/zzz/agents/1441.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코마노 마나토</strong>
           <span>불 관입 공격</span>
@@ -3642,11 +3679,10 @@
           <span>명파 지원·절명</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="반인호 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1451">
-            <img src="../../../site/assets/zzz/agents/1451.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시아</strong>
-            <p>루시아의 에테르 장막과 명파 지원을 사용할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>반인호 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1451" data-zzz-replaces="1421">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1451.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시아</strong></span><p>루시아의 에테르 장막과 명파 지원을 사용할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">전기 내성 적을 피해 마나토의 불 관입을 주력으로 쓴다.</p>
@@ -3696,18 +3732,24 @@
       </li></ul>
       <p class="zzz-team-reason">바람이 권장되는 후반에서 세베리안이 강화 특수 스킬 직후 저항 무시를 받고 바람 일반 공격을 이어간다.</p>
       <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체</summary>
-        <ul><li>
-          <ul class="zzz-team-changes"><li data-zzz-team-alternative="1621">다이아린 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>록시·이프리타·프라이스</strong><span class="sr-only">로 교체</span></li><li data-zzz-team-alternative="1491">알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>수나</strong><span class="sr-only">로 교체</span></li></ul>
-          <p>록시와 수나를 함께 쓸 수 있다면 다른 바람 요원 보너스와 수나의 그로기 약체화를 함께 활용한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-        </li></ul>
+        <summary>여러 슬롯 함께 교체 · 1개 편성</summary>
+        <ul><li data-zzz-team-variant="severian-roxy">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1621" data-zzz-replaces="1481">
+        <span>다이아린 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only">로 교체</span></span>
+      </li><li data-zzz-team-alternative="1491" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1491.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only">로 교체</span></span>
+      </li></ul>
+      <p>록시와 수나를 함께 쓸 수 있다면 다른 바람 요원 보너스와 수나의 그로기 약체화를 함께 활용한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
       </details>
 
       <details class="zzz-team-evidence"><summary>근거 · 상성·스킬 대조</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://wikiwiki.jp/zenless/式輿防衛戦/シーズン62" target="_blank" rel="noopener noreferrer">시유 시즌 62 · 지점 전후반별 출현 적과 상성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://game8.jp/zenless/606135" target="_blank" rel="noopener noreferrer">11월 27일 시유 · 지점별 속성과 적용 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://game8.jp/zenless/629669" target="_blank" rel="noopener noreferrer">시유 초반 지점 · 마나토와 피로이스 편성 운용 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1481.json" target="_blank" rel="noopener noreferrer">다이아린 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1211.json" target="_blank" rel="noopener noreferrer">알렉산드리나 세바스티안 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
     </article><article class="zzz-team" data-zzz-team="pyrois-ether">
       <h4>피로이스 에테르 강공</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1551">
           <img src="../../../site/assets/zzz/agents/1551.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피로이스</strong>
           <span>에테르 공격·데시벨 회복</span>
@@ -3719,11 +3761,10 @@
           <span>대기 중 격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="펄크라 페리니 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1251">
-            <img src="../../../site/assets/zzz/agents/1251.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>청의</strong>
-            <p>청의에게 필드 시간을 주고 그로기 한 번의 화력을 높일 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1251.json" target="_blank" rel="noopener noreferrer">청의 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>펄크라 페리니 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1251" data-zzz-replaces="1351">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1251.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>청의</strong></span><p>청의에게 필드 시간을 주고 그로기 한 번의 화력을 높일 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1251.json" target="_blank" rel="noopener noreferrer">청의 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1031">
@@ -3758,7 +3799,7 @@
     <article class="zzz-team" data-zzz-team="piper-burn">
       <h4>칼리돈 혼돈</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <img src="../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong>
           <span>물리 강타</span>
@@ -3770,11 +3811,10 @@
           <span>화상·잔불</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="버니스 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1181">
-            <img src="../../../site/assets/zzz/agents/1181.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>그레이스 하워드</strong>
-            <p>불 대신 전기가 유리한 적에게 그레이스를 직접 교대해 감전을 걸 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1181.json" target="_blank" rel="noopener noreferrer">그레이스 하워드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>버니스 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1181" data-zzz-replaces="1171">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1181.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>그레이스 하워드</strong></span><p>불 대신 전기가 유리한 적에게 그레이스를 직접 교대해 감전을 걸 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1181.json" target="_blank" rel="noopener noreferrer">그레이스 하워드 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1151">
@@ -3790,7 +3830,7 @@
     </article><article class="zzz-team" data-zzz-team="manato-pan">
       <h4>마나토 관입</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1441">
           <img src="../../../site/assets/zzz/agents/1441.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코마노 마나토</strong>
           <span>불 관입 공격</span>
@@ -3808,11 +3848,10 @@
           <span>명파 지원·절명</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="반인호 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1451">
-            <img src="../../../site/assets/zzz/agents/1451.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시아</strong>
-            <p>루시아의 에테르 장막과 명파 지원을 사용할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>반인호 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1451" data-zzz-replaces="1421">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1451.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>루시아</strong></span><p>루시아의 에테르 장막과 명파 지원을 사용할 수 있을 때 선택한다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1451.json" target="_blank" rel="noopener noreferrer">루시아 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li></ul>
       <p class="zzz-team-reason">얼음 내성을 피해 마나토의 불 공격과 펄크라의 물리 격파를 유지한다.</p>
@@ -3841,7 +3880,7 @@
     <article class="zzz-team" data-zzz-team="severian-roxy">
       <h4>세베리안 바람 강공</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1631">
           <img src="../../../site/assets/zzz/agents/1631.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>세베리안 로웰</strong>
           <span>바람 일반 공격</span>
@@ -3853,11 +3892,10 @@
           <span>바람 격파</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="록시·이프리타·프라이스 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1571">
-            <img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong>
-            <p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>록시·이프리타·프라이스 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong></span><p>록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://www.topuplive.com/news/zzz-3-3-shiyu-defense-floor-5-guide-nov-27-dec-11.html" target="_blank" rel="noopener noreferrer">5지점 방별 추천 편성 · 11월 27일~12월 11일 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1491">
@@ -3868,18 +3906,24 @@
       </li></ul>
       <p class="zzz-team-reason">바람 강공 보너스를 받고 록시와 세베리안이 바람 권장 적에게 교대로 공격한다.</p>
       <details class="zzz-team-variants">
-        <summary>여러 슬롯 함께 교체</summary>
-        <ul><li>
-          <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481">록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>다이아린</strong><span class="sr-only">로 교체</span></li><li data-zzz-team-alternative="1211">수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span> <img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="24" height="24" loading="lazy" decoding="async"> <strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></li></ul>
-          <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
-        </li></ul>
+        <summary>여러 슬롯 함께 교체 · 1개 편성</summary>
+        <ul><li data-zzz-team-variant="severian-dialyn">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only">로 교체</span></span>
+      </li><li data-zzz-team-alternative="1211" data-zzz-replaces="1491">
+        <span>수나 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1211.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only">로 교체</span></span>
+      </li></ul>
+      <p>록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
       </details>
 
       <details class="zzz-team-evidence"><summary>근거 · 상성·스킬 대조</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://wikiwiki.jp/zenless/式輿防衛戦/シーズン62" target="_blank" rel="noopener noreferrer">시유 시즌 62 · 지점 전후반별 출현 적과 상성 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://game8.jp/zenless/606135" target="_blank" rel="noopener noreferrer">11월 27일 시유 · 지점별 속성과 적용 효과 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">세베리안 로웰 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1621.json" target="_blank" rel="noopener noreferrer">록시·이프리타·프라이스 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1491.json" target="_blank" rel="noopener noreferrer">수나 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-3" target="_blank" rel="noopener noreferrer">11월 20일 회차 · 상대별 실제 플레이 편성 <span aria-hidden="true">↗</span></a></li></ul></details>
     </article><article class="zzz-team" data-zzz-team="seed-cissia">
       <h4>시드 이중 강공</h4>
 
-      <ul class="zzz-team-members"><li class="zzz-team-member">
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1461">
           <img src="../../../site/assets/zzz/agents/1461.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「시드」</strong>
           <span>교대 강공·병기 지원</span>
@@ -3891,11 +3935,10 @@
           <span>전기 강공·치명타 피해 지원</span>
         </div>
         <details class="zzz-team-alternatives">
-          <summary aria-label="시시아 대체 에이전트">대체</summary>
-          <ul><li data-zzz-team-alternative="1301">
-            <img src="../../../site/assets/zzz/agents/1301.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong>
-            <p>시시아를 다른 전기 팀에 쓰거나 대기 중 불 공격이 유리할 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1301.json" target="_blank" rel="noopener noreferrer">오피 &amp; 「도깨비불」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
-          </li></ul>
+          <summary>시시아 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1301" data-zzz-replaces="1521">
+      <span class="zzz-team-alt-person"><img src="../../../site/assets/zzz/agents/1301.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>오피 &amp; 「도깨비불」</strong></span><p>시시아를 다른 전기 팀에 쓰거나 대기 중 불 공격이 유리할 때 쓴다.</p><details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1301.json" target="_blank" rel="noopener noreferrer">오피 &amp; 「도깨비불」 · 한국어 핵심 패시브·추가 능력·스킬 <span aria-hidden="true">↗</span></a></li></ul></details>
+    </li></ul>
         </details>
       </li><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1311">

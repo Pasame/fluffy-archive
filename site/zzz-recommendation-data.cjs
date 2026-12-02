@@ -82,6 +82,12 @@ function startsBeforeEnd(start, end) {
   return start.slice(0, 10) <= end.slice(0, 10);
 }
 
+function sourceCheckedBy(source, asOf) {
+  const checked = source.checkedOnKst;
+  if (!checked || !asOf) return true;
+  return checked.length === 10 ? checked <= asOf.slice(0, 10) : Date.parse(checked) <= Date.parse(asOf);
+}
+
 function composition(team) {
   return team.members.map(member => member.agentId).sort().join('/');
 }
@@ -102,16 +108,22 @@ function httpsUrl(value, at) {
 
 function resolveSources(data) {
   const all = new Map(records(data.sources, 'sources').map(source => {
-    httpsUrl(source.url, `sources.${source.id}.url`);
+    const at = `sources.${source.id}`;
+    httpsUrl(source.url, `${at}.url`);
+    if (source.checkedOnKst !== undefined) date(source.checkedOnKst, `${at}.checkedOnKst`);
     return [source.id, { ...source, label: string(source.label, `sources.${source.id}.label`) }];
   }));
-  return (row, at) => {
+  return (row, at, asOf) => {
     if (row.sources === undefined) return undefined;
     const ids = list(row.sources, `${at}.sources`);
     requireUnique(ids, `${at}.sources`);
     return ids.map(ref => {
       if (!all.has(ref)) invalid(`${at}.sources`, `정의되지 않은 출처 ${ref}`);
-      return all.get(ref);
+      const source = all.get(ref);
+      if (!sourceCheckedBy(source, asOf)) {
+        invalid(`${at}.sources`, `확인 기준 이후 출처 ${ref}`);
+      }
+      return source;
     });
   };
 }
@@ -176,6 +188,9 @@ function selectTeam(team, data, lookups, agents, rotations, sources) {
     if (!other) invalid(`${at}.alternatives`, '정의되지 않은 대체 편성입니다.');
     const where = `${at}.alternatives.${other.id}`;
     if (other.scope === 'rotation' && other.rotationId !== rotationId) invalid(where, '같은 회차에서 사용할 수 있는 대체 편성이 필요합니다.');
+    if (other.members.some(member => !agents.has(id(member.agentId, where)))) {
+      invalid(where, '미출시 또는 확인 기준 이후 에이전트가 있는 대체 편성입니다.');
+    }
     const indices = members.flatMap((member, i) => member.agentId === other.members[i]?.agentId ? [] : [i]);
     const slots = list(option.slots, `${where}.slots`);
     if (indices.length < 1 || indices.length > 2 || slots.length !== indices.length ||
@@ -212,7 +227,25 @@ function encounterLabel(battle, mode, at) {
   return `${position}지점 · ${battle.room}번 방`;
 }
 
-function selectRotation(rotation, data, lookups, agents, openings, sources) {
+function rotationTeamSnapshot(team, teams, availableMember, verifiedAt) {
+  const permitted = option => {
+    const alternative = teams.get(option.teamId);
+    return alternative.members.every(availableMember) &&
+      [...(option.sources || []), ...(alternative.sources || [])].every(source => sourceCheckedBy(source, verifiedAt));
+  };
+  let changed = false;
+  const members = team.members.map(member => {
+    const alternatives = member.alternatives.filter(permitted);
+    if (alternatives.length === member.alternatives.length) return member;
+    changed = true;
+    return { ...member, alternatives };
+  });
+  const variants = team.variants?.filter(permitted);
+  if (!changed && variants?.length === team.variants?.length) return undefined;
+  return { ...team, members, ...(variants && { variants }) };
+}
+
+function selectRotation(rotation, data, lookups, agents, openings, sources, teams, verifiedAt) {
   const at = `rotations.${rotation.id}`;
   const mode = modes.get(rotation.kind);
   if (!mode) invalid(`${at}.kind`, '정의되지 않은 전투 모드입니다.');
@@ -220,6 +253,10 @@ function selectRotation(rotation, data, lookups, agents, openings, sources) {
   const end = rotation.end === undefined ? undefined : date(rotation.end, `${at}.end`);
   if (start && end && !startsBeforeEnd(start, end)) invalid(`${at}.end`, '종료는 시작보다 뒤여야 합니다.');
   if (!Number.isInteger(rotation.phase) || rotation.phase < 1) invalid(`${at}.phase`, '기수가 필요합니다.');
+  const availableMember = ({ agentId }) => {
+    const agent = agents.get(agentId);
+    return agent && (!end || startsBeforeEnd(openings.get(agentId) || agent.releaseAt || agent.released, end));
+  };
 
   const encounters = rotation.battles.map(battle => {
     const where = `${at}.battles.${battle.id}`;
@@ -236,7 +273,7 @@ function selectRotation(rotation, data, lookups, agents, openings, sources) {
       const ref = `${where}.recommendations[${i}]`;
       if (!team) invalid(ref, '정의되지 않은 편성입니다.');
       if (team.scope === 'rotation' && team.rotationId !== rotation.id) invalid(ref, '다른 회차의 한정 편성입니다.');
-      if (end && team.members.some(({ agentId }) => !startsBeforeEnd(openings.get(agentId) || agents.get(agentId).released, end))) {
+      if (!team.members.every(availableMember)) {
         invalid(ref, '회차 종료까지 출시되지 않은 에이전트가 있는 편성입니다.');
       }
       if (!['clear', 'guide', 'interaction'].includes(evidence)) invalid(`${ref}.evidence`, '정의되지 않은 추천 근거입니다.');
@@ -245,7 +282,9 @@ function selectRotation(rotation, data, lookups, agents, openings, sources) {
         if (evidence !== 'interaction') invalid(`${ref}.sources`, '추천의 직접 출처가 필요합니다.');
         support = [...new Set([...(battleSources ?? []), ...(sources(team, `teams.${team.id}`) ?? [])])];
       }
-      return { teamId: team.id, reason: string(reason, `${ref}.reason`), evidence, sources: support };
+      const teamSnapshot = rotationTeamSnapshot(teams.get(team.id), teams, availableMember, verifiedAt);
+      return { teamId: team.id, reason: string(reason, `${ref}.reason`), evidence, sources: support,
+        ...(teamSnapshot && { teamSnapshot }) };
     });
     const { id, bossId, modifier, score, effectMode, recommendedAttributes, resistances, otherEnemies } = battle;
     return {
@@ -277,10 +316,17 @@ function loadRecommendations({
   if (data !== undefined) {
     object(data, 'root');
     const lookups = require('./zzz-boss-teams.cjs');
-    const sources = resolveSources(data);
+    const resolve = resolveSources(data);
     const verifiedAt = data.verifiedAt ?? roster.verifiedAt;
     const cutoff = timestamp(verifiedAt, 'verifiedAt');
     const cutoffDate = verifiedAt.slice(0, 10);
+    const generalVerifiedAt = data.generalVerifiedAt ?? verifiedAt;
+    const generalCutoff = timestamp(generalVerifiedAt, 'generalVerifiedAt');
+    if (data.generalVerifiedAt !== undefined && (generalCutoff < cutoff || generalCutoff > rosterTime)) {
+      invalid('generalVerifiedAt', '전투 확인 시각과 최신 도감 확인 시각 사이의 범용 편성 기준이 필요합니다.');
+    }
+    const sources = (row, at) => resolve(row, at, verifiedAt);
+    const generalSources = (row, at) => resolve(row, at, generalVerifiedAt);
     const openings = new Map();
     for (const opening of list(data.openingsOnCutoffDate, 'openingsOnCutoffDate')) {
       const at = `openingsOnCutoffDate.${opening.agentId}`;
@@ -289,8 +335,14 @@ function loadRecommendations({
           agents.get(opening.agentId)?.released !== cutoffDate) invalid(at, '확인 당일의 고유한 도감 개방 시각이 필요합니다.');
       openings.set(opening.agentId, opening.at);
     }
-    const available = new Map([...agents].filter(([agentId, agent]) => agent.released < cutoffDate ||
-      (agent.released === cutoffDate && (openings.has(agentId) ? Date.parse(openings.get(agentId)) : rosterTime) <= cutoff)));
+    const availableAt = (time, day) => new Map([...agents].filter(([agentId, agent]) => {
+      if (agent.releaseStatus === 'upcoming') return false;
+      const exact = openings.get(agentId) || agent.releaseAt;
+      if (exact) return Date.parse(exact) <= time;
+      return agent.released < day || (agent.released === day && rosterTime <= time);
+    }));
+    const available = availableAt(cutoff, cutoffDate);
+    const generalAvailable = availableAt(generalCutoff, generalVerifiedAt.slice(0, 10));
     const raw = {
       teams: records(data.teams, 'teams'),
       bosses: records(data.bosses, 'bosses'),
@@ -312,11 +364,14 @@ function loadRecommendations({
       members.forEach((member, i) => object(member, `${at}[${i}]`));
       list(team.alternatives, `teams.${team.id}.alternatives`).forEach((option, i) => object(option, `teams.${team.id}.alternatives[${i}]`));
     }
-    result.teams = raw.teams.map(team => selectTeam(team, raw, lookups, available, rotationIds, sources));
+    result.teams = raw.teams.map(team => team.scope === 'general'
+      ? selectTeam(team, raw, lookups, generalAvailable, rotationIds, generalSources)
+      : selectTeam(team, raw, lookups, available, rotationIds, sources));
     requireUnique(result.teams.map(composition), 'teams.members');
     result.bosses = raw.bosses.map(boss => selectBoss(boss, sources));
     if (data.bossCodex !== undefined) result.bossCodex = selectBossCodex(data.bossCodex, sources);
-    result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources));
+    const teams = new Map(result.teams.map(team => [team.id, team]));
+    result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources, teams, verifiedAt));
     result.verifiedAt = verifiedAt;
   }
 

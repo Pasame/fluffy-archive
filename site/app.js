@@ -307,6 +307,17 @@
     const upcomingSwitch = gameCatalog.querySelector('[data-show-upcoming]');
     const pathButtons = [...gameCatalog.querySelectorAll('[data-character-path]')];
     const clear = gameCatalog.querySelector('[data-character-clear]');
+    function filterGroups(buttons, key) {
+      const groups = new Map();
+      for (const button of buttons) {
+        const value = button.dataset[key];
+        groups.set(value, value);
+        for (const alias of (button.dataset.characterAliases || '').split('|').filter(Boolean)) groups.set(alias, value);
+      }
+      return groups;
+    }
+    const elementGroups = filterGroups(elementButtons, 'characterElement');
+    const rarityGroups = filterGroups(rarityButtons, 'characterRarity');
     const normalizeName = text => text.normalize('NFKC').toLocaleLowerCase('ko').replace(/[\s·•・★☆]/g, '');
     const byName = new Intl.Collator('ko').compare;
     const nameOrder = (left, right) => byName(left.dataset.name, right.dataset.name);
@@ -367,9 +378,9 @@
       const query = normalizeName(search?.value || '');
       for (const character of characters) {
         const matchesName = matchesQueryText(normalizeName(character.dataset.search), query);
-        const matchesElement = !selectedElement || character.dataset.element === selectedElement;
+        const matchesElement = !selectedElement || elementGroups.get(character.dataset.element) === selectedElement;
         const matchesPath = !selectedPath || character.dataset.path === selectedPath;
-        const matchesRarity = !selectedRarity || character.dataset.rarity === selectedRarity;
+        const matchesRarity = !selectedRarity || rarityGroups.get(character.dataset.rarity) === selectedRarity;
         character.hidden = !(matchesName && matchesElement && matchesPath && matchesRarity)
           || Boolean(hideUpcoming && character.dataset.upcoming !== undefined);
         if (!character.hidden) count++;
@@ -416,9 +427,14 @@
       category = categories.some(button => button.dataset.category === params.get('category')) ? params.get('category') : categories[0]?.dataset.category;
       if (search) search.value = (params.get('q') || '').slice(0, 80);
       if (partySearch) partySearch.value = (params.get('pq') || '').slice(0, 80);
-      selectedElement = elementButtons.some(button => button.dataset.characterElement === params.get('element')) ? params.get('element') : '';
+      selectedElement = elementGroups.get(params.get('element')) || '';
       selectedPath = pathButtons.some(button => button.dataset.characterPath === params.get('path')) ? params.get('path') : '';
-      selectedRarity = rarityButtons.some(button => button.dataset.characterRarity === params.get('rarity')) ? params.get('rarity') : '';
+      selectedRarity = rarityGroups.get(params.get('rarity')) || '';
+      if ((selectedElement && selectedElement !== params.get('element')) || (selectedRarity && selectedRarity !== params.get('rarity'))) {
+        if (selectedElement) params.set('element', selectedElement);
+        if (selectedRarity) params.set('rarity', selectedRarity);
+        try { history.replaceState(history.state, '', location.pathname + '?' + params + location.hash); } catch { /* Local files may restrict history. */ }
+      }
       if (upcomingSwitch) upcomingSwitch.checked = params.get('upcoming') !== '0';
       const requestedSort = params.get('sort');
       selectedSort = Object.hasOwn(characterOrders, requestedSort) ? requestedSort : defaultSort;
