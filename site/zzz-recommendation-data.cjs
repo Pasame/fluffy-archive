@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const lookups = require('./zzz-boss-teams.cjs');
 
 const starterGuideId = 'zzz-first-squad';
 const starterIds = ['1081', '1011', '1031'];
@@ -191,18 +192,18 @@ function selectTeam(team, data, lookups, agents, rotations, sources) {
     if (other.members.some(member => !agents.has(id(member.agentId, where)))) {
       invalid(where, '미출시 또는 확인 기준 이후 에이전트가 있는 대체 편성입니다.');
     }
-    const indices = members.flatMap((member, i) => member.agentId === other.members[i]?.agentId ? [] : [i]);
+    const changed = lookups.changedTeamSlots(members, other.members);
     const slots = list(option.slots, `${where}.slots`);
-    if (indices.length < 1 || indices.length > 2 || slots.length !== indices.length ||
-        indices.some((index, i) => slots[i] !== index + 1)) {
+    if (changed.length < 1 || changed.length > 2 || slots.length !== changed.length ||
+        changed.some((slot, i) => slots[i] !== slot)) {
       invalid(`${where}.slots`, '대체 슬롯이 두 편성의 실제 차이와 일치해야 합니다.');
     }
     const details = { teamId: other.id, condition: string(option.condition, `${where}.condition`), sources: sources(option, where) };
-    if (indices.length === 1) {
-      const [i] = indices;
+    if (changed.length === 1) {
+      const i = changed[0] - 1;
       members[i].alternatives.push({ ...details, agentId: other.members[i].agentId });
     } else {
-      const changes = indices.map(i => ({ fromAgentId: members[i].agentId, toAgentId: other.members[i].agentId }));
+      const changes = changed.map(slot => ({ fromAgentId: members[slot - 1].agentId, toAgentId: other.members[slot - 1].agentId }));
       variants.push({ ...details, changes });
     }
   }
@@ -218,9 +219,18 @@ function selectTeam(team, data, lookups, agents, rotations, sources) {
   };
 }
 
-// Guides group verified substitutions. A boss encounter always keeps its own exact trio.
-function guideTeamCatalog(teams, families, rawTeams, resolve) {
+function uniqueSources(...lists) {
+  return [...new Map(lists.flatMap(sources => (sources || []).map(source => [source.id, source]))).values()];
+}
+
+// A family groups published trios, rather than supplying independent slot candidates.
+function agentGuideCatalog(teams, families, rawTeams, resolve, switches) {
+  const choices = new Map([...teams.values()].map(team => [team.id, new Map([
+    ...team.members.flatMap(member => member.alternatives),
+    ...(team.variants || []),
+  ].map(option => [option.teamId, option]))]));
   const primaryByTeam = new Map();
+  const familiesByPrimary = new Map();
   for (const [index, family] of list(families, 'teamFamilies').entries()) {
     const at = `teamFamilies[${index}]`;
     const { primaryTeamId, variantTeamIds } = object(family, at);
@@ -228,41 +238,110 @@ function guideTeamCatalog(teams, families, rawTeams, resolve) {
     if (primary?.scope !== 'general') invalid(at, '대표 편성은 등록된 범용 편성이어야 합니다.');
     const ids = list(variantTeamIds, at);
     if (!ids.length) invalid(at, '대표 편성에 묶을 대체 편성이 필요합니다.');
-    const choices = new Set([
-      ...primary.members.flatMap(member => member.alternatives.map(option => option.teamId)),
-      ...(primary.variants || []).map(option => option.teamId),
-    ]);
-    for (const teamId of [primaryTeamId, ...ids]) {
+    const allIds = [primaryTeamId, ...ids];
+    for (const teamId of allIds) {
       if (primaryByTeam.has(teamId)) invalid(at, `여러 번 묶인 편성 ${teamId}`);
       primaryByTeam.set(teamId, primaryTeamId);
     }
     for (const teamId of ids) {
-      if (teams.get(teamId)?.scope !== 'general' || !choices.has(teamId)) {
+      if (teams.get(teamId)?.scope !== 'general' || !choices.get(primaryTeamId).has(teamId)) {
         invalid(at, `대표 편성의 정확한 교체 자리가 등록되지 않은 범용 편성 ${teamId}`);
       }
     }
+    familiesByPrimary.set(primaryTeamId, allIds);
   }
-  const extra = new Map(rawTeams.filter(team => team.guideSources || team.guideFormationNote).map(team => [
-    team.id, {
-      sources: resolve({ sources: team.guideSources }, `teams.${team.id}.guideSources`),
-      note: team.guideFormationNote === undefined ? undefined : string(team.guideFormationNote, `teams.${team.id}.guideFormationNote`),
-    },
-  ]));
-  function withGuideEvidence(row) {
-    const info = extra.get(row.teamId || row.id);
-    if (!info) return row;
-    return { ...row, ...(info.sources && { sources: [...(row.sources || []), ...info.sources] }),
-      ...(info.note && { formationNote: info.note }) };
+  for (const row of rawTeams) {
+    if (row.guideSources === undefined && row.guideFormationNote === undefined) continue;
+    const team = teams.get(row.id);
+    const extra = resolve({ sources: row.guideSources }, `teams.${row.id}.guideSources`);
+    const note = row.guideFormationNote === undefined ? undefined : string(row.guideFormationNote, `teams.${row.id}.guideFormationNote`);
+    teams.set(row.id, { ...team, sources: uniqueSources(team.sources, extra), ...(note && { formationNote: note }) });
   }
-  return [...teams.values()].filter(team =>
-    team.scope === 'general' && (!primaryByTeam.has(team.id) || primaryByTeam.get(team.id) === team.id)
-  ).map(team => ({
-    ...withGuideEvidence(team),
-    members: team.members.map(member => ({
-      ...member, alternatives: member.alternatives.filter(option => !families || primaryByTeam.get(option.teamId) === team.id).map(withGuideEvidence),
-    })),
-    ...(team.variants && { variants: team.variants.map(withGuideEvidence) }),
-  }));
+
+  const contains = (team, agentId) => team?.members.some(member => member.agentId === agentId);
+  function profileTeam(primary, alternatives, family) {
+    const members = primary.members.map(({ agentId, role }) => ({ agentId, role, alternatives: [] }));
+    const variants = [];
+    for (const target of alternatives) {
+      const slots = lookups.changedTeamSlots(members, target.members);
+      const targetMembers = target.members.map(({ agentId, role }) => ({ agentId, role }));
+      const direct = choices.get(primary.id).get(target.id);
+      const original = choices.get(family.id).get(target.id);
+      const option = {
+        teamId: target.id, slots, targetMembers,
+        condition: direct?.condition ?? target.reason,
+        sources: uniqueSources(direct?.sources ?? original?.sources, target.sources),
+        ...(target.formationNote && { formationNote: target.formationNote }),
+        ...(!direct && original?.condition && original.condition !== target.reason && {
+          sourceCondition: { teamName: family.name, condition: original.condition },
+        }),
+      };
+      if (slots.length === 1) {
+        const first = slots[0] - 1;
+        members[first].alternatives.push({ ...option, agentId: targetMembers[first].agentId });
+      } else {
+        const changes = slots.map(slot => ({ fromAgentId: members[slot - 1].agentId, toAgentId: targetMembers[slot - 1].agentId }));
+        const reordered = targetMembers.some(({ agentId }, index) => members.some((member, before) =>
+          before !== index && member.agentId === agentId));
+        variants.push({ ...option, changes, reordered });
+      }
+    }
+    return { ...primary, members, variants };
+  }
+
+  const byAgent = new Map();
+  for (const family of teams.values()) {
+    if (primaryByTeam.has(family.id) && primaryByTeam.get(family.id) !== family.id) continue;
+    const pool = (familiesByPrimary.get(family.id) || [family.id]).map(id => teams.get(id));
+    const agentIds = new Set(pool.flatMap(team => team.members.map(member => member.agentId)));
+    for (const agentId of agentIds) {
+      let eligible = pool.filter(team => contains(team, agentId));
+      if (!byAgent.has(agentId)) byAgent.set(agentId, []);
+      while (eligible.length) {
+        const [primary, ...others] = eligible;
+        const attached = others.filter(team => lookups.changedTeamSlots(primary.members, team.members).length <= 2);
+        eligible = others.filter(team => !attached.includes(team));
+        // Keep authored atomic links to other families where the profile agent is still on that team.
+        const external = [...choices.get(primary.id).values()].filter(option =>
+          !pool.some(team => team.id === option.teamId) && (!families || option.changes) && contains(teams.get(option.teamId), agentId)
+        ).map(option => teams.get(option.teamId));
+        byAgent.get(agentId).push(profileTeam(primary, [...attached, ...external], family));
+      }
+    }
+  }
+
+  // Existing primary appearances come first, followed by lineups promoted for this agent.
+  const promoted = ({ id }) => primaryByTeam.has(id) && primaryByTeam.get(id) !== id;
+  for (const cards of byAgent.values()) cards.sort((a, b) => Number(promoted(a)) - Number(promoted(b)));
+
+  for (const choice of records(switches, 'agentTeamChoices')) {
+    const at = `agentTeamChoices.${choice.id}`;
+    const agentId = id(choice.agentId, `${at}.agentId`);
+    const cards = byAgent.get(agentId);
+    if (!cards?.length || cards.some(card => card.branches)) invalid(at, '한 에이전트의 범용 편성 선택기 하나만 지원합니다.');
+    const teamFor = ref => {
+      const team = cards.find(team => team.id === id(ref, at));
+      if (!team) invalid(at, `현재 에이전트가 고정된 대표 편성이 필요합니다. ${ref}`);
+      return team;
+    };
+    const branches = list(choice.branches, `${at}.branches`).map(row => {
+      const { teamId, label } = object(row, `${at}.branches`);
+      return { team: teamFor(teamId), label: string(label, `${at}.branches.label`) };
+    });
+    if (branches.length !== 2) invalid(at, '주력 에이전트 선택지 두 개가 필요합니다.');
+    const [defaultBranch, alternateBranch] = branches;
+    const slots = lookups.changedTeamSlots(defaultBranch.team.members, alternateBranch.team.members);
+    if (slots.length !== 1) invalid(at, '다른 두 멤버의 순서를 유지하며 주력 한 자리만 바꿔야 합니다.');
+    const next = list(choice.nextTeamIds, `${at}.nextTeamIds`).map(teamFor);
+    const featured = [...branches.map(({ team }) => team), ...next];
+    requireUnique(featured.map(team => team.id), at);
+    for (const branch of branches) branch.leadId = branch.team.members[slots[0] - 1].agentId;
+    byAgent.set(agentId, [
+      { id: choice.id, label: string(choice.label, `${at}.label`), branches },
+      ...next, ...cards.filter(team => !featured.includes(team)),
+    ]);
+  }
+  return byAgent;
 }
 
 function encounterLabel(battle, mode, at) {
@@ -362,7 +441,6 @@ function loadRecommendations({
 
   if (data !== undefined) {
     object(data, 'root');
-    const lookups = require('./zzz-boss-teams.cjs');
     const resolve = resolveSources(data);
     const verifiedAt = data.verifiedAt ?? roster.verifiedAt;
     const cutoff = timestamp(verifiedAt, 'verifiedAt');
@@ -424,12 +502,10 @@ function loadRecommendations({
     result.bosses = raw.bosses.map(boss => selectBoss(boss, sources));
     if (data.bossCodex !== undefined) result.bossCodex = selectBossCodex(data.bossCodex, sources);
     const teams = new Map(result.teams.map(team => [team.id, team]));
-    if (data.teamFamilies !== undefined || raw.teams.some(team => team.generalGuide)) {
-      const currentViews = new Map(currentTeams.teams.map(row => [row.id,
-        teams.get(row.id).scope === 'general' ? teams.get(row.id) : selectTeam(row, currentTeams, lookups, generalAvailable, rotationIds, generalSources),
-      ]));
-      result.guideTeams = guideTeamCatalog(currentViews, data.teamFamilies, currentTeams.teams, generalSources);
-    }
+    const currentViews = new Map(currentTeams.teams.map(row => [row.id,
+      teams.get(row.id).scope === 'general' ? teams.get(row.id) : selectTeam(row, currentTeams, lookups, generalAvailable, rotationIds, generalSources),
+    ]));
+    result.agentGuideTeams = agentGuideCatalog(currentViews, data.teamFamilies, currentTeams.teams, generalSources, data.agentTeamChoices);
     result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources, teams, verifiedAt));
     result.verifiedAt = verifiedAt;
   }
@@ -446,7 +522,11 @@ function loadRecommendations({
       }),
     };
     result.teams.push(starter);
-    result.guideTeams?.push(starter);
+    result.agentGuideTeams ??= new Map();
+    for (const agentId of starterIds) {
+      const cards = result.agentGuideTeams.get(agentId) || [];
+      result.agentGuideTeams.set(agentId, [...cards, starter]);
+    }
   }
   return result;
 }

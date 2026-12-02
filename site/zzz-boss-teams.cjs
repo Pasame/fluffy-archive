@@ -27,6 +27,10 @@ function alternativesForTeam(data, teamId) {
   }))
 }
 
+function changedTeamSlots(from, to) {
+  return from.flatMap(({ agentId }, index) => agentId === to[index]?.agentId ? [] : [index + 1])
+}
+
 function battleGuide(data, rotationId, battleId) {
   const rotation = data.rotations.find(item => item.id === rotationId)
   const battle = rotation?.battles.find(item => item.id === battleId)
@@ -43,4 +47,4 @@ function battleGuide(data, rotationId, battleId) {
   }
 }
 
-module.exports = { activeRotations, generalTeam, teamsForAgent, alternativesForTeam, battleGuide }
+module.exports = { activeRotations, generalTeam, teamsForAgent, alternativesForTeam, changedTeamSlots, battleGuide }

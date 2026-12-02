@@ -1,31 +1,5 @@
-.zzz-profile {
-  display: grid;
-  gap: 14px;
-  max-width: 900px;
-  margin-inline: auto;
-  overflow-wrap: anywhere;
-}
 .zzz-profile-back { justify-self: start; margin: 0; }
-.zzz-profile-heading {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(10px, 3vw, 24px);
-}
-.zzz-profile-heading > img {
-  display: block;
-  width: clamp(62px, 18vw, 100px);
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--soft);
-  object-fit: cover;
-}
-.zzz-profile-heading h1 { margin: 0; }
-.zzz-profile-status { display: inline-block; margin: 4px 0; padding: 1px 6px; border-radius: 6px; background: var(--soft); color: var(--accent); font-size: .8125rem; font-weight: 650; }
-.zzz-profile-meta { margin-block: 4px; }
-.zzz-profile-meta .zzz-meta-icons--labeled { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 10px; white-space: normal; }
-.zzz-profile-meta .zzz-meta-entry { display: inline-flex; align-items: center; gap: 4px; font-size: .875rem; }
+.zzz-profile-heading > .profile-portrait { object-fit: cover; }
 .zzz-profile-facts {
   display: flex;
   flex-wrap: wrap;
@@ -37,9 +11,7 @@
 .zzz-profile-facts div { display: flex; flex-wrap: wrap; gap: 0 6px; }
 .zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
 .zzz-profile-facts dd { margin: 0; }
-.zzz-profile-role { margin: 6px 0 0; font-size: .875rem; }
-.zzz-profile-nav { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.zzz-profile-nav a, .zzz-profile-options button {
+.zzz-profile-options button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -53,18 +25,8 @@
   font-weight: 600;
   text-align: start;
 }
-.zzz-profile-nav a:hover, .zzz-profile-options button:hover { border-color: var(--accent); }
-.zzz-profile-section {
-  min-width: 0;
-  padding: clamp(12px, 3vw, 22px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  scroll-margin-top: 5rem;
-}
-.zzz-profile-section:target { border-color: var(--accent); }
-.zzz-profile-section h2 { margin: 0 0 8px; font-size: 1.2rem; }
-.zzz-profile-section p { margin: 6px 0; }
+.zzz-profile-options button:hover { border-color: var(--accent); }
+.zzz-profile-section > p { margin: 6px 0; }
 .zzz-profile-options {
   display: flex;
   flex-wrap: wrap;
@@ -84,47 +46,14 @@
   border-radius: 12px;
 }
 .zzz-profile-panel + .zzz-profile-panel:not([hidden]) { margin-top: 10px; }
-.zzz-profile-panel h3, .zzz-profile-target h3, .zzz-profile-substats h4 { margin: 0; font-size: 1rem; }
+.zzz-profile-panel h3, .zzz-profile-target h3 { margin: 0; font-size: 1rem; }
 .zzz-profile-options img, .zzz-profile-panel img {
   display: block;
   object-fit: contain;
   flex-shrink: 0;
 }
-.zzz-profile-set-names { color: var(--muted); font-size: .875rem; }
-.zzz-profile-discs {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-  padding: 0;
-  margin: 10px 0;
-  list-style: none;
-}
-.zzz-profile-discs li {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  justify-items: center;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 12px 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--soft);
-  text-align: center;
-}
-.zzz-profile-disc-number {
-  position: absolute;
-  inset: 3px auto auto 6px;
-  color: var(--muted);
-  font-size: .75rem;
-  font-variant-numeric: tabular-nums;
-}
-.zzz-profile-discs img { width: min(100%, 80px); height: auto; aspect-ratio: 1; }
-.zzz-profile-discs [data-disc-main-stat] { grid-row: 2; font-size: .875rem; line-height: 1.35; word-break: keep-all; }
-.zzz-profile-substats { margin-block: 12px 4px; }
-.zzz-profile-substats h4 { font-size: .875rem; }
-.zzz-profile-substats p, .zzz-profile-disclosure dl { font-size: .875rem; }
+.zzz-profile-set-names { margin-block: 6px; color: var(--muted); font-size: .875rem; }
+.zzz-profile-disclosure dl { font-size: .875rem; }
 .zzz-profile-disclosure dl { display: grid; gap: 6px; margin: 0 0 6px; }
 .zzz-profile-disclosure dl > div {
   display: grid;
@@ -149,20 +78,9 @@
   color: var(--accent);
   font-weight: 650;
 }
-.zzz-profile-operations { margin-top: 8px; padding-block: 4px; border-top: 1px solid var(--line); }
 .zzz-profile-tips, .zzz-profile-sources ul {
   margin: 4px 0 0;
   padding-inline-start: 1.2rem;
 }
 .zzz-profile-tips li { margin-bottom: 6px; }
 .zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
-@media (max-width: 680px) {
-  .zzz-profile-discs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 600px) {
-  .zzz-profile-nav a { padding-inline: 8px; font-size: .875rem; }
-}
-@media (max-width: 380px) {
-  .zzz-profile-discs li { gap: 4px; }
-  .zzz-profile-discs img { width: min(100%, 64px); }
-}

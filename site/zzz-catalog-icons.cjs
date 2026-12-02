@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { characterClassification } = require('./character-catalog.cjs');
 
 const rankLabels = { S: 'S급', A: 'A급', '∞': '전용 등급 (∞)' };
 
@@ -34,28 +35,27 @@ function loadCatalogAssets(root) {
   return catalog;
 }
 
-function zzzIcon(kind, value, { catalogAssets, prefix = '', escape, label = rankLabels[value] || value, fallback = true }) {
+function zzzIcon(kind, value, { catalogAssets, prefix = '', escape, label = rankLabels[value] || value, fallback = true, decorative = false }) {
   if (!value) return '';
   const assetPath = catalogAssetPath(catalogAssets, kind, value);
   if (!assetPath && !fallback) return '';
-  return `<span class="zzz-icon zzz-icon--${kind}" data-zzz-icon-value="${escape(value)}" role="img" aria-label="${escape(label)}" title="${escape(label)}">${assetPath
+  const accessible = decorative ? 'aria-hidden="true"' : `role="img" aria-label="${escape(label)}" title="${escape(label)}"`;
+  return `<span class="zzz-icon zzz-icon--${kind}" data-zzz-icon-value="${escape(value)}" ${accessible}>${assetPath
     ? `<img src="${prefix}${escape(assetPath)}" alt="" width="20" height="20" decoding="async">`
     : `<span aria-hidden="true">${escape(value)}</span>`}</span>`;
 }
 
-function agentMetaIcons(agent, options) {
-  const { showLabels = false, escape } = options;
-  const metadata = [
-    ['ranks', agent.rank, rankLabels[agent.rank] || agent.rank, ''],
-    ['elements', agent.element, agent.element, '속성 '],
-    ['specialties', agent.specialty, agent.specialty, '특성 '],
-  ];
-  const icons = metadata.map(([kind, value, name, category]) => {
-    const icon = zzzIcon(kind, value, { ...options, label: category + name, fallback: showLabels ? false : options.fallback });
-    if (!showLabels || !value) return icon;
-    return `<span class="zzz-meta-entry">${icon ? `<span aria-hidden="true">${icon}</span>` : ''}<span class="zzz-meta-label">${category ? `<span class="sr-only">${category}</span>` : ''}${escape(name)}</span></span>`;
-  }).join('');
-  return `<span class="zzz-meta-icons${showLabels ? ' zzz-meta-icons--labeled' : ''}">${icons}</span>`;
+function agentClassification(agent, { showRankLabel = false, ...options }) {
+  const { escape } = options;
+  const decorative = { ...options, fallback: false, decorative: true };
+  const rank = showRankLabel
+    ? zzzIcon('ranks', agent.rank, decorative) + `<span class="character-rank-label">${escape(rankLabels[agent.rank] || agent.rank)}</span>`
+    : zzzIcon('ranks', agent.rank, options);
+  const traits = [
+    { category: '속성', label: agent.element, icon: zzzIcon('elements', agent.element, decorative) },
+    { category: '특성', label: agent.specialty, icon: zzzIcon('specialties', agent.specialty, decorative) },
+  ].filter(trait => trait.label);
+  return characterClassification({ rank, traits }, escape);
 }
 
 function zzzCatalogTabs({ active, prefix = '', interactive = false }) {
@@ -72,4 +72,4 @@ function zzzCatalogTabs({ active, prefix = '', interactive = false }) {
   }).join('')}</nav>`;
 }
 
-module.exports = { agentMetaIcons, catalogAssetPath, loadCatalogAssets, rankLabels, zzzCatalogTabs, zzzIcon };
+module.exports = { agentClassification, catalogAssetPath, loadCatalogAssets, rankLabels, zzzCatalogTabs, zzzIcon };

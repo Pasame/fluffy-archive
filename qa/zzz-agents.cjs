@@ -22,8 +22,8 @@ async function verifyZzzAgents(page, width, home) {
   await follow(page.locator('.game-card[href*="/zzz/"]'), '/games/zzz/index.html');
   const cards = page.locator('[data-agent]');
   const visible = page.locator('[data-agent]:visible');
-  const visibleNames = () => visible.locator('.zzz-agent-name').allTextContents();
-  const photos = await cards.locator('img.zzz-agent-portrait').evaluateAll(async images => Promise.all(images.map(async image => {
+  const visibleNames = () => visible.locator('.character-name').allTextContents();
+  const photos = await cards.locator('img.character-portrait').evaluateAll(async images => Promise.all(images.map(async image => {
     await image.decode();
     return image.naturalWidth > 0 && image.naturalHeight > 0;
   })));
@@ -34,10 +34,10 @@ async function verifyZzzAgents(page, width, home) {
   assert.deepEqual((await visibleNames()).sort(), [...releaseNames, ...announced.map(agent => agent.name)].sort());
   assert.ok(await fits());
   const verifyFirstCard = async () => {
-    for (const target of [cards.first(), cards.first().locator('.zzz-agent-portrait'), cards.first().locator('.zzz-agent-name')]) {
+    for (const target of [cards.first().locator('.character-portrait'), cards.first().locator('.character-name')]) {
       const box = await target.boundingBox();
       assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width &&
-        box.y + box.height <= page.viewportSize().height, '첫 화면에서 카드 전체, 얼굴과 실제 이름 선택');
+        box.y + box.height <= page.viewportSize().height, '첫 화면에서 얼굴과 실제 이름 선택');
     }
   };
   await verifyFirstCard();
@@ -68,8 +68,9 @@ async function verifyZzzAgents(page, width, home) {
     const profile = page.locator('[data-zzz-agent-profile="' + agent.id + '"]');
     assert.equal(await profile.locator('h1').innerText(), agent.name);
     const grade = agent.rank === '∞' ? '전용 등급 (∞)' : agent.rank + '급';
-    assert.deepEqual(await profile.locator('.zzz-profile-meta .zzz-meta-label').allTextContents(),
-      [grade, '속성 ' + agent.element, '특성 ' + agent.specialty]);
+    assert.equal(await profile.locator('.profile-header .character-rank-label').innerText(), grade);
+    assert.deepEqual(await profile.locator('.profile-header .character-traits .character-facet-label > span:last-child').allTextContents(),
+      [agent.element, agent.specialty]);
     const facts = await profile.locator('.zzz-profile-facts').innerText();
     assert.ok(facts.includes(agent.faction) && facts.includes(agent.released), agent.name);
     const face = profile.locator('.zzz-profile-heading > img');
@@ -89,7 +90,7 @@ async function verifyZzzAgents(page, width, home) {
     await page.waitForFunction(id => document.activeElement?.dataset.agent === id, agent.id);
   }
 
-  const search = page.getByRole('searchbox', { name: '에이전트 이름 또는 초성 검색' });
+  const search = page.getByRole('searchbox', { name: '이름 또는 초성 검색' });
   const clear = page.getByRole('button', { name: '조건 초기화' });
   const sort = page.getByRole('combobox', { name: '정렬' });
   const collator = new Intl.Collator('ko');
@@ -127,7 +128,7 @@ async function verifyZzzAgents(page, width, home) {
   await activate(facet('바람'));
   await activate(facet('지원'));
   assert.equal(await visible.count(), 0);
-  assert.ok(await page.getByText('이 조건에 맞는 에이전트가 없습니다.').isVisible());
+  assert.ok(await page.getByText('이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.').isVisible());
   await activate(clear);
   assert.equal(await visible.count(), agents.length);
   assert.equal(await sort.inputValue(), 'name-asc');

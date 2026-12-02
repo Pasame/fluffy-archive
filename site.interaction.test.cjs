@@ -262,7 +262,7 @@ function previewFixture(data, costs, goals, variantKeys = []) {
         if (!candidates.length) return null;
         return { '[data-selected-replacement]': selection, '[data-alternative-summary]': summary }[selector] || null;
       },
-      querySelectorAll() { return cards; },
+      querySelectorAll(selector) { return selector === '[data-member-preview]' ? cards : []; },
     };
     for (const candidate of [member, ...candidates]) buttons.push(control({ slot: member.id, partyOption: candidate.id }));
     for (const candidate of candidates) {
@@ -359,6 +359,21 @@ assert.equal(calculatorLink.getAttribute('href'), calculatorHref('eva.134,yao.20
 const replacesYao = '1505,8010,1511,1503';
 const replacesAha = '1505,1502,8010,1503';
 const replacesYaoAndPearl = '1505,8010,1511,1217';
+for (const slot of ['1502', '1511']) {
+  const pinned = previewFixture(partyData, undefined, undefined, [replacesYao, replacesAha]);
+  runPage({ query: '?member=8010&slot=' + slot, previews: [pinned] });
+  const expected = partyData.members.map(member => member.id === slot ? '8010' : member.id);
+  assert.deepEqual(pinned.selected(), expected, 'open the actual Trailblazer replacement named by the guide');
+  pinned.pick(slot, slot);
+  assert.deepEqual(pinned.selected(), expected, 'the viewed member cannot be removed');
+  const wrongVariant = pinned.variantChoices.find(button => button.hidden);
+  wrongVariant.events.click();
+  assert.deepEqual(pinned.selected(), expected, 'a preset cannot remove the pinned member from its slot');
+  pinned.pick('1503', '1217');
+  assert.notDeepEqual(pinned.selected(), expected, 'other slots can still change');
+  pinned.fields['[data-party-reset]'].events.click();
+  assert.deepEqual(pinned.selected(), expected, 'reset restores this character guide formation');
+}
 const costPreview = previewFixture(partyData, { '1505': 1, '1502': 1, '1511': 1, '1503': 1, '8010': 0, '1217': 0, '1415': 1 },
   { '1505': 4, '1502': 4, '1511': 4, '1503': 4, '8010': 0, '1217': 0, '1415': 4 },
   [replacesYao, replacesAha, replacesYaoAndPearl]);

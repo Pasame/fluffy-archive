@@ -2,15 +2,6 @@ const { catalogAssetPath, zzzCatalogTabs, zzzIcon } = require('./zzz-catalog-ico
 
 const bossPath = 'games/zzz/bosses/index.html';
 
-function relatedTeams(teams, agentId) {
-  return teams.flatMap(team => {
-    const primary = team.members.some(member => member.agentId === agentId);
-    const alternative = team.members.some(member => member.alternatives?.some(choice => choice.agentId === agentId))
-      || team.variants?.some(variant => variant.changes.some(change => change.toAgentId === agentId));
-    return primary || alternative ? [{ team, primary }] : [];
-  }).sort((a, b) => Number(b.primary) - Number(a.primary));
-}
-
 function bossRecommendations(recommendations) {
   const teams = new Map((recommendations?.teams || []).map(team => [team.id, team]));
   const encounters = new Map();
@@ -55,23 +46,41 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
   const currentMarker = '<span class="sr-only"> · 현재 보고 있는 에이전트</span>';
   const choiceList = (count, label) => count >= 5 ? ` class="zzz-team-many-choices" tabindex="0" aria-label="${label}"` : '';
   const formationNote = item => item.formationNote ? `<p class="zzz-team-reason">${escape(item.formationNote)}</p>` : '';
+  const optionEvidence = option => `<p>${escape(option.condition)}</p>${formationNote(option)}
+    ${option.sourceCondition ? `<p class="zzz-team-source-condition"><strong>${escape(option.sourceCondition.teamName)} 기준 기록</strong> ${escape(option.sourceCondition.condition)}</p>` : ''}
+    ${sourceDisclosure(option.sources, escape)}`;
 
   function alternativeTile(choice, replaced, viewedAgent, compact) {
     const current = choice.agentId === viewedAgent;
     const person = `<span class="zzz-team-alt-person">${portrait(choice.agentId, 28)}<strong>${name(choice.agentId)}${current ? currentMarker : ''}</strong></span>`;
-    const condition = `<p>${escape(choice.condition)}</p>${formationNote(choice)}${sourceDisclosure(choice.sources, escape)}`;
+    const condition = optionEvidence(choice);
     return `<li data-zzz-team-alternative="${escape(choice.agentId)}" data-zzz-replaces="${escape(replaced)}"${current ? ' class="zzz-team-current"' : ''} data-zzz-alternative-team="${escape(choice.teamId)}">
       ${compact ? `<details class="zzz-team-alternative-option"${current ? ' open' : ''}><summary>${person}</summary>${condition}</details>` : person + condition}
     </li>`;
   }
 
-  function linkedVariant(variant, viewedAgent) {
+  function linkedVariant(variant, viewedAgent, members) {
+    if (variant.reordered) {
+      const priorSlots = new Map(members.map(({ agentId }, index) => [agentId, index + 1]));
+      return `<li data-zzz-team-variant="${escape(variant.teamId)}" data-zzz-team-reorder>
+        <strong>순서와 대체 멤버 함께 변경</strong>
+        <ol class="zzz-team-changes zzz-team-reorder" aria-label="변경 후 편성 순서">${variant.targetMembers.map(({ agentId }, index) => {
+          const before = priorSlots.get(agentId);
+          const status = before === index + 1 ? '유지' : before ? `${before}번에서 이동` : '새 멤버';
+          return `<li data-zzz-team-position="${index + 1}" data-zzz-team-target-member="${escape(agentId)}"${agentId === viewedAgent ? ' class="zzz-team-current"' : ''}>
+            <span>${index + 1}번</span><span class="zzz-team-alt-person">${portrait(agentId, 28)}<strong>${name(agentId)}${agentId === viewedAgent ? currentMarker : ''}</strong></span>
+            <span class="zzz-team-position-status">${status}</span>
+          </li>`;
+        }).join('')}</ol>
+        ${optionEvidence(variant)}
+      </li>`;
+    }
     return `<li data-zzz-team-variant="${escape(variant.teamId)}">
       <ul class="zzz-team-changes">${variant.changes.map(change => `<li data-zzz-team-alternative="${escape(change.toAgentId)}" data-zzz-replaces="${escape(change.fromAgentId)}"${change.toAgentId === viewedAgent ? ' class="zzz-team-current"' : ''}>
         <span>${name(change.fromAgentId)} <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
         <span class="zzz-team-alt-person">${portrait(change.toAgentId, 28)}<strong>${name(change.toAgentId)}${change.toAgentId === viewedAgent ? currentMarker : ''}</strong><span class="sr-only">로 교체</span></span>
       </li>`).join('')}</ul>
-      <p>${escape(variant.condition)}</p>${formationNote(variant)}${sourceDisclosure(variant.sources, escape)}
+      ${optionEvidence(variant)}
     </li>`;
   }
 
@@ -90,23 +99,34 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
       </li>`;
   }
 
-  return (team, { reason, sources = [], evidence, viewedAgent, primary } = {}) => {
+  function teamCard(team, { reason, sources = [], evidence, viewedAgent } = {}) {
     const variants = team.variants || [];
     const bangboo = team.bangboo;
     const bangbooImage = bangboo?.gameId && catalogAssetPath(catalogAssets, 'bangboos', bangboo.gameId);
     return `<article class="zzz-team" data-zzz-team="${escape(team.id)}">
       <h4>${escape(team.name)}${team.scope === 'rotation' ? '<span class="zzz-team-scope">회차 한정</span>' : ''}</h4>
-      ${viewedAgent && !primary ? '<p class="zzz-team-context">대체 멤버로 참여할 수 있습니다.</p>' : ''}
       <ul class="zzz-team-members${team.members.some(member => member.alternatives?.length) ? ' zzz-team-members--with-alternatives' : ''}">${team.members.map(member => memberTile(member, viewedAgent)).join('')}</ul>
       <p class="zzz-team-reason">${escape(reason || team.reason)}</p>${formationNote(team)}
       ${variants.length ? `<details class="zzz-team-variants"${variants.some(variant => variant.changes.some(change => change.toAgentId === viewedAgent)) ? ' open' : ''}>
-        <summary>여러 슬롯 함께 교체 · ${variants.length}개 편성</summary>
-        <ul${choiceList(variants.length, '여러 슬롯을 함께 교체하는 편성 목록')}>${variants.map(variant => linkedVariant(variant, viewedAgent)).join('')}</ul>
+        <summary>${variants.every(variant => variant.reordered) ? '순서와 대체 멤버 함께 변경' : '여러 슬롯 함께 교체'} · ${variants.length}개 편성</summary>
+        <ul${choiceList(variants.length, '여러 슬롯을 함께 교체하는 편성 목록')}>${variants.map(variant => linkedVariant(variant, viewedAgent, team.members)).join('')}</ul>
       </details>` : ''}
       ${bangboo ? `<details class="zzz-team-bangboo"><summary>${bangbooImage ? `<img class="zzz-bangboo-icon" src="${prefix}${escape(bangbooImage)}" alt="" width="24" height="24" loading="lazy" decoding="async">` : ''}방부 · ${escape(bangboo.name)}</summary><p>${escape(bangboo.condition)}</p>${sourceLinks(bangboo.sources, escape)}</details>` : ''}
       ${sourceDisclosure(sources.length ? sources : team.sources, escape, evidenceLabels[evidence])}
     </article>`;
-  };
+  }
+
+  function teamSwitch(card, viewedAgent) {
+    const control = 'zzz-team-choice-' + card.id;
+    return `<fieldset class="zzz-team-main-switch" data-zzz-team-main-switch="${escape(card.id)}">
+      <legend>${escape(card.label)}</legend>
+      ${card.branches.map(({ team, label, leadId }, i) => `<input class="sr-only" type="radio" name="${escape(control)}" id="${escape(control)}-${i}" value="${escape(team.id)}" aria-controls="${escape(control)}-panel-${i}" data-zzz-team-main-option="${escape(leadId)}"${i === 0 ? ' checked' : ''}>
+      <label for="${escape(control)}-${i}">${portrait(leadId, 28)}${escape(label)}</label>`).join('')}
+      ${card.branches.map(({ team }, i) => `<div id="${escape(control)}-panel-${i}" data-zzz-team-branch="${i}">${teamCard(team, { viewedAgent })}</div>`).join('')}
+    </fieldset>`;
+  }
+
+  return { teamCard, teamSwitch };
 }
 
 function sourceLinks(sources, escape) {
@@ -125,9 +145,8 @@ function sourceDisclosure(sources, escape, kind) {
 
 function agentRecommendationContent({ agent, recommendations, agents, prefix, escape, catalogAssets }) {
   const { teams, encounters, bosses, stages } = bossRecommendations(recommendations);
-  const teamCard = teamViews({ agents, prefix, escape, catalogAssets });
-  const generalTeams = [...teams.values()].filter(team => team.scope !== 'rotation');
-  const related = relatedTeams(recommendations.guideTeams || generalTeams, agent.id);
+  const { teamCard, teamSwitch } = teamViews({ agents, prefix, escape, catalogAssets });
+  const related = recommendations?.agentGuideTeams?.get(agent.id) || [];
   if (!related.length) return '';
   const teamIds = new Set([...teams.values()].filter(team => team.members.some(member => member.agentId === agent.id)).map(team => team.id));
   const matches = ({ available }) => available.some(item => teamIds.has(item.teamId));
@@ -135,7 +154,7 @@ function agentRecommendationContent({ agent, recommendations, agents, prefix, es
     ...bosses.filter(boss => encounters.get(boss.id)?.some(matches)),
     ...stages.filter(matches).map(({ encounter }) => ({ id: encounter.id, name: encounter.label })),
   ];
-  const list = items => items.map(({ team, primary }) => teamCard(team, { viewedAgent: agent.id, primary })).join('');
+  const list = items => items.map(card => card.branches ? teamSwitch(card, agent.id) : teamCard(card, { viewedAgent: agent.id })).join('');
   const linkList = items => `<ul class="zzz-boss-links" aria-label="이 에이전트의 보스별 추천">${items.map(item =>
     `<li><a class="text-link" href="${prefix}${bossPath}#${escape(item.id)}" data-agent-boss="${escape(item.id)}">${escape(item.name)} 추천 보기 <span aria-hidden="true">→</span></a></li>`
   ).join('')}</ul>`;
@@ -259,7 +278,7 @@ function bossPage({ recommendations, agents, prefix, escape, schedules = [], cat
       }).join('')}</ul>` : '<p class="empty-state">확인된 보스 정보와 일정이 없습니다.</p>'}
     </div>`;
   }
-  const teamCard = teamViews({ agents, prefix, escape, catalogAssets });
+  const { teamCard } = teamViews({ agents, prefix, escape, catalogAssets });
   const byId = new Map(bosses.map(boss => [boss.id, boss]));
   const names = new Map();
   for (const boss of bosses) names.set(boss.name, (names.get(boss.name) || 0) + 1);

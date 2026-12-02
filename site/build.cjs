@@ -86,7 +86,7 @@ function buildArchive(root, art) {
   const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
   const zzzProfileStyles = ['zzz-agent-profile.css', 'zzz-mindscape.css']
     .map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n');
-  const zzzNavigationScript = fs.readFileSync(path.join(root, 'site/zzz-agents.js'), 'utf8').trimEnd();
+  const catalogNavigationScript = fs.readFileSync(path.join(root, 'site/catalog-navigation.js'), 'utf8').trimEnd();
   const zzzProfileVersion = assetVersion('zzz-agent-profile.js');
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
@@ -264,7 +264,7 @@ function buildArchive(root, art) {
       </a>`;
   };
 
-  function layout({ title, description, prefix = '', body, pageStyles = '', active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website', zzzNavigation = false }) {
+  function layout({ title, description, prefix = '', body, pageStyles = '', active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website', catalogGame }) {
     const legacyScript = legacy
       ? `
         <script>
@@ -306,9 +306,9 @@ function buildArchive(root, art) {
     <meta name="twitter:description" content="${escape(description)}">
     <meta name="twitter:image" content="${escape(shareImage)}">
     <link rel="icon" href="${prefix}site/favicon.svg" type="image/svg+xml">
-    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>${zzzNavigation ? `
-    <script data-zzz-base="${prefix}games/zzz/">
-${zzzNavigationScript}
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>${catalogGame ? `
+    <script data-archive-base="${prefix}" data-catalog-game="${catalogGame}">
+${catalogNavigationScript}
     </script>` : ''}
     <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
 ${pageStyles}</style>` : ''}${legacyScript}
@@ -462,7 +462,7 @@ ${toolAssets}  </head>
       title: game.name,
       description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
       pageStyles: hasAgents ? zzzCatalogStyles : '',
-      zzzNavigation: hasAgents,
+      catalogGame: hasAgents || isStarRail ? game.id : undefined,
       canonicalPath: `games/${game.id}/index.html`,
       ogImage: game.image,
       prefix: '../../',
@@ -504,7 +504,7 @@ ${toolAssets}  </head>
     canonicalPath: bossPath,
     ogImage: gameImage('zzz'),
     pageStyles: zzzCatalogStyles + '\n' + zzzPartyStyles,
-    zzzNavigation: true,
+    catalogGame: 'zzz',
     body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', catalogAssets: zzzAssets, escape }).replace(/^[ \t]+$/gm, '')
       + `\n<script src="../../../site/zzz-bosses.js?v=${assetVersion('zzz-bosses.js')}" defer></script>`,
   }));
@@ -517,7 +517,7 @@ ${toolAssets}  </head>
       title: `${agent.name} 육성`, description: `${agent.name}의 세팅과 추천 편성`,
       prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',
       pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles].join('\n'),
-      zzzNavigation: true,
+      catalogGame: 'zzz',
       body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor,
         prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, ''),
     }));
@@ -538,6 +538,7 @@ ${toolAssets}  </head>
         ogImage: representativeImage(doc, true),
         ogType: 'article',
         prefix: '../../',
+        catalogGame: profile ? 'hsr' : undefined,
         body: doc.party ? visual.partyDetail(doc, '../../') : visual.characterDetail(doc, '../../'),
       }));
       continue;
@@ -595,9 +596,10 @@ ${toolAssets}  </head>
       ogImage: representativeImage(doc, true),
       ogType: 'article',
       prefix: '../../',
+      catalogGame: preview ? doc.game : undefined,
       body: `
         <div class="article-header">
-          <a class="back-link" href="../../games/${doc.game}/index.html">← ${game.name}</a>
+          <a class="back-link"${preview ? ' data-catalog-return' : ''} href="../../games/${doc.game}/index.html${preview ? '?view=character' : ''}">← ${preview ? '캐릭터 육성' : game.name}</a>
           ${preview ? visual.characterPreviewHeading(doc, '../../') : `<p class="eyebrow">${kinds[doc.kind]}</p>
           <h1>${escape(doc.title)}</h1>`}
           <p class="article-summary">${escape(doc.summary)}</p>

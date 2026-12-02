@@ -7,6 +7,43 @@
   overflow-wrap: anywhere;
 }
 .zzz-team h4 { margin: 0 0 8px; font-size: .9375rem; }
+.zzz-team-main-switch {
+  margin: 0 0 10px;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+.zzz-team-main-switch > legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.zzz-team-main-switch > label {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px 6px 0;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: .875rem;
+  cursor: pointer;
+}
+.zzz-team-main-switch > label > img { display: block; border-radius: 50%; object-fit: cover; }
+.zzz-team-main-switch > input:checked + label {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+.zzz-team-main-switch > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zzz-team-main-switch > input:nth-of-type(1):not(:checked) ~ [data-zzz-team-branch="0"],
+.zzz-team-main-switch > input:nth-of-type(2):not(:checked) ~ [data-zzz-team-branch="1"] { display: none; }
+.zzz-team-main-switch > [data-zzz-team-branch] > .zzz-team { margin-bottom: 0; }
 .zzz-team-scope { margin-inline-start: 8px; color: var(--muted); font-size: .8125rem; font-weight: normal; }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
 .zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
@@ -34,7 +71,7 @@
   object-position: center top;
   background: var(--soft);
 }
-.zzz-team-person > span, .zzz-team-context, .zzz-encounter-period { color: var(--muted); }
+.zzz-team-person > span, .zzz-encounter-period, .zzz-team-source-condition, .zzz-team-position-status { color: var(--muted); }
 .zzz-team-current { background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .zzz-team summary, .zzz-other-teams > summary, .zzz-other-battles > summary,
 .zzz-boss summary, .zzz-stage-index > summary {
@@ -73,8 +110,7 @@
   margin-inline-end: 5px;
   vertical-align: middle;
 }
-.zzz-team-reason, .zzz-team-context { margin: 8px 0 0; font-size: .875rem; }
-.zzz-team-context { margin: 0 0 6px; }
+.zzz-team-reason { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
   margin: 0 0 6px;
@@ -84,6 +120,7 @@
   font-size: .8125rem;
 }
 .zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 4px; border-radius: 6px; }
+.zzz-team-reorder { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 520px) {
   .zzz-team-members--with-alternatives { grid-template-columns: minmax(0, 1fr); }
   .zzz-team-members--with-alternatives .zzz-team-person {

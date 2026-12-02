@@ -21,8 +21,6 @@
   color: var(--accent-text);
   font-weight: 650;
 }
-.zzz-catalog-tabs > button[aria-pressed="true"]::before { content: none; }
-.zzz-meta-icons { display: inline-flex; gap: 4px; align-items: center; justify-content: center; white-space: nowrap; }
 .zzz-icon {
   display: inline-flex;
   align-items: center;
@@ -44,13 +42,20 @@
 .zzz-icon--ranks[data-zzz-icon-value="∞"] { background: var(--pink); color: var(--accent); }
 .zzz-catalog .catalog-tabs { margin-bottom: 14px; }
 #catalog-guide:not([hidden]) + #catalog-agents:not([hidden]) { margin-top: 14px; }
-.zzz-catalog .character-results { min-height: 54px; }
-.zzz-agent { align-content: start; color: var(--text); font: inherit; font-weight: 650; line-height: 1.35; }
-.zzz-agent-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 4px; }
-.zzz-agent-title .character-release { white-space: nowrap; }
-.zzz-agent .zzz-agent-portrait { object-fit: cover; object-position: center top; }
-.zzz-agent .zzz-icon img { width: 18px; height: 18px; border-radius: 0; background: transparent; }
-.zzz-filters .facet-options button > span:empty { display: none; }
+.zzz-agent .character-portrait { object-fit: cover; object-position: center top; }
+.zzz-agent .character-rank .zzz-icon { min-block-size: 20px; }
+.character-facet-icon .zzz-icon {
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  background: transparent;
+}
+.character-facet-icon .zzz-icon img { width: 100%; height: 100%; }
+.character-filter-icon .zzz-icon { min-inline-size: 24px; min-block-size: 24px; padding: 2px; }
+.character-filter-icon .zzz-icon img { width: 20px; height: 20px; }
+.character-filter-icon :is(.zzz-icon--elements, .zzz-icon--specialties) { border-radius: 50%; }
 @media (max-width: 600px) {
   main { padding-top: 8px; }
   .page-heading { padding-bottom: 14px; }
@@ -67,14 +72,8 @@
   .page-heading { padding-bottom: 6px; }
   .page-heading .back-link { margin-bottom: 0; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
-  .zzz-catalog .catalog-tabs button,
-  .zzz-catalog .character-search input,
-  .zzz-catalog .character-sort select { min-height: 44px; }
-  .zzz-catalog .character-search { min-height: 44px; padding-block: 0; }
-  .zzz-agent { padding-block: 7px; gap: 5px; }
+  .zzz-catalog .catalog-tabs button { min-height: 44px; }
 }
 @media (max-width: 360px) {
   .zzz-catalog .catalog-tabs { margin-bottom: 3px; }
-  #catalog-agents .zzz-agent { padding-block: 5px; gap: 4px; }
-  #catalog-agents .zzz-agent > .zzz-agent-portrait { width: 70px; height: 70px; }
 }
