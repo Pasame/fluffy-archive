@@ -79,8 +79,49 @@ async function servePages(context, pages) {
   });
 }
 
+async function verifyEarlyReturn(browser, pages) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  let releaseScripts;
+  const scripts = new Promise(resolve => { releaseScripts = resolve; });
+  try {
+    await servePages(context, pages);
+    const page = await context.newPage();
+    await page.route(url => url.pathname.endsWith('.js'), async route => {
+      await scripts;
+      await route.fallback();
+    });
+
+    async function tapBeforeScripts(link) {
+      await link.scrollIntoViewIfNeeded();
+      const box = await link.boundingBox();
+      assert.notEqual(await page.evaluate(() => document.readyState), 'complete');
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    }
+
+    const origin = origins.recommendations;
+    await page.goto(origin + agentPath, { waitUntil: 'commit' });
+    const opener = page.locator(bossSelector);
+    await opener.scrollIntoViewIfNeeded();
+    const originalTop = (await opener.boundingBox()).y;
+    await tapBeforeScripts(opener);
+    await page.waitForURL(origin + bossPath + '#infernal-revenant', { waitUntil: 'commit' });
+    const back = page.locator('[data-zzz-catalog-return]');
+    await tapBeforeScripts(back);
+    await page.waitForURL(url => url.pathname !== bossPath, { waitUntil: 'commit' });
+    assert.equal(page.url(), origin + agentPath, '도감 스크립트를 기다리는 동안에도 방금 본 에이전트에게 돌아간다');
+    releaseScripts();
+    await page.waitForLoadState('load');
+    await page.waitForFunction(selector => document.activeElement?.matches(selector), bossSelector);
+    assert.ok(Math.abs((await opener.boundingBox()).y - originalTop) <= 8, '장비 패널의 배치가 바뀌어도 같은 편성 링크가 원래 위치에 보인다');
+  } finally {
+    releaseScripts();
+    await context.close();
+  }
+}
+
 async function verifyZzzRecommendations(browser) {
   const pages = new Map(Object.entries(origins).map(([variant, origin]) => [origin, buildPages(variant)]));
+  await verifyEarlyReturn(browser, pages);
   for (const width of [320, 390, 1280]) {
     const touch = width < 768;
     const context = await browser.newContext({

@@ -211,7 +211,10 @@ async function verifyGameAtlas(browser, home) {
         const bossLink = page.locator('[data-agent-boss="kusarikku"]');
         await bossLink.scrollIntoViewIfNeeded();
         await bossLink.focus();
-        const before = await page.evaluate(() => window.scrollY);
+        const position = () => bossLink.evaluate(link => ({
+          scroll: window.scrollY, top: link.getBoundingClientRect().top,
+        }));
+        const before = await position();
         await activate(bossLink);
         const boss = page.locator('#kusarikku');
         await boss.waitFor();
@@ -223,7 +226,12 @@ async function verifyGameAtlas(browser, home) {
         await screenshot('boss');
         await activate(page.locator('[data-zzz-catalog-return]'));
         await page.waitForFunction(() => document.activeElement?.dataset.agentBoss === 'kusarikku');
-        assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - before) <= 8, '클라렛 편성의 원래 위치');
+        const restored = await position();
+        assert.ok(Math.abs(restored.top - before.top) <= 8, '클라렛의 같은 편성 링크가 화면의 원래 위치에 보인다');
+        // If loading equipment has not moved the link within the document, the absolute scroll offset also matches.
+        if (Math.abs((restored.scroll + restored.top) - (before.scroll + before.top)) <= 1) {
+          assert.ok(Math.abs(restored.scroll - before.scroll) <= 8, '클라렛 편성의 원래 스크롤');
+        }
         await activate(page.locator('[data-zzz-catalog-return]'));
         await page.waitForURL(catalogUrl);
         await page.waitForFunction(() => document.activeElement?.dataset.agent === '1611');

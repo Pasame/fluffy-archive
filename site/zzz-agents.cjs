@@ -6,7 +6,7 @@ const specialties = ['강공', '격파', '이상', '지원', '방어', '명파',
 const sortName = name => name.replace(/[「」]/g, '');
 const byName = new Intl.Collator('ko').compare;
 
-function agentCatalog({ docs, card, escape, prefix, scriptVersion, catalogAssets }) {
+function agentCatalog({ docs, card, escape, prefix, catalogAssets }) {
   const iconOptions = { catalogAssets, prefix, escape };
   const agents = [...roster.agents].sort((a, b) =>
     b.released.localeCompare(a.released) || byName(sortName(a.name), sortName(b.name)));
@@ -52,8 +52,7 @@ function agentCatalog({ docs, card, escape, prefix, scriptVersion, catalogAssets
       <div class="character-grid" data-character-grid>${agents.map(tile).join('\n')}</div>
       <p class="empty-state" data-character-empty hidden>이 조건에 맞는 에이전트가 없습니다.</p>
     </div>
-  </section>
-  ${scriptVersion ? `<script src="${prefix}site/zzz-agents.js?v=${scriptVersion}" defer></script>` : ''}`;
+  </section>`;
 }
 
 function agentSourceBoard() {
