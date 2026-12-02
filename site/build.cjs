@@ -85,7 +85,7 @@ function buildArchive(root, art) {
   const zzzPartyStyles = fs.readFileSync(path.join(root, 'site/zzz-recommendations.css'), 'utf8');
   const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
   const zzzProfileStyles = fs.readFileSync(path.join(root, 'site/zzz-agent-profile.css'), 'utf8');
-  const zzzNavigationVersion = assetVersion('zzz-agents.js');
+  const zzzNavigationScript = fs.readFileSync(path.join(root, 'site/zzz-agents.js'), 'utf8').trimEnd();
   const zzzProfileVersion = assetVersion('zzz-agent-profile.js');
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
@@ -263,7 +263,7 @@ function buildArchive(root, art) {
       </a>`;
   };
 
-  function layout({ title, description, prefix = '', body, pageStyles = '', active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website' }) {
+  function layout({ title, description, prefix = '', body, pageStyles = '', active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website', zzzNavigation = false }) {
     const legacyScript = legacy
       ? `
         <script>
@@ -305,7 +305,10 @@ function buildArchive(root, art) {
     <meta name="twitter:description" content="${escape(description)}">
     <meta name="twitter:image" content="${escape(shareImage)}">
     <link rel="icon" href="${prefix}site/favicon.svg" type="image/svg+xml">
-    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>${zzzNavigation ? `
+    <script data-zzz-base="${prefix}games/zzz/">
+${zzzNavigationScript}
+    </script>` : ''}
     <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
 ${pageStyles}</style>` : ''}${legacyScript}
     <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>
@@ -458,6 +461,7 @@ ${toolAssets}  </head>
       title: game.name,
       description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
       pageStyles: hasAgents ? zzzCatalogStyles : '',
+      zzzNavigation: hasAgents,
       canonicalPath: `games/${game.id}/index.html`,
       ogImage: game.image,
       prefix: '../../',
@@ -475,7 +479,7 @@ ${toolAssets}  </head>
         </div>
         <div class="game-page">
           ${hasAgents
-            ? agentCatalog({ docs: ownDocs, card, escape, prefix: '../../', scriptVersion: zzzNavigationVersion, catalogAssets: zzzAssets })
+            ? agentCatalog({ docs: ownDocs, card, escape, prefix: '../../', catalogAssets: zzzAssets })
             : visual.gameCatalog(ownDocs, '../../', kinds, card)}
           <aside class="info-board">${hasAgents ? agentSourceBoard() : `
             <p class="eyebrow">정보판</p>
@@ -499,8 +503,8 @@ ${toolAssets}  </head>
     canonicalPath: bossPath,
     ogImage: gameImage('zzz'),
     pageStyles: zzzCatalogStyles + '\n' + zzzPartyStyles,
+    zzzNavigation: true,
     body: bossPage({ recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, prefix: '../../../', catalogAssets: zzzAssets, escape }).replace(/^[ \t]+$/gm, '')
-      + `\n<script src="../../../site/zzz-agents.js?v=${zzzNavigationVersion}" defer></script>`
       + `\n<script src="../../../site/zzz-bosses.js?v=${assetVersion('zzz-bosses.js')}" defer></script>`,
   }));
 
@@ -512,9 +516,9 @@ ${toolAssets}  </head>
       title: `${agent.name} 육성`, description: `${agent.name}의 세팅과 추천 편성`,
       prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',
       pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles].join('\n'),
+      zzzNavigation: true,
       body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor,
-        prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, '')
-        + `\n<script src="${prefix}site/zzz-agents.js?v=${zzzNavigationVersion}" defer></script>`,
+        prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, ''),
     }));
   }
 
