@@ -25,7 +25,12 @@ const support = axis('support', '피해 지원 선택', 'support');
 const companion = axis('companion', '함께 쓸 동료');
 const first = axis('first', '첫 번째 동료');
 const second = axis('second', '두 번째 동료');
-const anomaly = axis('anomaly', '이상 동료 선택');
+const windPartner = axis('wind-partner', '난류 동료 선택');
+
+const leadFamily = (id, label, primary, mates, extra) => entryGroup(id, label, 'lead',
+  [lead, companion], [primary.agentId, mates.find(member => member !== primary).agentId], extra);
+const companionFamily = (id, label, mates, extra) => entryGroup(id, label, 'companions', [first, second],
+  mates.map(member => member.agentId), { flexible: true, ...extra });
 
 function entryGroup(id, label, mode, axes, picks, extra) {
   return { id, label, mode, axes, picks, ...extra };
@@ -90,19 +95,33 @@ function publishedTeams(cards, agent, roster) {
   return [...rows.values()];
 }
 
+function remielleHypercarry(viewed) {
+  return entryGroup('remielle-hypercarry', '레미엘 하이퍼캐리', 'fixed', [], [], {
+    fixedMates: ['1411', '1511', '1581'].filter(id => id !== viewed), operation: '고투자 실전 예시',
+    note: '남궁우·유즈하를 쓴 고투자 실전 예시입니다. 다른 이상이나 같은 진영 동료가 없어 레미엘의 추가 능력이 발동하지 않습니다.',
+  });
+}
+
 function remielleGroup(team, mates, has) {
-  if (team.id === 'guide-1091-1511-1581') {
-    return entryGroup('miyabi-nangong', '미야비 · 남궁우', 'fixed', [], []);
+  const triple = mates.every(member => member.specialty === '이상');
+  const variant = has('1511') && !triple ? '2이상 + 격파' : '';
+  if (team.id === 'guide-1411-1511-1581') {
+    return remielleHypercarry('1581');
   }
-  if (team.id === 'guide-1511-1561-1581') {
-    return entryGroup('velina-nangong', '벨리나 · 남궁우', 'fixed', [], []);
+  if (has('1561') && (triple || team.id === 'guide-1511-1561-1581')) {
+    return entryGroup('remielle-vortex', '풍화·난류', 'companions', [windPartner],
+      [mates.find(({ agentId }) => agentId !== '1561').agentId], {
+        fixedMates: ['1561'], operation: variant,
+        note: '레미엘과 벨리나를 유지합니다. 벨리나의 풍화와 다른 속성 이상을 이어 난류를 일으킵니다.',
+      });
   }
-  if (!mates.every(member => member.specialty === '이상')) return null;
-  if (has('1561')) {
-    return entryGroup('velina-anomaly', '벨리나 · 3이상', 'companions', [anomaly],
-      [mates.find(({ agentId }) => agentId !== '1561').agentId], { fixedMates: ['1561'] });
+  if ((triple && mates[0].element !== mates[1].element) || team.id === 'guide-1091-1511-1581') {
+    return companionFamily('remielle-disorder', '혼돈·변이', mates, {
+      operation: variant, findBy: '동료로 편성 찾기',
+      note: '벨리나 없이 서로 다른 속성의 이상을 잇습니다. 미야비·남궁우는 등록된 2이상 + 격파 변형입니다.',
+    });
   }
-  return entryGroup('other-anomaly', '벨리나 없는 3이상', 'companions', [first, second], mates.map(m => m.agentId), { flexible: true });
+  return null;
 }
 
 function severianGroup(team, mates) {
@@ -139,6 +158,54 @@ function robinGroup(mates) {
   return null;
 }
 
+function mechanicsGroup(team, viewed, mates, primary, canPickLead, specialists) {
+  const includes = agentId => team.members.some(member => member.agentId === agentId);
+  const fixed = ids => ids.filter(id => id !== viewed.agentId);
+  const forRoles = (id, label, extra) => canPickLead ? leadFamily(id, label, primary, mates, extra)
+    : companionFamily(id, label, mates, extra);
+
+  if (team.id === 'guide-1411-1511-1581') return remielleHypercarry(viewed.agentId);
+  // AOD's actual pair of linked formations uses a distinct fixed core. A
+  // character sharing the faction does not by itself establish this operation.
+  if (team.id === 'angels' || team.id === 'aria-yuzuha') {
+    const fixedMates = fixed(['1501', '1511']);
+    const selectable = mates.filter(({ agentId }) => !fixedMates.includes(agentId));
+    return entryGroup('aod-aria', 'AOD · 응원 에너지', selectable.length ? 'companions' : 'fixed',
+      selectable.length ? [companion] : [], selectable.map(m => m.agentId), {
+        fixedMates, note: '아리아·남궁우를 유지합니다. 등록된 수나·유즈하 편성마다 장막을 여는 요원이 다릅니다.',
+      });
+  }
+  if (includes('1561') && specialists.length > 1 && specialists.some(member => member.agentId !== '1561' && member.element !== '바람')) {
+    return forRoles('wind-vortex', '풍화·난류', { fixedMates: fixed(['1561']) });
+  }
+  if (includes('1431') && includes('1461')) {
+    return forRoles('swap-assault', '교대 강공', { fixedMates: fixed(['1431', '1461']) });
+  }
+  if (includes('1431') && includes('1481')) {
+    return forRoles('ye-ultimate', '궁극기 연계', { fixedMates: fixed(['1431', '1481']) });
+  }
+  if (includes('1431') && team.members.some(member => veilProviders.has(member.agentId))) {
+    return forRoles('veil-support', '장막 연계', { fixedMates: fixed(['1431']) });
+  }
+  if (primary?.role.includes('여진') && team.members.some(member => member !== primary && member.role.includes('여진'))) {
+    return forRoles('aftershock', '여진 연계');
+  }
+  // Double Shatter and no-stun double support are independent constructions,
+  // even when a teammate also happens to provide Sharpness or Lesion support.
+  if (primary?.specialty === '단조' && team.members.some(member => member !== primary && /절상 피해 지원|예리 회복/.test(member.role)) &&
+      team.members.filter(member => member.specialty === '단조').length === 1 &&
+      team.members.filter(member => member.roleKind === 'support').length !== 2) {
+    return forRoles('shatter-support', '단조 · 예리·절상 지원');
+  }
+  if (primary?.specialty === '명파' && team.members.some(member => member !== primary && /관입(력)?(·[^ ]+)? 지원|앞자리 관입력|명파 지원/.test(member.role))) {
+    return forRoles('rupture-support', '명파 · 관입 지원');
+  }
+  if (primary?.agentId === '1291' && primary.role.includes('결산') && team.members.filter(m => m.roleKind === 'stun').length === 2) {
+    return forRoles('finale-stun', '결산 · 이중 격파', { fixedMates: fixed(['1291']) });
+  }
+  return null;
+}
+
 function standardGroup(team, viewed, mates) {
   const [firstMember] = team.members;
   // Registered lineups normally place their lead first. A non-attacking first slot
@@ -148,17 +215,28 @@ function standardGroup(team, viewed, mates) {
   const specialists = team.members.filter(m => m.specialty === '이상');
   const shatter = team.members.filter(m => m.specialty === '단조');
   const mateIds = mates.map(m => m.agentId);
+  const canPickLead = primary && primary !== viewed && (!damageSpecialties.has(viewed.specialty) || viewed.roleKind === 'other');
+  const mechanics = mechanicsGroup(team, viewed, mates, primary, canPickLead, specialists);
+  if (mechanics) return mechanics;
   if (specialists.length === 3) {
-    return entryGroup('triple-anomaly', '3이상', 'companions', [first, second], mateIds, { flexible: true });
+    return companionFamily('triple-anomaly', '3이상', mates);
   }
   if (shatter.length === 2) {
-    return entryGroup('dual-shatter', '더블 단조', 'companions', [first, second], mateIds, { flexible: true });
+    return companionFamily('dual-shatter', '더블 단조', mates);
   }
-  if (primary && primary !== viewed &&
-      (!damageSpecialties.has(viewed.specialty) || viewed.roleKind === 'other')) {
-    const other = mates.find(m => m !== primary);
-    const operation = specialists.length === 2 ? '이상 연계' : attackers.length > 1 ? '복수 딜러 연계' : '';
-    return entryGroup('lead', '딜러별 편성', 'lead', [lead, companion], [primary.agentId, other.agentId], { operation });
+  if (canPickLead) {
+    if (specialists.length === 2) return leadFamily('anomaly', '이상 연계', primary, mates);
+    if (attackers.length > 1) return leadFamily('paired-damage', '복수 딜러 연계', primary, mates);
+    if (team.members.filter(member => member.roleKind === 'stun').length === 2) {
+      return leadFamily('double-stun', '이중 격파', primary, mates);
+    }
+    if (team.members.filter(member => member.roleKind === 'support').length === 2) {
+      return leadFamily('double-support', '무격파 2지원', primary, mates);
+    }
+    if (team.members.some(member => member.roleKind === 'stun') && team.members.some(member => member.roleKind === 'support')) {
+      return leadFamily('stun-support', '격파 + 지원', primary, mates);
+    }
+    return leadFamily('lead', '딜러별 편성', primary, mates);
   }
   const breaker = mates.find(m => m.roleKind === 'stun');
   const helper = mates.find(m => m.roleKind === 'support');
@@ -179,13 +257,15 @@ function standardGroup(team, viewed, mates) {
 }
 
 const groupOrders = {
-  '1581': ['velina-anomaly', 'other-anomaly', 'miyabi-nangong', 'velina-nangong'],
+  '1581': ['remielle-vortex', 'remielle-disorder', 'remielle-hypercarry'],
   '1631': ['stun-support', 'double-stun', 'pen-ratio'],
   '1431': ['veil', 'ultimate', 'assault-swap', 'other'],
   '1661': ['lead-shatter', 'double-shatter', 'no-stun'],
 };
-const generalOrder = ['lead', 'stun-support', 'triple-anomaly', 'anomaly',
-  'paired-damage', 'dual-shatter', 'double-stun', 'double-support', 'stun-partner', 'support-partner', 'other'];
+const generalOrder = ['aod-aria', 'aftershock', 'wind-vortex', 'swap-assault', 'ye-ultimate', 'veil-support',
+  'rupture-support', 'shatter-support', 'finale-stun',
+  'stun-support', 'triple-anomaly', 'anomaly', 'paired-damage', 'dual-shatter', 'double-stun', 'double-support', 'lead',
+  'stun-partner', 'support-partner', 'remielle-hypercarry', 'other'];
 
 function formationCatalog({ agent, cards = [], agents = [] }) {
   const agentId = agent.id;
@@ -193,6 +273,8 @@ function formationCatalog({ agent, cards = [], agents = [] }) {
   if (agent.releaseStatus === 'upcoming') return { agentId, total: 0, groups: [] };
   const roster = new Map(agents.map(row => [row.id, row]));
   const rows = publishedTeams(cards, agent, roster);
+  const modes = new Map();
+  const assignments = [];
   for (const { team, transitions } of rows) {
     const viewed = team.members.find(m => m.agentId === agentId);
     const mates = team.members.filter(m => m !== viewed);
@@ -203,9 +285,21 @@ function formationCatalog({ agent, cards = [], agents = [] }) {
       : agentId === '1661' ? robinGroup(mates)
       : null;
     const chosen = specialized || standardGroup(team, viewed, mates);
-    const { id, label, mode, axes, picks, alternatePicks, flexible, note, operation, fixedMates = [] } = chosen;
-    if (!groups.has(id)) groups.set(id, { id, label, mode, axes, fixedAgentIds: [agentId, ...fixedMates],
-      ...(note && { note }), entries: [] });
+    const familyModes = modes.get(chosen.id) || new Set();
+    familyModes.add(chosen.mode);
+    modes.set(chosen.id, familyModes);
+    assignments.push({ team, transitions, mates, chosen });
+  }
+  for (const { team, transitions, mates, chosen } of assignments) {
+    // If the viewed agent alternates between lead and support in one mechanic,
+    // keep one operation and offer a neutral companion finder instead of guessing.
+    const classification = modes.get(chosen.id).size === 1 ? chosen : companionFamily(chosen.id, chosen.label, mates, {
+      fixedMates: chosen.fixedMates, operation: chosen.operation, note: chosen.note, findBy: '동료로 편성 찾기',
+    });
+    const { id, label, mode, axes, picks, alternatePicks, flexible, note, operation, findBy, fixedMates = [] } = classification;
+    const locked = mode === 'fixed' ? mates.map(({ agentId }) => agentId) : fixedMates;
+    if (!groups.has(id)) groups.set(id, { id, label, mode, axes, fixedAgentIds: [agentId, ...locked],
+      ...(note && { note }), ...(findBy && { findBy }), entries: [] });
     const [option] = transitions;
     groups.get(id).entries.push({
       team, picks, ...(flexible && { flexible }), ...(alternatePicks && { alternatePicks }), ...(operation && { operation }),

@@ -2,11 +2,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const gameImages = require('../site/game-images.json');
-const { bosses, rotations } = require('../site/zzz-boss-teams.json');
+const { listed: atlasBosses, rotations } = require('./field-guide.cjs');
 const roster = require('../site/zzz-agents.json');
 const { loadAgentProfiles } = require('../site/zzz-agent-profile-data.cjs');
 const { loadCatalogAssets } = require('../site/zzz-catalog-icons.cjs');
-const { catalogLayout, verifyStarRailReturn, verifyAnchoredParties } = require('./character-guides.cjs');
+const { catalogLayout, profileClassificationRow, verifyStarRailReturn, verifyAnchoredParties } = require('./character-guides.cjs');
 const { verifyGuideSkills } = require('./guide-skills.cjs');
 const { formation, assertCanonicalRoster } = require('./zzz-formation-flow.cjs');
 
@@ -221,6 +221,7 @@ async function verifyGameAtlas(browser, home) {
         assert.match(await heading.innerText(), /4\.8 미출시/);
         assert.deepEqual(await loadImages(heading.locator('.profile-portrait')), [portrait]);
         assert.equal((await loadImages(heading.locator('.character-classification img'))).length, 2);
+        await profileClassificationRow(heading);
         await fits('스타레일 출시 예고');
 
         await page.goto(address('games/zzz/index.html'));
@@ -253,10 +254,16 @@ async function verifyGameAtlas(browser, home) {
         const beforeFilters = await filterOffsets();
         await activate(tile);
         await page.locator('[data-zzz-agent-profile="1611"]').waitFor();
+        await profileClassificationRow(page.locator('.profile-header'));
         const selection = formation(page);
+        await selection.expect('claret-roxy-norma', ['1611', '1621', '1571']);
+        // Select the actual historical matchup team rather than assuming it leads the new mechanism groups.
+        await activate(selection.group('stun-support'));
         const members = ['1611', '1621', '1211'];
         await selection.expect('claret-sharp', members);
         await assertCanonicalRoster(selection, address, members, '1611');
+        const claretUrl = page.url();
+        assert.equal(new URL(claretUrl).searchParams.get('formation'), 'claret-sharp');
         const bossLink = page.locator('[data-agent-boss="kusarikku"]');
         await bossLink.scrollIntoViewIfNeeded();
         await bossLink.focus();
@@ -267,13 +274,22 @@ async function verifyGameAtlas(browser, home) {
         await activate(bossLink);
         const boss = page.locator('#kusarikku');
         await boss.waitFor();
-        assert.equal(await page.locator(':target h2').first().innerText(), '쿠사리쿠');
+        assert.equal(new URL(page.url()).pathname, new URL(address('games/zzz/bosses/kusarikku/index.html')).pathname);
+        assert.equal(await boss.locator('h1').innerText(), '쿠사리쿠');
         const recommended = boss.locator('[data-zzz-team="claret-sharp"]').first();
         assert.deepEqual(await recommended.locator('[data-zzz-team-primary]').evaluateAll(nodes =>
           nodes.map(node => node.dataset.zzzTeamPrimary)), members);
         await fits('쿠사리쿠');
+        if (artwork.elements && width === 320 && colorScheme === 'light') {
+          const attributes = page.locator('.zzz-affinity-attribute');
+          assert.ok(await attributes.count() > 0);
+          assert.equal((await loadImages(attributes.locator('img'))).length, await attributes.count());
+        }
         await screenshot('boss');
         await activate(page.locator('[data-zzz-catalog-return]'));
+        await page.waitForURL(claretUrl);
+        await selection.expect('claret-sharp', members);
+        assert.equal(await selection.group('stun-support').getAttribute('aria-pressed'), 'true');
         await page.waitForFunction(() => document.activeElement?.dataset.agentBoss === 'kusarikku');
         const restored = await position();
         assert.ok(Math.abs(restored.top - before.top) <= 8, '클라렛의 같은 편성 링크가 화면의 원래 위치에 보인다');
@@ -295,36 +311,44 @@ async function verifyGameAtlas(browser, home) {
         if (artwork.bosses && width === 320 && colorScheme === 'light') {
           const portraits = page.locator('[data-zzz-boss-card] img');
           const shown = await loadImages(portraits);
-          assert.deepEqual(shown.sort(), Object.values(artwork.bosses).map(asset => address(asset.path)).sort());
-          const missing = await page.locator('[data-zzz-boss-card] a:not(:has(img))').evaluateAll(links => links.map(link => link.hash.slice(1)));
+          assert.deepEqual(shown.sort(), atlasBosses.map(boss => artwork.bosses[boss.id]?.path || boss.image).filter(Boolean).map(address).sort());
+          const missing = await page.locator('[data-zzz-boss-card] a:not(:has(img))').evaluateAll(links => links.map(link => link.dataset.zzzBossLink));
           const pending = new Set(artwork.pending.filter(asset => asset.kind === 'bosses').map(asset => asset.gameId));
-          assert.deepEqual(missing.sort(), bosses.filter(boss => pending.has(boss.gameId)).map(boss => boss.id).sort());
-          const attributes = page.locator('.zzz-affinity-attribute');
-          assert.equal((await loadImages(attributes.locator('img'))).length, await attributes.count());
+          assert.deepEqual(missing.sort(), atlasBosses.filter(boss => pending.has(boss.gameId)).map(boss => boss.id).sort());
         }
         const query = page.locator('[data-zzz-boss-search]');
         await query.fill('ㅋㅅㄹㅋ');
         const matches = page.locator('[data-zzz-boss-card]:visible');
+        assert.deepEqual(await matches.locator('[data-zzz-boss-link]').evaluateAll(links => links.map(link => link.dataset.zzzBossLink)), ['kusarikku', 'integrated-kusarikku']);
+        assert.equal(await matches.locator('[data-zzz-boss-link="kusarikku"] .zzz-boss-name').innerText(), '쿠사리쿠');
+        await query.fill('환영의 화살 유닛');
         assert.equal(await matches.count(), 1);
-        assert.equal(await matches.innerText(), '쿠사리쿠');
-        await query.fill('불 저항 없음');
-        assert.equal(await matches.count(), 1);
-        assert.equal(await matches.locator('a').getAttribute('href'), '#enemy-200093');
-        await query.fill('전투 도감 변형');
-        assert.equal(await matches.count(), 4);
+        assert.equal(await matches.locator('a').getAttribute('data-zzz-boss-link'), 'enemy-30015');
+        await query.fill('오버클럭형');
+        assert.deepEqual(await matches.locator('a').evaluateAll(links => links.map(link => link.dataset.zzzBossLink)), ['enemy-300042', 'enemy-300052', 'enemy-300062']);
+        await query.fill('제인 도');
+        assert.equal(await matches.count(), 0);
+        assert.ok(await page.locator('[data-zzz-boss-empty]').isVisible());
+        assert.equal(await page.locator('[data-zzz-boss-count]').innerText(), '0종');
         await query.fill('');
+        assert.equal(await matches.locator('[data-zzz-boss-link="enemy-300061"]').count(), 0, '출현 근거가 확인된 프라이데이 변형만 목록에 넣는다');
         const index = page.locator('.zzz-stage-index');
         await activate(index.locator('summary'));
         const rotation = rotations.find(item => item.id === 'zzz-33-shiyu-defense-20261127');
         assert.equal(rotation.battles.length, 11);
         for (const battle of rotation.battles) {
-          await activate(index.locator('a[href="#' + battle.id + '"]'));
+          if (!(await index.evaluate(node => node.open))) await activate(index.locator('summary'));
+          const stage = index.locator('a[href$="#' + battle.id + '"]');
+          const destination = await stage.evaluate(node => node.href);
+          const beforeStage = page.url();
+          await Promise.all([page.waitForURL(destination), activate(stage)]);
           const target = page.locator(':target');
           assert.equal(await target.getAttribute('id'), battle.id);
           assert.ok(await target.isVisible());
           assert.deepEqual(await target.locator('[data-zzz-team]').evaluateAll(nodes => nodes.map(node => node.dataset.zzzTeam)),
             battle.recommendations.map(rec => rec.teamId));
           await fits(battle.id);
+          if (battle.bossId) await Promise.all([page.waitForURL(beforeStage), page.goBack()]);
         }
         const equipmentChecked = await verifyEquipment(page, address, activate, profiles);
         await verifyAnchoredParties(page, address, activate, width < 768);

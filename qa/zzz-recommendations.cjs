@@ -10,6 +10,8 @@ const root = path.join(__dirname, '..');
 const prefix = '/fluffy-archive/';
 const catalogPath = prefix + 'games/zzz/index.html';
 const bossPath = prefix + 'games/zzz/bosses/index.html';
+const bossDetail = id => prefix + `games/zzz/bosses/${id}/index.html`;
+const infernalPath = bossDetail('infernal-revenant');
 const agentPath = prefix + 'games/zzz/agents/1631/index.html';
 const roxyPath = prefix + 'games/zzz/agents/1621/index.html';
 const origins = {
@@ -24,6 +26,7 @@ const schedules = [{
 }];
 const agent = id => agents.find(item => item.id === id);
 const data = require('../site/zzz-boss-teams.json');
+const { bosses } = require('./field-guide.cjs');
 const party = data.teams.find(team => team.id === 'severian-roxy');
 const rotation = data.rotations.find(item => item.id === 'zzz-33-deadly-assault-20261120');
 const trial = rotation.battles.find(battle => battle.id === 'da-20261120-trial-1');
@@ -56,7 +59,8 @@ function buildPages(variant) {
     if (variant === 'schedules') calendar.events.push(...schedules);
     fs.writeFileSync(path.join(site, 'calendar.json'), JSON.stringify(calendar));
     buildArchive(work, require('../art.json'));
-    return new Map([catalogPath, bossPath, agentPath, roxyPath].map(url =>
+    const paths = [catalogPath, bossPath, agentPath, roxyPath, ...(variant === 'recommendations' ? bosses.map(boss => bossDetail(boss.id)) : [])];
+    return new Map(paths.map(url =>
       [url, fs.readFileSync(path.join(work, url.slice(prefix.length)), 'utf8')]));
   } finally {
     assert.equal(path.dirname(path.resolve(work)), temp);
@@ -106,10 +110,10 @@ async function verifyEarlyReturn(browser, pages) {
     await opener.scrollIntoViewIfNeeded();
     const originalTop = (await opener.boundingBox()).y;
     await tapBeforeScripts(opener);
-    await page.waitForURL(origin + bossPath + '#infernal-revenant', { waitUntil: 'commit' });
+    await page.waitForURL(origin + infernalPath, { waitUntil: 'commit' });
     const back = page.locator('[data-zzz-catalog-return]');
     await tapBeforeScripts(back);
-    await page.waitForURL(url => url.pathname !== bossPath, { waitUntil: 'commit' });
+    await page.waitForURL(url => url.pathname !== infernalPath, { waitUntil: 'commit' });
     assert.equal(page.url(), origin + agentPath, '도감 스크립트를 기다리는 동안에도 방금 본 에이전트에게 돌아간다');
     releaseScripts();
     await page.waitForLoadState('load');
@@ -205,12 +209,12 @@ async function verifyZzzRecommendations(browser) {
       const previousScroll = await page.evaluate(() => window.scrollY);
       if (width === 320) assert.ok(previousScroll > 0, '긴 육성 상세의 문서 위치를 복원한다');
       await Promise.all([
-        page.waitForURL(origins.recommendations + bossPath + '#infernal-revenant'),
+        page.waitForURL(origins.recommendations + infernalPath),
         activate(link),
       ]);
       const subject = page.locator('#infernal-revenant');
-      assert.equal(await page.locator(':target').getAttribute('id'), 'infernal-revenant');
-      const matchup = subject.locator('.zzz-encounter');
+      assert.equal(await subject.locator('h1').innerText(), '연옥을 누비는 자');
+      const matchup = subject.locator('#' + trial.id);
       assert.equal(await matchup.locator('[data-zzz-team="severian-roxy"]').count(), 1);
       assert.equal(await matchup.locator('[data-zzz-team="severian-roxy"] .zzz-team-reason').innerText(), matchupReason);
       assert.match(await matchup.locator('.zzz-encounter-period').innerText(), /2026-11-20 05:00 ~ 2026-12-02 05:00 KST/);
@@ -221,32 +225,8 @@ async function verifyZzzRecommendations(browser) {
       assert.ok(await page.locator('#integrated-girtablullu').isHidden(), '선택한 보스의 설명만 보여 준다');
       assert.ok(await fits());
 
-      if (width !== 320) {
-        await activate(page.locator('.zzz-boss-index a[href="#integrated-girtablullu"]'));
-        const traits = page.locator('#integrated-girtablullu');
-        assert.ok(await traits.isVisible());
-        const note = data.bosses.find(item => item.id === 'integrated-girtablullu').affinityNote;
-        assert.ok((await traits.textContent()).includes(note));
-        assert.ok((await traits.locator('.zzz-encounter').textContent()).includes('불'));
-        assert.ok(await subject.isHidden());
-        if (width === 390) {
-          const shiyu = data.rotations.find(item => item.id === 'zzz-33-shiyu-defense-20261127');
-          const stages = page.locator('.zzz-stage-index');
-          await activate(stages.locator(':scope > summary'));
-          for (const battle of shiyu.battles) {
-            await activate(stages.locator('a[href="#' + battle.id + '"]'));
-            const selected = page.locator(':target');
-            assert.equal(await selected.getAttribute('id'), battle.id);
-            assert.ok(await selected.isVisible());
-            assert.deepEqual(await selected.locator('[data-zzz-team]').evaluateAll(cards => cards.map(card => card.dataset.zzzTeam)),
-              battle.recommendations.map(item => item.teamId));
-            assert.ok(await fits());
-          }
-        }
-        await activate(page.locator('[data-zzz-catalog-return]'));
-      } else {
-        await page.goBack();
-      }
+      if (width !== 320) await activate(page.locator('[data-zzz-catalog-return]'));
+      else await page.goBack();
       await page.waitForURL(urlBefore);
       await page.waitForFunction(selector => document.activeElement?.matches(selector), bossSelector);
       assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - previousScroll) < 8, '보스에서 돌아올 때 육성 상세의 스크롤을 유지한다');
@@ -263,9 +243,43 @@ async function verifyZzzRecommendations(browser) {
       assert.deepEqual(await names(), beforeNames);
       assert.deepEqual(pageErrors, []);
 
+      if (width !== 320) {
+        const atlasUrl = origins.recommendations + bossPath;
+        await Promise.all([page.waitForURL(atlasUrl), activate(page.locator('[data-zzz-catalog-tab="bosses"]'))]);
+        await activate(page.locator('[data-zzz-boss-card] [data-zzz-boss-link="integrated-girtablullu"]'));
+        await page.waitForURL(origins.recommendations + bossDetail('integrated-girtablullu'));
+        const traits = page.locator('#integrated-girtablullu');
+        assert.ok(await traits.isVisible());
+        const note = data.bosses.find(item => item.id === 'integrated-girtablullu').affinityNote;
+        assert.ok((await traits.textContent()).includes(note));
+        assert.ok((await traits.locator('.zzz-encounter').textContent()).includes('불'));
+        assert.ok(await subject.isHidden());
+        await activate(page.locator('[data-zzz-catalog-return]'));
+        await page.waitForURL(atlasUrl);
+        if (width === 390) {
+          const shiyu = data.rotations.find(item => item.id === 'zzz-33-shiyu-defense-20261127');
+          const stages = page.locator('.zzz-stage-index');
+          await activate(stages.locator(':scope > summary'));
+          for (const battle of shiyu.battles) {
+            if (!(await stages.evaluate(node => node.open))) await activate(stages.locator(':scope > summary'));
+            const stage = stages.locator('a[href$="#' + battle.id + '"]');
+            const returnUrl = page.url();
+            await Promise.all([page.waitForURL(await stage.evaluate(link => link.href)), activate(stage)]);
+            const selected = page.locator(':target');
+            assert.equal(await selected.getAttribute('id'), battle.id);
+            assert.ok(await selected.isVisible());
+            assert.deepEqual(await selected.locator('[data-zzz-team]').evaluateAll(cards => cards.map(card => card.dataset.zzzTeam)),
+              battle.recommendations.map(item => item.teamId));
+            assert.ok(await fits());
+            if (battle.bossId) await Promise.all([page.waitForURL(returnUrl), page.goBack()]);
+          }
+        }
+      }
+
       if (width === 390) {
         const bossOrigin = origins.recommendations + bossPath + '?q=인페르노#' + trial.id;
         await page.goto(bossOrigin);
+        await page.waitForURL(url => url.pathname === infernalPath && url.hash === '#' + trial.id);
         const encounter = page.locator('#' + trial.id);
         const openerSelector = '#' + trial.id + ' [data-zzz-team="severian-roxy"] [data-zzz-team-primary="1621"] [data-party-member]';
         const opener = page.locator(openerSelector);
@@ -278,12 +292,14 @@ async function verifyZzzRecommendations(browser) {
         const back = page.locator('[data-zzz-catalog-return]');
         assert.match(await back.innerText(), /편성으로 돌아가기/);
         await activate(back);
-        await page.waitForURL(url => url.hash === '#' + trial.id && url.searchParams.get('q') === '인페르노');
+        await page.waitForURL(url => url.pathname === infernalPath && url.hash === '#' + trial.id && url.searchParams.get('q') === '인페르노');
         await page.waitForFunction(selector => document.activeElement?.matches(selector), openerSelector);
         assert.ok(Math.abs((await opener.boundingBox()).y - originalTop) <= 8);
         if (await effects.count()) assert.ok(await effects.evaluate(node => node.open));
-        assert.equal(await page.locator('[data-zzz-boss-search]').inputValue(), '인페르노');
         assert.equal(await encounter.locator('[data-zzz-team="severian-roxy"] .zzz-team-reason').innerText(), matchupReason);
+        await activate(page.locator('[data-zzz-boss-list-return]'));
+        await page.waitForURL(url => url.pathname === bossPath && url.searchParams.get('q') === '인페르노');
+        assert.equal(await page.locator('[data-zzz-boss-search]').inputValue(), '인페르노');
 
         await page.goto(origins.schedules + catalogPath);
         const calendar = page.getByRole('link', { name: '보스 도감', exact: true });

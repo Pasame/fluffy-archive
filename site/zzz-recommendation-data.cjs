@@ -8,6 +8,7 @@ const identifier = /^[a-z0-9][a-z0-9_-]*$/i;
 const kstDate = /^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\+09:00)?$/;
 const assetPath = /^site\/assets\/(?:[\w-]+\/)*[\w-]+\.(?:avif|webp|png|jpe?g)$/i;
 const modes = new Map([['deadly-assault', 'deadly-assault'], ['shiyu-critical', 'shiyu-defense']]);
+const bossModeLabels = new Map([['shiyu-defense', '시유 방어전'], ['deadly-assault', '위험한 강습전']]);
 
 function invalid(at, message) {
   throw new Error(`ZZZ 추천 자료 ${at}: ${message}`);
@@ -413,9 +414,11 @@ function selectRotation(rotation, data, lookups, agents, openings, sources, team
       return { teamId: team.id, reason: string(reason, `${ref}.reason`), evidence, sources: support,
         ...(teamSnapshot && { teamSnapshot }) };
     });
-    const { id, bossId, modifier, score, effectMode, recommendedAttributes, resistances, otherEnemies } = battle;
+    const { id, bossId, modifier, score, effectMode, recommendedAttributes, resistances, otherEnemies, frontier, difficulty, room } = battle;
     return {
-      id, bossId, label: encounterLabel(battle, mode, where), modifier, score, effectMode, bossAffinity,
+      id, bossId, label: encounterLabel(battle, mode, where), modifier, score, effectMode,
+      frontier, difficulty, room, bossAffinity, affinityVerified: battle.affinity != null,
+      affinitySources: battle.affinity == null ? undefined : battleSources,
       recommendedAttributes: textList(recommendedAttributes, `${where}.recommendedAttributes`),
       resistances: textList(resistances, `${where}.resistances`), otherEnemies: textList(otherEnemies, `${where}.otherEnemies`),
       effects: resolvedEffects, recommendations: links, sources: battleSources,
@@ -433,8 +436,10 @@ function loadRecommendations({
   root = path.join(__dirname, '..'),
   docs = readJson(path.join(root, 'site', 'content.json')),
   roster = readJson(path.join(root, 'site', 'zzz-agents.json')),
-  data = readJson(path.join(root, 'site', 'zzz-boss-teams.json'), true),
+  data,
+  atlasData = data === undefined ? readJson(path.join(root, 'site', 'zzz-boss-atlas-rotations.json'), true) : undefined,
 } = {}) {
+  if (data === undefined) data = readJson(path.join(root, 'site', 'zzz-boss-teams.json'), true);
   const guide = docs.find(doc => doc.id === starterGuideId && doc.game === 'zzz' && doc.kind === 'guide');
   const rosterTime = timestamp(roster.verifiedAt, 'roster.verifiedAt');
   const agents = new Map(roster.agents.map(agent => [agent.id, agent]));
@@ -448,8 +453,8 @@ function loadRecommendations({
     const cutoffDate = verifiedAt.slice(0, 10);
     const generalVerifiedAt = data.generalVerifiedAt ?? verifiedAt;
     const generalCutoff = timestamp(generalVerifiedAt, 'generalVerifiedAt');
-    if (data.generalVerifiedAt !== undefined && (generalCutoff < cutoff || generalCutoff > rosterTime)) {
-      invalid('generalVerifiedAt', '전투 확인 시각과 최신 도감 확인 시각 사이의 범용 편성 기준이 필요합니다.');
+    if (generalCutoff < cutoff) {
+      invalid('generalVerifiedAt', '범용 편성 확인 시각이 전투 확인 시각보다 빠릅니다.');
     }
     const sources = (row, at) => resolve(row, at, verifiedAt);
     const generalSources = (row, at) => resolve(row, at, generalVerifiedAt);
@@ -468,7 +473,8 @@ function loadRecommendations({
       return agent.released < day || (agent.released === day && rosterTime <= time);
     }));
     const available = availableAt(cutoff, cutoffDate);
-    const generalAvailable = availableAt(generalCutoff, generalVerifiedAt.slice(0, 10));
+    const rosterCutoff = generalCutoff < rosterTime ? generalVerifiedAt : roster.verifiedAt;
+    const generalAvailable = availableAt(Math.min(generalCutoff, rosterTime), rosterCutoff.slice(0, 10));
     const raw = {
       teams: records(data.teams, 'teams'),
       bosses: records(data.bosses, 'bosses'),
@@ -512,6 +518,82 @@ function loadRecommendations({
     result.agentGuideTeams = agentGuideCatalog(currentViews, data.teamFamilies, currentTeams.teams, generalSources, data.agentTeamChoices);
     result.rotations = raw.rotations.map(rotation => selectRotation(rotation, raw, lookups, available, openings, sources, teams, verifiedAt));
     result.verifiedAt = verifiedAt;
+    if (atlasData !== undefined) {
+      const at = 'bossAtlas';
+      object(atlasData, at);
+      const atlasTime = timestamp(atlasData.verifiedAt, at + '.verifiedAt');
+      if (atlasTime < cutoff) invalid(at, '도감 추가 자료는 기존 전투 자료보다 오래될 수 없습니다.');
+      const atlasResolve = resolveSources({ sources: [...list(data.sources, 'sources'), ...list(atlasData.sources, at + '.sources')] });
+      const atlasSources = (row, label) => atlasResolve(row, label, atlasData.verifiedAt);
+      const atlasAvailable = availableAt(atlasTime, atlasData.verifiedAt.slice(0, 10));
+      const atlasBosses = records(atlasData.bosses, at + '.bosses');
+      const atlasRotations = records(atlasData.rotations, at + '.rotations').map(rotation => ({
+        ...rotation, effects: records(rotation.effects, at + '.effects'),
+        battles: records(rotation.battles, at + '.battles').map(battle => ({
+          ...battle, effectIds: list(battle.effectIds, 'effectIds'), recommendations: list(battle.recommendations, 'recommendations'),
+        })),
+      }));
+      const combined = { ...raw, bosses: [...raw.bosses, ...atlasBosses], rotations: [...raw.rotations, ...atlasRotations] };
+      requireUnique([...combined.teams, ...combined.bosses, ...combined.rotations, ...combined.rotations.flatMap(rotation => rotation.battles)]
+        .map(row => row.id), at + '.id');
+      requireUnique(combined.bosses.map(boss => boss.gameId).filter(Boolean), at + '.gameId');
+      result.bosses.push(...atlasBosses.map(boss => selectBoss(boss, atlasSources)));
+      result.rotations.push(...atlasRotations.map(rotation => selectRotation(rotation, combined, lookups, atlasAvailable, openings, atlasSources, teams, atlasData.verifiedAt)));
+      if (data.bossCodex) result.bossCodex = selectBossCodex({
+        ...data.bossCodex, version: atlasData.version, verifiedAt: atlasData.verifiedAt,
+      }, atlasSources);
+
+      const bossById = new Map(result.bosses.map(boss => [boss.id, boss]));
+      const encounters = new Map(result.rotations.flatMap(rotation => rotation.encounters.map(encounter => [encounter.id, encounter])));
+      for (const evidence of records(atlasData.encounterAffinities, at + '.encounterAffinities')) {
+        const where = at + '.encounterAffinities.' + evidence.id;
+        const battle = encounters.get(evidence.id);
+        if (!battle?.bossId || battle.bossId !== evidence.bossId) invalid(where, '기존 전투의 동일 보스가 필요합니다.');
+        const sources = atlasSources(evidence, where);
+        if (!sources?.length) invalid(where, '실제 회차 상성 근거가 필요합니다.');
+        battle.bossAffinity = {
+          weaknesses: textList(evidence.weaknesses, where + '.weaknesses'),
+          resistances: textList(evidence.resistances, where + '.resistances'),
+        };
+        battle.affinityVerified = true;
+        battle.affinitySources = sources;
+        battle.sources = uniqueSources(battle.sources, sources);
+      }
+      result.bossHistory = list(atlasData.historyAppearances, at + '.historyAppearances').map((value, index) => {
+        const where = at + '.historyAppearances[' + index + ']';
+        const evidence = object(value, where);
+        const bossId = id(evidence.bossId, where);
+        const sources = atlasSources(evidence, where);
+        if (!bossById.has(bossId) || (evidence.gameId !== undefined && bossById.get(bossId).gameId !== id(evidence.gameId, where)) ||
+            !bossModeLabels.has(evidence.mode) || !sources?.length) {
+          invalid(where, '도감 개체 및 출현 기록이 필요합니다.');
+        }
+        return { bossId, mode: evidence.mode, sources };
+      });
+    }
+
+    result.bossHistory ??= [];
+    const historyByBoss = new Map();
+    const verifiedModes = new Map();
+    function verifyMode(bossId, mode) {
+      if (!bossId || !bossModeLabels.has(mode)) return;
+      if (!verifiedModes.has(bossId)) verifiedModes.set(bossId, new Set());
+      verifiedModes.get(bossId).add(bossModeLabels.get(mode));
+    }
+    for (const record of result.bossHistory) {
+      verifyMode(record.bossId, record.mode);
+      if (!historyByBoss.has(record.bossId)) historyByBoss.set(record.bossId, []);
+      historyByBoss.get(record.bossId).push(...record.sources);
+    }
+    for (const rotation of result.rotations) for (const encounter of rotation.encounters) verifyMode(encounter.bossId, rotation.mode);
+    const assertedLabels = [...bossModeLabels.values()];
+    for (const boss of result.bosses) {
+      const known = verifiedModes.get(boss.id) ?? new Set();
+      if (boss.contents !== undefined || known.size) {
+        boss.contents = [...new Set([...(boss.contents ?? []).filter(label => !assertedLabels.includes(label)), ...known])];
+      }
+      if (historyByBoss.has(boss.id)) boss.sources = uniqueSources(boss.sources, historyByBoss.get(boss.id));
+    }
   }
 
   if (guide && !result.teams.some(team => composition(team) === [...starterIds].sort().join('/'))) {

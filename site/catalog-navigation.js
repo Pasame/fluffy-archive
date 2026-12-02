@@ -15,7 +15,10 @@
     if (relative === 'search/') return { game: 'search', page: 'search' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
-    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
     const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
     if (profile) return { game: profile[1], page: 'agent' };
     const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
@@ -37,7 +40,8 @@
   const returnKey = game + 'Return';
   const fromKey = game + 'From';
   const transferKey = 'fluffy-archive:' + game + ':next-page';
-  let savedOnLoad = history.state?.[returnKey];
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
   if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   function previousDocument() {
@@ -72,14 +76,15 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', boss: '← 보스 도감' }[fromSection];
+      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
       back.href = from.href;
       if (label) back.textContent = label;
-      if (current === 'boss') {
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
         const atlas = parseURL(source.atlasHref);
         const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
         if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
@@ -102,7 +107,7 @@
     const next = section(dest);
     if (!next) return;
     if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
-        || (current === 'boss' && link.matches('[data-zzz-catalog-tab=agents]')))) {
+        || link.matches('[data-zzz-catalog-tab]'))) {
       const entry = previousDocument();
       if (entry && entry.key === source.key && address(entry.url) === address(from)) {
         event.preventDefault();
@@ -153,7 +158,8 @@
     const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
     savedOnLoad = null;
     if (!saved) return;
-    writeState({ [returnKey]: null });
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
     document.querySelectorAll('details').forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });

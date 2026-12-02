@@ -16,6 +16,11 @@ const docs = require('./site/content.json');
 const gameImages = require('./site/game-images.json');
 const zzzAgents = require('./site/zzz-agents.json').agents;
 const zzzProfilePages = zzzAgents.map(agent => `games/zzz/agents/${agent.id}/index.html`);
+const { bosses: bossRoster, listed: listedBosses } = require('./qa/field-guide.cjs');
+const bossPages = bossRoster.map(boss => `games/zzz/bosses/${boss.id}/index.html`);
+const { entries: bangboos } = require('./site/zzz-bangboo.json');
+const bangbooCatalog = 'games/zzz/bangboo/index.html';
+const bangbooPages = bangboos.map(item => `games/zzz/bangboo/${item.id}/index.html`);
 const partyGroups = require('./site/party-groups.json');
 const groupForParty = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group])));
 const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha']);
@@ -25,7 +30,7 @@ for (const doc of docs) {
 console.log('PASS archive content has unique IDs, valid related documents and five games');
 
 const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html'];
-const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
+const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(html.includes('lang="ko"'));
@@ -599,14 +604,19 @@ for (const [index, agent] of zzzAgents.entries()) {
     assert.ok(alias.split(/\s+/).every(token => searchTokens.has(queryKey(encodeHtml(token)))), `${agent.name} alias in search`);
   }
 }
-const bossRoster = require('./site/zzz-boss-teams.json').bosses;
 const bossPortraits = require('./site/zzz-catalog-assets.json').bosses;
-for (const boss of bossRoster) {
-  const href = `games/zzz/bosses/index.html#${boss.id}`;
+for (const boss of listedBosses) {
+  const href = `games/zzz/bosses/${boss.id}/index.html`;
   expectedSearchImages.set(href, [bossPortraits[boss.id]?.path || boss.image || gameImages.zzz.local]);
   const opening = searchByPath.get(href)?.split('>')[0];
   assert.match(opening, /data-kind="boss"/, boss.name);
   if (boss.variant && boss.variant !== '기본') assert.ok(opening.includes(encodeHtml(boss.variant)), boss.id);
+}
+assert.ok(!searchByPath.has('games/zzz/bosses/enemy-30022/index.html'), '스토리 전용 제인 도를 보스 전역 검색에서 제외한다');
+for (const [index, item] of bangboos.entries()) {
+  const href = bangbooPages[index];
+  expectedSearchImages.set(href, [item.image]);
+  assert.match(searchByPath.get(href)?.split('>')[0], /data-game="zzz" data-kind="bangboo"/, item.name);
 }
 for (const catalog of require('./site/registered-catalog.cjs').loadRegisteredCatalogs(root, games).values()) {
   for (const doc of catalog.entries) expectedSearchImages.set(doc.href, [doc.portrait]);
@@ -667,6 +677,25 @@ const siteUrl = 'https://pasame.github.io/fluffy-archive/';
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 const profileSections = ['w-engines', 'drive-discs', 'setup', 'mindscape', 'recommended-teams'];
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'canonical sitemap URLs are unique');
+const atlasPath = 'games/zzz/bosses/index.html';
+const bossSitemapPaths = sitemapUrls.filter(url => url.startsWith(siteUrl + 'games/zzz/bosses/'));
+assert.deepEqual(new Set(bossSitemapPaths), new Set([siteUrl + atlasPath, ...listedBosses.map(boss => siteUrl + `games/zzz/bosses/${boss.id}/index.html`)]),
+  'only the atlas and exact verified appearance IDs are published in the boss sitemap');
+for (const [i, page] of bossPages.entries()) {
+  const boss = bossRoster[i];
+  const detail = fs.readFileSync(path.join(root, page), 'utf8');
+  assert.ok(detail.includes(`id="zzz-boss-heading">${encodeHtml(boss.name)}</h1>`), boss.id);
+  assert.ok(detail.includes(`<meta property="og:url" content="${siteUrl}${page}">`), boss.id);
+}
+assert.deepEqual(new Set(sitemapUrls.filter(url => url.startsWith(siteUrl + 'games/zzz/bangboo/'))),
+  new Set([bangbooCatalog, ...bangbooPages].map(page => siteUrl + page)), '방부 목록과 등록 개체의 각 canonical URL');
+for (const [i, page] of bangbooPages.entries()) {
+  const item = bangboos[i];
+  const html = fs.readFileSync(path.join(root, page), 'utf8');
+  assert.ok(html.includes(`data-zzz-bangboo-id="${item.id}"`) && html.includes(` ${encodeHtml(item.name)}</h1>`), item.name);
+  assert.ok(html.includes(`<meta property="og:url" content="${siteUrl}${page}">`), item.name);
+  assert.ok(html.includes(`<meta property="og:image" content="${siteUrl}${item.image}">`), item.name);
+}
 assert.deepEqual(
   new Set(sitemapUrls.filter(url => url.startsWith(siteUrl + 'games/zzz/agents/'))),
   new Set(zzzProfilePages.map(page => siteUrl + page)),

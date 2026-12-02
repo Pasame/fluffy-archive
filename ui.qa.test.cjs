@@ -4,6 +4,7 @@ const { verifyZzzAgents } = require('./qa/zzz-agents.cjs');
 const { verifyZzzLibrary } = require('./qa/zzz-library.cjs');
 const { verifyZzzRecommendations } = require('./qa/zzz-recommendations.cjs');
 const { verifyGameAtlas } = require('./qa/game-catalog-atlas.cjs');
+const { verifyFieldGuide } = require('./qa/field-guide.cjs');
 const engine = require('./engine.js');
 const state = require('./state.js');
 // Run with an existing Playwright installation; no production dependency is needed.
@@ -662,6 +663,7 @@ async function verifyGuidePreview(browser) {
   await verifyZzzLibrary(browser, qaContext, testUrl);
   await verifyZzzRecommendations(browser);
   await verifyGameAtlas(browser, testUrl('index.html'));
+  await verifyFieldGuide(browser, qaContext, testUrl);
   console.log('PASS ZZZ party slots, boss matchups, mobile return state and schedule-only entry');
   await verifyGuidePreview(browser);
   console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');

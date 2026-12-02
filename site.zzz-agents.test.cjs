@@ -119,7 +119,7 @@ for (const [card, id] of cards) {
   }
 }
 assert.doesNotMatch(html, /<dialog id="agent-detail"|id="zzz-team-template-|data-zzz-team-ref=/, 'the catalog links to standalone profiles');
-assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'guide']);
+assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'bangboo', 'guide']);
 const pyrois = roster.agents.find(agent => agent.id === '1551');
 assert.equal(pyrois.rank, '∞');
 assert.equal(pyrois.internalRank, 'S');

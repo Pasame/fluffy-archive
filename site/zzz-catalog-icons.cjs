@@ -62,11 +62,12 @@ function zzzCatalogTabs({ active, prefix = '', interactive = false }) {
   const items = [
     ['agents', '에이전트 도감', 'games/zzz/index.html?view=agents'],
     ['bosses', '보스 도감', 'games/zzz/bosses/index.html'],
+    ['bangboo', '방부 도감', 'games/zzz/bangboo/index.html'],
     ['guide', '입문 가이드', 'games/zzz/index.html?view=guide'],
   ];
   return `<nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류">${items.map(([key, title, path]) => {
     const current = key === active;
-    return interactive && key !== 'bosses'
+    return interactive && (key === 'agents' || key === 'guide')
       ? `<button type="button" data-zzz-catalog-tab="${key}" data-view="${key}" aria-controls="catalog-${key}" aria-pressed="${current}">${title}</button>`
       : `<a data-zzz-catalog-tab="${key}" href="${prefix}${path}"${current ? ' aria-current="page"' : ''}>${title}</a>`;
   }).join('')}</nav>`;

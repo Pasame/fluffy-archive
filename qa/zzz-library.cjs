@@ -5,8 +5,11 @@ const { engines, profiles } = require('../site/zzz-agent-profiles.json')
 const skillBook = require('../site/skill-guides/zzz.json')
 const engineRanks = new Map(engines.map(({ gameId, rank }) => [gameId, rank]))
 const catalog = require('../site/zzz-catalog-assets.json')
-const assets = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks'].flatMap(kind => Object.values(catalog[kind]))
-const { bosses, rotations, teams } = require('../site/zzz-boss-teams.json')
+const { entries: bangboos } = require('../site/zzz-bangboo.json')
+const catalogAssets = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks'].flatMap(kind => Object.values(catalog[kind]))
+const assets = [...new Set([...catalogAssets.map(asset => asset.path), ...bangboos.map(item => item.image)])]
+const { teams } = require('../site/zzz-boss-teams.json')
+const { bosses, listed, rotations } = require('./field-guide.cjs')
 const publishedMembers = new Map(teams.map(team => [team.id, team.members.map(member => member.agentId)]))
 
 async function verifyZzzLibrary(browser, qaContext, testUrl) {
@@ -14,14 +17,16 @@ async function verifyZzzLibrary(browser, qaContext, testUrl) {
     const context = await qaContext(browser, { viewport: { width, height: 800 }, hasTouch: width < 600 })
     try {
       const page = await context.newPage()
-      await page.goto(testUrl('games', 'zzz', 'bosses', 'index.html'))
-      const links = page.locator('.zzz-boss-index a[href^="#"]')
+      const index = testUrl('games', 'zzz', 'bosses', 'index.html')
+      await page.goto(index)
+      const links = page.locator('[data-zzz-boss-card] [data-zzz-boss-link]')
       const cards = page.locator('section.zzz-boss:not(.zzz-stage)')
       const stageIds = rotations.flatMap(r => r.battles.filter(b => b.bossId === null).map(b => b.id))
       assert.deepEqual(await page.locator('section.zzz-stage').evaluateAll(nodes => nodes.map(n => n.id)), stageIds)
-      assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(n => n.id)), bosses.map(b => b.id))
+      assert.equal(await cards.count(), 0)
+      assert.deepEqual(await links.evaluateAll(nodes => nodes.map(n => n.dataset.zzzBossLink)), listed.map(b => b.id))
       for (const id of ['enemy-30004', 'enemy-300042', 'integrated-girtablullu']) {
-        const link = links.and(page.locator(`[href="#${id}"]`))
+        const link = links.and(page.locator(`[data-zzz-boss-link="${id}"]`))
         if (width < 600) await link.tap()
         else {
           await link.focus()
@@ -30,6 +35,7 @@ async function verifyZzzLibrary(browser, qaContext, testUrl) {
         const boss = bosses.find(b => b.id === id)
         const card = page.locator(`section#${id}`)
         await card.waitFor({ state: 'visible' })
+        assert.equal(page.url(), testUrl('games', 'zzz', 'bosses', id, 'index.html'))
         assert.ok((await card.innerText()).includes(boss.counter))
         const src = await card.locator('.zzz-boss-title img').evaluate(async img => {
           await img.decode()
@@ -37,6 +43,7 @@ async function verifyZzzLibrary(browser, qaContext, testUrl) {
         })
         assert.equal(src, testUrl(boss.image))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        await Promise.all([page.waitForURL(index), page.goBack()])
       }
       if (width === 1280) {
         const checked = await page.evaluate(async urls => {
@@ -51,7 +58,7 @@ async function verifyZzzLibrary(browser, qaContext, testUrl) {
             dimensions.push(...group)
           }
           return dimensions
-        }, assets.map(asset => testUrl(asset.path)))
+        }, assets.map(asset => testUrl(asset)))
         assert.equal(checked.length, assets.length)
         assert.ok(checked.every(([w, h]) => w > 0 && h > 0))
       }

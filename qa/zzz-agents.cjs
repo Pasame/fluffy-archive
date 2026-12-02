@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { agents } = require('../site/zzz-agents.json');
 const { releases } = require('../site/zzz-agent-releases.json');
+const { profileClassificationRow } = require('./character-guides.cjs');
 
 async function verifyZzzAgents(page, width, home) {
   const originalViewport = page.viewportSize();
@@ -71,6 +72,7 @@ async function verifyZzzAgents(page, width, home) {
     assert.equal(await profile.locator('.profile-header .character-rank-label').innerText(), grade);
     assert.deepEqual(await profile.locator('.profile-header .character-traits .character-facet-label > span:last-child').allTextContents(),
       [agent.element, agent.specialty]);
+    await profileClassificationRow(profile.locator('.profile-header'));
     const facts = await profile.locator('.zzz-profile-facts').innerText();
     assert.ok(facts.includes(agent.faction) && facts.includes(agent.released), agent.name);
     const face = profile.locator('.zzz-profile-heading > img');

@@ -3,7 +3,8 @@ const { test } = require('node:test')
 const data = require('./site/zzz-boss-teams.json')
 const { activeRotations, teamsForAgent, alternativesForTeam, battleGuide } = require('./site/zzz-boss-teams.cjs')
 const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs')
-const { agentRecommendationContent, bossPage } = require('./site/zzz-recommendation-views.cjs')
+const { agentRecommendationContent } = require('./site/zzz-recommendation-views.cjs')
+const { bossDetailPage } = require('./site/zzz-boss-atlas.cjs')
 const calendar = require('./site/calendar.json')
 const roster = require('./site/zzz-agents.json')
 const day = /^\d{4}-\d{2}-\d{2}$/
@@ -61,9 +62,10 @@ function validate(db, catalog) {
   const cutoff = timestamp(db.verifiedAt)
   const generalVerifiedAt = db.generalVerifiedAt ?? db.verifiedAt
   const generalCutoff = timestamp(generalVerifiedAt)
-  assert.ok(generalCutoff >= cutoff && generalCutoff <= timestamp(catalog.verifiedAt), '범용 편성 확인 시각')
+  assert.ok(generalCutoff >= cutoff, '범용 편성 출처 확인 시각은 회차 기준 이후')
   const agents = index(rosterAt(catalog, db.verifiedAt, db.openingsOnCutoffDate), '도감 ID')
-  const generalAgents = index(rosterAt(catalog, generalVerifiedAt, db.openingsOnCutoffDate), '범용 편성 도감 ID')
+  const rosterCutoff = generalCutoff < timestamp(catalog.verifiedAt) ? generalVerifiedAt : catalog.verifiedAt
+  const generalAgents = index(rosterAt(catalog, rosterCutoff, db.openingsOnCutoffDate), '범용 편성 도감 ID')
   const bosses = index(db.bosses, '보스 ID')
   const rotations = index(db.rotations, '회차 ID')
   const teams = index(db.teams, '파티 ID')
@@ -234,12 +236,29 @@ test('3.4 범용 편성과 3.3 전투 기록에 서로 다른 출시·출처 기
   futureSource.sources.find(s => s.id === 'guide-1601-34').checkedOnKst =
     nextSecond.toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(' ', 'T') + '+09:00'
   assert.throws(() => loadRecommendations({ data: futureSource }), /확인 기준 이후 출처/)
+  const newerEvidence = structuredClone(data)
+  const laterDate = nextSecond.toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(' ', 'T') + '+09:00'
+  newerEvidence.generalVerifiedAt = laterDate
+  newerEvidence.sources.find(s => s.id === 'guide-1601-34').checkedOnKst = laterDate
+  assert.ok(loadRecommendations({ data: newerEvidence }).teams.some(t => t.id === newer), '도감 확인 이후 수집한 범용 편성 출처를 별도로 인정한다')
   const futureAgent = structuredClone(data)
   futureAgent.teams.find(t => t.id === newer).members[0].agentId = '1651'
   assert.throws(() => loadRecommendations({ data: futureAgent }), /미출시/)
   const lateRoster = { ...roster, verifiedAt: '2027-01-02T00:00:00+09:00' }
   futureAgent.generalVerifiedAt = lateRoster.verifiedAt
   assert.throws(() => loadRecommendations({ data: futureAgent, roster: lateRoster }), /미출시/)
+  const newlyReleased = { id: '9991', name: '출시 경계 검증', released: '2026-12-03', releaseAt: '2026-12-03T09:00:00+09:00' }
+  const knownAt = { ...roster, agents: [...roster.agents, newlyReleased] }
+  const testRelease = structuredClone(data)
+  const releaseTeam = { ...testRelease.teams.find(t => t.id === newer), id: 'release-boundary', alternatives: [] }
+  releaseTeam.members = releaseTeam.members.map((member, i) => i === 0 ? { ...member, agentId: newlyReleased.id } : member)
+  testRelease.teams.push(releaseTeam)
+  testRelease.generalVerifiedAt = '2026-12-03T10:00:00+09:00'
+  assert.throws(() => loadRecommendations({ data: testRelease, roster: knownAt }), /미출시/, '팀 근거가 더 늦어도 앞선 도감 확인 시각을 넘겨 출시 판단하지 않는다')
+  testRelease.generalVerifiedAt = '2026-12-03T08:59:59+09:00'
+  assert.throws(() => loadRecommendations({ data: testRelease, roster: { ...knownAt, verifiedAt: '2026-12-03T10:00:00+09:00' } }), /미출시/, '도감이 더 늦어도 앞선 팀 근거 시각을 넘겨 출시 판단하지 않는다')
+  testRelease.generalVerifiedAt = '2026-12-03T09:00:00+09:00'
+  assert.ok(loadRecommendations({ data: testRelease, roster: { ...knownAt, verifiedAt: '2026-12-03T10:00:00+09:00' } }).teams.some(t => t.id === releaseTeam.id))
 })
 
 test('개인 추천은 최신 대체를 보존하고 회차 추천은 당시 사용 가능한 대체만 표시한다', () => {
@@ -295,7 +314,7 @@ test('개인 추천은 최신 대체를 보존하고 회차 추천은 당시 사
   assert.match(profile, /fixture-late-evidence/)
   const retained = agentRecommendationContent({ ...options, agent: roster.agents.find(a => a.id === '1211') })
   assert.match(retained, /data-zzz-formation-template="fixture-live-linked"/)
-  const boss = bossPage(options)
+  const boss = recommendations.bosses.map(row => bossDetailPage({ ...options, bossId: row.id })).join('')
   assert.doesNotMatch(boss, /fixture-live|fixture-late-evidence|data-zzz-team-alternative="1661"/)
   assert.match(boss, /data-zzz-team-alternative="1571" data-zzz-replaces="1621"/)
   assert.equal([...boss.matchAll(/data-zzz-team-alternative="9991"/g)].length, 1)

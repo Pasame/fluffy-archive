@@ -1,0 +1,200 @@
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const {
+  bangbooEntries, bangbooCatalogPath, bangbooPath, gameMatch, recommendBangboo, conditionText,
+  renderBangbooCatalog, renderBangbooDetail, renderBangbooTeamCard,
+} = require('./site/zzz-bangboo.cjs');
+const { gameVersion, excludes } = require('./site/zzz-bangboo.json');
+const manifest = require('./site/zzz-bangboo-assets.json');
+const { resolveParty } = require('./site/zzz-bangboo.js');
+
+const get = id => bangbooEntries.find(item => item.id === id);
+const ids = result => [result.representative, ...result.alternatives].filter(Boolean).map(({item}) => item.id);
+
+test('the Korean live 3.4 combat roster includes both newcomers and all event Bangboo, with no placeholder rows', () => {
+  const expected = [
+    '53001','53002','53003','53004','53005','53006','53007','53008','53009','53010','53011','53012','53013','53014','53015','53016','53017','53019','53021',
+    '54001','54002','54003','54004','54005','54006','54008','54009','54010','54011','54012','54013','54014','54015','54016','54017','54018','54019','54020','54021','54022','54023','54024','54025',
+  ];
+  assert.equal(gameVersion, '3.4');
+  assert.deepEqual(bangbooEntries.map(item => item.id).sort(), expected);
+  assert.equal(bangbooEntries.filter(item => item.rank === 'S').length, 22);
+  assert.equal(bangbooEntries.filter(item => item.rank === 'A').length, 21);
+  assert.equal(get('54003').rank, 'A', 'game ID prefix does not determine rank');
+  assert.equal(get('54024').name, '몽유부');
+  assert.equal(get('54025').name, '「폼폼」');
+  assert.equal(get('54024').releaseDate, '2026-12-02');
+  assert.equal(get('54025').releaseDate, '2026-12-02');
+  assert.match(get('54025').availability, /연극 같은 꿈에 빠지다/);
+  assert.equal(excludes[0].id, '55098');
+  for (const item of bangbooEntries) {
+    assert.ok(item.summary && item.effect && item.englishName);
+    assert.match(item.source, /\/release\/3\.4\.0\/20966653\?lang=ko$/);
+    assert.ok(item.alternatives.length && item.alternatives.every(id => id !== item.id && get(id)));
+  }
+});
+
+test('every published entry resolves to a real local non-duplicate WebP pinned by source and checksum', () => {
+  assert.equal(manifest.gameVersion, '3.4');
+  assert.deepEqual(Object.keys(manifest.assets).sort(), bangbooEntries.map(row => row.id).sort());
+  assert.match(manifest.attribution, /HoYoverse/);
+  const unique = new Set();
+  for (const item of bangbooEntries) {
+    const asset = manifest.assets[item.id];
+    const bytes = fs.readFileSync(path.resolve(__dirname, item.image));
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    assert.equal(asset.path, item.image);
+    assert.equal(asset.identitySource, item.source);
+    assert.equal(asset.sha256, hash);
+    assert.equal(asset.bytes, bytes.length);
+    assert.match(asset.source, /^https:\/\//);
+    assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
+    assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
+    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
+    assert.match(bytes.subarray(12, 16).toString(), /^VP8[ LX]$/);
+    assert.equal(unique.has(hash), false, `reused unrelated image for ${item.name}`);
+    unique.add(hash);
+  }
+});
+
+test('AOD members and upgrade-dependent conditions apply to the actual three agents', () => {
+  const aod = ['1501', '1511', '1491'];
+  const replacement = ['1501', '1511', '1411'];
+  const noSecondAod = ['1501', '1411', '1171'];
+  assert.equal(recommendBangboo(aod).representative.item.id, '54010');
+  assert.equal(recommendBangboo(replacement).representative.item.id, '54010');
+  assert.ok(ids(recommendBangboo(aod)).includes('54009'));
+  assert.ok(!ids(recommendBangboo(noSecondAod)).includes('54010'));
+  assert.equal(gameMatch('54010', noSecondAod, { star: 2 }), false);
+  assert.equal(gameMatch('54010', noSecondAod, { star: 3 }), true);
+  assert.equal(recommendBangboo(noSecondAod, { stars: { 54010: 3 } }).representative.item.id, '54010');
+  for (const [id, agent, partner] of [['54017', '1371', '1391'], ['54018', '1401', '1411'], ['54019', '1381', '1361'], ['54020', '1341', '1541']]) {
+    assert.equal(gameMatch(id, [agent, '1011', '1021']), false);
+    assert.equal(gameMatch(id, [agent, '1011', '1021'], { star: 3 }), true);
+    assert.equal(gameMatch(id, [agent, partner, '1021']), true);
+  }
+});
+
+test('changing just one of the three agents changes the situational recommendation', () => {
+  const phoenix = recommendBangboo(['1581', '1641', '1561']);
+  const promeia = recommendBangboo(['1581', '1541', '1561']);
+  assert.deepEqual(ids(phoenix).slice(0, 2), ['54022', '54023']);
+  assert.deepEqual(ids(promeia).slice(0, 2), ['54023', '54022']);
+  assert.match(phoenix.representative.reason, /불 이상/);
+  assert.equal(phoenix.representative.evidence, '실전 가이드');
+  assert.equal(recommendBangboo(['1581', '1511', '1411']).representative.item.id, '54023');
+  assert.equal(recommendBangboo(['1601', '1621', '1661']).representative.item.id, '54024');
+  assert.ok(ids(recommendBangboo(['1601', '1621', '1661'])).includes('54025'));
+  assert.equal(recommendBangboo(['1661', '1081', '1491']).representative.item.id, '54025');
+  assert.equal(recommendBangboo(['1431', '1481', '1491']).representative.item.id, '54021');
+  assert.equal(gameMatch('54025', ['1651', '1081', '1491']), false, 'unreleased Kafka is not selectable');
+});
+
+test('base elements, additional factions and attack type use game conditions, but no generic recommended spam', () => {
+  assert.equal(gameMatch('54009', ['1581', '1501', '1411']), false, 'Lumiflux never fills an Ether slot');
+  assert.equal(gameMatch('54009', ['1371', '1501', '1411']), true, 'Auric Ink fills an Ether condition');
+  assert.equal(gameMatch('54001', ['1091', '1131', '1411']), true);
+  assert.equal(gameMatch('54006', ['1601', '1571', '1661']), true);
+  assert.equal(gameMatch('54012', ['1241', '1521', '1411']), true);
+  for (const ros of ['1561', '1571', '1591', '1601', '1611', '1621']) assert.equal(gameMatch('54022', [ros, '1411', '1171']), true);
+  assert.equal(gameMatch('54022', ['1581', '1631', '1171']), false);
+  assert.equal(gameMatch('53009', ['1081', '1011', '1491']), true);
+  assert.equal(gameMatch('53009', ['1011', '1261', '1491']), false);
+  assert.equal(gameMatch('53012', ['1011', '1171', '1491']), true);
+  const util = recommendBangboo(['1011', '1171', '1491']);
+  assert.deepEqual(ids(util), ['53004', '53012']);
+  assert.ok([util.representative, ...util.alternatives].every(row => row.type === 'fallback'));
+  const damageOnly = ['1051', '1371', '1611'];
+  assert.equal(gameMatch('53016', damageOnly), true);
+  assert.deepEqual(ids(recommendBangboo(damageOnly)), [], 'mere conditioned Bangboo damage is not a generic recommendation');
+  assert.equal(recommendBangboo(['1581', '1581', '1641']).representative, null);
+  assert.equal(recommendBangboo(['1581', '1561', 'unknown']).representative, null);
+});
+
+test('generic options cover specific needs while leaving Sharpness and Adrenaline untouched', () => {
+  const claret = recommendBangboo(['1611', '1571', '1211']);
+  assert.deepEqual(ids(claret), ['53004', '53012']);
+  assert.match(claret.alternatives[0].reason, /노르마.*알렉산드리나.*단조의 예리에는 적용되지 않습니다\./);
+  assert.doesNotMatch(claret.alternatives[0].reason, /클라렛/);
+  assert.match(claret.representative.reason, /50%를 넘긴 적/);
+  const rupture = recommendBangboo(['1371', '1481', '1451']);
+  assert.match(rupture.alternatives.find(row => row.item.id === '53012').reason, /명파의 아드레날린에는 적용되지 않습니다\./);
+  const defensive = recommendBangboo(['1071', '1081', '1461']);
+  assert.equal(defensive.representative.item.id, '53005');
+  assert.match(defensive.representative.reason, /방부 콤보 명중/);
+  const fewEnergyUsers = recommendBangboo(['1051', '1371', '1311']);
+  assert.ok(!ids(fewEnergyUsers).includes('53012'));
+  const html = renderBangbooTeamCard(['1611', '1571', '1211']);
+  assert.match(html, /범용 대체 방부/);
+  assert.match(html, /data-zzz-bangboo-kind="fallback"/);
+  assert.doesNotMatch(html, />대표</);
+  assert.match(html, /스킬 근거/);
+});
+
+test('catalog and formation layouts link to shareable details and explain conditional alternatives', () => {
+  const prefix = '../../../';
+  const list = renderBangbooCatalog({ prefix });
+  assert.equal((list.match(/data-zzz-bangboo-id=/g) || []).length, 43);
+  assert.equal((list.match(/data-zzz-catalog-tab=/g) || []).length, 4);
+  assert.match(list, /data-zzz-catalog-return href="\.\.\/\.\.\/\.\.\/games\/zzz\/index.html"/);
+  assert.match(list, /data-zzz-bangboo-filters/);
+  for (const item of bangbooEntries) {
+    const detail = renderBangbooDetail(item.id, { prefix });
+    assert.ok(list.includes(prefix + bangbooPath(item.id)));
+    assert.ok(detail.includes(prefix + bangbooCatalogPath));
+    assert.ok(detail.includes(conditionText(item)));
+    assert.equal((detail.match(/data-zzz-catalog-tab=/g) || []).length, 4);
+    for (const alt of item.alternatives) assert.ok(detail.includes(prefix + bangbooPath(alt)));
+  }
+  const card = renderBangbooTeamCard([{agentId: '1501'}, {agentId: '1511'}, {agentId: '1411'}], { prefix, teamId: 'aria-yuzuha' });
+  assert.match(card, /data-zzz-bangboo-team-id="aria-yuzuha"/);
+  assert.match(card, /대표.*54010\/index.html/);
+  assert.match(card, /AOD 소속 2명 이상 충족/);
+  assert.match(card, /대체.*54009\/index.html/);
+  assert.match(card, /zzz-bangboo-rec-portrait[^>]+54010\/index.html\?party=1501%2C1511%2C1411/);
+  assert.doesNotMatch(renderBangbooTeamCard(['1501', '1171', '1411']), /data-zzz-bangboo-id="54010"/);
+  assert.match(renderBangbooDetail('54010'), /3★부터.*AOD 소속 1명 이상/);
+  assert.match(renderBangbooDetail('54021'), /검을 추가 생성하지 않습니다/);
+  assert.equal(renderBangbooDetail('unknown'), '');
+});
+
+test('detail routes preserve the chosen trio and only show usable alternatives', () => {
+  const payload = id => JSON.parse(renderBangbooDetail(id).match(/data-zzz-bangboo-context>([^<]+)</)[1]);
+  const phoenix = resolveParty(payload('54022'), new URLSearchParams({ party: '1581,1641,1561', boos: '54022,54023' }));
+  assert.equal(phoenix.selected.matching, 1);
+  assert.deepEqual(phoenix.alternatives.map(row => row.id), ['54023']);
+  assert.match(phoenix.query, /party=1581%2C1641%2C1561/);
+  const follow = resolveParty(payload('54023'), new URLSearchParams(phoenix.query));
+  assert.ok(follow.alternatives.some(row => row.id === '54022'));
+  assert.equal(follow.names.length, 3);
+  const fan = resolveParty(payload('54010'), new URLSearchParams({ party: '1501,1411,1171', boos: '54010,54009,53008', bstar: '54010.3' }));
+  assert.deepEqual(fan.alternatives.map(row => row.id), ['53008']);
+  assert.equal(fan.selected.required, 1);
+  assert.match(fan.query, /bstar=54010.3/);
+  assert.equal(resolveParty(payload('54025'), new URLSearchParams({ party: '1651,1411,1171' })), null);
+  assert.equal(resolveParty(payload('54022'), new URLSearchParams({ party: '1581,1581,1641' })), null);
+});
+
+test('all registered trios use unique and eligible candidates, never global filler', () => {
+  const { teams } = require('./site/zzz-boss-teams.json');
+  assert.ok(teams.length >= 547);
+  for (const team of teams) {
+    const { representative, alternatives } = recommendBangboo(team.members, { teamId: team.id });
+    assert.ok(representative, `${team.id}: a meaningful Bangboo option must be identified`);
+    const items = [representative, ...alternatives].filter(Boolean);
+    assert.equal(new Set(items.map(row => row.item.id)).size, items.length);
+    assert.ok(items.length <= 3);
+    for (const row of items) {
+      assert.ok(gameMatch(row.item.id, team.members), `${team.id}: ${row.item.name} condition must match`);
+      assert.ok(row.reason && row.evidence);
+      assert.equal(row.type, representative.type, `${team.id}: generic fallbacks cannot be conflated with recommendations`);
+      if (row.type === 'fallback') {
+        assert.ok(['53004', '53005', '53008', '53012'].includes(row.item.id));
+        assert.ok(row.use && row.evidence === '게임 스킬 기반 활용');
+      }
+    }
+  }
+});
