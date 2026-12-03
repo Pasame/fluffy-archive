@@ -188,10 +188,12 @@ async function verifyZzzRecommendations(browser) {
 
       if (width === 320) {
         const evidence = starter.locator(':scope > .zzz-team-evidence');
-        assert.ok(!(await evidence.getByRole('link').first().isVisible()));
+        const continuation = evidence.locator('.zzz-formation-reason-more');
+        assert.ok(await continuation.isHidden());
         await activate(evidence.locator('summary'));
-        const source = data.sources.find(item => item.id === party.sources[0]);
-        assert.ok((await evidence.getByRole('link').evaluateAll(links => links.map(a => a.href))).includes(source.url));
+        assert.ok(await continuation.isVisible());
+        assert.equal([await starter.locator(':scope > .zzz-team-reason').innerText(), await continuation.innerText()].join(' '), party.rationale);
+        assert.equal(await evidence.locator('a[href^="https://"]').count(), 0);
         await verifySeverianSlots(page, relative => origins.recommendations + prefix + relative, activate, {
           touch, visitProfiles: false,
         });
