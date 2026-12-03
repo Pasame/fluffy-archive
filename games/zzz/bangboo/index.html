@@ -28,12 +28,14 @@
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
@@ -98,7 +100,7 @@
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -156,6 +158,7 @@
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
@@ -165,7 +168,8 @@
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
-      member, bossId: link.dataset.zzzBossLink, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
@@ -195,7 +199,8 @@
     const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
     const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
       .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
-    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
     const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
       : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
     const archivedBoss = !link && saved.bossId && links.find(anchor =>
@@ -218,7 +223,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=cec6b5329d59"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=b036994ecd54"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -330,6 +335,7 @@
 .zzz-bangboo-alt-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
 .zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
+.zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
 .zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
 .zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
 .zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
@@ -342,7 +348,7 @@
   .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
 }
 </style>
-    <script src="../../../site/app.js?v=953f6f8df8c3" defer></script>
+    <script src="../../../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -421,7 +427,7 @@
     <img loading="lazy" decoding="async" src="../../../site/assets/zzz-bangboo/53010.webp" alt="" width="72" height="72"><div><h3>찌릿부</h3><span class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span>이상 축적</span></span></div></a></li><li data-zzz-bangboo-search="탐험부|Exploreboo|회복·보호|지원 특성 1명 이상|지원|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오|알렉산드리나 세바스티안|리나|루시아|루시아 엘로웬"><a class="zzz-bangboo-tile" data-zzz-bangboo-id="53003" href="../../../games/zzz/bangboo/53003/index.html">
     <img loading="lazy" decoding="async" src="../../../site/assets/zzz-bangboo/53003.webp" alt="" width="72" height="72"><div><h3>탐험부</h3><span class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span>회복·보호</span></span></div></a></li><li data-zzz-bangboo-search="펭귄부|Penguinboo|이상 축적|얼음 속성 2명 이상|얼음|이드하리|이드하리 머피|엘렌 조|엘렌|휴고|휴고 블라드"><a class="zzz-bangboo-tile" data-zzz-bangboo-id="53001" href="../../../games/zzz/bangboo/53001/index.html">
     <img loading="lazy" decoding="async" src="../../../site/assets/zzz-bangboo/53001.webp" alt="" width="72" height="72"><div><h3>펭귄부</h3><span class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span>이상 축적</span></span></div></a></li></ul></section></article>
-<script src="../../../site/zzz-bangboo.js?v=4999e1151221" defer></script></main>
+<script src="../../../site/zzz-bangboo.js?v=d73bd4eddc1a" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

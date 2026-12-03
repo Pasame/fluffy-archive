@@ -62,19 +62,25 @@ function equipmentIndex({ profiles, assets, docs, prefix }) {
 
 function equipmentPage({ profiles, assets, docs, escape, prefix }) {
   const data = equipmentIndex({ profiles, assets, docs, prefix });
+  return renderEquipmentPage({ data, escape, gameHref: prefix + 'games/hsr/index.html', gameLabel: '스타레일 자료실',
+    description: '붕괴: 스타레일 장비를 골라 추천 캐릭터와 육성 세팅을 찾아보세요.' });
+}
+
+function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, resultLabel = '추천 캐릭터' }) {
+  const { categories } = data;
   const filterButtons = Object.entries(categories).map(([kind, label]) =>
-    `<button type="button" data-equipment-filter="${kind}" aria-pressed="false">${label}</button>`).join('');
+    `<button type="button" data-equipment-filter="${escape(kind)}" aria-pressed="false">${escape(label)}</button>`).join('');
   const options = data.items.map(item => `
     <li><button type="button" data-equipment-item="${escape(item.id)}" aria-pressed="false">
       <img src="${escape(item.image)}" width="44" height="44" alt="" loading="lazy">
-      <span>${escape(item.name)}<small>${categories[item.kind]}</small></span>
+      <span>${escape(item.name)}<small>${escape([categories[item.kind], item.detail].filter(Boolean).join(' · '))}</small></span>
     </button></li>`).join('');
 
   return `<div class="equipment-page" data-equipment-tool>
     <header class="page-heading">
-      <a class="back-link" href="${escape(prefix + 'games/hsr/index.html')}">← 스타레일 자료실</a>
+      <a class="back-link" href="${escape(gameHref)}">← ${escape(gameLabel)}</a>
       <h1>장비 역검색</h1>
-      <p>붕괴: 스타레일 장비를 골라 추천 캐릭터와 육성 세팅을 찾아보세요.</p>
+      <p>${escape(description)}</p>
     </header>
     <div class="equipment-layout">
       <section class="equipment-picker" aria-labelledby="equipment-picker-title">
@@ -94,15 +100,15 @@ function equipmentPage({ profiles, assets, docs, escape, prefix }) {
       </section>
       <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
         <div class="equipment-results-header">
-          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>${escape(resultLabel)}</h2>
           <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
         </div>
         <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>
         <ul class="equipment-matches" data-equipment-matches></ul>
       </section>
     </div>
-    <script type="application/json" data-equipment-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+    <script type="application/json" data-equipment-data>${JSON.stringify({ ...data, ...(resultLabel !== '추천 캐릭터' && { resultLabel }) }).replace(/</g, '\\u003c')}</script>
   </div>`;
 }
 
-module.exports = { equipmentPage };
+module.exports = { equipmentPage, renderEquipmentPage };

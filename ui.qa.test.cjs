@@ -369,23 +369,28 @@ async function verifyDecemberCalendar(page, home) {
   }
   const tip = page.locator('[data-calendar-tooltip]');
   async function open(id) {
-    await page.locator('[data-calendar-event="' + id + '"]').press('Enter');
+    const { groupEvents, windowFor } = require('./site/calendar.js');
+    const payload = JSON.parse(await page.locator('#game-calendar-data').textContent());
+    const period = windowFor(Date.parse('2026-12-01T12:00:00+09:00'));
+    const row = groupEvents(payload.events, period.today).find(row => row.id === id || row.members?.some(item => item.id === id));
+    await page.locator('[data-calendar-event=' + JSON.stringify(row.id) + ']').press('Enter');
     await tip.waitFor();
+    return row.members ? tip.locator('article').filter({ has: page.locator('[data-check-event="' + id + '"]') }) : tip;
   }
-  await open('zzz-34-premiere');
-  const rewards = tip.locator('.calendar-reward');
+  const premiereEntry = await open('zzz-34-premiere');
+  const rewards = premiereEntry.locator('.calendar-reward');
   const steps = (await rewards.allInnerTexts()).map(text => text.match(/스텁 ([\d,]+)개/)[1]);
   assert.deepEqual([...new Set(steps)], ['300','1,000','2,000','4,000','7,000','10,000','15,000']);
-  const premiere = await tip.innerText();
+  const premiere = await premiereEntry.innerText();
   for (const detail of [/에테르 배터리 × 2/, /조율 튜너 × 1/, /공진 코어 장치 × 2/,
     /밤의 유령」＆「밤의 유령/, /조화의 울림」＆「바다의 메아리/, /종료 후 칩 4개 지급/,
     /종료 후 특별 초대장 2장 지급/, /질주를 기다리며/, /반짝이는 삼중주/, /잠들지 않는 낮/]) assert.match(premiere, detail);
   await page.keyboard.press('Escape');
-  await open('zzz-34-new-eridu-city-fund');
-  const fund = await tip.innerText();
+  const fundEntry = await open('zzz-34-new-eridu-city-fund');
+  const fund = await fundEntry.innerText();
   for (const detail of [/폴리크롬 × 680/, /폴리크롬 × 208/, /별바다와 함께/, /가이드 키트/,
     /은하로 떠나는 모험/, /실전 시뮬레이션룸/, /별도 웹 구매 기한 미확인/]) assert.match(fund, detail);
-  await tip.locator('[data-check-kind="participate"]').check();
+  await fundEntry.locator('[data-check-kind="participate"]').check();
   await page.keyboard.press('Escape');
 
   const deadlines = page.locator('[data-calendar-deadlines]');

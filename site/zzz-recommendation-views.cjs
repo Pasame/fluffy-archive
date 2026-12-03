@@ -3,6 +3,7 @@ const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { renderFormationSelector } = require('./zzz-formation-views.cjs');
 const { formationSeatNotes } = require('./zzz-formation-seat-notes.cjs');
 const { renderBangbooTeamCard } = require('./zzz-bangboo.cjs');
+const { battleReplacementTeams } = require('./zzz-recommendation-data.cjs');
 
 const bossPath = 'games/zzz/bosses/index.html';
 
@@ -159,38 +160,70 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
   return { teamCard };
 }
 
+function encounterAgentRecommendations(recommendations, agentId) {
+  const { teams, encounters, bosses, stages } = bossRecommendations(recommendations);
+  const names = new Map(bosses.map(({ id, name }) => [id, name]));
+  const records = [...encounters.values()].flat().concat(stages);
+  return records.flatMap(({ rotation, encounter, available }) => {
+    const shown = available.map(item => item.teamSnapshot ?? teams.get(item.teamId));
+    const direct = shown.find(team => team.members.some(member => member.agentId === agentId));
+    const label = names.get(encounter.bossId);
+    if (direct) return [{ rotation, encounter, label, team: direct, kind: 'direct' }];
+    const candidates = shown.flatMap(team => battleReplacementTeams(team, teams)
+      .filter(option => option.newAgents.includes(agentId)).map(option => ({ rotation, encounter, label, team, ...option })));
+    const replacement = candidates.find(option => option.kind === 'single') ?? candidates[0];
+    return replacement ? [replacement] : [];
+  });
+}
+
+const rotationTime = value => Date.parse(value?.length === 10 ? value + 'T00:00:00+09:00' : value);
+
+function agentBossRecommendations(agent, recommendations, prefix, escape) {
+  const rows = encounterAgentRecommendations(recommendations, agent.id);
+  if (!rows.length) return '';
+  const { bossAtlasRoutes } = require('./zzz-boss-atlas.cjs');
+  const routes = bossAtlasRoutes(recommendations);
+  const periods = (recommendations.rotations || []).map(rotation =>
+    [rotation.id, rotation.mode, rotationTime(rotation.start), rotationTime(rotation.end)]);
+  const priority = ({ rotation, encounter }) => rotation.mode === 'shiyu-defense' && encounter.room ? 0
+    : encounter.difficulty === '시련' ? 1 : encounter.difficulty === '절망' ? 2 : 3;
+  const tag = ({ rotation, encounter }) => rotation.mode === 'shiyu-defense'
+    ? encounter.room ? `시유·${encounter.room}` : '시유'
+    : encounter.difficulty === '절망' ? '절망' : `강습·${encounter.position}`;
+  const action = { direct: '직접 출전', single: '한 자리 교체', pair: '두 자리 함께 교체', reorder: '순서와 멤버 변경' };
+  const historyOrder = (a, b) => (rotationTime(b.rotation.start) || 0) - (rotationTime(a.rotation.start) || 0)
+    || priority(a) - priority(b) || a.encounter.id.localeCompare(b.encounter.id);
+  const row = record => {
+    const { rotation, encounter, team, label, kind, teamId } = record;
+    const route = routes.get(encounter.id) ?? `${bossPath}#${encounter.id}`;
+    const path = route.split('#')[0];
+    const params = new URLSearchParams({ team: team.id });
+    if (teamId) params.set('replace', teamId);
+    const href = prefix + path + '?' + params + '#' + encounter.id;
+    return `<li data-zzz-agent-encounter="${escape(rotation.id)}" data-zzz-encounter-priority="${priority(record)}">
+      <a class="text-link zzz-agent-encounter-link" href="${escape(href)}" data-agent-boss="${escape(encounter.id)}"${encounter.bossId ? ` data-agent-boss-id="${escape(encounter.bossId)}"` : ''} data-agent-boss-kind="${kind}"${teamId ? ' data-agent-boss-alternative' : ''}>
+        <span class="zzz-agent-encounter-tag">${escape(tag(record))}</span>
+        <span class="zzz-agent-encounter-copy"><strong>${escape(label || encounter.label)}</strong>
+          <small>${escape([rotation.version, rotation.label, label && encounter.label, action[kind]].filter(Boolean).join(' · '))}</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li>`;
+  };
+  return `<section class="zzz-agent-encounters" data-zzz-agent-encounters="${escape(JSON.stringify(periods))}" aria-labelledby="zzz-agent-encounters-heading">
+    <h3 id="zzz-agent-encounters-heading">보스·전투 추천</h3>
+    <section data-zzz-agent-current hidden><h4>현재 회차</h4><ul class="zzz-boss-links"></ul></section>
+    <p data-zzz-agent-no-current hidden>현재 진행 중인 회차에 등록된 추천이 없습니다.</p>
+    <details class="zzz-other-battles" data-zzz-agent-history><summary>전체 회차 및 기록 · ${rows.length}개</summary>
+      <ul class="zzz-boss-links">${rows.sort(historyOrder).map(row).join('')}</ul></details>
+    <details class="zzz-other-battles" data-zzz-agent-future hidden><summary>예정 회차</summary><ul class="zzz-boss-links"></ul></details>
+  </section>`;
+}
+
 function agentRecommendationContent({ agent, recommendations, agents, prefix, escape, catalogAssets }) {
   const related = recommendations?.agentGuideTeams?.get(agent.id) || [];
-  if (!related.length) return '';
   const { formationCatalog } = require('./zzz-formation-catalog.cjs');
-  const { bossAtlasRoutes } = require('./zzz-boss-atlas.cjs');
-  const bossRoutes = bossAtlasRoutes(recommendations);
   const { teamCard } = teamViews({ agents, prefix, escape, catalogAssets });
-  const selector = renderFormationSelector(formationCatalog({ agent, cards: related, agents }), { agent, agents, prefix, escape, teamCard, catalogAssets });
-  const { teams, encounters, bosses, stages } = bossRecommendations(recommendations);
-  const primary = [];
-  const alternatives = [];
-  const collect = (name, id, rows) => {
-    let anyPrimary = false;
-    for (const { encounter, available } of rows) {
-      const shown = available.map(item => item.teamSnapshot ?? teams.get(item.teamId));
-      const hasPrimary = shown.some(team => team.members.some(member => member.agentId === agent.id));
-      if (hasPrimary) anyPrimary = true;
-      else if (shown.some(team => team.members.some(member => (member.alternatives || []).some(option => option.agentId === agent.id))
-        || (team.variants || []).some(variant => (variant.targetMembers || []).some(member => member.agentId === agent.id)))) {
-        alternatives.push({ id: encounter.id, name, encounter: id === encounter.id ? '' : encounter.label });
-      }
-    }
-    if (anyPrimary) primary.push({ id, name });
-  };
-  for (const boss of bosses) collect(boss.name, boss.id, encounters.get(boss.id) || []);
-  for (const record of stages) collect(record.encounter.label, record.encounter.id, [record]);
-  const links = (items, isAlternative = false) => `<ul class="zzz-boss-links" aria-label="${isAlternative ? '회차에 등록된 대체 가능 편성' : '이 에이전트의 보스별 추천'}">${items.map(item =>
-    `<li><a class="text-link" href="${prefix}${escape(bossRoutes.get(item.id) || `${bossPath}#${item.id}`)}" data-agent-boss="${escape(item.id)}"${isAlternative ? ' data-agent-boss-alternative' : ''}>${escape(item.name)}${item.encounter ? ' · ' + escape(item.encounter) : ''} ${isAlternative ? '<small>교체 가능</small>' : '추천 보기'} <span aria-hidden="true">→</span></a></li>`
-  ).join('')}</ul>`;
-  return selector + (primary.length ? links(primary.slice(0, 2)) : '') +
-    (primary.length > 2 ? `<details class="zzz-other-battles"><summary>다른 전투 추천 ${primary.length - 2}개</summary>${links(primary.slice(2))}</details>` : '') +
-    (alternatives.length ? `<details class="zzz-other-battles"><summary>교체 가능한 회차 ${alternatives.length}개</summary>${links(alternatives, true)}</details>` : '') +
+  const selector = related.length ? renderFormationSelector(formationCatalog({ agent, cards: related, agents }), { agent, agents, prefix, escape, teamCard, catalogAssets }) : '';
+  return selector + agentBossRecommendations(agent, recommendations, prefix, escape) +
     (agent.id === '1581' ? `<details class="zzz-other-battles"><summary>별도 실전 기록</summary>
       <p class="zzz-formation-note">3.3 위험한 강습전 제1기 · 레미엘·피닉스·버니스</p>
       <a class="text-link" href="https://labz55.com/zzzteamforge/en/performance-explorer/rotation/da-3-3-phase-1" target="_blank" rel="noopener noreferrer">해당 회차 기록 보기 <span aria-hidden="true">↗</span></a>
@@ -291,5 +324,5 @@ function bossPage(options) {
 
 module.exports = {
   agentRecommendationContent, bossPage, bossPath, hasBossRecommendations, bossRecommendations, teamViews,
-  bossIntel, encounterView, dateLabel, periodLabel, modeLabels, affinity,
+  bossIntel, encounterView, dateLabel, periodLabel, modeLabels, affinity, encounterAgentRecommendations,
 };

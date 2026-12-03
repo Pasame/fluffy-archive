@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount } = require('./site/calendar.js');
-const { calendarSection, compactEvent } = require('./site/calendar.cjs');
+const { calendarSection, calendarEvents, compactEvent } = require('./site/calendar.cjs');
 const data = require('./site/calendar.json');
 const pickups = require('./site/calendar-pickups.json');
 const now = stamp('2026-11-28T12:00:00+09:00');
@@ -242,6 +242,20 @@ for (const event of data.events) {
   }
 }
 assert.equal(ids.size, data.events.length);
+const decemberProgram = data.events.find(event => event.id === 'genshin-73-special-program');
+assert.equal(decemberProgram.type, 'broadcast');
+assert.equal(stamp(decemberProgram.start), Date.parse('2026-12-04T12:00:00Z'));
+assert.equal(decemberProgram.instant, true);
+const cloudRing = data.events.find(event => event.id === 'nte-15-cloud-ring');
+assert.equal(stamp(cloudRing.start), Date.parse('2026-12-02T21:00:00Z'));
+assert.equal(stamp(cloudRing.end), Date.parse('2026-12-16T21:00:00Z'));
+const tuning = actualWarps.filter(event => event.id.startsWith('wuwa-38-p2-'));
+assert.equal(tuning.length, 6);
+const [tuningRow] = groupEvents(tuning, stamp('2026-12-03'));
+assert.equal(tuningRow.members.length, 6);
+assert.equal(tuningRow.pickups.length, 12);
+assert.ok(tuningRow.pickups.every(pickup => pickup.image && fs.existsSync(pickup.image)));
+assert.equal(stamp(tuningRow.end), Date.parse('2026-12-21T04:00:00Z'));
 assert.deepEqual(new Set(data.events.filter(e => e.type === 'pass').map(e => e.game)), new Set(games.map(g => g.id)));
 // Use exclusive KST boundaries for membership, and preserve announced precision for display.
 const deadlineNow = stamp('2026-12-01T12:00:00+09:00');
@@ -536,7 +550,12 @@ assert.ok(embeddedMatch, 'built index.html embeds compact calendar data');
 const embeddedCalendar = JSON.parse(embeddedMatch[1]);
 assert.equal('coverage' in embeddedCalendar, false, 'embedded calendar omits maintenance coverage metadata');
 assert.ok(embeddedCalendar.versionTimeline && Object.keys(embeddedCalendar.versionTimeline).length >= 5, 'embedded calendar preserves versionTimeline');
-assert.equal(embeddedCalendar.events.length, data.events.length);
+const recommendations = require('./site/zzz-recommendation-data.cjs').loadRecommendations({
+  root: __dirname, docs: require('./site/content.json'), roster: require('./site/zzz-agents.json'),
+});
+const expectedIds = new Set([...data.events.map(event => event.id), ...recommendations.rotations.map(rotation => rotation.id)]);
+assert.deepEqual(new Set(embeddedCalendar.events.map(event => event.id)), expectedIds);
+assert.equal(embeddedCalendar.events.length, expectedIds.size, '교차 등록된 전투는 일정 한 줄에만 표시');
 const sourcePass = data.events.find(event => event.purchaseEnd && event.webPurchaseEnd);
 assert.ok(sourcePass, 'source calendar has a pass with purchaseEnd and webPurchaseEnd');
 const embeddedPass = embeddedCalendar.events.find(event => event.id === sourcePass.id);
@@ -568,7 +587,25 @@ assert.doesNotMatch(renderRow(embeddedAha, window, games), /<a\b/, 'calendar bar
 const forgedPickupDetails = renderDetails({ ...ongoing, pickups: [{ name: '외부', image: 'site/assets/test.png', guideHref: 'https://evil.example/guide' }] }, games, window);
 assert.doesNotMatch(forgedPickupDetails, /href=/, 'external or forged guideHref values are rejected');
 const zzzPickupDetails = renderDetails(embeddedCalendar.events.find(event => event.id === 'zzz-33-severian'), games, window);
-assert.doesNotMatch(zzzPickupDetails, /href=/, 'non-HSR pickups do not receive unverified guide links');
+assert.match(zzzPickupDetails, /href="games\/zzz\/agents\/1631\/index\.html"/);
+assert.equal((zzzPickupDetails.match(/href=/g) || []).length, 1, '세베리안만 도감에 연결한다');
+const crossGame = compactEvent({ game: 'genshin', pickups: [{ name: '동명이인', agentId: '1631' }] });
+assert.equal(crossGame.pickups[0].guideHref, undefined);
+const bogus = compactEvent({ game: 'zzz', pickups: [{ name: '장비', agentId: '99999', guideHref: 'https://example.com' }] });
+assert.equal(bogus.pickups[0].guideHref, undefined);
+const roundId = 'zzz-34-deadly-assault-20261202';
+const currentRound = embeddedCalendar.events.find(event => event.id === roundId);
+const atlasOnly = calendarEvents(data.events.filter(event => event.id !== roundId), recommendations).find(event => event.id === roundId);
+assert.deepEqual([atlasOnly.start, atlasOnly.end, atlasOnly.battles], [currentRound.start, currentRound.end, currentRound.battles]);
+assert.deepEqual(currentRound.battles.map(battle => battle.label), ['강습·1', '강습·2', '강습·3', '절망']);
+assert.equal(currentRound.rewards.find(reward => reward.name === '폴리크롬').quantity, 300);
+for (const battle of currentRound.battles) {
+  const [file, id] = battle.href.split('#');
+  assert.ok(fs.readFileSync(file, 'utf8').includes(`id="${id}"`), '정확한 보스 전투 섹션이 존재한다');
+  assert.ok(renderDetails(currentRound, games).includes(`href="${battle.href}"`));
+}
+assert.doesNotMatch(renderRow(currentRound, window, games), /<a\b/);
+assert.doesNotMatch(renderDetails({ ...currentRound, battles: [{ href: 'https://example.com' }] }, games), /href=/);
 
 // P1-3: KST last-day D-day calculation excludes estimated, unknown, and instant schedules.
 assert.equal(dDay({ ...ongoing, end: '2026-11-29' }, window), 'D-Day', 'date-only next day exclusive ends today KST');

@@ -29,7 +29,7 @@ for (const doc of docs) {
 }
 console.log('PASS archive content has unique IDs, valid related documents and five games');
 
-const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html'];
+const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html', 'tools/zzz-equipment/index.html'];
 const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
@@ -593,6 +593,7 @@ for (const group of partyGroups) {
 }
 expectedSearchImages.set('tools/aha/index.html', [assets.characters['1511'].path]);
 expectedSearchImages.set('tools/hsr-equipment/index.html', [assets.relicSets['308'].pieces.sphere]);
+expectedSearchImages.set('tools/zzz-equipment/index.html', [require('./site/zzz-catalog-assets.json').engines['13004'].path]);
 expectedSearchImages.set('tools/hsr-teams/index.html', ['1204', '1213'].map(id => assets.characters[id].path));
 for (const [index, agent] of zzzAgents.entries()) {
   const href = zzzProfilePages[index];
@@ -722,9 +723,11 @@ for (const [index, page] of zzzProfilePages.entries()) {
   assert.doesNotMatch(html, /http-equiv="refresh"/, `${page} is a real detail page`);
 }
 for (const page of archiveToolPages) {
+  const game = page.split('/')[1].split('-')[0];
+  const gameHub = fs.readFileSync(`games/${game}/index.html`, 'utf8');
   assert.ok(homeOg.includes(`href="${page}"`), `home links to ${page}`);
-  assert.ok(hsr.includes(`href="../../${page}"`), `HSR catalog links to ${page}`);
-  assert.ok(searchPageHtml.includes(`href="../${page}" data-entry data-game="hsr" data-kind="tool"`), `search indexes ${page}`);
+  assert.ok(gameHub.includes(`href="../../${page}"`), `${game} catalog links to ${page}`);
+  assert.ok(searchPageHtml.includes(`href="../${page}" data-entry data-game="${game}" data-kind="tool"`), `search indexes ${page}`);
   assert.ok(sitemap.includes(`<loc>https://pasame.github.io/fluffy-archive/${page}</loc>`));
 }
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/guides/hsr-elation-hypercarry/index.html</loc>'));

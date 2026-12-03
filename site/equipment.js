@@ -3,7 +3,7 @@
   if (!root) return;
 
   const get = id => root.querySelector(`[data-equipment-${id}]`);
-  const { items, characters, categories } = JSON.parse(get('data').textContent);
+  const { items, characters, categories, resultLabel = '추천 캐릭터' } = JSON.parse(get('data').textContent);
   const query = get('query');
   const filters = [...root.querySelectorAll('[data-equipment-filter]')];
   const buttons = new Map([...root.querySelectorAll('[data-equipment-item]')]
@@ -14,14 +14,40 @@
   const back = get('return');
   const options = get('options');
   const normalize = text => text.normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu, '');
+  const initials = text => text.replace(/[가-힣]/g, syllable => syllable.normalize('NFD')[0]);
   const searchableItems = items.map(item => ({
     item,
-    terms: [item.name, ...(item.aliases || [])].map(normalize),
+    terms: [...new Set([item.name, ...(item.aliases || [])].map(normalize).flatMap(name => [name, initials(name)]))],
     button: buttons.get(item.id),
   }));
   let kind = '';
   let selected;
   let visible = [];
+
+  function saveSelection() {
+    if (!window.location?.href || !window.history?.replaceState) return;
+    try {
+      const url = new URL(window.location.href);
+      for (const [key, value] of [['q', query.value.slice(0, 80)], ['kind', kind], ['equipment', selected?.id]]) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+    } catch { /* Search remains usable when static file history is restricted. */ }
+  }
+
+  function restoreSelection() {
+    let params;
+    try { params = window.location?.href && new URL(window.location.href).searchParams; }
+    catch { /* Browser history is not required for equipment search. */ }
+    if (params) {
+      query.value = (params.get('q') || '').slice(0, 80);
+      const requestedKind = params.get('kind');
+      setKind(Object.hasOwn(categories, requestedKind) ? requestedKind : '');
+      const item = visible.find(option => option.item.id === params.get('equipment'))?.item;
+      if (selected !== item) show(item);
+    } else filter();
+  }
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -30,26 +56,30 @@
     return node;
   }
 
-  function resultCard({ character, recommendations }) {
+  function resultCard(item, { character, recommendations }) {
     const profile = characters[character];
     const card = element('li', 'equipment-match');
     card.dataset.equipmentCharacter = character;
     const heading = element('h3');
     const guide = element('a', 'equipment-character');
     guide.href = profile.href + recommendations[0].suffix;
+    guide.dataset.equipmentLink = [item.id, character, 'profile'].join(':');
     const portrait = element('img');
     portrait.src = profile.image;
     portrait.alt = '';
     portrait.width = 52;
     portrait.height = 52;
     portrait.loading = 'lazy';
-    guide.append(portrait, element('span', '', profile.name));
+    const identity = element('span', '', profile.name);
+    if (profile.status) identity.append(element('small', 'equipment-character-status', profile.status));
+    guide.append(portrait, identity);
     heading.append(guide);
     const links = element('ul', 'equipment-recommendations');
-    for (const recommendation of recommendations) {
+    for (const [index, recommendation] of recommendations.entries()) {
       const entry = element('li');
       const link = element('a', '', recommendation.name);
       link.href = profile.href + recommendation.suffix;
+      link.dataset.equipmentLink = [item.id, character, 'recommendation', index].join(':');
       if (recommendation.detail) link.append(element('small', '', recommendation.detail));
       entry.append(link);
       links.append(entry);
@@ -62,12 +92,12 @@
     buttons.get(selected?.id)?.setAttribute('aria-pressed', 'false');
     selected = item;
     buttons.get(item?.id)?.setAttribute('aria-pressed', 'true');
-    title.textContent = item?.name || '추천 캐릭터';
+    title.textContent = item?.name || resultLabel;
     back.hidden = !item;
     get('result-count').textContent = item
-      ? `${categories[item.kind]} · 추천 캐릭터 ${item.matches.length}명`
+      ? [categories[item.kind], item.detail, item.matches.length ? `${resultLabel} ${item.matches.length}명` : '확인된 추천 없음'].filter(Boolean).join(' · ')
       : '장비를 선택해 주세요.';
-    list.replaceChildren(...(item?.matches.map(resultCard) || []));
+    list.replaceChildren(...(item?.matches.map(match => resultCard(item, match)) || []));
   }
 
   function filter() {
@@ -93,6 +123,7 @@
 
   function select(item, keyboard) {
     show(item);
+    saveSelection();
     if (keyboard || window.matchMedia('(max-width: 760px)').matches) title.focus();
   }
 
@@ -103,9 +134,13 @@
     button.addEventListener('click', () => {
       const next = button.dataset.equipmentFilter;
       setKind(kind === next ? '' : next);
+      saveSelection();
     });
   }
-  query.addEventListener('input', filter);
+  query.addEventListener('input', () => {
+    filter();
+    saveSelection();
+  });
   get('search').addEventListener('submit', event => {
     event.preventDefault();
     if (visible.length === 1) select(visible[0].item, true);
@@ -115,8 +150,10 @@
     query.value = '';
     show();
     setKind('');
+    saveSelection();
     query.focus();
   });
   back.addEventListener('click', () => buttons.get(selected?.id)?.focus());
-  filter();
+  window.addEventListener?.('popstate', restoreSelection);
+  restoreSelection();
 })();

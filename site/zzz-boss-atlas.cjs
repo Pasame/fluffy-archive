@@ -1,4 +1,5 @@
 const { catalogAssetPath, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
+const { renderRoomPlanner } = require('./zzz-room-planner.cjs');
 
 const bossAtlasPath = 'games/zzz/bosses/index.html';
 const bossDetailPath = id => 'games/zzz/bosses/' + id + '/index.html';
@@ -185,14 +186,14 @@ function bossAtlasPage(options) {
         '">' + tile(boss, { release }) + '</li>').join('') + '</ul></div>' : '';
   }
 
-  const bossList = bosses.length ? '<div class="zzz-atlas-tools" hidden data-zzz-boss-tools>' +
+  const bossSearch = bosses.length ? '<div class="zzz-atlas-tools" hidden data-zzz-boss-tools>' +
     '<label class="search-box character-search zzz-boss-search"><span class="sr-only">보스 이름·변형 또는 초성 검색</span><span aria-hidden="true">⌕</span>' +
     '<input type="search" maxlength="80" placeholder="이름·변형 또는 초성 검색" aria-controls="zzz-atlas-strip zzz-boss-history" data-zzz-boss-search></label>' +
     '<label hidden class="zzz-atlas-toggle" data-zzz-boss-toggle-label>' +
     '<input type="checkbox" data-zzz-boss-active aria-controls="zzz-boss-history"> 현재 시유·강습 보스만</label></div>' +
     '<p class="result-count" role="status" data-zzz-boss-count>' + bosses.length + '종</p>' +
-    strips +
-    '<section class="zzz-atlas-history" id="zzz-boss-history" aria-labelledby="zzz-history-title" data-zzz-boss-history>' +
+    strips : '';
+  const bossHistory = bosses.length ? '<section class="zzz-atlas-history" id="zzz-boss-history" aria-labelledby="zzz-history-title" data-zzz-boss-history>' +
     '<h2 id="zzz-history-title">출현 기록</h2>' +
     archiveGroup(bosses.filter(row => row.release), false) + archiveGroup(bosses.filter(row => !row.release), true) +
     '</section><p class="empty-state" data-zzz-boss-empty hidden>이 조건에 맞는 보스가 없습니다.</p>' : '';
@@ -205,9 +206,13 @@ function bossAtlasPage(options) {
       ' · ' + escape(encounter.label) + '</h2></div>' + encounterView(record, teamCard, teams, { catalogAssets, prefix, escape }) +
       '<a class="text-link zzz-boss-list-link" href="#zzz-boss-list">보스 목록으로 ↑</a></section>';
   }).join('');
+  const roomPlanner = renderRoomPlanner({ recommendations, agents, prefix,
+    encounterHref: (bossId, encounterId) => bossId
+      ? prefix + bossEncounterPath(bossId, encounterId) : '#' + encounterId });
   return '<div class="zzz-boss-page zzz-atlas-page" data-zzz-boss-atlas>' + heading + tabs +
-    '<nav class="zzz-boss-index" id="zzz-boss-list" aria-label="보스와 지점 선택">' +
-    '<h2 class="sr-only">시유·강습 보스</h2>' + bossList + positionsList +
+    '<nav class="zzz-boss-index" id="zzz-boss-list" aria-label="보스 검색과 현재 보스">' +
+    '<h2 class="sr-only">시유·강습 보스</h2>' + bossSearch + '</nav>' + roomPlanner +
+    '<nav class="zzz-boss-index" aria-label="보스 출현 기록과 지점">' + bossHistory + positionsList +
     (codexTime ? '<p class="zzz-boss-cutoff">도감 확인 기준 ' + dateLabel(codexTime, escape) + ' KST</p>' : '') +
     '</nav>' + stageSections +
     '<script type="application/json" data-zzz-boss-routes>' + jsonScript(routes) + '</script></div>';

@@ -204,8 +204,11 @@ function selectTeam(team, data, lookups, agents, rotations, sources) {
       const i = changed[0] - 1;
       members[i].alternatives.push({ ...details, agentId: other.members[i].agentId });
     } else {
-      const changes = changed.map(slot => ({ fromAgentId: members[slot - 1].agentId, toAgentId: other.members[slot - 1].agentId }));
-      variants.push({ ...details, changes });
+      const targetMembers = other.members.map(({ agentId, role }) => ({ agentId, role }));
+      const changes = changed.map(slot => ({ fromAgentId: members[slot - 1].agentId, toAgentId: targetMembers[slot - 1].agentId }));
+      const reordered = targetMembers.some(({ agentId }, index) => members.some((member, before) =>
+        before !== index && member.agentId === agentId));
+      variants.push({ ...details, slots: changed, changes, targetMembers, ...(reordered && { reordered }) });
     }
   }
   return {
@@ -371,6 +374,37 @@ function rotationTeamSnapshot(team, teams, availableMember, verifiedAt) {
   const variants = team.variants?.filter(permitted);
   if (!changed && variants?.length === team.variants?.length) return undefined;
   return { ...team, members, ...(variants && { variants }) };
+}
+
+// Index the exact options the encounter exposes, not the modern agent guide
+// family or an independent combination of per-seat candidates.
+function battleReplacementTeams(team, teams) {
+  const memberIds = members => members?.map(member => member.agentId);
+  const before = memberIds(team.members);
+  function check(option, slots) {
+    const target = teams.get(option.teamId);
+    const after = memberIds(target?.members);
+    if (!after || after.length !== 3 || new Set(after).size !== 3) return null;
+    if (option.targetMembers && memberIds(option.targetMembers).join('/') !== after.join('/')) return null;
+    const changed = lookups.changedTeamSlots(team.members, target.members);
+    if (slots.length !== changed.length || slots.some((slot, i) => slot !== changed[i])) return null;
+    return { slots, teamId: target.id, newAgents: after.filter(agentId => !before.includes(agentId)), target };
+  }
+  const singles = team.members.flatMap((member, index) => (member.alternatives || []).flatMap(option => {
+    const match = check(option, [index + 1]);
+    return match && match.target.members[index].agentId === option.agentId ? [{ ...match, kind: 'single' }] : [];
+  }));
+  const paired = (team.variants || []).flatMap(option => {
+    const target = teams.get(option.teamId);
+    if (!target || option.changes?.length !== 2) return [];
+    const slots = lookups.changedTeamSlots(team.members, target.members);
+    if (slots.length !== 2 || (option.slots && option.slots.join('/') !== slots.join('/')) ||
+        slots.some((position, index) => before[position - 1] !== option.changes[index].fromAgentId ||
+          target.members[position - 1]?.agentId !== option.changes[index].toAgentId)) return [];
+    const match = check(option, slots);
+    return match ? [{ ...match, kind: option.reordered ? 'reorder' : 'pair' }] : [];
+  });
+  return [...singles, ...paired];
 }
 
 function selectRotation(rotation, data, lookups, agents, openings, sources, teams, verifiedAt) {
@@ -618,4 +652,4 @@ function loadRecommendations({
   return result;
 }
 
-module.exports = { loadRecommendations };
+module.exports = { loadRecommendations, battleReplacementTeams };

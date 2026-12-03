@@ -1,0 +1,93 @@
+const { bangbooPath, recommendBangboo } = require('./zzz-bangboo.cjs');
+const { agentProfilePath } = require('./zzz-agent-profile.cjs');
+
+const modeKeys = { 'shiyu-defense': 'shiyu', 'deadly-assault': 'trial' };
+const evidenceLabels = { clear: '실전 기록', guide: '전투 공략', interaction: '효과·스킬 대조' };
+const time = date => Date.parse(date?.length === 10 ? date + 'T00:00:00+09:00' : date);
+const local = date => date.replace('T', ' ').replace('+09:00', '').replace(/(\d{2}:\d{2}):00$/, '$1');
+const sourceLinks = sources => (sources || []).filter(source => /^https:\/\//i.test(source?.url || ''))
+  .map(({ url, label }) => ({ url, label }));
+
+function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encounterHref = () => '' }) {
+  const people = new Map(agents.map(agent => [agent.id, agent]));
+  const teams = new Map((recommendations?.teams || []).map(team => [team.id, team]));
+  const bosses = new Map((recommendations?.bosses || []).map(boss => [boss.id, boss]));
+  const usedPeople = new Set();
+
+  function packTeam(team, rotation, details) {
+    const members = team?.members?.map(member => member.agentId) || [];
+    if (!team || !details.sources.length || (team.scope !== 'general' && team.rotationId !== rotation.id)
+      || members.length !== 3 || new Set(members).size !== 3
+      || members.some(id => !people.has(id) || people.get(id).releaseStatus === 'upcoming')) return null;
+    members.forEach(id => usedPeople.add(id));
+    const { representative, alternatives } = recommendBangboo(team.members, { agents, teamId: team.id });
+    const rows = [representative, ...alternatives].filter(Boolean);
+    const bangboos = rows.map(({ item, type, reason }, index) => {
+      const query = new URLSearchParams({ party: members.join(','), boos: rows.map(row => row.item.id).join(',') });
+      return { id: item.id, name: item.name, image: prefix + item.image,
+        href: prefix + bangbooPath(item.id) + '?' + query, type, reason, alternative: index > 0 };
+    });
+    return { id: team.id, name: team.name, members, bangboos, ...details };
+  }
+
+  const rotations = (recommendations?.rotations || []).flatMap(rotation => {
+    const mode = modeKeys[rotation.mode];
+    const start = time(rotation.start), end = time(rotation.end);
+    if (!mode || !(start < end)) return [];
+    const frontier = mode === 'shiyu' ? Math.max(0, ...rotation.encounters.map(e => e.frontier || 0)) : 0;
+    const rooms = [1, 2, 3].map(number => {
+      const room = rotation.encounters.find(encounter => mode === 'shiyu'
+        ? encounter.frontier === frontier && encounter.room === number
+        : encounter.difficulty === '시련' && encounter.position === number);
+      const label = mode === 'shiyu' ? `${frontier ? frontier + '지점 · ' : ''}${number}번 방` : `시련 ${number}`;
+      const direct = new Map(), linked = new Map();
+      for (const record of room?.recommendations || []) {
+        const team = record.teamSnapshot ?? teams.get(record.teamId);
+        const evidence = evidenceLabels[record.evidence];
+        if (!evidence) continue;
+        const primary = packTeam(team, rotation, { direct: true, evidence, reason: record.reason, sources: sourceLinks(record.sources) });
+        if (!primary) continue;
+        direct.set(primary.id, primary);
+        // A room inherits a single step from an authored rotation snapshot. Do not
+        // mix candidates across seats, follow another substitution, or add a generic team.
+        const options = [...team.members.flatMap(member => member.alternatives || []), ...(team.variants || [])];
+        for (const option of options) {
+          if (linked.has(option.teamId)) continue;
+          const alternative = packTeam(teams.get(option.teamId), rotation, { direct: false, evidence: '등록된 교체',
+            reason: option.condition, from: primary.name, sources: sourceLinks(option.sources) });
+          if (alternative) linked.set(alternative.id, alternative);
+        }
+      }
+      return { number, label, id: room?.id ?? '', bossId: room?.bossId ?? '',
+        boss: bosses.get(room?.bossId)?.name || '', href: room ? encounterHref(room.bossId, room.id) : '',
+        teams: [...direct.values(), ...[...linked.values()].filter(team => !direct.has(team.id))] };
+    });
+    return [{ id: rotation.id, mode, start, end, label: `${rotation.version} · ${rotation.label}`,
+      period: `${local(rotation.start)} ~ ${local(rotation.end)} KST`, rooms }];
+  });
+
+  return { rotations, people: Object.fromEntries([...usedPeople].map(id => {
+    const { name, portrait } = people.get(id);
+    return [id, { name, portrait: portrait ? prefix + portrait : '', href: prefix + agentProfilePath(id) }];
+  })) };
+}
+
+function renderRoomPlanner(options) {
+  const data = buildRoomPlannerData(options);
+  const json = JSON.stringify(data).replace(/[<&>\u2028\u2029]/g, char =>
+    '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+  return `<section class="zzz-room-planner" id="zzz-room-planner" aria-labelledby="zzz-room-planner-title" data-zzz-room-planner hidden>
+    <header><h2 id="zzz-room-planner-title">세 방 함께 짜기</h2>
+      <p>한 방을 고정하면 나머지 두 방의 편성을 다시 찾습니다.</p></header>
+    <div class="zzz-room-planner__modes" role="group" aria-label="편성할 콘텐츠">
+      <button type="button" data-zzz-room-mode="shiyu" aria-pressed="false" aria-controls="zzz-room-planner-rooms">시유 방어전</button>
+      <button type="button" data-zzz-room-mode="trial" aria-pressed="false" aria-controls="zzz-room-planner-rooms">강습 시련</button>
+    </div>
+    <p class="zzz-room-planner__period" data-zzz-room-period></p>
+    <p id="zzz-room-planner-status" class="zzz-room-planner__status" data-zzz-room-status role="status" aria-atomic="true"></p>
+    <div class="zzz-room-planner__rooms" id="zzz-room-planner-rooms" data-zzz-room-rooms></div>
+    <script type="application/json" data-zzz-room-data>${json}</script>
+  </section>`;
+}
+
+module.exports = { buildRoomPlannerData, renderRoomPlanner };

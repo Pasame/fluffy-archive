@@ -28,12 +28,14 @@
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
@@ -98,7 +100,7 @@
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -156,6 +158,7 @@
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
@@ -165,7 +168,8 @@
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
-      member, bossId: link.dataset.zzzBossLink, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
@@ -195,7 +199,8 @@
     const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
     const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
       .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
-    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
     const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
       : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
     const archivedBoss = !link && saved.bossId && links.find(anchor =>
@@ -218,8 +223,8 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../site/styles.css?v=cec6b5329d59">
-    <script src="../site/app.js?v=953f6f8df8c3" defer></script>
+    <link rel="stylesheet" href="../site/styles.css?v=b036994ecd54">
+    <script src="../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -272,7 +277,7 @@
     <option value="bangboo">방부</option>
             </select></label>
         </div>
-        <p class="result-count" data-count role="status">자료 329개</p>
+        <p class="result-count" data-count role="status">자료 330개</p>
         <div class="doc-grid">
       <a class="doc-card" href="../guides/hsr-aha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에이언즈★아하" data-search-aliases="" data-search="에이언즈★아하 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 환락 「아하」가 처음 울리는 순간 슈룸 모험기 기본 세팅 꿈같은 유희 속 별을 밝히는 연극인 신의 순간의 조건별 대안 부러진 용골 사도 지정 → 원력 8pt 필살기 · 환락만상 3턴 동안 아군 승격 운영 주 딜러를 사도로 지정. 사도·자신의 행동과 웃음 40pt 달성으로 확보. 8pt에서 필살기, 승격은 3턴. 행적 순서 특성 전투 스킬 일반 공격. 승급 4단계 치유·실드 획득 먼저. 기초 속도 +12 팀 방어력 무시 16% 다른 단일 아군에게 사용 시 +10pt와 부여. 효과 1턴 재사용 대기. 환락도 +20% 후 적 받는 피해 +10% 2턴.">
         <div class="doc-top">
@@ -1026,7 +1031,7 @@
         <p>물리 약점 격파로 특성 공격력 · 필살기 단일/확산 분기</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/zzz-first-squad/index.html" data-entry data-game="zzz" data-kind="guide" data-search-name="" data-search-aliases="" data-search="교활한 토끼굴로 배우는 첫 편성과 W-엔진 젠레스 존 제로 ZZZ 입문 가이드 디스크 그로기 엔비로 그로기를 만들고 니콜의 지원을 받은 빌리로 공격해 보세요. W-엔진의 특성과 6번 디스크의 주 옵션부터 확인합니다. 한 번에 공격 몰아주기 토끼굴의 빌리 키드(강공), 엔비 데마라(격파), 니콜 데마라(지원)를 함께 편성해 세 역할을 익혀 적의 수치를 쌓고, 스킬로 방어력을 낮춘 뒤 공격하는 흐름입니다. 엔비의 일반 3타 뒤에 강화 특수 스킬을 이어 쓰면 빠르게 쌓을 수 있습니다. 에너지가 부족하면 공격을 길게 눌러 낙뢰를 써 적이 그로기에 들어가면 콤보 스킬이나 방어력 감소를 걸고, 빌리의 가세요. 멤버를 바꿀 때는 각 에이전트의 핵심 스킬에서 ‘추가 능력’ 발동 조건을 확인하세요. 조건은 에이전트마다 다릅니다. 강화는 W-엔진과 옵션 W-엔진은 에이전트와 특성이 맞아야 전용 효과가 적용됩니다. 보유한 강공 중 맞추기 쉬운 장비를 골라 먼저 강화해 그로기까지 오래 걸리면 격파 디스크를 디스크는 옵션이 충격력인 장비부터 보고, 보유 중이라면 쇼크스타 디스코 2세트도 맞춰 자주 쓰고 싶다면 에너지 자동 회복 옵션을">
+      <a class="doc-card" href="../guides/zzz-first-squad/index.html" data-entry data-game="zzz" data-kind="guide" data-search-name="교활한 토끼굴로 배우는 첫 편성과 W-엔진" data-search-aliases="" data-search="교활한 토끼굴로 배우는 첫 편성과 W-엔진 젠레스 존 제로 ZZZ 입문 가이드 디스크 그로기 엔비로 그로기를 만들고 니콜의 지원을 받은 빌리로 공격해 보세요. W-엔진의 특성과 6번 디스크의 주 옵션부터 확인합니다. 한 번에 공격 몰아주기 토끼굴의 빌리 키드(강공), 엔비 데마라(격파), 니콜 데마라(지원)를 함께 편성해 세 역할을 익혀 적의 수치를 쌓고, 스킬로 방어력을 낮춘 뒤 공격하는 흐름입니다. 엔비의 일반 3타 뒤에 강화 특수 스킬을 이어 쓰면 빠르게 쌓을 수 있습니다. 에너지가 부족하면 공격을 길게 눌러 낙뢰를 써 적이 그로기에 들어가면 콤보 스킬이나 방어력 감소를 걸고, 빌리의 가세요. 멤버를 바꿀 때는 각 에이전트의 핵심 스킬에서 ‘추가 능력’ 발동 조건을 확인하세요. 조건은 에이전트마다 다릅니다. 강화는 W-엔진과 옵션 W-엔진은 에이전트와 특성이 맞아야 전용 효과가 적용됩니다. 보유한 강공 중 맞추기 쉬운 장비를 골라 먼저 강화해 그로기까지 오래 걸리면 격파 디스크를 디스크는 옵션이 충격력인 장비부터 보고, 보유 중이라면 쇼크스타 디스코 2세트도 맞춰 자주 쓰고 싶다면 에너지 자동 회복 옵션을">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 입문 가이드</span><img class="doc-avatar" src="../site/assets/games/zzz.jpg" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1034,7 +1039,7 @@
         <p>엔비로 그로기를 만들고 니콜의 지원을 받은 빌리로 공격해 보세요. W-엔진의 특성과 6번 디스크의 주 옵션부터 확인합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/genshin-first-party/index.html" data-entry data-game="genshin" data-kind="guide" data-search-name="" data-search-aliases="" data-search="첫 파티의 원소 반응과 성유물 고르기 원신 GENSHIN 입문 가이드 무기 반응 케이아와 바바라로 빙결을 연습하고, 주력 캐릭터의 무기·특성과 주 옵션에 먼저 투자하세요. 물과 얼음으로 빙결 연습하기 처음에는 자주 조작할 캐릭터를 고르고, 원소를 부착할 동료와 치유 또는 보호막을 맡을 동료를 넣어 보세요. 한 캐릭터가 여러 역할을 수 있어 남는 자리는 탐험에 필요한 원소나 유형으로 채워도 됩니다. 바바라의 일반 공격으로 적에게 물을 묻힌 뒤 케이아의 원소전투 스킬을 맞히면 연습할 있습니다. 스킬로는 체력도 회복할 스킬은 출전 캐릭터에게도 부착합니다. 얼음 공격을 하는 적 앞에서는 자신이 빙결될 있으니 사용 타이밍을 조절하세요. 모험 등급 45 전에 우선할 강화 쓰는 레벨과 돌파, 레벨, 전투에서 사용하는 특성부터 올리세요. 성유물은 탐험이나 보스에서 얻은 장비를 활용하면 초반 육성 재료를 아낄 공격력에 비례해 피해를 주는 캐릭터라면 죽음의 깃털이나 공격력% 옵션부터 살펴보세요. 원소폭발이 매번 준비되지 않는 캐릭터는 충전 효율 옵션을 써 4세트를 맞추기 어렵다면 쓸 만한 옵션과 2세트 조합부터 활용하세요. 비경 반복은 최고 난이도를 열 있는 이후로 미뤄도">
+      <a class="doc-card" href="../guides/genshin-first-party/index.html" data-entry data-game="genshin" data-kind="guide" data-search-name="첫 파티의 원소 반응과 성유물 고르기" data-search-aliases="" data-search="첫 파티의 원소 반응과 성유물 고르기 원신 GENSHIN 입문 가이드 무기 반응 케이아와 바바라로 빙결을 연습하고, 주력 캐릭터의 무기·특성과 주 옵션에 먼저 투자하세요. 물과 얼음으로 빙결 연습하기 처음에는 자주 조작할 캐릭터를 고르고, 원소를 부착할 동료와 치유 또는 보호막을 맡을 동료를 넣어 보세요. 한 캐릭터가 여러 역할을 수 있어 남는 자리는 탐험에 필요한 원소나 유형으로 채워도 됩니다. 바바라의 일반 공격으로 적에게 물을 묻힌 뒤 케이아의 원소전투 스킬을 맞히면 연습할 있습니다. 스킬로는 체력도 회복할 스킬은 출전 캐릭터에게도 부착합니다. 얼음 공격을 하는 적 앞에서는 자신이 빙결될 있으니 사용 타이밍을 조절하세요. 모험 등급 45 전에 우선할 강화 쓰는 레벨과 돌파, 레벨, 전투에서 사용하는 특성부터 올리세요. 성유물은 탐험이나 보스에서 얻은 장비를 활용하면 초반 육성 재료를 아낄 공격력에 비례해 피해를 주는 캐릭터라면 죽음의 깃털이나 공격력% 옵션부터 살펴보세요. 원소폭발이 매번 준비되지 않는 캐릭터는 충전 효율 옵션을 써 4세트를 맞추기 어렵다면 쓸 만한 옵션과 2세트 조합부터 활용하세요. 비경 반복은 최고 난이도를 열 있는 이후로 미뤄도">
         <div class="doc-top">
           <span class="eyebrow">원신 · 입문 가이드</span><img class="doc-avatar" src="../site/assets/games/genshin.jpg" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1042,7 +1047,7 @@
         <p>케이아와 바바라로 빙결을 연습하고, 주력 캐릭터의 무기·특성과 성유물 주 옵션에 먼저 투자하세요.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/nte-first-esper-cycle/index.html" data-entry data-game="nte" data-kind="guide" data-search-name="" data-search-aliases="" data-search="제로와 함께 시작하는 에스퍼 사이클 이환 NTE 입문 가이드 아크 카트리지 빛 속성 령 또는 상 동료를 조합해 사이클을 발동하고, 아크·카트리지·드라이브를 설정하세요. 4인 파티에서 한 가지 만들기 사이클은 속성표에서 이웃한 속성을 가진 캐릭터 사이에서 발동합니다. 처음에는 속성인 제로를 넣고, 령이나 동료 중 보유한 캐릭터와 짝을 지어 보세요. 빛과 령은 블라썸을 만들어 주변 적에게 범위 피해를 줍니다. 상은 레모라로 적의 이동과 공격을 늦춥니다. 제로의 스킬로 게이지를 채우고, 전투 초상화가 빛나는 호환 동료로 교체해 지원 스킬을 맞혀 남은 자리는 주력 딜러의 돕는 버프나 치유 역할로 채우세요. 보유 캐릭터의 스킬 설명에서 선택한 사이클과 발동하는 효과가 있는지도 확인해 아크를 먼저 고르고 콘솔 채우기 아크는 장착 유형이 맞아야 쓸 수 있습니다. 예를 들어 제로는 고체 장착합니다. 초반에는 자주 쓰는 유형과 맞는 하나를 골라 강화하세요. 화면에서 세트 효과의 조건을 확인하고, 콘솔에 충족하는 드라이브 모듈을 끼워 콘솔은 3형 드라이브를 장착하면 공격력이 오릅니다. 빈 칸에 3형을 시험하고, 효과를 맞출 때 필요한 나머지 모양을 배치하세요.">
+      <a class="doc-card" href="../guides/nte-first-esper-cycle/index.html" data-entry data-game="nte" data-kind="guide" data-search-name="제로와 함께 시작하는 에스퍼 사이클" data-search-aliases="" data-search="제로와 함께 시작하는 에스퍼 사이클 이환 NTE 입문 가이드 아크 카트리지 빛 속성 령 또는 상 동료를 조합해 사이클을 발동하고, 아크·카트리지·드라이브를 설정하세요. 4인 파티에서 한 가지 만들기 사이클은 속성표에서 이웃한 속성을 가진 캐릭터 사이에서 발동합니다. 처음에는 속성인 제로를 넣고, 령이나 동료 중 보유한 캐릭터와 짝을 지어 보세요. 빛과 령은 블라썸을 만들어 주변 적에게 범위 피해를 줍니다. 상은 레모라로 적의 이동과 공격을 늦춥니다. 제로의 스킬로 게이지를 채우고, 전투 초상화가 빛나는 호환 동료로 교체해 지원 스킬을 맞혀 남은 자리는 주력 딜러의 돕는 버프나 치유 역할로 채우세요. 보유 캐릭터의 스킬 설명에서 선택한 사이클과 발동하는 효과가 있는지도 확인해 아크를 먼저 고르고 콘솔 채우기 아크는 장착 유형이 맞아야 쓸 수 있습니다. 예를 들어 제로는 고체 장착합니다. 초반에는 자주 쓰는 유형과 맞는 하나를 골라 강화하세요. 화면에서 세트 효과의 조건을 확인하고, 콘솔에 충족하는 드라이브 모듈을 끼워 콘솔은 3형 드라이브를 장착하면 공격력이 오릅니다. 빈 칸에 3형을 시험하고, 효과를 맞출 때 필요한 나머지 모양을 배치하세요.">
         <div class="doc-top">
           <span class="eyebrow">이환 · 입문 가이드</span><img class="doc-avatar" src="../site/assets/games/nte.jpg" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1050,7 +1055,7 @@
         <p>빛 속성 제로와 령 또는 상 속성 동료를 조합해 사이클을 발동하고, 아크·카트리지·드라이브를 설정하세요.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/wuwa-first-echo-team/index.html" data-entry data-game="wuwa" data-kind="guide" data-search-name="" data-search-aliases="" data-search="협주 교대와 에코로 첫 파티 맞추기 명조 WUWA 입문 가이드 에코 에너지 편성 에너지를 채워 반주·변주 스킬을 연결하고, 공명자의 역할에 맞춰 메인 에코와 화음 효과를 고릅니다. 반주 받을 공명자 정하기 3인 파티는 딜러, 짧게 출전해 다음 공명자를 지원하는 동료, 치유나 보호막을 맡는 동료로 시작해 보세요. 에너지가 찬 상태에서 교대하면 퇴장 스킬과 등장 변주 스킬이 발동합니다. 산화의 스킬은 일반 공격 피해를 높입니다. 피해 비중이 큰 딜러를 산화 바로 뒤에 출전시켜 벨리나를 보유했다면 치유 역할을 맡길 수 있습니다. 벨리나로 지원한 뒤 협주를 채우고, 산화에서 딜러로 교대하는 순서를 연습해 세트 효과 확인하기 슬롯의 에코는 전투에서 사용할 어빌리티를 정합니다. 에코의 COST 한도 안에서 역할과 맞는 주음 속성을 먼저 고르세요. 산화처럼 반주로 지원한다면 ‘떠오르는 구름’을 살펴보세요. 2세트는 공명 효율을 높이고, 5세트는 쓴 공격력을 벨리나처럼 치유하는 공명자에게는 시 공격력이 오르는 ‘찬란한 광휘’ 5세트를 고려해 강화 재료가 모자라면 주력 딜러가 쓰는 무기와 주요 올리고, 그 유형에 에코부터 강화하세요.">
+      <a class="doc-card" href="../guides/wuwa-first-echo-team/index.html" data-entry data-game="wuwa" data-kind="guide" data-search-name="협주 교대와 에코로 첫 파티 맞추기" data-search-aliases="" data-search="협주 교대와 에코로 첫 파티 맞추기 명조 WUWA 입문 가이드 에코 에너지 편성 에너지를 채워 반주·변주 스킬을 연결하고, 공명자의 역할에 맞춰 메인 에코와 화음 효과를 고릅니다. 반주 받을 공명자 정하기 3인 파티는 딜러, 짧게 출전해 다음 공명자를 지원하는 동료, 치유나 보호막을 맡는 동료로 시작해 보세요. 에너지가 찬 상태에서 교대하면 퇴장 스킬과 등장 변주 스킬이 발동합니다. 산화의 스킬은 일반 공격 피해를 높입니다. 피해 비중이 큰 딜러를 산화 바로 뒤에 출전시켜 벨리나를 보유했다면 치유 역할을 맡길 수 있습니다. 벨리나로 지원한 뒤 협주를 채우고, 산화에서 딜러로 교대하는 순서를 연습해 세트 효과 확인하기 슬롯의 에코는 전투에서 사용할 어빌리티를 정합니다. 에코의 COST 한도 안에서 역할과 맞는 주음 속성을 먼저 고르세요. 산화처럼 반주로 지원한다면 ‘떠오르는 구름’을 살펴보세요. 2세트는 공명 효율을 높이고, 5세트는 쓴 공격력을 벨리나처럼 치유하는 공명자에게는 시 공격력이 오르는 ‘찬란한 광휘’ 5세트를 고려해 강화 재료가 모자라면 주력 딜러가 쓰는 무기와 주요 올리고, 그 유형에 에코부터 강화하세요.">
         <div class="doc-top">
           <span class="eyebrow">명조 · 입문 가이드</span><img class="doc-avatar" src="../site/assets/games/wuwa.jpg" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1058,7 +1063,7 @@
         <p>협주 에너지를 채워 반주·변주 스킬을 연결하고, 공명자의 역할에 맞춰 메인 에코와 화음 효과를 고릅니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-dan-heng-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="단항 감속·바람 저항 관통 파티 붕괴: 스타레일 HSR 브로냐 어공 나타샤 정운 나찰 아스타 스파클 갤러거 어공·브로냐가 단항의 공격 순서를 확보 편성 조건 필살기를 쓰기 전에 특성의 바람 관통이 다른 공격에 소모되지 않도록 확인.">
+      <a class="doc-card" href="../guides/hsr-dan-heng-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="단항 감속·바람 저항 관통 파티" data-search-aliases="" data-search="단항 감속·바람 저항 관통 파티 붕괴: 스타레일 HSR 브로냐 어공 나타샤 정운 나찰 아스타 스파클 갤러거 어공·브로냐가 단항의 공격 순서를 확보 편성 조건 필살기를 쓰기 전에 특성의 바람 관통이 다른 공격에 소모되지 않도록 확인.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1002.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1066,7 +1071,7 @@
         <p>어공·브로냐가 단항의 공격 순서를 확보</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-himeko-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="히메코·헤르타 허구 이야기 파티 붕괴: 스타레일 HSR 히메코 · 헤르타 로빈 갤러거 아스타 완·매 망귀인 영사 화염 약점 적을 먼저 격파해 충전 편성 조건 화염·얼음 약점의 다수 적에서 활용. 충전과 HP 50% 발동 타이밍을 서로 잇습니다.">
+      <a class="doc-card" href="../guides/hsr-himeko-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="히메코·헤르타 허구 이야기 파티" data-search-aliases="" data-search="히메코·헤르타 허구 이야기 파티 붕괴: 스타레일 HSR 히메코 · 헤르타 로빈 갤러거 아스타 완·매 망귀인 영사 화염 약점 적을 먼저 격파해 충전 편성 조건 화염·얼음 약점의 다수 적에서 활용. 충전과 HP 50% 발동 타이밍을 서로 잇습니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1003.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1074,7 +1079,7 @@
         <p>화염 약점 적을 먼저 격파해 히메코 충전</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-welt-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="웰트 무중력·허수 딜러 파티 붕괴: 스타레일 HSR 선데이 페라 어벤츄린 어공 정운 천야•블레이드 나찰 단항•등황 페라와 웰트가 방어력 감소를 적용 편성 조건 웰트를 딜러로 육성한 경우. 적 지연 덕에 실드 강제 갱신이 줄어드는지 확인.">
+      <a class="doc-card" href="../guides/hsr-welt-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="웰트 무중력·허수 딜러 파티" data-search-aliases="" data-search="웰트 무중력·허수 딜러 파티 붕괴: 스타레일 HSR 선데이 페라 어벤츄린 어공 정운 천야•블레이드 나찰 단항•등황 페라와 웰트가 방어력 감소를 적용 편성 조건 웰트를 딜러로 육성한 경우. 적 지연 덕에 실드 강제 갱신이 줄어드는지 확인.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1004.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1082,7 +1087,7 @@
         <p>페라와 웰트가 방어력 감소를 적용</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-arlan-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="아를란 저HP·실드 파티 붕괴: 스타레일 HSR 게파드 정운 아스타 Mar. 7th 단항•등황 어벤츄린 브로냐 피격 전에 실드 편성 조건 회복보다 갱신을 우선해 낮은 HP를 유지하는 편성.">
+      <a class="doc-card" href="../guides/hsr-arlan-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="아를란 저HP·실드 파티" data-search-aliases="" data-search="아를란 저HP·실드 파티 붕괴: 스타레일 HSR 게파드 정운 아스타 Mar. 7th 단항•등황 어벤츄린 브로냐 피격 전에 실드 편성 조건 회복보다 갱신을 우선해 낮은 HP를 유지하는 편성.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1008.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1090,7 +1095,7 @@
         <p>아를란 피격 전에 실드</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-saber-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="세이버 고에너지 필살기 파티 붕괴: 스타레일 HSR 선데이 정운 곽향 브로냐 로빈•서머레토 트리비 케리드라 나찰 아군 필살기로 노심 공명 누적 편성 조건 에너지 넘침을 보존하는 추가 행적을 해금. 선데이보다 세이버가 먼저 행동하면 한 번 더 스킬을 쓸 수 있습니다.">
+      <a class="doc-card" href="../guides/hsr-saber-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="세이버 고에너지 필살기 파티" data-search-aliases="" data-search="세이버 고에너지 필살기 파티 붕괴: 스타레일 HSR 선데이 정운 곽향 브로냐 로빈•서머레토 트리비 케리드라 나찰 아군 필살기로 노심 공명 누적 편성 조건 에너지 넘침을 보존하는 추가 행적을 해금. 선데이보다 세이버가 먼저 행동하면 한 번 더 스킬을 쓸 수 있습니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1014.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1098,7 +1103,7 @@
         <p>아군 필살기로 노심 공명 누적</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-archer-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="아처 연속 전투 스킬 파티 붕괴: 스타레일 HSR 스파클 사이퍼 나찰 은랑 페라 케리드라 링스 갤러거 단항•등황 토오사카 린 사이퍼와 나찰의 일반 공격으로 SP 확보 편성 조건 승급 2단계 최대 +2pt로 전광 충족. 스파클은 상한과 회복을 추가 지원.">
+      <a class="doc-card" href="../guides/hsr-archer-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="아처 연속 전투 스킬 파티" data-search-aliases="" data-search="아처 연속 전투 스킬 파티 붕괴: 스타레일 HSR 스파클 사이퍼 나찰 은랑 페라 케리드라 링스 갤러거 단항•등황 토오사카 린 사이퍼와 나찰의 일반 공격으로 SP 확보 편성 조건 승급 2단계 최대 +2pt로 전광 충족. 스파클은 상한과 회복을 추가 지원.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1015.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1106,7 +1111,7 @@
         <p>사이퍼와 나찰의 일반 공격으로 SP 확보</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-seele-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="제레·은랑 양자 약점 파티 붕괴: 스타레일 HSR 제레 은랑 스파클 부현 링스 단항•등황 페라 애쉬베일 케리드라 로빈•서머레토 1번 제레의 속성을 스킬로 우선 이식 편성 조건 SP 여유에 맞춰 제레를 당기고, 추격이 자동으로 들어갈 적의 HP를 확인합니다.">
+      <a class="doc-card" href="../guides/hsr-seele-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="제레·은랑 양자 약점 파티" data-search-aliases="" data-search="제레·은랑 양자 약점 파티 붕괴: 스타레일 HSR 제레 은랑 스파클 부현 링스 단항•등황 페라 애쉬베일 케리드라 로빈•서머레토 1번 제레의 속성을 스킬로 우선 이식 편성 조건 SP 여유에 맞춰 제레를 당기고, 추격이 자동으로 들어갈 적의 HP를 확인합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1102.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1114,7 +1119,7 @@
         <p>1번 제레의 양자 속성을 은랑 스킬로 우선 이식</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-clara-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="클라라·링스 반격 파티 붕괴: 스타레일 HSR 클라라 링스 로빈 토파즈&amp;복순이 정운 스파클 곽향 단항•등황 Mar. 7th 스킬로 피격 확률을 높임 편성 조건 적 행동을 받아 반격하는 편성입니다. 아군 위치와 공격 범위를 확인합니다.">
+      <a class="doc-card" href="../guides/hsr-clara-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="클라라·링스 반격 파티" data-search-aliases="" data-search="클라라·링스 반격 파티 붕괴: 스타레일 HSR 클라라 링스 로빈 토파즈&amp;복순이 정운 스파클 곽향 단항•등황 Mar. 7th 스킬로 피격 확률을 높임 편성 조건 적 행동을 받아 반격하는 편성입니다. 아군 위치와 공격 범위를 확인합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1107.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1122,7 +1127,7 @@
         <p>링스 스킬로 클라라 피격 확률을 높임</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-sampo-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="삼포·루카 지속 피해 기폭 파티 붕괴: 스타레일 HSR 삼포 · 루카 카프카 곽향 갤러거 풍화·루카 열상 먼저 적용 편성 조건 삼포·루카의 효과 명중을 75%로 맞추면 강화 공격력 지원을 활용할 수 있습니다.">
+      <a class="doc-card" href="../guides/hsr-sampo-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="삼포·루카 지속 피해 기폭 파티" data-search-aliases="" data-search="삼포·루카 지속 피해 기폭 파티 붕괴: 스타레일 HSR 삼포 · 루카 카프카 곽향 갤러거 풍화·루카 열상 먼저 적용 편성 조건 삼포·루카의 효과 명중을 75%로 맞추면 강화 공격력 지원을 활용할 수 있습니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1108.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1130,7 +1135,7 @@
         <p>삼포 풍화·루카 열상 먼저 적용</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-hook-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="후크 연소·화염 피해 파티 붕괴: 스타레일 HSR 아스타 정운 나타샤 계네빈 초구 브로냐 갤러거 영사 스킬로 불 약점 적의 강인성 감소 편성 조건 아스타가 행성 광추를 장착하면 후크의 화염 피해를 추가 지원합니다.">
+      <a class="doc-card" href="../guides/hsr-hook-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="후크 연소·화염 피해 파티" data-search-aliases="" data-search="후크 연소·화염 피해 파티 붕괴: 스타레일 HSR 아스타 정운 나타샤 계네빈 초구 브로냐 갤러거 영사 스킬로 불 약점 적의 강인성 감소 편성 조건 아스타가 행성 광추를 장착하면 후크의 화염 피해를 추가 지원합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1109.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1138,7 +1143,7 @@
         <p>아스타 스킬로 불 약점 적의 강인성 감소</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-topaz-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="토파즈·비소 집중 추가 공격 파티 붕괴: 스타레일 HSR 비소 · 토파즈 토파즈&amp;복순이 로빈 어벤츄린 단항•등황 영사 토파즈로 주 대상에게 부채 증명 편성 조건 복순이와 비소가 같은 표식 적을 때릴 수 있게 적이 교체되면 증명을 옮깁니다.">
+      <a class="doc-card" href="../guides/hsr-topaz-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="토파즈·비소 집중 추가 공격 파티" data-search-aliases="" data-search="토파즈·비소 집중 추가 공격 파티 붕괴: 스타레일 HSR 비소 · 토파즈 토파즈&amp;복순이 로빈 어벤츄린 단항•등황 영사 토파즈로 주 대상에게 부채 증명 편성 조건 복순이와 비소가 같은 표식 적을 때릴 수 있게 적이 교체되면 증명을 옮깁니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1220.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1146,7 +1151,7 @@
         <p>토파즈로 주 대상에게 부채 증명</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-qingque-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="청작 강화 일반 공격·SP 파티 붕괴: 스타레일 HSR 스파클 은랑 나찰 부현 링스 갤러거 페라 한아 필살기와 유지력 평타로 SP 마련 편성 조건 필살기를 써서 같은 패 4장을 얻을 수 있습니다. 패가 맞춰지기 전까지 스킬에 필요한 SP를 남깁니다.">
+      <a class="doc-card" href="../guides/hsr-qingque-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="청작 강화 일반 공격·SP 파티" data-search-aliases="" data-search="청작 강화 일반 공격·SP 파티 붕괴: 스타레일 HSR 스파클 은랑 나찰 부현 링스 갤러거 페라 한아 필살기와 유지력 평타로 SP 마련 편성 조건 필살기를 써서 같은 패 4장을 얻을 수 있습니다. 패가 맞춰지기 전까지 스킬에 필요한 SP를 남깁니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1201.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1154,7 +1159,7 @@
         <p>스파클 필살기와 유지력 평타로 SP 마련</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-jing-yuan-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="경원 기연 성혼 신군 파티 붕괴: 스타레일 HSR 선데이 로빈•서머레토 단항•등황 스파클 천야•블레이드 정운 초구 페라 곽향 스킬·필살기로 공격 단수 누적 편성 조건 보유 전 상한은 10단입니다. 필살기는 경원을 특별 게스트로 지정합니다.">
+      <a class="doc-card" href="../guides/hsr-jing-yuan-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="경원 기연 성혼 신군 파티" data-search-aliases="" data-search="경원 기연 성혼 신군 파티 붕괴: 스타레일 HSR 선데이 로빈•서머레토 단항•등황 스파클 천야•블레이드 정운 초구 페라 곽향 스킬·필살기로 공격 단수 누적 편성 조건 보유 전 상한은 10단입니다. 필살기는 경원을 특별 게스트로 지정합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1204.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1162,7 +1167,7 @@
         <p>경원 스킬·필살기로 신군 공격 단수 누적</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-blade-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="블레이드 HP 소모·치유 파티 붕괴: 스타레일 HSR 브로냐 트리비 히아킨 선데이 링스 사이퍼 은랑 완·매 지옥변으로 소모 시작 편성 조건 행동 전진·치명타·최대 HP·저항 관통을 활용합니다.">
+      <a class="doc-card" href="../guides/hsr-blade-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="블레이드 HP 소모·치유 파티" data-search-aliases="" data-search="블레이드 HP 소모·치유 파티 붕괴: 스타레일 HSR 브로냐 트리비 히아킨 선데이 링스 사이퍼 은랑 완·매 지옥변으로 소모 시작 편성 조건 행동 전진·치명타·최대 HP·저항 관통을 활용합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1205.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1170,7 +1175,7 @@
         <p>블레이드 지옥변으로 HP 소모 시작</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-sushang-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="소상 물리 격파 파티 붕괴: 스타레일 HSR 개척자(화합) 완·매 갤러거 망귀인 영사 한아 루카 스킬과 개척자 필살기로 준비 편성 조건 대상에게 약점이 있을 때 활용. 1돌 스킬 포인트 반환은 이미 격파된 대상에 적용됩니다.">
+      <a class="doc-card" href="../guides/hsr-sushang-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="소상 물리 격파 파티" data-search-aliases="" data-search="소상 물리 격파 파티 붕괴: 스타레일 HSR 개척자(화합) 완·매 갤러거 망귀인 영사 한아 루카 스킬과 개척자 필살기로 준비 편성 조건 대상에게 약점이 있을 때 활용. 1돌 스킬 포인트 반환은 이미 격파된 대상에 적용됩니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1206.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1178,7 +1183,7 @@
         <p>완·매 스킬과 개척자 필살기로 격파 준비</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-yanqing-shield/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="연경 실드 유지 파티 붕괴: 스타레일 HSR 선데이 페라 어벤츄린 브로냐 스파클 로빈 게파드 견고한 칩으로 신검합일을 지키면서 연경의 필살기를 집중합니다.">
+      <a class="doc-card" href="../guides/hsr-yanqing-shield/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="연경 실드 유지 파티" data-search-aliases="" data-search="연경 실드 유지 파티 붕괴: 스타레일 HSR 선데이 페라 어벤츄린 브로냐 스파클 로빈 게파드 견고한 칩으로 신검합일을 지키면서 연경의 필살기를 집중합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1209.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1186,7 +1191,7 @@
         <p>견고한 칩으로 신검합일을 지키면서 연경의 필살기를 집중합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-jingliu-hp/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="경류 전백 HP 소모 파티 붕괴: 스타레일 HSR 선데이 트리비 히아킨 브로냐 개척자(기억) 완·매 백로 곽향 치유와 행동 지원으로 전백의 강화 스킬을 늘립니다.">
+      <a class="doc-card" href="../guides/hsr-jingliu-hp/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="경류 전백 HP 소모 파티" data-search-aliases="" data-search="경류 전백 HP 소모 파티 붕괴: 스타레일 HSR 선데이 트리비 히아킨 브로냐 개척자(기억) 완·매 백로 곽향 치유와 행동 지원으로 전백의 강화 스킬을 늘립니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1212.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1194,7 +1199,7 @@
         <p>치유와 행동 지원으로 전백의 강화 스킬을 늘립니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-imbibitor-lunae-skill-points/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="단항·음월 포인트 소모 파티 붕괴: 스타레일 HSR 스파클 로빈•서머레토 곽향 선데이 한아 갤러거 스파클로 포인트를 확보하고 기연 성혼의 일반 공격형 추가 공격을 발동합니다.">
+      <a class="doc-card" href="../guides/hsr-imbibitor-lunae-skill-points/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="단항·음월 포인트 소모 파티" data-search-aliases="" data-search="단항·음월 포인트 소모 파티 붕괴: 스타레일 HSR 스파클 로빈•서머레토 곽향 선데이 한아 갤러거 스파클로 포인트를 확보하고 기연 성혼의 일반 공격형 추가 공격을 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1213.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1202,7 +1207,7 @@
         <p>스파클로 포인트를 확보하고 기연 성혼의 일반 공격형 추가 공격을 발동합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-xueyi-karma/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="설의 업보·슈퍼 격파 파티 붕괴: 스타레일 HSR 망귀인 완·매 갤러거 개척자(화합) 달리아 영사 추가 강인성을 활용해 업보 스택을 쌓고 공격과 슈퍼 격파를 반복합니다.">
+      <a class="doc-card" href="../guides/hsr-xueyi-karma/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="설의 업보·슈퍼 격파 파티" data-search-aliases="" data-search="설의 업보·슈퍼 격파 파티 붕괴: 스타레일 HSR 망귀인 완·매 갤러거 개척자(화합) 달리아 영사 추가 강인성을 활용해 업보 스택을 쌓고 공격과 슈퍼 격파를 반복합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1214.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1210,7 +1215,7 @@
         <p>추가 강인성을 활용해 업보 스택을 쌓고 추가 공격과 슈퍼 격파를 반복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-kafka-black-swan-dot/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="카프카·블랙 스완 지속 피해 기폭 파티 붕괴: 스타레일 HSR 카프카 블랙 완·매 곽향 히실렌스 초구 계네빈 삼포 갤러거 아르카나와 다른 피해를 쌓아 카프카의 스킬·필살기로 발동합니다.">
+      <a class="doc-card" href="../guides/hsr-kafka-black-swan-dot/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="카프카·블랙 스완 지속 피해 기폭 파티" data-search-aliases="" data-search="카프카·블랙 스완 지속 피해 기폭 파티 붕괴: 스타레일 HSR 카프카 블랙 완·매 곽향 히실렌스 초구 계네빈 삼포 갤러거 아르카나와 다른 피해를 쌓아 카프카의 스킬·필살기로 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1005.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1218,7 +1223,7 @@
         <p>아르카나와 다른 지속 피해를 쌓아 카프카의 스킬·필살기로 발동합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-feixiao-follow-up/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="비소 비황 추가 공격 파티 붕괴: 스타레일 HSR 애쉬베일 로빈 어벤츄린 토파즈&amp;복순이 맥택 Mar. 7th · 수렵 사이퍼 트리비 단항•등황 웰트 은랑 천야•블레이드 선데이 동료의 빈도를 높여 비황을 쌓고 필살기를 반복합니다.">
+      <a class="doc-card" href="../guides/hsr-feixiao-follow-up/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="비소 비황 추가 공격 파티" data-search-aliases="" data-search="비소 비황 추가 공격 파티 붕괴: 스타레일 HSR 애쉬베일 로빈 어벤츄린 토파즈&amp;복순이 맥택 Mar. 7th · 수렵 사이퍼 트리비 단항•등황 웰트 은랑 천야•블레이드 선데이 동료의 빈도를 높여 비황을 쌓고 필살기를 반복합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1220.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1226,7 +1231,7 @@
         <p>동료의 공격 빈도를 높여 비황을 쌓고 비소 필살기를 반복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-yunli-counter/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="운리 막기 반격 파티 붕괴: 스타레일 HSR 선데이 로빈 곽향 정운 트리비 단항•등황 링스 운리가 피격될 순간에 필살기를 사용하고 간파·멸 반격을 가합니다.">
+      <a class="doc-card" href="../guides/hsr-yunli-counter/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="운리 막기 반격 파티" data-search-aliases="" data-search="운리 막기 반격 파티 붕괴: 스타레일 HSR 선데이 로빈 곽향 정운 트리비 단항•등황 링스 운리가 피격될 순간에 필살기를 사용하고 간파·멸 반격을 가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1221.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1234,7 +1239,7 @@
         <p>운리가 피격될 순간에 필살기를 사용하고 간파·멸 반격을 가합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-argenti-ultimate/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="아젠티 광역 필살기 파티 붕괴: 스타레일 HSR 선데이 트리비 곽향 정운 한아 로빈 갤러거 적 다수를 공격해 에너지를 모으고 다음 웨이브에 필살기를 이어갑니다.">
+      <a class="doc-card" href="../guides/hsr-argenti-ultimate/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="아젠티 광역 필살기 파티" data-search-aliases="" data-search="아젠티 광역 필살기 파티 붕괴: 스타레일 HSR 선데이 트리비 곽향 정운 한아 로빈 갤러거 적 다수를 공격해 에너지를 모으고 다음 웨이브에 필살기를 이어갑니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1302.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1242,7 +1247,7 @@
         <p>적 다수를 공격해 에너지를 모으고 다음 웨이브에 필살기를 이어갑니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-dr-ratio-debuff/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="Dr. 레이시오 디버프 추가 공격 파티 붕괴: 스타레일 HSR 초구 로빈 어벤츄린 맥택 토파즈&amp;복순이 은랑 사이퍼 갤러거 초구가 디버프를 먼저 걸고 레이시오가 칠판 공격을 발동합니다.">
+      <a class="doc-card" href="../guides/hsr-dr-ratio-debuff/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="Dr. 레이시오 디버프 추가 공격 파티" data-search-aliases="" data-search="Dr. 레이시오 디버프 추가 공격 파티 붕괴: 스타레일 HSR 초구 로빈 어벤츄린 맥택 토파즈&amp;복순이 은랑 사이퍼 갤러거 초구가 디버프를 먼저 걸고 레이시오가 칠판 공격을 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1305.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1250,7 +1255,7 @@
         <p>초구가 디버프를 먼저 걸고 레이시오가 칠판 추가 공격을 발동합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-acheron-hypercarry/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="아케론 기연 성혼·디버프 파티 붕괴: 스타레일 HSR 천야•블레이드 애쉬베일 히아킨 초구 사이퍼 로빈•서머레토 스파클 어벤츄린 갤러거 은랑 트리비 페라 개척자(보존) 단항•등황 천야·블레이드 결계에서 꿈 조각을 쌓고, 아즈사카 표적 공격으로 성혼을 발동합니다.">
+      <a class="doc-card" href="../guides/hsr-acheron-hypercarry/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="아케론 기연 성혼·디버프 파티" data-search-aliases="" data-search="아케론 기연 성혼·디버프 파티 붕괴: 스타레일 HSR 천야•블레이드 애쉬베일 히아킨 초구 사이퍼 로빈•서머레토 스파클 어벤츄린 갤러거 은랑 트리비 페라 개척자(보존) 단항•등황 천야·블레이드 결계에서 꿈 조각을 쌓고, 아즈사카 표적 공격으로 성혼을 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1308.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1258,7 +1263,7 @@
         <p>천야·블레이드 결계에서 꿈 조각을 쌓고, 아즈사카 표적 공격으로 기연 성혼을 발동합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-firefly-super-break/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="반디 완전연소 슈퍼 격파 파티 붕괴: 스타레일 HSR 달리아 망귀인 영사 완·매 개척자(화합) 갤러거 결계로 전에도 격파를 가하고 보조로 강인성을 빠르게 소모합니다.">
+      <a class="doc-card" href="../guides/hsr-firefly-super-break/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="반디 완전연소 슈퍼 격파 파티" data-search-aliases="" data-search="반디 완전연소 슈퍼 격파 파티 붕괴: 스타레일 HSR 달리아 망귀인 영사 완·매 개척자(화합) 갤러거 결계로 전에도 격파를 가하고 보조로 강인성을 빠르게 소모합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1310.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1266,7 +1271,7 @@
         <p>달리아 결계로 격파 전에도 슈퍼 격파를 가하고 격파 보조로 강인성을 빠르게 소모합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-misha-freeze/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="미샤 빙결·포인트 파티 붕괴: 스타레일 HSR 스파클 페라 갤러거 선데이 정운 곽향 소비한 스킬 포인트로 필살기 타격을 늘리고 빙결을 겁니다.">
+      <a class="doc-card" href="../guides/hsr-misha-freeze/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="미샤 빙결·포인트 파티" data-search-aliases="" data-search="미샤 빙결·포인트 파티 붕괴: 스타레일 HSR 스파클 페라 갤러거 선데이 정운 곽향 소비한 스킬 포인트로 필살기 타격을 늘리고 빙결을 겁니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1312.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1274,7 +1279,7 @@
         <p>소비한 스킬 포인트로 미샤 필살기 타격을 늘리고 빙결을 겁니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-jade-pure-fiction/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="제이드 수금업자 광역 공격 파티 붕괴: 스타레일 HSR 헤르타 트리비 영사 더 블레이드 로빈 어벤츄린 공격을 자주 쓰는 수금업자가 제이드의 추가 충전합니다.">
+      <a class="doc-card" href="../guides/hsr-jade-pure-fiction/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="제이드 수금업자 광역 공격 파티" data-search-aliases="" data-search="제이드 수금업자 광역 공격 파티 붕괴: 스타레일 HSR 헤르타 트리비 영사 더 블레이드 로빈 어벤츄린 공격을 자주 쓰는 수금업자가 제이드의 추가 충전합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1314.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1282,7 +1287,7 @@
         <p>광역 공격을 자주 쓰는 수금업자가 제이드의 추가 공격을 충전합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-boothill-duel/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="부트힐 대치 격파 파티 붕괴: 스타레일 HSR 망귀인 선데이 갤러거 달리아 완·매 브로냐 영사 추가 강인성과 행동 당김으로 첫 포켓 스택과 보스 격파를 앞당깁니다.">
+      <a class="doc-card" href="../guides/hsr-boothill-duel/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="부트힐 대치 격파 파티" data-search-aliases="" data-search="부트힐 대치 격파 파티 붕괴: 스타레일 HSR 망귀인 선데이 갤러거 달리아 완·매 브로냐 영사 추가 강인성과 행동 당김으로 첫 포켓 스택과 보스 격파를 앞당깁니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1315.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1290,7 +1295,7 @@
         <p>추가 강인성과 행동 당김으로 첫 포켓 스택과 보스 격파를 앞당깁니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-rappa-break/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="라파 광역 격파 파티 붕괴: 스타레일 HSR 달리아 망귀인 영사 개척자(화합) 완·매 갤러거 추가 강인성에서 횟수를 늘려 결인 중 피해를 반복합니다.">
+      <a class="doc-card" href="../guides/hsr-rappa-break/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="라파 광역 격파 파티" data-search-aliases="" data-search="라파 광역 격파 파티 붕괴: 스타레일 HSR 달리아 망귀인 영사 개척자(화합) 완·매 갤러거 추가 강인성에서 횟수를 늘려 결인 중 피해를 반복합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1317.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1298,7 +1303,7 @@
         <p>추가 강인성에서 격파 횟수를 늘려 결인 중 광역 피해를 반복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-the-herta-erudition/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="더 헤르타 이중 지식 파티 붕괴: 스타레일 HSR 아낙사 트리비 단항•등황 제이드 아젠티 개척자(기억) 로빈 영사 서벌 곽향 갤러거 두 번째 동료와 광역 공격으로 해독을 모아 강화 스킬을 가합니다.">
+      <a class="doc-card" href="../guides/hsr-the-herta-erudition/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="더 헤르타 이중 지식 파티" data-search-aliases="" data-search="더 헤르타 이중 지식 파티 붕괴: 스타레일 HSR 아낙사 트리비 단항•등황 제이드 아젠티 개척자(기억) 로빈 영사 서벌 곽향 갤러거 두 번째 동료와 광역 공격으로 해독을 모아 강화 스킬을 가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1401.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1306,7 +1311,7 @@
         <p>두 번째 지식 동료와 광역 공격으로 해독을 모아 강화 스킬을 가합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-aglaea-remembrance/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="아글라이아 의상공 연계 공격 파티 붕괴: 스타레일 HSR 선데이 로빈•서머레토 곽향 트리비 로빈 개척자(기억) 키레네 단항•등황 선데이의 행동 당김과 곽향의 에너지 지원으로 지고의 자태를 갱신합니다.">
+      <a class="doc-card" href="../guides/hsr-aglaea-remembrance/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="아글라이아 의상공 연계 공격 파티" data-search-aliases="" data-search="아글라이아 의상공 연계 공격 파티 붕괴: 스타레일 HSR 선데이 로빈•서머레토 곽향 트리비 로빈 개척자(기억) 키레네 단항•등황 선데이의 행동 당김과 곽향의 에너지 지원으로 지고의 자태를 갱신합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1402.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1314,7 +1319,7 @@
         <p>선데이의 행동 당김과 곽향의 에너지 지원으로 지고의 자태를 갱신합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-mydei-hp/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="마이데이 피의 원한 파티 붕괴: 스타레일 HSR 선데이 트리비 히아킨 스파클 키레네 개척자(기억) 곽향 갤러거 치유로 HP 소모를 복구하고 강화 스킬을 더 자주 발동합니다.">
+      <a class="doc-card" href="../guides/hsr-mydei-hp/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="마이데이 피의 원한 파티" data-search-aliases="" data-search="마이데이 피의 원한 파티 붕괴: 스타레일 HSR 선데이 트리비 히아킨 스파클 키레네 개척자(기억) 곽향 갤러거 치유로 HP 소모를 복구하고 강화 스킬을 더 자주 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1404.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1322,7 +1327,7 @@
         <p>치유로 HP 소모를 복구하고 강화 스킬을 더 자주 발동합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-anaxa-hypercarry/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="아낙사 단독 지식 연속 스킬 파티 붕괴: 스타레일 HSR 선데이 케리드라 단항•등황 로빈 트리비 키레네 곽향 약점을 빠르게 늘려 추가 전투 스킬과 치명타 피해를 확보합니다.">
+      <a class="doc-card" href="../guides/hsr-anaxa-hypercarry/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="아낙사 단독 지식 연속 스킬 파티" data-search-aliases="" data-search="아낙사 단독 지식 연속 스킬 파티 붕괴: 스타레일 HSR 선데이 케리드라 단항•등황 로빈 트리비 키레네 곽향 약점을 빠르게 늘려 추가 전투 스킬과 치명타 피해를 확보합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1405.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1330,7 +1335,7 @@
         <p>약점을 빠르게 늘려 추가 전투 스킬과 단독 지식 치명타 피해를 확보합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-castorice-hp/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="카스토리스 죽음의 용 파티 붕괴: 스타레일 HSR 에버나이트 키레네 히아킨 개척자(기억) 트리비 사이퍼 완·매 갤러거 나찰 로빈•서머레토 아군 HP 소모와 치유로 새로운 꽃술을 모아 용을 계속 소환합니다.">
+      <a class="doc-card" href="../guides/hsr-castorice-hp/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="카스토리스 죽음의 용 파티" data-search-aliases="" data-search="카스토리스 죽음의 용 파티 붕괴: 스타레일 HSR 에버나이트 키레네 히아킨 개척자(기억) 트리비 사이퍼 완·매 갤러거 나찰 로빈•서머레토 아군 HP 소모와 치유로 새로운 꽃술을 모아 용을 계속 소환합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1407.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1338,7 +1343,7 @@
         <p>아군 HP 소모와 치유로 새로운 꽃술을 모아 죽음의 용을 계속 소환합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-phainon-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="파이논 변신 집중 파티 붕괴: 스타레일 HSR 케리드라 선데이 단항•등황 키레네 브로냐 정운 개척자(기억) 곽향 완·매 트리비 사이퍼 로빈•서머레토 불씨 12pt → 카오스라나 보너스 턴 8회와 물리 약점 부여 편성 조건과 시작 순서 대상 지정 버프로 불씨를 준비하고 12pt에서 변신. 적이 여럿이면 재앙으로 훼멸을 모은 뒤 4pt 기둥에 쓴다.">
+      <a class="doc-card" href="../guides/hsr-phainon-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="파이논 변신 집중 파티" data-search-aliases="" data-search="파이논 변신 집중 파티 붕괴: 스타레일 HSR 케리드라 선데이 단항•등황 키레네 브로냐 정운 개척자(기억) 곽향 완·매 트리비 사이퍼 로빈•서머레토 불씨 12pt → 카오스라나 보너스 턴 8회와 물리 약점 부여 편성 조건과 시작 순서 대상 지정 버프로 불씨를 준비하고 12pt에서 변신. 적이 여럿이면 재앙으로 훼멸을 모은 뒤 4pt 기둥에 쓴다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1408.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1346,7 +1351,7 @@
         <p>불씨 12pt → 카오스라나 보너스 턴 8회와 물리 약점 부여</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-hysilens-dot/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="히실렌스 지속 피해 파티 붕괴: 스타레일 HSR 카프카 블랙 스완 곽향 키레네 초구 삼포 로빈 완·매 사이퍼 트리비 은랑 단항•등황 다종 부여 → 결계 피해와 기폭 편성 조건과 시작 순서 전투 결계에서 피해를 먼저 부여하고 카프카로 기폭. 종료 전에 필살기로 갱신한다.">
+      <a class="doc-card" href="../guides/hsr-hysilens-dot/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="히실렌스 지속 피해 파티" data-search-aliases="" data-search="히실렌스 지속 피해 파티 붕괴: 스타레일 HSR 카프카 블랙 스완 곽향 키레네 초구 삼포 로빈 완·매 사이퍼 트리비 은랑 단항•등황 다종 부여 → 결계 피해와 기폭 편성 조건과 시작 순서 전투 결계에서 피해를 먼저 부여하고 카프카로 기폭. 종료 전에 필살기로 갱신한다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1410.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1354,7 +1359,7 @@
         <p>다종 지속 피해 부여 → 결계 피해와 카프카 기폭</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-evernight-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="에버나이트 긴 밤 집중 파티 붕괴: 스타레일 HSR 키레네 로빈•서머레토 히아킨 개척자(기억) 카스토리스 기억 물질 → 밤의 광역 피해 · 정령 치피 지원 편성 조건과 시작 순서 스킬로 소환과 강화. 물질을 모은 뒤 필살기 상태에서 공격을 맞춘다.">
+      <a class="doc-card" href="../guides/hsr-evernight-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="에버나이트 긴 밤 집중 파티" data-search-aliases="" data-search="에버나이트 긴 밤 집중 파티 붕괴: 스타레일 HSR 키레네 로빈•서머레토 히아킨 개척자(기억) 카스토리스 기억 물질 → 밤의 광역 피해 · 정령 치피 지원 편성 조건과 시작 순서 스킬로 소환과 강화. 물질을 모은 뒤 필살기 상태에서 공격을 맞춘다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1413.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1362,7 +1367,7 @@
         <p>기억 물질 → 긴 밤의 광역 피해 · 기억 정령 치피 지원</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-gilgamesh-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="길가메시·세이버 연계 파티 붕괴: 스타레일 HSR 길가메시 세이버 천야•블레이드 단항•등황 개척자(기억) 선데이 아군 필살기로 흥미·에너지 확보 · 세이버와 추가 공격 편성 조건과 시작 순서 스킬로 짐이 인정하노라 유지. 필살기를 사용해 흥미와 에너지를 쌓고 연결한다.">
+      <a class="doc-card" href="../guides/hsr-gilgamesh-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="길가메시·세이버 연계 파티" data-search-aliases="" data-search="길가메시·세이버 연계 파티 붕괴: 스타레일 HSR 길가메시 세이버 천야•블레이드 단항•등황 개척자(기억) 선데이 아군 필살기로 흥미·에너지 확보 · 세이버와 추가 공격 편성 조건과 시작 순서 스킬로 짐이 인정하노라 유지. 필살기를 사용해 흥미와 에너지를 쌓고 연결한다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1509.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1370,7 +1375,7 @@
         <p>아군 필살기로 흥미·에너지 확보 · 세이버와 연계 추가 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-himeko-nova-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="히메코•노바 판결 동행 파티 붕괴: 스타레일 HSR 웰트 개척자(기억) 단항•등황 천야•블레이드 케리드라 선데이 로빈•서머레토 프로토콜 지원 스킬 · 코어 동력으로 궤도 섬멸 펄스 편성 조건과 시작 순서 아군 필살기·지원 스킬로 프로토콜을 가동. 필살기에서 수와 대상 수를 보며 광선과 펄스를 배분한다.">
+      <a class="doc-card" href="../guides/hsr-himeko-nova-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="히메코•노바 판결 동행 파티" data-search-aliases="" data-search="히메코•노바 판결 동행 파티 붕괴: 스타레일 HSR 웰트 개척자(기억) 단항•등황 천야•블레이드 케리드라 선데이 로빈•서머레토 프로토콜 지원 스킬 · 코어 동력으로 궤도 섬멸 펄스 편성 조건과 시작 순서 아군 필살기·지원 스킬로 프로토콜을 가동. 필살기에서 수와 대상 수를 보며 광선과 펄스를 배분한다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1510.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1378,7 +1383,7 @@
         <p>동행 프로토콜 지원 스킬 · 코어 동력으로 궤도 섬멸 펄스</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-aventurine-waveflair-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="웨이브 추가 공격 파티 붕괴: 스타레일 HSR 어벤츄린•웨이브 애쉬베일 에이언즈★아하 단항•등황 천야•블레이드 트리비 로빈•서머레토 동료 → 열의 · 소비로 타격 환락 스킬 편성 조건과 시작 순서 필살기로 속도 확보. 공격으로 열의를 쌓아 스킬을 반복한다. 승격 중 아하가 유일한 동료라면 격랑의 향연 두 분기가 활성화된다.">
+      <a class="doc-card" href="../guides/hsr-aventurine-waveflair-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="웨이브 추가 공격 파티" data-search-aliases="" data-search="웨이브 추가 공격 파티 붕괴: 스타레일 HSR 어벤츄린•웨이브 애쉬베일 에이언즈★아하 단항•등황 천야•블레이드 트리비 로빈•서머레토 동료 → 열의 · 소비로 타격 환락 스킬 편성 조건과 시작 순서 필살기로 속도 확보. 공격으로 열의를 쌓아 스킬을 반복한다. 승격 중 아하가 유일한 동료라면 격랑의 향연 두 분기가 활성화된다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1513.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1386,7 +1391,7 @@
         <p>동료 공격 → 열의 · 열의 소비로 추가 타격 환락 스킬</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-trailblazer-destruction-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="파멸 개척자 초반 물리 파티 붕괴: 스타레일 HSR 개척자(파멸) 정운 페라 나타샤 브로냐 스파클 링스 약점 격파로 특성 공격력 · 필살기 단일/확산 분기 편성 조건과 시작 순서 단일 적에는 필살기, 적이 밀집하면 확산 필살기와 전투 스킬. 특성을 쌓는다.">
+      <a class="doc-card" href="../guides/hsr-trailblazer-destruction-team/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="파멸 개척자 초반 물리 파티" data-search-aliases="" data-search="파멸 개척자 초반 물리 파티 붕괴: 스타레일 HSR 개척자(파멸) 정운 페라 나타샤 브로냐 스파클 링스 약점 격파로 특성 공격력 · 필살기 단일/확산 분기 편성 조건과 시작 순서 단일 적에는 필살기, 적이 밀집하면 확산 필살기와 전투 스킬. 특성을 쌓는다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/8002.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1410,7 +1415,7 @@
         <p>스타레일 4.8에 합류할 젠레스 존 제로 콜라보 캐릭터입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-elation-hypercarry/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="" data-search-aliases="" data-search="환락 하이퍼캐리 붕괴: 스타레일 HSR 파티 에바네시아 효광 에이언즈★아하 펄 개척자(환락) 곽향 키레네 트리비 천야•블레이드 웰트 은랑 LV.999 스파키 히아킨 스파클 어벤츄린•웨이브 단항•등황 메인 딜러를 선택하면 운영과 대체 후보가 함께 바뀝니다.">
+      <a class="doc-card" href="../guides/hsr-elation-hypercarry/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="환락 하이퍼캐리" data-search-aliases="" data-search="환락 하이퍼캐리 붕괴: 스타레일 HSR 파티 에바네시아 효광 에이언즈★아하 펄 개척자(환락) 곽향 키레네 트리비 천야•블레이드 웰트 은랑 LV.999 스파키 히아킨 스파클 어벤츄린•웨이브 단항•등황 메인 딜러를 선택하면 운영과 대체 후보가 함께 바뀝니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 파티</span><img class="doc-avatar" src="../site/assets/hsr/characters/1505.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1418,7 +1423,7 @@
         <p>메인 딜러를 선택하면 운영과 대체 후보가 함께 바뀝니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../tools/aha/index.html" data-entry data-game="hsr" data-kind="tool" data-search-name="" data-search-aliases="" data-search="아하 속도 계산기 붕괴: 스타레일 HSR 도구 SPD 행동 순서 파티의 전투 속도와 타임 순서를 계산합니다.">
+      <a class="doc-card" href="../tools/aha/index.html" data-entry data-game="hsr" data-kind="tool" data-search-name="아하 속도 계산기" data-search-aliases="" data-search="아하 속도 계산기 붕괴: 스타레일 HSR 도구 SPD 행동 순서 파티의 전투 속도와 타임 순서를 계산합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/hsr/characters/1511.png" alt="" width="52" height="52" loading="lazy"></span>
         </div>
@@ -1426,7 +1431,7 @@
         <p>파티의 전투 속도와 아하 타임 행동 순서를 계산합니다.</p>
         <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../tools/hsr-equipment/index.html" data-entry data-game="hsr" data-kind="tool" data-search-name="" data-search-aliases="" data-search="장비 역검색 붕괴: 스타레일 HSR 도구 광추 유물 장신구 세트 검색 광추나 유물을 고르면 추천 캐릭터와 육성 세팅을 볼 수 있습니다.">
+      <a class="doc-card" href="../tools/hsr-equipment/index.html" data-entry data-game="hsr" data-kind="tool" data-search-name="장비 역검색" data-search-aliases="" data-search="장비 역검색 붕괴: 스타레일 HSR 도구 광추 유물 장신구 세트 검색 광추나 유물을 고르면 추천 캐릭터와 육성 세팅을 볼 수 있습니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/hsr/relics/308_0.png" alt="" width="52" height="52" loading="lazy"></span>
         </div>
@@ -1434,7 +1439,15 @@
         <p>광추나 유물을 고르면 추천 캐릭터와 육성 세팅을 볼 수 있습니다.</p>
         <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../tools/hsr-teams/index.html" data-entry data-game="hsr" data-kind="tool" data-search-name="" data-search-aliases="" data-search="엔드게임 파티 편성 붕괴: 스타레일 HSR 도구 두 세 2파티 3파티 자유 전반 후반 중복 대체 2·3파티를 직접 짜거나 추천 편성에서 시작하세요.">
+      <a class="doc-card" href="../tools/zzz-equipment/index.html" data-entry data-game="zzz" data-kind="tool" data-search-name="젠레스 장비 역검색" data-search-aliases="" data-search="젠레스 장비 역검색 존 제로 ZZZ 도구 W-엔진 엔진 디스크 세트 W-엔진과 디스크를 쓰는 에이전트와 추천 세팅을 찾습니다.">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/zzz/engines/13004.webp" alt="" width="52" height="52" loading="lazy"></span>
+        </div>
+        <h3>젠레스 장비 역검색</h3>
+        <p>W-엔진과 디스크를 쓰는 에이전트와 추천 세팅을 찾습니다.</p>
+        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../tools/hsr-teams/index.html" data-entry data-game="hsr" data-kind="tool" data-search-name="엔드게임 파티 편성" data-search-aliases="" data-search="엔드게임 파티 편성 붕괴: 스타레일 HSR 도구 두 세 2파티 3파티 자유 전반 후반 중복 대체 2·3파티를 직접 짜거나 추천 편성에서 시작하세요.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/hsr/characters/1204.png" alt="" width="52" height="52" loading="lazy"><img class="doc-avatar" src="../site/assets/hsr/characters/1213.png" alt="" width="52" height="52" loading="lazy"></span>
         </div>
@@ -2562,7 +2575,7 @@
         <p>융합 · 위험한 강습전</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="펭귄부" data-search-aliases="펭귄부|Penguinboo|이상 축적|얼음 속성 2명 이상|얼음|이드하리|이드하리 머피|엘렌 조|엘렌|휴고|휴고 블라드" data-search="펭귄부 젠레스 존 제로 ZZZ 방부 A 이상 축적 얼음 연속 베기로 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="펭귄부" data-search-aliases="Penguinboo" data-search="펭귄부 젠레스 존 제로 ZZZ 방부 A Penguinboo 이상 축적 얼음 속성 2명 이드하리 머피 엘렌 조 휴고 블라드 연속 베기로 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53001.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2570,7 +2583,7 @@
         <p>얼음 연속 베기로 얼음 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="럭키부" data-search-aliases="럭키부|Luckyboo|이상 축적|물리 속성 2명 이상|물리|파이퍼 휠|파이퍼|우키나미 유즈하|유즈하|제인 도|제인" data-search="럭키부 젠레스 존 제로 ZZZ 방부 A 이상 축적 골드를 던져 물리 이상을 연속으로 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="럭키부" data-search-aliases="Luckyboo" data-search="럭키부 젠레스 존 제로 ZZZ 방부 A Luckyboo 이상 축적 물리 속성 2명 파이퍼 휠 우키나미 유즈하 제인 도 골드를 던져 이상을 연속으로 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53002.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2578,7 +2591,7 @@
         <p>골드를 던져 물리 이상을 연속으로 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="탐험부" data-search-aliases="탐험부|Exploreboo|회복·보호|지원 특성 1명 이상|지원|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오|알렉산드리나 세바스티안|리나|루시아|루시아 엘로웬" data-search="탐험부 젠레스 존 제로 ZZZ 방부 A 회복·보호 탐사 후 체력 회복·실드·에너지 자동 회복 중 하나를 무작위로 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="탐험부" data-search-aliases="Exploreboo" data-search="탐험부 젠레스 존 제로 ZZZ 방부 A Exploreboo 회복·보호 지원 특성 1명 이상 루시 루시아나 드 몬테피오 옥세시스 테오도로 알렉산드리나 세바스티안 리나 루시아 엘로웬 탐사 후 체력 회복·실드·에너지 자동 회복 중 하나를 무작위로 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53003.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2586,7 +2599,7 @@
         <p>탐사 후 체력 회복·실드·에너지 자동 회복 중 하나를 무작위로 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="스모부" data-search-aliases="스모부|Sumoboo|그로기|격파 특성 1명 이상|격파|엔비 데마라|엔비|펄크라 페리니|펄크라" data-search="스모부 젠레스 존 제로 ZZZ 방부 A 그로기 낙하 타격으로 물리 범위 피해와 경직을 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="스모부" data-search-aliases="Sumoboo" data-search="스모부 젠레스 존 제로 ZZZ 방부 A Sumoboo 그로기 격파 특성 1명 이상 엔비 데마라 펄크라 페리니 낙하 타격으로 물리 범위 피해와 경직을 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53004.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2594,7 +2607,7 @@
         <p>낙하 타격으로 물리 범위 피해와 경직을 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="종이부" data-search-aliases="종이부|Paperboo|회복·보호|방어 특성 1명 이상|방어|반인호" data-search="종이부 젠레스 존 제로 ZZZ 방부 A 회복·보호 종이 상자에 숨어 적을 도발하고 폭발합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="종이부" data-search-aliases="Paperboo" data-search="종이부 젠레스 존 제로 ZZZ 방부 A Paperboo 회복·보호 방어 특성 1명 이상 반인호 종이 상자에 숨어 적을 도발하고 폭발합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53005.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2602,7 +2615,7 @@
         <p>종이 상자에 숨어 적을 도발하고 폭발합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="봉투부" data-search-aliases="봉투부|Bagboo|직접 피해|강공 특성 1명 이상|강공|네코미야 마나|네코마타" data-search="봉투부 젠레스 존 제로 ZZZ 방부 A 직접 피해 쌍검으로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="봉투부" data-search-aliases="Bagboo" data-search="봉투부 젠레스 존 제로 ZZZ 방부 A Bagboo 직접 피해 강공 특성 1명 이상 네코미야 마나 네코마타 쌍검으로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53006.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2610,7 +2623,7 @@
         <p>쌍검으로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53007/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울보부" data-search-aliases="울보부|Cryboo|이상 축적|불 속성 2명 이상|불|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오|귤복복|벤 비거|벤" data-search="울보부 젠레스 존 제로 ZZZ 방부 A 이상 축적 폭탄을 던져 불 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53007/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울보부" data-search-aliases="Cryboo" data-search="울보부 젠레스 존 제로 ZZZ 방부 A Cryboo 이상 축적 불 속성 2명 루시 루시아나 드 몬테피오 옥세시스 테오도로 귤복복 벤 비거 폭탄을 던져 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53007.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2618,7 +2631,7 @@
         <p>폭탄을 던져 불 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아보카부" data-search-aliases="아보카부|Avocaboo|회복·보호|지원 특성 1명 이상|지원|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오|니콜 데마라|니콜" data-search="아보카부 젠레스 존 제로 ZZZ 방부 A 회복·보호 과즙탄 접촉 시 체력을 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아보카부" data-search-aliases="Avocaboo" data-search="아보카부 젠레스 존 제로 ZZZ 방부 A Avocaboo 회복·보호 지원 특성 1명 이상 루시 루시아나 드 몬테피오 옥세시스 테오도로 니콜 데마라 과즙탄 접촉 시 체력을 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53008.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2626,7 +2639,7 @@
         <p>과즙탄 접촉 시 체력을 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="과녁부" data-search-aliases="과녁부|Boollseye|직접 피해|꿰뚫기 공격 방식 1명 이상|꿰뚫기|빌리 키드|빌리" data-search="과녁부 젠레스 존 제로 ZZZ 방부 A 직접 피해 다트와 새총으로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="과녁부" data-search-aliases="Boollseye" data-search="과녁부 젠레스 존 제로 ZZZ 방부 A Boollseye 직접 피해 꿰뚫기 공격 방식 1명 이상 빌리 키드 다트와 새총으로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53009.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2634,7 +2647,7 @@
         <p>다트와 새총으로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찌릿부" data-search-aliases="찌릿부|Electroboo|이상 축적|전기 속성 2명 이상|전기|엔비 데마라|엔비|그레이스 하워드|그레이스|「트리거」|트리거|츠키시로 야나기|야나기" data-search="찌릿부 젠레스 존 제로 ZZZ 방부 A 이상 축적 여러 차례 전기 충격으로 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찌릿부" data-search-aliases="Electroboo" data-search="찌릿부 젠레스 존 제로 ZZZ 방부 A Electroboo 이상 축적 전기 속성 2명 엔비 데마라 그레이스 하워드 「트리거」 트리거 츠키시로 야나기 여러 차례 충격으로 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53010.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2642,7 +2655,7 @@
         <p>여러 차례 전기 충격으로 전기 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="자석부" data-search-aliases="자석부|Magnetiboo|집결|이상 특성 1명 이상|이상|제인 도|제인|그레이스 하워드|그레이스" data-search="자석부 젠레스 존 제로 ZZZ 방부 A 집결 주변 적을 끌어당기며 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="자석부" data-search-aliases="Magnetiboo" data-search="자석부 젠레스 존 제로 ZZZ 방부 A Magnetiboo 집결 이상 특성 1명 제인 도 그레이스 하워드 주변 적을 끌어당기며 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53011.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2650,7 +2663,7 @@
         <p>주변 적을 끌어당기며 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="압력부" data-search-aliases="압력부|Booressure|에너지|지원 특성 1명 이상|지원|알렉산드리나 세바스티안|리나|루시아|루시아 엘로웬" data-search="압력부 젠레스 존 제로 ZZZ 방부 A 에너지 거품에 닿은 에이전트의 에너지를 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="압력부" data-search-aliases="Booressure" data-search="압력부 젠레스 존 제로 ZZZ 방부 A Booressure 에너지 지원 특성 1명 이상 알렉산드리나 세바스티안 리나 루시아 엘로웬 거품에 닿은 에이전트의 에너지를 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53012.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2658,7 +2671,7 @@
         <p>거품에 닿은 에이전트의 에너지를 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="불량부" data-search-aliases="불량부|Baddieboo|직접 피해|이상 특성 1명 이상|활용 예시|츠키시로 야나기|야나기" data-search="불량부 젠레스 존 제로 ZZZ 방부 A 직접 피해 로켓탄과 화염병으로 적에게 불 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="불량부" data-search-aliases="Baddieboo" data-search="불량부 젠레스 존 제로 ZZZ 방부 A Baddieboo 직접 피해 이상 특성 1명 활용 예시 츠키시로 야나기 로켓탄과 화염병으로 적에게 불 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53013.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2666,7 +2679,7 @@
         <p>로켓탄과 화염병으로 적에게 불 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="야근부" data-search-aliases="야근부|Overtimeboo|직접 피해|강공 또는 이상 특성 1명 이상|활용 예시|제인 도|제인|파이퍼 휠|파이퍼" data-search="야근부 젠레스 존 제로 ZZZ 방부 A 직접 피해 책상을 밀어 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="야근부" data-search-aliases="Overtimeboo" data-search="야근부 젠레스 존 제로 ZZZ 방부 A Overtimeboo 직접 피해 강공 또는 이상 특성 1명 활용 예시 제인 도 파이퍼 휠 책상을 밀어 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53014.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2674,7 +2687,7 @@
         <p>책상을 밀어 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="격투부" data-search-aliases="격투부|Brawlerboo|직접 피해|강공 또는 이상 특성 1명 이상|활용 예시|버니스|버니스 화이트|그레이스 하워드|그레이스" data-search="격투부 젠레스 존 제로 ZZZ 방부 A 직접 피해 비상 중 에이전트 강공격이 명중하면 불 속성 강하 공격을 합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="격투부" data-search-aliases="Brawlerboo" data-search="격투부 젠레스 존 제로 ZZZ 방부 A Brawlerboo 직접 피해 강공 또는 이상 특성 1명 활용 예시 버니스 화이트 그레이스 하워드 비상 중 에이전트 강공격이 명중하면 불 속성 강하 공격을 합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53015.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2682,7 +2695,7 @@
         <p>비상 중 에이전트 강공격이 명중하면 불 속성 강하 공격을 합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="엑스칼리부" data-search-aliases="엑스칼리부|Excaliboo|직접 피해|명파 특성 1명 이상|활용 예시|의현" data-search="엑스칼리부 젠레스 존 제로 ZZZ 방부 A 직접 피해 검을 뽑아 베거나 실패하면 망치로 공격합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="엑스칼리부" data-search-aliases="Excaliboo" data-search="엑스칼리부 젠레스 존 제로 ZZZ 방부 A Excaliboo 직접 피해 명파 특성 1명 이상 활용 예시 의현 검을 뽑아 베거나 실패하면 망치로 공격합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53016.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2690,7 +2703,7 @@
         <p>검을 뽑아 베거나 실패하면 망치로 공격합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="기사부" data-search-aliases="기사부|Knightboo|에너지|지원 특성 1명 이상|지원|알렉산드리나 세바스티안|리나" data-search="기사부 젠레스 존 제로 ZZZ 방부 A 에너지 별을 3개 만들고 별에 닿은 에이전트의 에너지를 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="기사부" data-search-aliases="Knightboo" data-search="기사부 젠레스 존 제로 ZZZ 방부 A Knightboo 에너지 지원 특성 1명 이상 알렉산드리나 세바스티안 리나 별을 3개 만들고 별에 닿은 에이전트의 에너지를 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53017.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2698,7 +2711,7 @@
         <p>별을 3개 만들고 별에 닿은 에이전트의 에너지를 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="블록부" data-search-aliases="블록부|Bild N. Boolok|직접 피해|지원 특성 1명 이상|활용 예시|수나|우키나미 유즈하|유즈하" data-search="블록부 젠레스 존 제로 ZZZ 방부 A 직접 피해 블록 망치와 스파이크로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="블록부" data-search-aliases="Bild N. Boolok" data-search="블록부 젠레스 존 제로 ZZZ 방부 A Bild N. Boolok 직접 피해 지원 특성 1명 이상 활용 예시 수나 우키나미 유즈하 블록 망치와 스파이크로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53019.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2706,7 +2719,7 @@
         <p>블록 망치와 스파이크로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="유령부" data-search-aliases="유령부|Booltergeist|직접 피해|강공 또는 이상 특성 1명 이상|활용 예시|피로이스|벨리나·에어기드|벨리나" data-search="유령부 젠레스 존 제로 ZZZ 방부 A 직접 피해 비행하면서 레이저로 에테르 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="유령부" data-search-aliases="Booltergeist" data-search="유령부 젠레스 존 제로 ZZZ 방부 A Booltergeist 직접 피해 강공 또는 이상 특성 1명 활용 예시 피로이스 벨리나·에어기드 벨리나 비행하면서 레이저로 에테르 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53021.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2714,7 +2727,7 @@
         <p>비행하면서 레이저로 에테르 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="샤크부" data-search-aliases="샤크부|Sharkboo|이상 축적|얼음 속성 2명 이상|얼음|프로미아|엘렌 조|엘렌|본 리카온|리카온" data-search="샤크부 젠레스 존 제로 ZZZ 방부 S 이상 축적 추적 함정과 어뢰로 얼음 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="샤크부" data-search-aliases="Sharkboo" data-search="샤크부 젠레스 존 제로 ZZZ 방부 S Sharkboo 이상 축적 얼음 속성 2명 프로미아 엘렌 조 본 리카온 추적 함정과 어뢰로 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54001.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2722,7 +2735,7 @@
         <p>추적 함정과 어뢰로 얼음 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="세이프티" data-search-aliases="세이프티|Safety|직접 피해|벨로보그 중공업 소속 2명 이상|벨로보그 중공업|콜레다 벨로보그|콜레다|앤톤 이바노프|앤톤|벤 비거|벤" data-search="세이프티 젠레스 존 제로 ZZZ 방부 S 직접 피해 돌진 후 드릴로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="세이프티" data-search-aliases="Safety" data-search="세이프티 젠레스 존 제로 ZZZ 방부 S Safety 직접 피해 벨로보그 중공업 소속 2명 이상 콜레다 앤톤 이바노프 벤 비거 돌진 후 드릴로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54002.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2730,7 +2743,7 @@
         <p>돌진 후 드릴로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="데빌부" data-search-aliases="데빌부|Devilboo|이상 축적|에테르 속성 2명 이상|에테르|니콜 데마라|니콜|비비안|비비안 밴시" data-search="데빌부 젠레스 존 제로 ZZZ 방부 A 이상 축적 추적탄과 협동 공격으로 에테르 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="데빌부" data-search-aliases="Devilboo" data-search="데빌부 젠레스 존 제로 ZZZ 방부 A Devilboo 이상 축적 에테르 속성 2명 니콜 데마라 비비안 밴시 추적탄과 협동 공격으로 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54003.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2738,7 +2751,7 @@
         <p>추적탄과 협동 공격으로 에테르 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="버틀러" data-search-aliases="버틀러|Butler|에너지|빅토리아 하우스키핑 소속 2명 이상|빅토리아 하우스키핑|엘렌 조|엘렌|본 리카온|리카온|알렉산드리나 세바스티안|리나" data-search="버틀러 젠레스 존 제로 ZZZ 방부 S 에너지 디저트를 배달해 대상의 에너지를 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="버틀러" data-search-aliases="Butler" data-search="버틀러 젠레스 존 제로 ZZZ 방부 S Butler 에너지 빅토리아 하우스키핑 소속 2명 이상 엘렌 조 본 리카온 알렉산드리나 세바스티안 리나 디저트를 배달해 대상의 에너지를 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54004.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2746,7 +2759,7 @@
         <p>디저트를 배달해 대상의 에너지를 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에밀리온" data-search-aliases="에밀리온|Amillion|직접 피해|교활한 토끼굴 소속 2명 이상|교활한 토끼굴|네코미야 마나|네코마타|엔비 데마라|엔비|니콜 데마라|니콜|빌리 키드|빌리" data-search="에밀리온 젠레스 존 제로 ZZZ 방부 S 직접 피해 기관총을 설치해 지속 사격합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에밀리온" data-search-aliases="Amillion" data-search="에밀리온 젠레스 존 제로 ZZZ 방부 S Amillion 직접 피해 교활한 토끼굴 소속 2명 이상 네코미야 마나 네코마타 엔비 데마라 니콜 빌리 키드 기관총을 설치해 지속 사격합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54005.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2754,7 +2767,7 @@
         <p>기관총을 설치해 지속 사격합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="날쌘부" data-search-aliases="날쌘부|Rocketboo|이상 축적|불 속성 2명 이상|불|버니스|버니스 화이트|피닉스 레파엘라|피닉스|「11호」|11호|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오" data-search="날쌘부 젠레스 존 제로 ZZZ 방부 S 이상 축적 로켓 폭발로 범위 내 불 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="날쌘부" data-search-aliases="Rocketboo" data-search="날쌘부 젠레스 존 제로 ZZZ 방부 S Rocketboo 이상 축적 불 속성 2명 버니스 화이트 피닉스 레파엘라 「11호」 11호 루시 루시아나 드 몬테피오 옥세시스 테오도로 로켓 폭발로 범위 내 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54006.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2762,7 +2775,7 @@
         <p>로켓 폭발로 범위 내 불 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="플러그부" data-search-aliases="플러그부|Plugboo|이상 축적|전기 속성 2명 이상|전기|0호·엔비|「트리거」|트리거|그레이스 하워드|그레이스|츠키시로 야나기|야나기" data-search="플러그부 젠레스 존 제로 ZZZ 방부 S 이상 축적 전자 포격으로 전기 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="플러그부" data-search-aliases="Plugboo" data-search="플러그부 젠레스 존 제로 ZZZ 방부 S Plugboo 이상 축적 전기 속성 2명 0호·엔비 「트리거」 트리거 그레이스 하워드 츠키시로 야나기 전자 포격으로 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54008.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2770,7 +2783,7 @@
         <p>전자 포격으로 전기 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="공명부" data-search-aliases="공명부|Resonaboo|이상 축적·집결|에테르 속성 2명 이상|에테르|니콜 데마라|니콜|피로이스" data-search="공명부 젠레스 존 제로 ZZZ 방부 S 이상 축적·집결 블랙홀로 적을 모으고 에테르 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="공명부" data-search-aliases="Resonaboo" data-search="공명부 젠레스 존 제로 ZZZ 방부 S Resonaboo 이상 축적·집결 에테르 속성 2명 니콜 데마라 피로이스 블랙홀로 적을 모으고 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54009.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2778,7 +2791,7 @@
         <p>블랙홀로 적을 모으고 에테르 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="팬팬" data-search-aliases="팬팬|Biggest Fan|공격력·회복|AOD 소속 2명 이상|AOD|아리아|남궁우|수나" data-search="팬팬 젠레스 존 제로 ZZZ 방부 S 공격력·회복 응원으로 조작 중인 에이전트의 체력을 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="팬팬" data-search-aliases="Biggest Fan" data-search="팬팬 젠레스 존 제로 ZZZ 방부 S Biggest Fan 공격력·회복 AOD 소속 2명 이상 아리아 남궁우 수나 응원으로 조작 중인 에이전트의 체력을 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz/bangboos/54010.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2786,7 +2799,7 @@
         <p>응원으로 조작 중인 에이전트의 체력을 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="레드모쿠스" data-search-aliases="레드모쿠스|Red Moccus|집결|칼리돈의 자손 소속 2명 이상|칼리돈의 자손|카이사르 킹|카이사르|라이터|버니스|버니스 화이트|펄크라 페리니|펄크라" data-search="레드모쿠스 젠레스 존 제로 ZZZ 방부 S 집결 오토바이로 가장 먼 적을 에이전트 쪽으로 밀어냅니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="레드모쿠스" data-search-aliases="Red Moccus" data-search="레드모쿠스 젠레스 존 제로 ZZZ 방부 S Red Moccus 집결 칼리돈의 자손 소속 2명 이상 카이사르 킹 라이터 버니스 화이트 펄크라 페리니 오토바이로 가장 먼 적을 에이전트 쪽으로 밀어냅니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54011.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2794,7 +2807,7 @@
         <p>오토바이로 가장 먼 적을 에이전트 쪽으로 밀어냅니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="최 순찰대원" data-search-aliases="최 순찰대원|Officer Cui|직접 피해|뉴에리두 치안국 소속 2명 이상|형사특수팀|세스 로웰|세스|제인 도|제인" data-search="최 순찰대원 젠레스 존 제로 ZZZ 방부 S 직접 피해 전방의 적을 연속으로 물어뜯습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="최 순찰대원" data-search-aliases="Officer Cui" data-search="최 순찰대원 젠레스 존 제로 ZZZ 방부 S Officer Cui 직접 피해 뉴에리두 치안국 소속 2명 이상 형사특수팀 세스 로웰 제인 도 전방의 적을 연속으로 물어뜯습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54012.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2802,7 +2815,7 @@
         <p>전방의 적을 연속으로 물어뜯습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="리볼버부" data-search-aliases="리볼버부|Bangvolver|이상 축적|물리 속성 2명 이상|물리|제인 도|제인|우키나미 유즈하|유즈하|코린 위크스|코린|빌리 키드|빌리" data-search="리볼버부 젠레스 존 제로 ZZZ 방부 S 이상 축적 랜덤 탄환으로 물리 이상을 쌓습니다. 페인트탄은 불발입니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="리볼버부" data-search-aliases="Bangvolver" data-search="리볼버부 젠레스 존 제로 ZZZ 방부 S Bangvolver 이상 축적 물리 속성 2명 제인 도 우키나미 유즈하 코린 위크스 빌리 키드 랜덤 탄환으로 이상을 쌓습니다. 페인트탄은 불발입니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54013.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2810,7 +2823,7 @@
         <p>랜덤 탄환으로 물리 이상을 쌓습니다. 페인트탄은 불발입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="걸리버 요원" data-search-aliases="걸리버 요원|Agent Gulliver|이상 축적|대공동 6과 소속 2명 이상|대공동 6과|호시미 미야비|미야비|츠키시로 야나기|야나기|아사바 하루마사|하루마사" data-search="걸리버 요원 젠레스 존 제로 ZZZ 방부 S 이상 축적 꿰뚫기 사격으로 전기 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="걸리버 요원" data-search-aliases="Agent Gulliver" data-search="걸리버 요원 젠레스 존 제로 ZZZ 방부 S Agent Gulliver 이상 축적 대공동 6과 소속 2명 호시미 미야비 츠키시로 야나기 아사바 하루마사 꿰뚫기 사격으로 전기 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54014.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2818,7 +2831,7 @@
         <p>꿰뚫기 사격으로 전기 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찰칵이" data-search-aliases="찰칵이|Snap|피해·회복|스타즈 오브 리라 소속 2명 이상|스타즈 오브 리라|아스트라|아스트라 야오|이블린 슈발리에|이블린" data-search="찰칵이 젠레스 존 제로 ZZZ 방부 S 피해·회복 회피 반격·빠른 지원·지원 돌격 시 필름을 사용해 피해를 높입니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찰칵이" data-search-aliases="Snap" data-search="찰칵이 젠레스 존 제로 ZZZ 방부 S Snap 피해·회복 스타즈 오브 리라 소속 2명 이상 아스트라 야오 이블린 슈발리에 회피 반격·빠른 지원·지원 돌격 시 필름을 사용해 피해를 높입니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54015.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2826,7 +2839,7 @@
         <p>회피 반격·빠른 지원·지원 돌격 시 필름을 사용해 피해를 높입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="로빈" data-search-aliases="로빈|Robin|카드 전환|모킹버드 소속 1명 이상|모킹버드|비비안|비비안 밴시|휴고|휴고 블라드" data-search="로빈 젠레스 존 제로 ZZZ 방부 S 카드 전환 카드에 따라 물리 피해, 그로기 또는 에테르 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="로빈" data-search-aliases="Robin" data-search="로빈 젠레스 존 제로 ZZZ 방부 S Robin 카드 전환 모킹버드 소속 1명 이상 비비안 밴시 휴고 블라드 카드에 따라 물리 피해, 그로기 또는 에테르 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54016.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2834,7 +2847,7 @@
         <p>카드에 따라 물리 피해, 그로기 또는 에테르 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="사야" data-search-aliases="사야|Belion|직접 피해|운규산 소속 2명 이상|운규산|의현|귤복복|반인호" data-search="사야 젠레스 존 제로 ZZZ 방부 S 직접 피해 돌덩이가 적 사이에서 튕기며 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="사야" data-search-aliases="Belion" data-search="사야 젠레스 존 제로 ZZZ 방부 S Belion 직접 피해 운규산 소속 2명 이상 의현 귤복복 반인호 돌덩이가 적 사이에서 튕기며 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54017.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2842,7 +2855,7 @@
         <p>돌덩이가 적 사이에서 튕기며 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54018/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에스메 양" data-search-aliases="에스메 양|Miss Esme|에너지·회복|괴담방 소속 2명 이상|괴담방|앨리스 타임필드|앨리스|우키나미 유즈하|유즈하|이드하리|이드하리 머피|루시아|루시아 엘로웬" data-search="에스메 양 젠레스 존 제로 ZZZ 방부 S 에너지·회복 환영 방울은 체력을, 별빛 구슬은 에너지를 회복합니다. 조작 중인 에이전트 체력에 따라 생성 확률이 바뀝니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54018/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에스메 양" data-search-aliases="Miss Esme" data-search="에스메 양 젠레스 존 제로 ZZZ 방부 S Miss Esme 에너지·회복 괴담방 소속 2명 이상 앨리스 타임필드 우키나미 유즈하 이드하리 머피 루시아 엘로웬 환영 방울은 체력을, 별빛 구슬은 에너지를 회복합니다. 조작 중인 에이전트 체력에 따라 생성 확률이 바뀝니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54018.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2850,7 +2863,7 @@
         <p>환영 방울은 체력을, 별빛 구슬은 에너지를 회복합니다. 조작 중인 에이전트 체력에 따라 생성 확률이 바뀝니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「머큐리」" data-search-aliases="「머큐리」|Mercury|여진 연계|방위군 소속 2명 이상|방위군|「11호」|11호|「트리거」|트리거|오피 &amp; 「도깨비불」|오피|오피&amp;「도깨비불」|오피 마그누손|오피 도깨비불|「시드」|시드|0호·엔비" data-search="「머큐리」 젠레스 존 제로 ZZZ 방부 S 여진 연계 탈것에서 화염을 분사해 직접 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「머큐리」" data-search-aliases="Mercury" data-search="「머큐리」 젠레스 존 제로 ZZZ 방부 S Mercury 여진 연계 방위군 소속 2명 이상 「11호」 11호 「트리거」 트리거 오피 &amp; 「도깨비불」 오피&amp;「도깨비불」 마그누손 도깨비불 「시드」 시드 0호·엔비 탈것에서 화염을 분사해 직접 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54019.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2858,7 +2871,7 @@
         <p>탈것에서 화염을 분사해 직접 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54020/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="비르크블리크" data-search-aliases="비르크블리크|Birkblick|그로기|크람푸스의 검은 가지 소속 2명 이상|크람푸스의 검은 가지|다이아린|자오|반악" data-search="비르크블리크 젠레스 존 제로 ZZZ 방부 S 그로기 부유포가 물리 피해와 그로기를 누적합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54020/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="비르크블리크" data-search-aliases="Birkblick" data-search="비르크블리크 젠레스 존 제로 ZZZ 방부 S Birkblick 그로기 크람푸스의 검은 가지 소속 2명 이상 다이아린 자오 반악 부유포가 물리 피해와 그로기를 누적합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54020.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2866,7 +2879,7 @@
         <p>부유포가 물리 피해와 그로기를 누적합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="싹싹" data-search-aliases="싹싹|Sprout|결단 장막|엽빛나 1명 이상|엽빛나" data-search="싹싹 젠레스 존 제로 ZZZ 방부 S 결단 장막 물리 이상을 쌓고 필드의 검이 있으면 더 강한 연속 베기를 씁니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="싹싹" data-search-aliases="Sprout" data-search="싹싹 젠레스 존 제로 ZZZ 방부 S Sprout 결단 장막 엽빛나 1명 이상 물리 이상을 쌓고 필드의 검이 있으면 더 강한 연속 베기를 씁니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54021.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2874,7 +2887,7 @@
         <p>물리 이상을 쌓고 필드의 검이 있으면 더 강한 연속 베기를 씁니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54022/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울트라 제이크" data-search-aliases="울트라 제이크|Ultra Jake|불 이상·에너지|로스캘리퍼 소속 1명 이상|외무전략국|벨리나·에어기드|벨리나|노르마·할로웰|노르마" data-search="울트라 제이크 젠레스 존 제로 ZZZ 방부 S 불 이상·에너지 타깃을 연속 사격해 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54022/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울트라 제이크" data-search-aliases="Ultra Jake" data-search="울트라 제이크 젠레스 존 제로 ZZZ 방부 S Ultra Jake 불 이상·에너지 로스캘리퍼 소속 1명 이상 외무전략국 벨리나·에어기드 벨리나 노르마·할로웰 노르마 타깃을 연속 사격해 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54022.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2882,7 +2895,7 @@
         <p>타깃을 연속 사격해 불 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54023/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아리엘" data-search-aliases="아리엘|Ariel|집결·회복|레미엘 댄 1명 이상|레미엘 전용 효과|레미엘 댄|레미엘" data-search="아리엘 젠레스 존 제로 ZZZ 방부 S 집결·회복 주변 적을 모은 뒤 에테르 피해를 주고 체력 회복·에너지 회복·방부 피해 중 무작위 효과를 얻습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54023/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아리엘" data-search-aliases="Ariel" data-search="아리엘 젠레스 존 제로 ZZZ 방부 S Ariel 집결·회복 레미엘 댄 1명 이상 전용 효과 주변 적을 모은 뒤 에테르 피해를 주고 체력 회복·에너지 회복·방부 피해 중 무작위 효과를 얻습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54023.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2890,7 +2903,7 @@
         <p>주변 적을 모은 뒤 에테르 피해를 주고 체력 회복·에너지 회복·방부 피해 중 무작위 효과를 얻습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54024/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="몽유부" data-search-aliases="몽유부|Sleepwalkerboo|단조 딜러 강화|태양을 가져온 자 1명 이상|태양을 가져온 자 전용 효과|태양을 가져온 자|선브링어|Sunbringer" data-search="몽유부 젠레스 존 제로 ZZZ 방부 S 단조 딜러 강화 공역순찰국 세 명을 지휘해 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54024/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="몽유부" data-search-aliases="Sleepwalkerboo" data-search="몽유부 젠레스 존 제로 ZZZ 방부 S Sleepwalkerboo 단조 딜러 강화 태양을 가져온 자 1명 이상 전용 효과 선브링어 Sunbringer 공역순찰국 세 명을 지휘해 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54024.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2898,7 +2911,7 @@
         <p>공역순찰국 방부 세 명을 지휘해 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54025/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「폼폼」" data-search-aliases="「폼폼」|Pom-Pom|협업 에이전트 강화|카프카 또는 로빈 1명 이상|협업 전용 효과|로빈|Robin" data-search="「폼폼」 젠레스 존 제로 ZZZ 방부 A 협업 에이전트 강화 돌진과 폭발로 물리 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54025/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「폼폼」" data-search-aliases="Pom-Pom" data-search="「폼폼」 젠레스 존 제로 ZZZ 방부 A Pom-Pom 협업 에이전트 강화 카프카 또는 로빈 1명 이상 전용 효과 Robin 돌진과 폭발로 물리 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54025.webp" alt="" width="52" height="52" loading="lazy">
         </div>

@@ -628,7 +628,7 @@
   const entries = [...catalog.querySelectorAll('[data-entry]')];
   const chips = [...catalog.querySelectorAll('[data-kind-filter]')];
   let selectedKind = '';
-  const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[·•・★☆]/g, '').replace(/\s+/g, ' ').trim();
+  const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[·•・★☆「」『』]/g, '').replace(/\s+/g, ' ').trim();
   const indexedEntries = entries.map(entry => ({
     entry,
     text: normalize(entry.dataset.search),
@@ -659,11 +659,12 @@
       const matches = (!selectedGame || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && words.every(word => {
         if (text.includes(word)) return true;
         if (item.name && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, word))) return true;
+        if (item.compact === null) item.compact = text.replace(/\s+/g, '');
+        if (item.compact.includes(word)) return true;
         if (!hasChosung(word)) return false;
         if (item.chosung === null) item.chosung = toChosung(text);
         if (item.chosung.includes(word)) return true;
         if (item.compactChosung === null) {
-          item.compact = text.replace(/\s+/g, '');
           item.compactChosung = toChosung(item.compact);
         }
         return item.compactChosung.includes(word);

@@ -1,0 +1,291 @@
+(() => {
+  const modes = { shiyu: '시유 방어전', trial: '강습 시련' };
+  const storageKey = 'zzz:three-room-planner:v1';
+
+  function activeRotation(rotations, mode, now) {
+    return rotations.filter(round => round.mode === mode && round.start <= now && now < round.end)
+      .sort((a, b) => b.start - a.start || b.end - a.end || a.id.localeCompare(b.id))[0];
+  }
+
+  function nextBoundary(rotations, now) {
+    return rotations.reduce((next, { start, end }) =>
+      Math.min(next, start > now ? start : Infinity, end > now ? end : Infinity), Infinity);
+  }
+
+  function lockedTeams(round, pins = {}) {
+    return round.rooms.map(room => room.teams.find(team => team.id === pins?.[room.number]) || null);
+  }
+
+  function duplicateAgents(teams) {
+    const seen = new Set(), repeated = new Set();
+    for (const team of teams.filter(Boolean)) for (const id of team.members) {
+      if (seen.has(id)) repeated.add(id);
+      seen.add(id);
+    }
+    return [...repeated];
+  }
+
+  function pickBangboos(teams) {
+    let best = null;
+    function visit(picked, ids, cost) {
+      if (best && cost >= best.cost) return;
+      if (picked.length === teams.length) {
+        best = { rows: picked, cost };
+        return;
+      }
+      teams[picked.length].bangboos.forEach((item, order) => {
+        if (!ids.has(item.id)) visit([...picked, item], new Set([...ids, item.id]), cost + order);
+      });
+    }
+    visit([], new Set(), 0);
+    return best;
+  }
+
+  // Always preserve authored trios and slots; there is no individual-seat assembly.
+  function solveRotation(round, pins) {
+    const locked = lockedTeams(round, pins);
+    const conflicts = duplicateAgents(locked);
+    const missing = round.rooms.filter(room => !room.teams.length);
+    const results = { picks: null, locked, conflicts, missing };
+    if (round.rooms.length !== 3 || missing.length) return { ...results, failure: 'missing-rooms' };
+    if (conflicts.length) return { ...results, failure: 'locked-agents' };
+
+    const pools = round.rooms.map((room, index) => room.teams.map((team, order) => ({ team, order }))
+      .filter(row => !locked[index] || locked[index] === row.team));
+    let best, hasTeams = false, hasBangboos = false;
+    const prefers = (score, current) => {
+      for (let i = 0; i < score.length; i++) if (score[i] !== current[i]) return score[i] < current[i];
+      return false;
+    };
+    function visit(picked, ids, replacements, order) {
+      if (best && (replacements > best.score[0] || (replacements === best.score[0] && order > best.score[1]))) return;
+      if (picked.length === 3) {
+        hasTeams = true;
+        if (picked.every(team => team.bangboos.length)) hasBangboos = true;
+        const bangboos = pickBangboos(picked);
+        if (!bangboos) return;
+        const score = [replacements, order, bangboos.cost];
+        if (!best || prefers(score, best.score)) best = {
+          score, picks: picked.map((team, i) => ({ team, bangboo: bangboos.rows[i] })),
+        };
+        return;
+      }
+      for (const row of pools[picked.length]) {
+        const { team } = row;
+        if (team.members.some(id => ids.has(id))) continue;
+        visit([...picked, team], new Set([...ids, ...team.members]), replacements + Number(!team.direct), order + row.order);
+      }
+    }
+    visit([], new Set(), 0, 0);
+    if (best) return { ...results, picks: best.picks, failure: '' };
+    const failure = !hasTeams ? 'agent-overlap' : !hasBangboos ? 'missing-bangboos' : 'bangboo-overlap';
+    return { ...results, failure };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { activeRotation, nextBoundary, solveRotation };
+    return;
+  }
+
+  const root = document.querySelector('[data-zzz-room-planner]');
+  if (!root) return;
+  let data;
+  try { data = JSON.parse(root.querySelector('[data-zzz-room-data]').textContent); } catch { return; }
+  const { rotations, people } = data;
+  const period = root.querySelector('[data-zzz-room-period]');
+  const status = root.querySelector('[data-zzz-room-status]');
+  const rooms = root.querySelector('[data-zzz-room-rooms]');
+  const buttons = [...root.querySelectorAll('[data-zzz-room-mode]')];
+  const make = (tag, className, label) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (label) element.textContent = label;
+    return element;
+  };
+  const face = (path, size = 52) => {
+    const item = make('img');
+    item.src = path;
+    item.alt = '';
+    item.width = item.height = size;
+    item.decoding = 'async';
+    return item;
+  };
+
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch { /* Tab state is optional. */ }
+  const state = { shiyu: saved?.shiyu, trial: saved?.trial };
+  const now = Date.now();
+  const defaultMode = !activeRotation(rotations, 'shiyu', now) && activeRotation(rotations, 'trial', now) ? 'trial' : 'shiyu';
+  let mode = Object.hasOwn(modes, saved?.mode) ? saved.mode : defaultMode;
+  let timer, round, currentKey;
+  const persist = () => {
+    try { sessionStorage.setItem(storageKey, JSON.stringify({ mode, ...state })); } catch { /* In-memory fallback. */ }
+  };
+
+  function updatePin(number, teamId) {
+    const pinState = state[mode];
+    if (!round || pinState?.id !== round.id) return;
+    if (!teamId) delete pinState.pins[number];
+    else pinState.pins[number] = teamId;
+    persist();
+    refresh(true);
+  }
+
+  function portraitRow(team) {
+    const list = make('ol', 'zzz-room-planner__members');
+    list.setAttribute('aria-label', '실제 편성 순서');
+    for (const id of team.members) {
+      const agent = people[id];
+      const tile = make('li');
+      const link = make('a');
+      link.href = agent.href;
+      link.setAttribute('aria-label', agent.name + ' 육성 보기');
+      if (agent.portrait) link.append(face(agent.portrait));
+      link.append(make('span', '', agent.name));
+      tile.append(link);
+      list.append(tile);
+    }
+    return list;
+  }
+
+  function evidenceBlock(team, bangboo) {
+    const details = make('details', 'zzz-room-planner__evidence');
+    details.append(make('summary', '', team.evidence + ' 근거'));
+    if (team.from) details.append(make('p', '', team.from + '에서 교체'));
+    if (team.reason) details.append(make('p', '', team.reason));
+    if (bangboo?.reason) details.append(make('p', '', bangboo.name + ' · ' + bangboo.reason));
+    for (const source of team.sources) {
+      const link = make('a', '', source.label || '추천 근거');
+      link.href = source.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      details.append(link);
+    }
+    return details;
+  }
+
+  function renderRoom(room, picked, locked) {
+    const tile = make('article', 'zzz-room-planner__room');
+    tile.dataset.zzzPlannerRoom = room.number;
+    const title = make('h3', '', room.label);
+    title.id = 'zzz-room-title-' + room.number;
+    tile.setAttribute('aria-labelledby', title.id);
+    const top = make('header', 'zzz-room-planner__title');
+    top.append(title);
+    if (room.href) {
+      const boss = make('a', '', room.boss || '전투 상세');
+      boss.href = room.href;
+      if (room.bossId) boss.dataset.zzzBossLink = room.bossId;
+      top.append(boss);
+    }
+    tile.append(top);
+    if (!room.teams.length) {
+      tile.append(make('p', 'zzz-room-planner__empty', '이 방에 근거가 등록된 편성이 없습니다.'));
+      return tile;
+    }
+
+    const controls = make('div', 'zzz-room-planner__controls');
+    const select = make('select');
+    select.dataset.zzzRoomControl = 'select-' + room.number;
+    select.setAttribute('aria-label', room.label + ' 편성 고정');
+    select.append(new Option('자동 배정', ''));
+    for (const team of room.teams) select.append(new Option((team.direct ? '추천 · ' : '교체 · ') + team.name, team.id));
+    select.value = locked?.id || '';
+    select.addEventListener('change', () => updatePin(room.number, select.value));
+    controls.append(select);
+    const team = picked?.team ?? locked;
+    const pin = make('button', '', locked ? '고정 해제' : '이 팀 고정');
+    pin.type = 'button';
+    pin.dataset.zzzRoomControl = 'pin-' + room.number;
+    pin.setAttribute('aria-label', room.label + ' ' + pin.textContent);
+    pin.disabled = !team;
+    pin.addEventListener('click', () => updatePin(room.number, locked ? '' : team.id));
+    controls.append(pin);
+    tile.append(controls);
+
+    if (!team) {
+      tile.append(make('p', 'zzz-room-planner__empty', '세 방 조합을 찾으면 이곳에 편성을 표시합니다.'));
+      return tile;
+    }
+    tile.dataset.zzzPlannerTeam = team.id;
+    const teamInfo = make('p', 'zzz-room-planner__team');
+    teamInfo.append(make('strong', '', team.name),
+      make('span', '', (locked ? '고정됨 · ' : '') + (team.direct ? team.evidence : '등록된 교체')));
+    tile.append(teamInfo, portraitRow(team));
+    const bangboo = picked?.bangboo;
+    if (bangboo) {
+      const link = make('a', 'zzz-room-planner__buddy');
+      link.href = bangboo.href;
+      link.dataset.zzzPlannerBangboo = bangboo.id;
+      link.append(face(bangboo.image, 34), make('span', '', bangboo.name));
+      let label = bangboo.type === 'fallback' ? '범용 방부' : '추천 방부';
+      if (bangboo.alternative) label = '대체 방부';
+      link.append(make('small', '', label));
+      tile.append(link);
+    } else {
+      tile.append(make('p', 'zzz-room-planner__empty', '방부 미배정'));
+    }
+    tile.append(evidenceBlock(team, bangboo));
+    return tile;
+  }
+
+  function render() {
+    const focus = document.activeElement?.dataset.zzzRoomControl;
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.zzzRoomMode === mode)));
+    period.textContent = round ? round.label + ' · ' + round.period : '';
+    if (!round) {
+      root.dataset.zzzRoomResult = 'no-round';
+      rooms.replaceChildren();
+      status.textContent = '현재 ' + modes[mode] + '에 등록된 회차가 없습니다.';
+      if (focus) buttons.find(button => button.dataset.zzzRoomMode === mode)?.focus({ preventScroll: true });
+      return;
+    }
+    const result = solveRotation(round, state[mode].pins);
+    const tryOther = result.locked.some(Boolean) ? ' 고정을 해제하거나 다른 팀을 고르세요.' : ' 이 회차에 등록된 편성만 비교했습니다.';
+    const notices = {
+      'missing-rooms': () => result.missing.map(room => room.label).join(', ') + '에 근거가 등록된 편성이 없어 세 방을 배정하지 못했습니다.',
+      'locked-agents': () => '고정한 팀에서 ' + result.conflicts.map(id => people[id].name).join(', ')
+        + ' 출전이 겹칩니다. 한 방의 고정을 해제하거나 다른 팀을 고르세요.',
+      'agent-overlap': () => '현재 조건에서 에이전트가 겹치지 않는 세 팀이 없습니다.' + tryOther,
+      'missing-bangboos': () => '에이전트가 겹치지 않는 배치는 있지만, 등록된 방부가 없는 팀이 있어 세 방을 배정하지 못했습니다.',
+      'bangboo-overlap': () => '에이전트가 겹치지 않는 배치는 있지만, 등록된 방부가 중복됩니다.' + tryOther,
+    };
+    status.textContent = result.picks
+      ? '에이전트 9명과 서로 다른 방부 3마리를 배정했습니다.'
+      : notices[result.failure]();
+    root.dataset.zzzRoomResult = result.failure || 'ready';
+    rooms.replaceChildren(...round.rooms.map((room, index) => renderRoom(room, result.picks?.[index], result.locked[index])));
+    if (focus) {
+      const next = [...rooms.querySelectorAll('[data-zzz-room-control]')].find(control => control.dataset.zzzRoomControl === focus);
+      if (next && !next.disabled) next.focus({ preventScroll: true });
+      else buttons.find(button => button.dataset.zzzRoomMode === mode)?.focus({ preventScroll: true });
+    }
+  }
+
+  function refresh(force = false) {
+    clearTimeout(timer);
+    const now = Date.now();
+    round = activeRotation(rotations, mode, now);
+    if (round && (state[mode]?.id !== round.id || !state[mode].pins || typeof state[mode].pins !== 'object')) {
+      state[mode] = { id: round.id, pins: {} };
+      persist();
+    }
+    const key = mode + ':' + (round?.id || '');
+    if (force || key !== currentKey) {
+      currentKey = key;
+      render();
+    }
+    const next = nextBoundary(rotations, now);
+    if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(2147483000, Math.max(1, next - now)));
+  }
+
+  for (const button of buttons) button.addEventListener('click', () => {
+    mode = button.dataset.zzzRoomMode;
+    persist();
+    refresh();
+  });
+  window.addEventListener('pageshow', () => refresh());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  root.hidden = false;
+  refresh();
+})();
