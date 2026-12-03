@@ -925,7 +925,7 @@ test('현재 회차는 KST 경계에서 교체되며 정확한 팀·교체 링�
   const agent = roster.agents.find(row => row.id === '1631');
   const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
   assert.match(html, /data-zzz-agent-current hidden><h4>현재 회차/);
-  assert.match(html, /<details class="zzz-other-battles" data-zzz-agent-history><summary>과거 회차/);
+  assert.match(html, /<details class="zzz-other-battles" data-zzz-agent-history><summary>전체 회차/, '정적 문서에서는 날짜 판정 전 모든 전투가 한 목록에 있다');
   assert.match(html, /conqueror\/index\.html\?team=severian-norma#sd-20261127-5-1"[^>]*data-agent-boss-kind="direct"/);
   assert.match(html, /infernal-revenant\/index\.html\?team=severian-roxy#da-20261120-trial-1/);
   assert.deepEqual(encounterTarget(new URL('file:///boss/index.html?team=sunbringer-roxy-robin&replace=sunbringer-anby-nicole#da-20261202-despair-1')),

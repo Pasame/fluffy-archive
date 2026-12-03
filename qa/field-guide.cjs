@@ -135,6 +135,10 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
   const staticContext = await qaContext(browser, { javaScriptEnabled: false });
   try {
     const page = await staticContext.newPage();
+    await page.goto(testUrl('games/zzz/agents/1031/index.html'));
+    const allEncounters = page.locator('[data-zzz-agent-history]');
+    assert.match(await allEncounters.locator('summary').textContent(), /전체 회차/);
+    assert.ok(await allEncounters.locator('a[data-agent-boss-kind="pair"]').count());
     await page.goto(atlas);
     assert.equal(await page.locator('[data-zzz-boss-card]:visible').count(), listed.length);
     assert.equal(await page.locator('[data-zzz-current-card]:visible').count(), 0);

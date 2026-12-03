@@ -212,7 +212,7 @@ function agentBossRecommendations(agent, recommendations, prefix, escape) {
     <h3 id="zzz-agent-encounters-heading">보스·전투 추천</h3>
     <section data-zzz-agent-current hidden><h4>현재 회차</h4><ul class="zzz-boss-links"></ul></section>
     <p data-zzz-agent-no-current hidden>현재 진행 중인 회차에 등록된 추천이 없습니다.</p>
-    <details class="zzz-other-battles" data-zzz-agent-history><summary>과거 회차 및 기록 · ${rows.length}개</summary>
+    <details class="zzz-other-battles" data-zzz-agent-history><summary>전체 회차 및 기록 · ${rows.length}개</summary>
       <ul class="zzz-boss-links">${rows.sort(historyOrder).map(row).join('')}</ul></details>
     <details class="zzz-other-battles" data-zzz-agent-future hidden><summary>예정 회차</summary><ul class="zzz-boss-links"></ul></details>
   </section>`;
