@@ -28,7 +28,7 @@
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip]';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
@@ -95,7 +95,7 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'search' ? '← 검색 결과로'
-      : source.kind === 'member' ? '← 편성으로 돌아가기'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
@@ -151,11 +151,12 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
-    const scope = member && link.closest(teamScopeSelector);
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -164,7 +165,7 @@
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
-      member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+      member, bossId: link.dataset.zzzBossLink, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
@@ -197,13 +198,15 @@
     const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
     const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
       : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
-    const target = link || (saved.member && [
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
     ].find(visible));
     if (target) {
-      if (target !== link) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -2559,7 +2562,7 @@
         <p>융합 · 위험한 강습전</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="펭귄부" data-search-aliases="" data-search="펭귄부 젠레스 존 제로 ZZZ 방부 A 얼음 연속 베기로 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="펭귄부" data-search-aliases="펭귄부|Penguinboo|이상 축적|얼음 속성 2명 이상|얼음|이드하리|이드하리 머피|엘렌 조|엘렌|휴고|휴고 블라드" data-search="펭귄부 젠레스 존 제로 ZZZ 방부 A 이상 축적 얼음 연속 베기로 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53001.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2567,7 +2570,7 @@
         <p>얼음 연속 베기로 얼음 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="럭키부" data-search-aliases="" data-search="럭키부 젠레스 존 제로 ZZZ 방부 A 골드를 던져 물리 이상을 연속으로 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="럭키부" data-search-aliases="럭키부|Luckyboo|이상 축적|물리 속성 2명 이상|물리|파이퍼 휠|파이퍼|우키나미 유즈하|유즈하|제인 도|제인" data-search="럭키부 젠레스 존 제로 ZZZ 방부 A 이상 축적 골드를 던져 물리 이상을 연속으로 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53002.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2575,7 +2578,7 @@
         <p>골드를 던져 물리 이상을 연속으로 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="탐험부" data-search-aliases="" data-search="탐험부 젠레스 존 제로 ZZZ 방부 A 탐사 후 체력 회복·실드·에너지 자동 회복 중 하나를 무작위로 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="탐험부" data-search-aliases="탐험부|Exploreboo|회복·보호|지원 특성 1명 이상|지원|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오|알렉산드리나 세바스티안|리나|루시아|루시아 엘로웬" data-search="탐험부 젠레스 존 제로 ZZZ 방부 A 회복·보호 탐사 후 체력 회복·실드·에너지 자동 회복 중 하나를 무작위로 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53003.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2583,7 +2586,7 @@
         <p>탐사 후 체력 회복·실드·에너지 자동 회복 중 하나를 무작위로 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="스모부" data-search-aliases="" data-search="스모부 젠레스 존 제로 ZZZ 방부 A 낙하 타격으로 물리 범위 피해와 경직을 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="스모부" data-search-aliases="스모부|Sumoboo|그로기|격파 특성 1명 이상|격파|엔비 데마라|엔비|펄크라 페리니|펄크라" data-search="스모부 젠레스 존 제로 ZZZ 방부 A 그로기 낙하 타격으로 물리 범위 피해와 경직을 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53004.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2591,7 +2594,7 @@
         <p>낙하 타격으로 물리 범위 피해와 경직을 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="종이부" data-search-aliases="" data-search="종이부 젠레스 존 제로 ZZZ 방부 A 종이 상자에 숨어 적을 도발하고 폭발합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="종이부" data-search-aliases="종이부|Paperboo|회복·보호|방어 특성 1명 이상|방어|반인호" data-search="종이부 젠레스 존 제로 ZZZ 방부 A 회복·보호 종이 상자에 숨어 적을 도발하고 폭발합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53005.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2599,7 +2602,7 @@
         <p>종이 상자에 숨어 적을 도발하고 폭발합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="봉투부" data-search-aliases="" data-search="봉투부 젠레스 존 제로 ZZZ 방부 A 쌍검으로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="봉투부" data-search-aliases="봉투부|Bagboo|직접 피해|강공 특성 1명 이상|강공|네코미야 마나|네코마타" data-search="봉투부 젠레스 존 제로 ZZZ 방부 A 직접 피해 쌍검으로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53006.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2607,7 +2610,7 @@
         <p>쌍검으로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53007/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울보부" data-search-aliases="" data-search="울보부 젠레스 존 제로 ZZZ 방부 A 폭탄을 던져 불 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53007/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울보부" data-search-aliases="울보부|Cryboo|이상 축적|불 속성 2명 이상|불|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오|귤복복|벤 비거|벤" data-search="울보부 젠레스 존 제로 ZZZ 방부 A 이상 축적 폭탄을 던져 불 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53007.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2615,7 +2618,7 @@
         <p>폭탄을 던져 불 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아보카부" data-search-aliases="" data-search="아보카부 젠레스 존 제로 ZZZ 방부 A 과즙탄 접촉 시 체력을 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아보카부" data-search-aliases="아보카부|Avocaboo|회복·보호|지원 특성 1명 이상|지원|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오|니콜 데마라|니콜" data-search="아보카부 젠레스 존 제로 ZZZ 방부 A 회복·보호 과즙탄 접촉 시 체력을 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53008.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2623,7 +2626,7 @@
         <p>과즙탄 접촉 시 체력을 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="과녁부" data-search-aliases="" data-search="과녁부 젠레스 존 제로 ZZZ 방부 A 다트와 새총으로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="과녁부" data-search-aliases="과녁부|Boollseye|직접 피해|꿰뚫기 공격 방식 1명 이상|꿰뚫기|빌리 키드|빌리" data-search="과녁부 젠레스 존 제로 ZZZ 방부 A 직접 피해 다트와 새총으로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53009.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2631,7 +2634,7 @@
         <p>다트와 새총으로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찌릿부" data-search-aliases="" data-search="찌릿부 젠레스 존 제로 ZZZ 방부 A 여러 차례 전기 충격으로 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찌릿부" data-search-aliases="찌릿부|Electroboo|이상 축적|전기 속성 2명 이상|전기|엔비 데마라|엔비|그레이스 하워드|그레이스|「트리거」|트리거|츠키시로 야나기|야나기" data-search="찌릿부 젠레스 존 제로 ZZZ 방부 A 이상 축적 여러 차례 전기 충격으로 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53010.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2639,7 +2642,7 @@
         <p>여러 차례 전기 충격으로 전기 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="자석부" data-search-aliases="" data-search="자석부 젠레스 존 제로 ZZZ 방부 A 주변 적을 끌어당기며 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="자석부" data-search-aliases="자석부|Magnetiboo|집결|이상 특성 1명 이상|이상|제인 도|제인|그레이스 하워드|그레이스" data-search="자석부 젠레스 존 제로 ZZZ 방부 A 집결 주변 적을 끌어당기며 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53011.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2647,7 +2650,7 @@
         <p>주변 적을 끌어당기며 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="압력부" data-search-aliases="" data-search="압력부 젠레스 존 제로 ZZZ 방부 A 거품에 닿은 에이전트의 에너지를 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="압력부" data-search-aliases="압력부|Booressure|에너지|지원 특성 1명 이상|지원|알렉산드리나 세바스티안|리나|루시아|루시아 엘로웬" data-search="압력부 젠레스 존 제로 ZZZ 방부 A 에너지 거품에 닿은 에이전트의 에너지를 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53012.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2655,7 +2658,7 @@
         <p>거품에 닿은 에이전트의 에너지를 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="불량부" data-search-aliases="" data-search="불량부 젠레스 존 제로 ZZZ 방부 A 로켓탄과 화염병으로 적에게 불 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="불량부" data-search-aliases="불량부|Baddieboo|직접 피해|이상 특성 1명 이상|활용 예시|츠키시로 야나기|야나기" data-search="불량부 젠레스 존 제로 ZZZ 방부 A 직접 피해 로켓탄과 화염병으로 적에게 불 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53013.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2663,7 +2666,7 @@
         <p>로켓탄과 화염병으로 적에게 불 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="야근부" data-search-aliases="" data-search="야근부 젠레스 존 제로 ZZZ 방부 A 책상을 밀어 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="야근부" data-search-aliases="야근부|Overtimeboo|직접 피해|강공 또는 이상 특성 1명 이상|활용 예시|제인 도|제인|파이퍼 휠|파이퍼" data-search="야근부 젠레스 존 제로 ZZZ 방부 A 직접 피해 책상을 밀어 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53014.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2671,7 +2674,7 @@
         <p>책상을 밀어 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="격투부" data-search-aliases="" data-search="격투부 젠레스 존 제로 ZZZ 방부 A 비상 중 에이전트 강공격이 명중하면 불 속성 강하 공격을 합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="격투부" data-search-aliases="격투부|Brawlerboo|직접 피해|강공 또는 이상 특성 1명 이상|활용 예시|버니스|버니스 화이트|그레이스 하워드|그레이스" data-search="격투부 젠레스 존 제로 ZZZ 방부 A 직접 피해 비상 중 에이전트 강공격이 명중하면 불 속성 강하 공격을 합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53015.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2679,7 +2682,7 @@
         <p>비상 중 에이전트 강공격이 명중하면 불 속성 강하 공격을 합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="엑스칼리부" data-search-aliases="" data-search="엑스칼리부 젠레스 존 제로 ZZZ 방부 A 검을 뽑아 베거나 실패하면 망치로 공격합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="엑스칼리부" data-search-aliases="엑스칼리부|Excaliboo|직접 피해|명파 특성 1명 이상|활용 예시|의현" data-search="엑스칼리부 젠레스 존 제로 ZZZ 방부 A 직접 피해 검을 뽑아 베거나 실패하면 망치로 공격합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53016.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2687,7 +2690,7 @@
         <p>검을 뽑아 베거나 실패하면 망치로 공격합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="기사부" data-search-aliases="" data-search="기사부 젠레스 존 제로 ZZZ 방부 A 별을 3개 만들고 별에 닿은 에이전트의 에너지를 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="기사부" data-search-aliases="기사부|Knightboo|에너지|지원 특성 1명 이상|지원|알렉산드리나 세바스티안|리나" data-search="기사부 젠레스 존 제로 ZZZ 방부 A 에너지 별을 3개 만들고 별에 닿은 에이전트의 에너지를 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53017.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2695,7 +2698,7 @@
         <p>별을 3개 만들고 별에 닿은 에이전트의 에너지를 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="블록부" data-search-aliases="" data-search="블록부 젠레스 존 제로 ZZZ 방부 A 블록 망치와 스파이크로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="블록부" data-search-aliases="블록부|Bild N. Boolok|직접 피해|지원 특성 1명 이상|활용 예시|수나|우키나미 유즈하|유즈하" data-search="블록부 젠레스 존 제로 ZZZ 방부 A 직접 피해 블록 망치와 스파이크로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53019.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2703,7 +2706,7 @@
         <p>블록 망치와 스파이크로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/53021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="유령부" data-search-aliases="" data-search="유령부 젠레스 존 제로 ZZZ 방부 A 비행하면서 레이저로 에테르 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/53021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="유령부" data-search-aliases="유령부|Booltergeist|직접 피해|강공 또는 이상 특성 1명 이상|활용 예시|피로이스|벨리나·에어기드|벨리나" data-search="유령부 젠레스 존 제로 ZZZ 방부 A 직접 피해 비행하면서 레이저로 에테르 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/53021.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2711,7 +2714,7 @@
         <p>비행하면서 레이저로 에테르 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="샤크부" data-search-aliases="" data-search="샤크부 젠레스 존 제로 ZZZ 방부 S 추적 함정과 어뢰로 얼음 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54001/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="샤크부" data-search-aliases="샤크부|Sharkboo|이상 축적|얼음 속성 2명 이상|얼음|프로미아|엘렌 조|엘렌|본 리카온|리카온" data-search="샤크부 젠레스 존 제로 ZZZ 방부 S 이상 축적 추적 함정과 어뢰로 얼음 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54001.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2719,7 +2722,7 @@
         <p>추적 함정과 어뢰로 얼음 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="세이프티" data-search-aliases="" data-search="세이프티 젠레스 존 제로 ZZZ 방부 S 돌진 후 드릴로 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54002/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="세이프티" data-search-aliases="세이프티|Safety|직접 피해|벨로보그 중공업 소속 2명 이상|벨로보그 중공업|콜레다 벨로보그|콜레다|앤톤 이바노프|앤톤|벤 비거|벤" data-search="세이프티 젠레스 존 제로 ZZZ 방부 S 직접 피해 돌진 후 드릴로 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54002.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2727,7 +2730,7 @@
         <p>돌진 후 드릴로 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="데빌부" data-search-aliases="" data-search="데빌부 젠레스 존 제로 ZZZ 방부 A 추적탄과 협동 공격으로 에테르 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54003/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="데빌부" data-search-aliases="데빌부|Devilboo|이상 축적|에테르 속성 2명 이상|에테르|니콜 데마라|니콜|비비안|비비안 밴시" data-search="데빌부 젠레스 존 제로 ZZZ 방부 A 이상 축적 추적탄과 협동 공격으로 에테르 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54003.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2735,7 +2738,7 @@
         <p>추적탄과 협동 공격으로 에테르 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="버틀러" data-search-aliases="" data-search="버틀러 젠레스 존 제로 ZZZ 방부 S 디저트를 배달해 대상의 에너지를 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54004/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="버틀러" data-search-aliases="버틀러|Butler|에너지|빅토리아 하우스키핑 소속 2명 이상|빅토리아 하우스키핑|엘렌 조|엘렌|본 리카온|리카온|알렉산드리나 세바스티안|리나" data-search="버틀러 젠레스 존 제로 ZZZ 방부 S 에너지 디저트를 배달해 대상의 에너지를 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54004.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2743,7 +2746,7 @@
         <p>디저트를 배달해 대상의 에너지를 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에밀리온" data-search-aliases="" data-search="에밀리온 젠레스 존 제로 ZZZ 방부 S 기관총을 설치해 지속 사격합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54005/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에밀리온" data-search-aliases="에밀리온|Amillion|직접 피해|교활한 토끼굴 소속 2명 이상|교활한 토끼굴|네코미야 마나|네코마타|엔비 데마라|엔비|니콜 데마라|니콜|빌리 키드|빌리" data-search="에밀리온 젠레스 존 제로 ZZZ 방부 S 직접 피해 기관총을 설치해 지속 사격합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54005.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2751,7 +2754,7 @@
         <p>기관총을 설치해 지속 사격합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="날쌘부" data-search-aliases="" data-search="날쌘부 젠레스 존 제로 ZZZ 방부 S 로켓 폭발로 범위 내 불 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54006/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="날쌘부" data-search-aliases="날쌘부|Rocketboo|이상 축적|불 속성 2명 이상|불|버니스|버니스 화이트|피닉스 레파엘라|피닉스|「11호」|11호|루시|루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오" data-search="날쌘부 젠레스 존 제로 ZZZ 방부 S 이상 축적 로켓 폭발로 범위 내 불 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54006.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2759,7 +2762,7 @@
         <p>로켓 폭발로 범위 내 불 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="플러그부" data-search-aliases="" data-search="플러그부 젠레스 존 제로 ZZZ 방부 S 전자 포격으로 전기 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54008/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="플러그부" data-search-aliases="플러그부|Plugboo|이상 축적|전기 속성 2명 이상|전기|0호·엔비|「트리거」|트리거|그레이스 하워드|그레이스|츠키시로 야나기|야나기" data-search="플러그부 젠레스 존 제로 ZZZ 방부 S 이상 축적 전자 포격으로 전기 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54008.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2767,7 +2770,7 @@
         <p>전자 포격으로 전기 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="공명부" data-search-aliases="" data-search="공명부 젠레스 존 제로 ZZZ 방부 S 블랙홀로 적을 모으고 에테르 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54009/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="공명부" data-search-aliases="공명부|Resonaboo|이상 축적·집결|에테르 속성 2명 이상|에테르|니콜 데마라|니콜|피로이스" data-search="공명부 젠레스 존 제로 ZZZ 방부 S 이상 축적·집결 블랙홀로 적을 모으고 에테르 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54009.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2775,7 +2778,7 @@
         <p>블랙홀로 적을 모으고 에테르 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="팬팬" data-search-aliases="" data-search="팬팬 젠레스 존 제로 ZZZ 방부 S 응원으로 조작 중인 에이전트의 체력을 회복합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54010/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="팬팬" data-search-aliases="팬팬|Biggest Fan|공격력·회복|AOD 소속 2명 이상|AOD|아리아|남궁우|수나" data-search="팬팬 젠레스 존 제로 ZZZ 방부 S 공격력·회복 응원으로 조작 중인 에이전트의 체력을 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz/bangboos/54010.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2783,7 +2786,7 @@
         <p>응원으로 조작 중인 에이전트의 체력을 회복합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="레드모쿠스" data-search-aliases="" data-search="레드모쿠스 젠레스 존 제로 ZZZ 방부 S 오토바이로 가장 먼 적을 에이전트 쪽으로 밀어냅니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54011/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="레드모쿠스" data-search-aliases="레드모쿠스|Red Moccus|집결|칼리돈의 자손 소속 2명 이상|칼리돈의 자손|카이사르 킹|카이사르|라이터|버니스|버니스 화이트|펄크라 페리니|펄크라" data-search="레드모쿠스 젠레스 존 제로 ZZZ 방부 S 집결 오토바이로 가장 먼 적을 에이전트 쪽으로 밀어냅니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54011.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2791,7 +2794,7 @@
         <p>오토바이로 가장 먼 적을 에이전트 쪽으로 밀어냅니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="최 순찰대원" data-search-aliases="" data-search="최 순찰대원 젠레스 존 제로 ZZZ 방부 S 전방의 적을 연속으로 물어뜯습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54012/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="최 순찰대원" data-search-aliases="최 순찰대원|Officer Cui|직접 피해|뉴에리두 치안국 소속 2명 이상|형사특수팀|세스 로웰|세스|제인 도|제인" data-search="최 순찰대원 젠레스 존 제로 ZZZ 방부 S 직접 피해 전방의 적을 연속으로 물어뜯습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54012.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2799,7 +2802,7 @@
         <p>전방의 적을 연속으로 물어뜯습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="리볼버부" data-search-aliases="" data-search="리볼버부 젠레스 존 제로 ZZZ 방부 S 랜덤 탄환으로 물리 이상을 쌓습니다. 페인트탄은 불발입니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54013/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="리볼버부" data-search-aliases="리볼버부|Bangvolver|이상 축적|물리 속성 2명 이상|물리|제인 도|제인|우키나미 유즈하|유즈하|코린 위크스|코린|빌리 키드|빌리" data-search="리볼버부 젠레스 존 제로 ZZZ 방부 S 이상 축적 랜덤 탄환으로 물리 이상을 쌓습니다. 페인트탄은 불발입니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54013.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2807,7 +2810,7 @@
         <p>랜덤 탄환으로 물리 이상을 쌓습니다. 페인트탄은 불발입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="걸리버 요원" data-search-aliases="" data-search="걸리버 요원 젠레스 존 제로 ZZZ 방부 S 꿰뚫기 사격으로 전기 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54014/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="걸리버 요원" data-search-aliases="걸리버 요원|Agent Gulliver|이상 축적|대공동 6과 소속 2명 이상|대공동 6과|호시미 미야비|미야비|츠키시로 야나기|야나기|아사바 하루마사|하루마사" data-search="걸리버 요원 젠레스 존 제로 ZZZ 방부 S 이상 축적 꿰뚫기 사격으로 전기 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54014.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2815,7 +2818,7 @@
         <p>꿰뚫기 사격으로 전기 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찰칵이" data-search-aliases="" data-search="찰칵이 젠레스 존 제로 ZZZ 방부 S 회피 반격·빠른 지원·지원 돌격 시 필름을 사용해 피해를 높입니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54015/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="찰칵이" data-search-aliases="찰칵이|Snap|피해·회복|스타즈 오브 리라 소속 2명 이상|스타즈 오브 리라|아스트라|아스트라 야오|이블린 슈발리에|이블린" data-search="찰칵이 젠레스 존 제로 ZZZ 방부 S 피해·회복 회피 반격·빠른 지원·지원 돌격 시 필름을 사용해 피해를 높입니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54015.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2823,7 +2826,7 @@
         <p>회피 반격·빠른 지원·지원 돌격 시 필름을 사용해 피해를 높입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="로빈" data-search-aliases="" data-search="로빈 젠레스 존 제로 ZZZ 방부 S 카드에 따라 물리 피해, 그로기 또는 에테르 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54016/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="로빈" data-search-aliases="로빈|Robin|카드 전환|모킹버드 소속 1명 이상|모킹버드|비비안|비비안 밴시|휴고|휴고 블라드" data-search="로빈 젠레스 존 제로 ZZZ 방부 S 카드 전환 카드에 따라 물리 피해, 그로기 또는 에테르 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54016.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2831,7 +2834,7 @@
         <p>카드에 따라 물리 피해, 그로기 또는 에테르 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="사야" data-search-aliases="" data-search="사야 젠레스 존 제로 ZZZ 방부 S 돌덩이가 적 사이에서 튕기며 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54017/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="사야" data-search-aliases="사야|Belion|직접 피해|운규산 소속 2명 이상|운규산|의현|귤복복|반인호" data-search="사야 젠레스 존 제로 ZZZ 방부 S 직접 피해 돌덩이가 적 사이에서 튕기며 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54017.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2839,7 +2842,7 @@
         <p>돌덩이가 적 사이에서 튕기며 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54018/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에스메 양" data-search-aliases="" data-search="에스메 양 젠레스 존 제로 ZZZ 방부 S 환영 방울은 체력을, 별빛 구슬은 에너지를 회복합니다. 조작 중인 에이전트 체력에 따라 생성 확률이 바뀝니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54018/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="에스메 양" data-search-aliases="에스메 양|Miss Esme|에너지·회복|괴담방 소속 2명 이상|괴담방|앨리스 타임필드|앨리스|우키나미 유즈하|유즈하|이드하리|이드하리 머피|루시아|루시아 엘로웬" data-search="에스메 양 젠레스 존 제로 ZZZ 방부 S 에너지·회복 환영 방울은 체력을, 별빛 구슬은 에너지를 회복합니다. 조작 중인 에이전트 체력에 따라 생성 확률이 바뀝니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54018.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2847,7 +2850,7 @@
         <p>환영 방울은 체력을, 별빛 구슬은 에너지를 회복합니다. 조작 중인 에이전트 체력에 따라 생성 확률이 바뀝니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「머큐리」" data-search-aliases="" data-search="「머큐리」 젠레스 존 제로 ZZZ 방부 S 탈것에서 화염을 분사해 직접 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54019/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「머큐리」" data-search-aliases="「머큐리」|Mercury|여진 연계|방위군 소속 2명 이상|방위군|「11호」|11호|「트리거」|트리거|오피 &amp; 「도깨비불」|오피|오피&amp;「도깨비불」|오피 마그누손|오피 도깨비불|「시드」|시드|0호·엔비" data-search="「머큐리」 젠레스 존 제로 ZZZ 방부 S 여진 연계 탈것에서 화염을 분사해 직접 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54019.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2855,7 +2858,7 @@
         <p>탈것에서 화염을 분사해 직접 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54020/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="비르크블리크" data-search-aliases="" data-search="비르크블리크 젠레스 존 제로 ZZZ 방부 S 부유포가 물리 피해와 그로기를 누적합니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54020/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="비르크블리크" data-search-aliases="비르크블리크|Birkblick|그로기|크람푸스의 검은 가지 소속 2명 이상|크람푸스의 검은 가지|다이아린|자오|반악" data-search="비르크블리크 젠레스 존 제로 ZZZ 방부 S 그로기 부유포가 물리 피해와 그로기를 누적합니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54020.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2863,7 +2866,7 @@
         <p>부유포가 물리 피해와 그로기를 누적합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="싹싹" data-search-aliases="" data-search="싹싹 젠레스 존 제로 ZZZ 방부 S 물리 이상을 쌓고 필드의 검이 있으면 더 강한 연속 베기를 씁니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54021/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="싹싹" data-search-aliases="싹싹|Sprout|결단 장막|엽빛나 1명 이상|엽빛나" data-search="싹싹 젠레스 존 제로 ZZZ 방부 S 결단 장막 물리 이상을 쌓고 필드의 검이 있으면 더 강한 연속 베기를 씁니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54021.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2871,7 +2874,7 @@
         <p>물리 이상을 쌓고 필드의 검이 있으면 더 강한 연속 베기를 씁니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54022/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울트라 제이크" data-search-aliases="" data-search="울트라 제이크 젠레스 존 제로 ZZZ 방부 S 타깃을 연속 사격해 불 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54022/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="울트라 제이크" data-search-aliases="울트라 제이크|Ultra Jake|불 이상·에너지|로스캘리퍼 소속 1명 이상|외무전략국|벨리나·에어기드|벨리나|노르마·할로웰|노르마" data-search="울트라 제이크 젠레스 존 제로 ZZZ 방부 S 불 이상·에너지 타깃을 연속 사격해 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54022.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2879,7 +2882,7 @@
         <p>타깃을 연속 사격해 불 이상을 쌓습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54023/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아리엘" data-search-aliases="" data-search="아리엘 젠레스 존 제로 ZZZ 방부 S 주변 적을 모은 뒤 에테르 피해를 주고 체력 회복·에너지 회복·방부 피해 중 무작위 효과를 얻습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54023/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="아리엘" data-search-aliases="아리엘|Ariel|집결·회복|레미엘 댄 1명 이상|레미엘 전용 효과|레미엘 댄|레미엘" data-search="아리엘 젠레스 존 제로 ZZZ 방부 S 집결·회복 주변 적을 모은 뒤 에테르 피해를 주고 체력 회복·에너지 회복·방부 피해 중 무작위 효과를 얻습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54023.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2887,7 +2890,7 @@
         <p>주변 적을 모은 뒤 에테르 피해를 주고 체력 회복·에너지 회복·방부 피해 중 무작위 효과를 얻습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54024/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="몽유부" data-search-aliases="" data-search="몽유부 젠레스 존 제로 ZZZ 방부 S 공역순찰국 세 명을 지휘해 물리 피해를 줍니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54024/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="몽유부" data-search-aliases="몽유부|Sleepwalkerboo|단조 딜러 강화|태양을 가져온 자 1명 이상|태양을 가져온 자 전용 효과|태양을 가져온 자|선브링어|Sunbringer" data-search="몽유부 젠레스 존 제로 ZZZ 방부 S 단조 딜러 강화 공역순찰국 세 명을 지휘해 물리 피해를 줍니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54024.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2895,7 +2898,7 @@
         <p>공역순찰국 방부 세 명을 지휘해 물리 피해를 줍니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/bangboo/54025/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「폼폼」" data-search-aliases="" data-search="「폼폼」 젠레스 존 제로 ZZZ 방부 A 돌진과 폭발로 물리 이상을 쌓습니다.">
+      <a class="doc-card" href="../games/zzz/bangboo/54025/index.html" data-entry data-game="zzz" data-kind="bangboo" data-search-name="「폼폼」" data-search-aliases="「폼폼」|Pom-Pom|협업 에이전트 강화|카프카 또는 로빈 1명 이상|협업 전용 효과|로빈|Robin" data-search="「폼폼」 젠레스 존 제로 ZZZ 방부 A 협업 에이전트 강화 돌진과 폭발로 물리 이상을 쌓습니다.">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 방부</span><img class="doc-avatar" src="../site/assets/zzz-bangboo/54025.webp" alt="" width="52" height="52" loading="lazy">
         </div>

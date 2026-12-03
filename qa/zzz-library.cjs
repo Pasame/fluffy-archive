@@ -5,10 +5,12 @@ const { engines, profiles } = require('../site/zzz-agent-profiles.json')
 const skillBook = require('../site/skill-guides/zzz.json')
 const engineRanks = new Map(engines.map(({ gameId, rank }) => [gameId, rank]))
 const catalog = require('../site/zzz-catalog-assets.json')
+const { catalogAssetKinds } = require('../site/zzz-catalog-icons.cjs')
 const { entries: bangboos } = require('../site/zzz-bangboo.json')
-const catalogAssets = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks'].flatMap(kind => Object.values(catalog[kind]))
+const catalogAssets = catalogAssetKinds.flatMap(kind => Object.values(catalog[kind]))
 const assets = [...new Set([...catalogAssets.map(asset => asset.path), ...bangboos.map(item => item.image)])]
 const { teams } = require('../site/zzz-boss-teams.json')
+const { orderedBosses } = require('../site/zzz-boss-atlas.cjs')
 const { bosses, listed, rotations } = require('./field-guide.cjs')
 const publishedMembers = new Map(teams.map(team => [team.id, team.members.map(member => member.agentId)]))
 
@@ -18,13 +20,15 @@ async function verifyZzzLibrary(browser, qaContext, testUrl) {
     try {
       const page = await context.newPage()
       const index = testUrl('games', 'zzz', 'bosses', 'index.html')
+      await page.clock.setFixedTime(new Date('2026-12-19T05:00:00+09:00'))
       await page.goto(index)
       const links = page.locator('[data-zzz-boss-card] [data-zzz-boss-link]')
       const cards = page.locator('section.zzz-boss:not(.zzz-stage)')
       const stageIds = rotations.flatMap(r => r.battles.filter(b => b.bossId === null).map(b => b.id))
       assert.deepEqual(await page.locator('section.zzz-stage').evaluateAll(nodes => nodes.map(n => n.id)), stageIds)
       assert.equal(await cards.count(), 0)
-      assert.deepEqual(await links.evaluateAll(nodes => nodes.map(n => n.dataset.zzzBossLink)), listed.map(b => b.id))
+      assert.deepEqual(await links.evaluateAll(nodes => nodes.map(n => n.dataset.zzzBossLink)),
+        orderedBosses(listed).map(({ boss }) => boss.id))
       for (const id of ['enemy-30004', 'enemy-300042', 'integrated-girtablullu']) {
         const link = links.and(page.locator(`[data-zzz-boss-link="${id}"]`))
         if (width < 600) await link.tap()

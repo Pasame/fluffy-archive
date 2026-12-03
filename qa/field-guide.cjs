@@ -28,29 +28,57 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       await page.goto(atlas);
       const toggle = page.getByRole('checkbox', { name: /현재 시유·강습 보스만/ });
       const search = page.locator('[data-zzz-boss-search]');
-      const badges = page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link]');
-      const visibleBosses = () => badges.evaluateAll(links => links.map(link => link.dataset.zzzBossLink));
-      const currentBadges = page.locator('[data-zzz-boss-card]:visible .zzz-atlas-badge:visible');
+      const strip = page.locator('[data-zzz-current-strip]');
+      const current = strip.locator('[data-zzz-current-card]:visible');
+      const history = page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link]');
+      const ids = links => links.evaluateAll(links => links.map(link => link.dataset.zzzBossLink));
       const nextAssault = ['newborn-chain', 'scorched-phaethon', 'enemy-40012', 'integrated-kusarikku'];
       const shiyu = ['conqueror', 'miasmic-terror-raptor', 'miasmic-thracian'];
-      assert.deepEqual(await visibleBosses(), listed.map(boss => boss.id));
+      const prior = [...shiyu, 'infernal-revenant', 'kusarikku', 'scorched-phaethon', 'integrated-girtablullu'];
+      assert.deepEqual(await ids(current), prior);
+      assert.deepEqual((await ids(history)).sort(), listed.filter(boss => !prior.includes(boss.id)).map(boss => boss.id).sort());
       await toggle.check();
-      assert.deepEqual(new Set(await visibleBosses()), new Set([...shiyu, 'infernal-revenant', 'kusarikku', 'scorched-phaethon', 'integrated-girtablullu']));
-      assert.equal(await badges.count(), 7);
-      assert.equal(await currentBadges.count(), 7);
+      assert.deepEqual(await ids(current), prior);
+      assert.equal(await history.count(), 0);
       await clock.runFor(500);
-      assert.deepEqual(new Set(await visibleBosses()), new Set([...shiyu, ...nextAssault]));
+      assert.deepEqual(await ids(current), [...shiyu, ...nextAssault]);
       await clock.resume();
-      const badge = (id, variant) => page.locator(`[data-zzz-boss-card]:visible [data-zzz-boss-link="${id}"] .zzz-atlas-badge--${variant}:visible`);
-      assert.match(await badge('conqueror', 'shiyu').innerText(), /^시유(?: 방어전)?(?:\s|$)/);
-      assert.match(await badge('newborn-chain', 'trial').innerText(), /강습/);
-      assert.match(await badge('integrated-kusarikku', 'despair').innerText(), /절망/);
+      assert.deepEqual(await current.locator('.zzz-atlas-badge').allTextContents(), ['시유·1', '시유·2', '시유·3', '강습·1', '강습·2', '강습·3', '절망']);
+      assert.deepEqual(await current.locator('.zzz-atlas-badge').evaluateAll(labels =>
+        labels.map(label => getComputedStyle(label).backgroundColor)),
+        ['rgb(24, 76, 158)', 'rgb(24, 76, 158)', 'rgb(24, 76, 158)', 'rgb(154, 57, 8)', 'rgb(154, 57, 8)', 'rgb(154, 57, 8)', 'rgb(170, 37, 54)']);
+      const [stripScroll, stripWidth, rows] = await strip.evaluate(node => [
+        node.scrollWidth, node.clientWidth, new Set([...node.children].map(slot => slot.getBoundingClientRect().top)).size,
+      ]);
+      assert.equal(rows, 1);
+      assert.equal(stripScroll > stripWidth, width < 768, '좁은 화면에서 스트립만 좌우로 스크롤된다');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+      const despairUrl = detail('integrated-kusarikku') + '#da-20261202-despair-1';
+      const despair = current.last();
+      await despair.scrollIntoViewIfNeeded();
+      const originalLeft = await strip.evaluate(node => node.scrollLeft);
+      if (width < 768) assert.ok(originalLeft > 0);
+      await Promise.all([page.waitForURL(despairUrl), activate(despair)]);
+      const target = page.locator(':target');
+      assert.equal(await target.getAttribute('id'), 'da-20261202-despair-1');
+      assert.match(await target.locator('.zzz-boss-traits').first().innerText(), /실제 보스 약점\s*불[\s\S]*실제 보스 저항\s*없음/);
+      assert.match(await page.locator('.zzz-atlas-affinity-panel:visible').last().innerText(), /고정 약점\s*없음/);
+      await Promise.all([page.waitForURL(url => url.searchParams.get('current') === '1' && url.pathname === new URL(atlas).pathname),
+        activate(page.locator('[data-zzz-catalog-return]'))]);
+      await page.waitForFunction(left => document.activeElement?.dataset.zzzBossLink === 'integrated-kusarikku'
+        && Math.abs(document.querySelector('[data-zzz-current-strip]').scrollLeft - left) <= 3, originalLeft);
+
+      await toggle.uncheck();
+      assert.deepEqual((await ids(history)).sort(), listed.filter(boss => ![...shiyu, ...nextAssault].includes(boss.id)).map(boss => boss.id).sort());
+      await toggle.check();
 
       await search.fill('재탄생');
-      assert.deepEqual(await visibleBosses(), ['newborn-chain']);
+      assert.deepEqual(await ids(current), ['newborn-chain']);
       const filtered = page.url();
-      await activate(badges);
-      await page.waitForURL(detail('newborn-chain'));
+      const newborn = detail('newborn-chain') + '#da-20261202-trial-1';
+      await activate(current);
+      await page.waitForURL(newborn);
       assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), '재탄생의 매듭·???');
       await page.reload();
       assert.equal(await page.locator('[data-zzz-boss-detail]').count(), 1);
@@ -60,7 +88,7 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       assert.equal(await search.inputValue(), '재탄생');
       assert.ok(await toggle.isChecked());
       await page.goForward();
-      await page.waitForURL(detail('newborn-chain'));
+      await page.waitForURL(newborn);
       await activate(page.locator('[data-zzz-catalog-return]'));
       await page.waitForURL(filtered);
       await page.waitForFunction(() => document.activeElement?.dataset.zzzBossLink === 'newborn-chain');
@@ -71,32 +99,53 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), '쿠사리쿠');
       await activate(page.locator('[data-zzz-catalog-return]'));
       await page.waitForURL(url => url.pathname === new URL(atlas).pathname && url.searchParams.get('q') === '쿠사리쿠');
-      assert.equal(await visibleBosses().then(ids => ids.includes('kusarikku')), false, '3.3 쿠사리쿠와 3.4 융합은 별개 개체다');
+      assert.deepEqual(await ids(current), ['integrated-kusarikku'], '3.3 쿠사리쿠와 3.4 융합은 별개 개체다');
 
       await page.goto(`${atlas}#da-20261202-despair-1`);
-      await page.waitForURL(`${detail('integrated-kusarikku')}#da-20261202-despair-1`);
+      await page.waitForURL(despairUrl);
       assert.equal(await page.locator(':target').getAttribute('id'), 'da-20261202-despair-1');
       const comparison = page.locator('.zzz-atlas-affinity-comparison');
-      assert.match(await comparison.locator('.zzz-atlas-affinity-panel').first().innerText(), /고정 약점\s*없음/);
+      assert.match(await comparison.locator('.zzz-atlas-affinity-panel:visible').last().innerText(), /고정 약점\s*없음/);
       assert.match(await comparison.locator('.zzz-atlas-affinity-current:visible').innerText(), /이번 위험한 강습전[\s\S]*실제 보스 약점\s*불[\s\S]*실제 보스 저항\s*없음/);
-      assert.ok(await comparison.locator('.zzz-atlas-affinity-current:visible a[href^="https:"]').count());
+      assert.equal(await comparison.locator('.zzz-atlas-affinity-current:visible a[href^="https:"]').count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
       // Expiry on an already-open page must also clear the filtered results, not just a reload.
       await page.goto(`${atlas}?current=1&q=%EC%9C%B5%ED%95%A9%C2%B7%EC%BF%A0%EC%82%AC%EB%A6%AC%EC%BF%A0`);
-      assert.deepEqual(await visibleBosses(), ['integrated-kusarikku']);
+      assert.deepEqual(await ids(current), ['integrated-kusarikku']);
+      assert.equal(await history.count(), 0);
       await clock.fastForward(now('2026-12-18T05:00:00').getTime() - now('2026-12-02T05:00:00').getTime());
       assert.ok(await page.locator('[data-zzz-boss-empty]').isVisible());
       assert.equal(await page.locator('[data-zzz-boss-count]').innerText(), '0종');
-      assert.equal(await currentBadges.count(), 0);
+      assert.equal(await current.count(), 0);
       assert.equal(await toggle.isChecked(), true);
+      await toggle.uncheck();
+      assert.deepEqual(await ids(history), ['integrated-kusarikku']);
+      await search.fill('');
+      assert.equal(await history.count(), listed.length);
+      assert.equal(await current.count(), 0);
       await verifyBangboo(page, testUrl, activate);
       await verifySearch(page, testUrl, activate);
     } finally {
       await context.close();
     }
   }
-  console.log('PASS 현행 보스 출현·기간 경계·상성 비교, 검색·토글 복원 및 이전 공유 해시, 방부 도감·선택 편성 왕복');
+  const staticContext = await qaContext(browser, { javaScriptEnabled: false });
+  try {
+    const page = await staticContext.newPage();
+    await page.goto(atlas);
+    assert.equal(await page.locator('[data-zzz-boss-card]:visible').count(), listed.length);
+    assert.equal(await page.locator('[data-zzz-current-card]:visible').count(), 0);
+    assert.equal(await page.locator('[data-zzz-boss-tools]:visible').count(), 0);
+    await page.locator('[data-zzz-boss-card] [data-zzz-boss-link="integrated-kusarikku"]').click();
+    await page.waitForURL(detail('integrated-kusarikku'));
+    assert.match(await page.locator('.zzz-atlas-affinity-panel:visible').innerText(), /고정 약점\s*없음/);
+    await page.goto(detail('integrated-kusarikku') + '#da-20261202-despair-1');
+    assert.match(await page.locator(':target .zzz-boss-traits').first().innerText(), /실제 보스 약점\s*불/);
+  } finally {
+    await staticContext.close();
+  }
+  console.log('PASS 현행 보스 7슬롯·기간 경계·회차 상성, 검색·가로 위치 복원·이전 공유 해시·정적 목록, 방부 선택 편성 왕복');
 }
 
 async function verifySearch(page, testUrl, activate) {
@@ -145,6 +194,30 @@ async function verifyBangboo(page, testUrl, activate) {
   }
   const search = page.getByRole('searchbox', { name: '방부 검색' });
   const ranks = page.getByRole('combobox', { name: '등급' });
+  const mercury = group('S').locator('[data-zzz-bangboo-id="54019"]');
+  if (page.viewportSize().width < 481) {
+    const columns = await group('S').locator('ul').evaluate(list => getComputedStyle(list).gridTemplateColumns.split(' ').length);
+    assert.equal(columns, 2);
+  }
+  for (const input of ['트리거', 'ㅌㄹㄱ', '0호엔비', '여진']) {
+    await search.fill(input);
+    assert.ok(await mercury.isVisible(), input);
+  }
+  await activate(mercury);
+  await page.waitForURL(detail('54019'));
+  const groups = page.locator('.zzz-bangboo-partner-group');
+  assert.deepEqual(await groups.locator('h3').allTextContents(), ['방위군 2명 · 3★부터 1명', '여진 연계']);
+  const trigger = groups.nth(1).locator('[data-zzz-bangboo-partner="1361"]');
+  await activate(trigger);
+  await page.waitForURL(testUrl('games/zzz/agents/1361/index.html'));
+  await activate(page.locator('[data-zzz-catalog-return]'));
+  await page.waitForURL(detail('54019'));
+  await page.waitForFunction(() => document.activeElement?.dataset.zzzBangbooPartner === '1361'
+    && document.activeElement.closest('.zzz-bangboo-partner-group')?.querySelector('h3')?.textContent === '여진 연계');
+  await activate(page.locator('[data-zzz-catalog-return]'));
+  await page.waitForURL(url => url.pathname === new URL(list).pathname && url.searchParams.get('bangboo') === '여진');
+  assert.equal(await search.inputValue(), '여진');
+  assert.ok(await mercury.isVisible());
   await ranks.selectOption('S');
   await search.fill('팬팬');
   const fans = group('S').locator('[data-zzz-bangboo-id="54010"]');
@@ -157,6 +230,7 @@ async function verifyBangboo(page, testUrl, activate) {
   const originalTop = await fans.evaluate(card => card.getBoundingClientRect().top);
   await Promise.all([page.waitForURL(detail('54010')), activate(fans)]);
   assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /팬팬/);
+  await activate(page.getByText('스킬·획득 정보', { exact: true }));
   assert.match(await fixedMechanic.innerText(), /AOD 한 명[\s\S]*75pt[\s\S]*22\.5%/);
   await Promise.all([page.waitForURL(filtered), activate(page.locator('[data-zzz-catalog-return]'))]);
   await page.waitForFunction(top => document.activeElement?.dataset.zzzBangbooId === '54010'
@@ -173,27 +247,31 @@ async function verifyBangboo(page, testUrl, activate) {
   const bangboo = active.locator('[data-zzz-bangboo-team]');
   const rec = id => bangboo.locator(`[data-zzz-bangboo-id="${id}"]`);
   assert.deepEqual(await members(), ['1601', '1621', '1661']);
-  assert.match(await rec('54024').innerText(), /대표[\s\S]*몽유부[\s\S]*태양을 가져온 자/);
+  assert.equal(await bangboo.locator('a').count(), 1);
+  assert.match(await rec('54024').innerText(), /몽유부[\s\S]*태양을 가져온 자 1명/);
   await activate(active.locator('[data-formation-focus="pick:lead:1611"]'));
   assert.deepEqual(await members(), ['1611', '1621', '1661']);
   assert.equal(await bangboo.getAttribute('data-zzz-bangboo-team-id'), 'claret-roxy-robin');
   assert.equal(await rec('54024').count(), 0);
-  assert.match(await rec('54025').innerText(), /대표[\s\S]*「폼폼」[\s\S]*로빈/);
+  assert.equal(await bangboo.locator('a').count(), 1);
+  assert.match(await rec('54025').getAttribute('aria-label'), /「폼폼」[\s\S]*로빈/);
   const shared = page.url();
   assert.equal(new URL(shared).searchParams.get('formation'), 'claret-roxy-robin');
-  const profileLink = rec('54025').locator('a.zzz-bangboo-name');
+  const profileLink = rec('54025');
   const sharedBangboo = await profileLink.evaluate(link => link.href);
   const partyUrl = new URL(sharedBangboo);
   assert.equal(partyUrl.pathname, new URL(detail('54025')).pathname);
   assert.equal(partyUrl.searchParams.get('party'), '1611,1621,1661');
   assert.equal(partyUrl.searchParams.get('boos'), '54025,53004');
   await Promise.all([page.waitForURL(sharedBangboo), activate(profileLink)]);
+  await activate(page.getByText('스킬·획득 정보', { exact: true }));
   assert.match(await fixedMechanic.innerText(), /로빈만으로도 추가 능력이 켜집니다/);
-  assert.match(await page.locator('[data-zzz-bangboo-party-status]:visible').innerText(), /클라렛[\s\S]*록시[\s\S]*로빈[\s\S]*충족합니다/);
+  assert.match(await page.locator('[data-zzz-bangboo-party-status]:visible').innerText(), /클라렛[\s\S]*록시[\s\S]*로빈[\s\S]*편성 조건 충족/);
   const pasted = await page.context().newPage();
   try {
     await pasted.goto(sharedBangboo);
-    assert.match(await pasted.locator('[data-zzz-bangboo-party-status]:visible').innerText(), /클라렛[\s\S]*록시[\s\S]*로빈[\s\S]*충족합니다/);
+    assert.match(await pasted.locator('[data-zzz-bangboo-party-status]:visible').innerText(), /클라렛[\s\S]*록시[\s\S]*로빈[\s\S]*편성 조건 충족/);
+    await pasted.getByText('대체 방부', { exact:true }).click();
     const alt = pasted.locator('[data-zzz-bangboo-alternatives] [data-zzz-bangboo-id="53004"]');
     const next = new URL(await alt.evaluate(link => link.href));
     assert.equal(next.searchParams.get('party'), '1611,1621,1661');

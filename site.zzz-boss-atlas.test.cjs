@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs');
 const {
   bossAtlasPath, bossAtlasAppearances, activeAppearances, bossAtlasRoutes, bossAtlasPage, bossDetailPage,
-  bossDetailPath, bossEncounterPath, listedBosses,
+  bossDetailPath, bossEncounterPath, listedBosses, orderedBosses,
 } = require('./site/zzz-boss-atlas.cjs');
 const roster = require('./site/zzz-agents.json');
 const escape = value => String(value).replace(/[&<>"']/g, character =>
@@ -31,13 +31,13 @@ test('개방 시각은 포함하고 종료 시각은 제외하며 겹치는 출�
   const candidates = bossAtlasAppearances({
     rotations: [
       { mode: 'deadly-assault', start: '2026-12-02T05:00:00+09:00', end: '2026-12-18T05:00:00+09:00', encounters: [
-        { id: 'battle-a', bossId: 'same', difficulty: '시련' },
-        { id: 'battle-b', bossId: 'same', difficulty: '절망' },
+        { id: 'battle-a', bossId: 'same', difficulty: '시련', position: 3 },
+        { id: 'battle-b', bossId: 'same', difficulty: '절망', position: 1 },
       ] },
       { mode: 'shiyu-defense', start: '2026-11-27T05:00:00+09:00', end: '2026-12-11T05:00:00+09:00', encounters: [
-        { id: 'battle-c', bossId: 'same', frontier: 5 },
-        { id: 'skip-fourth', bossId: 'same', frontier: 4 },
-        { id: 'skip-no-boss', bossId: null, frontier: 5 },
+        { id: 'battle-c', bossId: 'same', frontier: 6, room: 1 },
+        { id: 'skip-earlier', bossId: 'same', frontier: 5, room: 1 },
+        { id: 'skip-no-boss', bossId: null, frontier: 6, room: 2 },
       ] },
     ],
   });
@@ -46,6 +46,31 @@ test('개방 시각은 포함하고 종료 시각은 제외하며 겹치는 출�
   assert.deepEqual(at('2026-12-02T05:00:00+09:00'), ['battle-a', 'battle-b', 'battle-c']);
   assert.deepEqual(at('2026-12-11T05:00:00+09:00'), ['battle-a', 'battle-b']);
   assert.deepEqual(at('2026-12-18T05:00:00+09:00'), []);
+  assert.deepEqual(candidates.map(item => item.slot), ['trial-3', 'despair-1', 'shiyu-1']);
+});
+
+test('확인된 한국 첫 출현을 버전·날짜 최신순으로, 같으면 한국 이름순으로 묶는다', () => {
+  const bosses = [
+    { id: 'unknown', gameId: '10', name: '가장 앞' },
+    { id: 'two', gameId: '20', name: '마지막' },
+    { id: 'earlier', gameId: '30', name: '가장 앞' },
+    { id: 'latest-b', gameId: '40', name: '나중' },
+    { id: 'latest-a', gameId: '50', name: '가장 앞' },
+    { id: 'no-day', gameId: '60', name: '가장 앞' },
+    { id: 'unbacked', gameId: '70', name: '하나' },
+  ];
+  const source = 'https://example.test/verified';
+  const releases = {
+    20: { version: '3.2', date: '2026-01-02', source },
+    30: { version: '3.10', date: '2026-05-01', source },
+    40: { version: '3.10', date: '2026-05-02', source },
+    50: { version: '3.10', date: '2026-05-02', source },
+    60: { version: '3.10', source },
+    70: { version: '4.0' },
+  };
+  const ordered = orderedBosses(bosses, releases);
+  assert.deepEqual(ordered.map(({ boss }) => boss.id), ['latest-a', 'latest-b', 'earlier', 'no-day', 'two', 'unknown', 'unbacked']);
+  assert.ok(ordered.slice(-2).every(({ release }) => release === null));
 });
 
 test('확인된 과거·현재 출현만 기본 목록에 들어가고 스토리 제인은 레거시로만 연결한다', () => {
@@ -67,12 +92,16 @@ test('시유 기존 11전과 이전 보스·전투 북마크가 새 주소에 �
     bossEncounterPath('scorched-phaethon', 'da-20261120-trial-3'));
   assert.equal(bossEncounterPath(null, 'sd-20261127-1-front'), bossAtlasPath + '#sd-20261127-1-front');
   const html = bossAtlasPage({ recommendations, agents: roster.agents, prefix: '../../../', escape });
-  assert.equal(html.match(/class="zzz-boss-grid zzz-atlas-grid"/g)?.length, 1);
-  assert.doesNotMatch(html, /data-zzz-boss-current|data-zzz-current-card/);
+  assert.match(html, /class="zzz-boss-grid zzz-atlas-grid"/);
+  assert.match(html, /<section hidden class="zzz-atlas-current"[^>]*data-zzz-current-section/);
+  assert.match(html, /id="zzz-history-title">출현 기록/);
+  assert.deepEqual([...html.matchAll(/data-zzz-current-slot="([^"]+)"/g)].map(match => match[1]),
+    ['shiyu-1', 'shiyu-2', 'shiyu-3', 'trial-1', 'trial-2', 'trial-3', 'despair-1']);
   assert.ok(html.indexOf('data-zzz-boss-search') < html.indexOf('data-zzz-boss-positions'));
   assert.ok(html.indexOf('data-zzz-boss-active') < html.indexOf('data-zzz-boss-card'));
-  for (const { bossId } of activeAppearances(bossAtlasAppearances(recommendations), day)) {
-    assert.equal([...html.matchAll(new RegExp('data-zzz-boss-link="' + bossId + '"', 'g'))].length, 1);
+  for (const { bossId, encounterId } of activeAppearances(bossAtlasAppearances(recommendations), day)) {
+    assert.equal([...html.matchAll(new RegExp('<li data-zzz-boss-card[^>]* id="' + bossId + '">', 'g'))].length, 1);
+    assert.ok(html.includes('href="../../../' + bossEncounterPath(bossId, encounterId) + '" hidden data-zzz-current-card'));
   }
   const shiyu = recommendations.rotations.find(rotation => rotation.mode === 'shiyu-defense');
   assert.equal(shiyu.encounters.length, 11);
@@ -97,9 +126,13 @@ test('상세에서 도감 고정 중립과 이번 절망의 불 약점을 분리
   assert.match(html, /<dt>고정 저항<\/dt><dd>없음<\/dd>/);
   assert.match(html, /이번 위험한 강습전.*절망 1.*<dt>실제 보스 약점<\/dt><dd>.*불/s);
   assert.match(html, /<dt>실제 보스 저항<\/dt><dd>없음<\/dd>/);
+  assert.ok(html.indexOf('이번 위험한 강습전') < html.indexOf('도감 고정 상성'));
   assert.ok(html.indexOf('도감 고정 상성') < html.indexOf('대응'));
   assert.ok(html.indexOf('대응') < html.indexOf('출현 회차와 편성'));
   assert.match(html, /id="da-20261202-despair-1"/);
+  const anchored = html.slice(html.indexOf('id="da-20261202-despair-1"'));
+  assert.match(anchored, /실제 보스 약점<\/dt><dd>.*불<\/span><\/dd>/);
+  assert.match(anchored, /실제 보스 저항<\/dt><dd>없음<\/dd>/);
   assert.match(html, /32,329점/);
 });
 
@@ -111,55 +144,111 @@ test('미확인 고정 상성은 없음으로 보이지 않는다', () => {
   assert.match(html, /등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다/);
 });
 
-test('검색어와 현재 토글은 교집합이며 기본 해제, URL과 popstate로 복원된다', () => {
+test('시유 마지막 방의 약점·저항은 단계 권장 속성 앞에, 미확인 과거 강습은 미확인으로 표시한다', () => {
+  const options = { recommendations: load(), agents: roster.agents, prefix: '../../../../', escape };
+  const shiyu = bossDetailPage({ ...options, bossId: 'miasmic-terror-raptor' }).split('id="sd-20261127-5-2"')[1];
+  assert.ok(shiyu.indexOf('실제 보스 약점') >= 0);
+  assert.ok(shiyu.indexOf('실제 보스 약점') < shiyu.indexOf('지점 권장 속성'));
+  assert.match(shiyu, /실제 보스 약점<\/dt><dd>.*불.*전기.*<\/dd>/);
+  assert.match(shiyu, /실제 보스 저항<\/dt><dd>.*에테르.*<\/dd>/);
+  const previousTrial = options.recommendations.rotations.flatMap(rotation => rotation.encounters)
+    .find(encounter => encounter.id === 'da-20261120-trial-3');
+  assert.equal(previousTrial.affinityVerified, false);
+  assert.deepEqual(previousTrial.bossAffinity, { weaknesses: ['얼음', '바람'], resistances: ['물리'] });
+  const past = bossDetailPage({ ...options, bossId: 'scorched-phaethon' }).split('id="da-20261120-trial-3"')[1];
+  assert.match(past, /실제 보스 약점<\/dt><dd>미확인<\/dd>/);
+  assert.match(past, /실제 보스 저항<\/dt><dd>미확인<\/dd>/);
+});
+
+test('검색·현재 토글·URL이 교차하고 열린 탭에서 마지막 출현 종료 때만 역사 카드가 돌아온다', () => {
   const url = new URL('https://example.test/games/zzz/bosses/index.html');
   const events = {};
   const searchEvents = {};
   const toggleEvents = {};
+  let clock = day;
+  let scheduled;
   const search = { value: '', addEventListener: (name, handler) => { searchEvents[name] = handler; } };
   const toggle = { checked: true, addEventListener: (name, handler) => { toggleEvents[name] = handler; } };
   const count = { textContent: '' };
   const empty = {};
   const label = { hidden: true };
-  const hit = { dataset: { zzzAppearance: (day - 10) + ' ' + (day + 10) }, hidden: true };
-  const miss = { dataset: { zzzAppearance: (day - 10) + ' ' + day }, hidden: true };
+  const current = { hidden: true };
+  const archive = {};
+  const candidate = (id, names, start, end) => ({
+    dataset: { zzzAppearance: (day + start) + ' ' + (day + end), zzzBossLink: id, search: names }, hidden: true,
+  });
+  const hit = candidate('new', '융합·쿠사리쿠|Integrated', 0, 10);
+  const hitAnotherMode = candidate('new', '융합·쿠사리쿠|Integrated', -10, 20);
+  const oldOverlap = candidate('old', '쿠사리쿠|Kusarikku', -10, 10);
+  const makeSlot = (...links) => ({ querySelectorAll: () => links, querySelector: () => ({}) });
+  const slots = [makeSlot(hit, oldOverlap), makeSlot(hitAnotherMode)];
   const cards = [
-    { dataset: { search: '쿠사리쿠|Kusarikku' }, querySelectorAll: () => [miss] },
-    { dataset: { search: '융합·쿠사리쿠|Integrated' }, querySelectorAll: () => [hit] },
-    { dataset: { search: '제인 도' }, querySelectorAll: () => [] },
+    { id: 'old', dataset: { search: '쿠사리쿠|Kusarikku' } },
+    { id: 'new', dataset: { search: '융합·쿠사리쿠|Integrated' } },
+    { id: 'other', dataset: { search: '제인 도' } },
   ];
+  const group = { querySelectorAll: () => cards };
   const elements = new Map([
     ['[data-zzz-boss-search]', search], ['[data-zzz-boss-active]', toggle], ['[data-zzz-boss-toggle-label]', label],
     ['[data-zzz-boss-count]', count], ['[data-zzz-boss-empty]', empty],
+    ['[data-zzz-current-section]', current], ['[data-zzz-boss-history]', archive],
+  ]);
+  const lists = new Map([
+    ['[data-zzz-current-slot]', slots], ['[data-zzz-boss-group]', [group]],
   ]);
   const context = {
     document: {
       querySelector: key => elements.get(key),
-      querySelectorAll: key => key === '[data-zzz-appearance]' ? [hit, miss] : key === '[data-zzz-boss-card]' ? cards : [],
+      querySelectorAll: key => lists.get(key) || [],
       addEventListener() {},
     },
     window: { addEventListener: (name, handler) => { events[name] = handler; } },
-    URL, URLSearchParams, Date: { now: () => day },
+    URL, URLSearchParams, Date: { now: () => clock },
     location: url, history: { state: { preserved: true }, replaceState(state, _, next) { assert.equal(state.preserved, true); url.href = next.href; } },
-    setTimeout: () => 1, clearTimeout() {},
+    setTimeout(handler) { scheduled = handler; return 1; },
+    clearTimeout() {},
   };
   vm.runInNewContext(readFileSync(require.resolve('./site/zzz-bosses.js'), 'utf8'), context);
   assert.equal(toggle.checked, false);
   assert.equal(label.hidden, false);
   assert.equal(count.textContent, '3종');
+  assert.equal(current.hidden, false);
+  assert.equal(oldOverlap.hidden, true);
+  assert.equal(hit.hidden, false);
+  assert.equal(hitAnotherMode.hidden, false);
+  assert.equal(cards[0].hidden, false);
+  assert.equal(cards[1].hidden, true);
+
+  search.value = 'Kusarikku';
+  toggle.checked = true;
+  toggleEvents.change();
+  assert.equal(count.textContent, '0종');
+  assert.equal(oldOverlap.hidden, true, '검색으로 최신 슬롯을 구 회차 후보로 대체하지 않는다');
+
   search.value = 'ㅋㅅㄹㅋ';
+  toggle.checked = false;
   searchEvents.input();
   assert.equal(count.textContent, '2종');
   assert.equal(url.searchParams.get('q'), 'ㅋㅅㄹㅋ');
   toggle.checked = true;
   toggleEvents.change();
   assert.equal(count.textContent, '1종');
-  assert.equal(cards[0].hidden, true);
-  assert.equal(cards[1].hidden, false);
+  assert.equal(archive.hidden, true);
   assert.equal(url.searchParams.get('current'), '1');
   url.searchParams.delete('current');
   events.popstate();
   assert.equal(toggle.checked, false);
+  assert.equal(count.textContent, '2종');
+  clock += 10;
+  scheduled();
+  assert.equal(hit.hidden, true);
+  assert.equal(hitAnotherMode.hidden, false);
+  assert.equal(cards[1].hidden, true);
+  clock += 10;
+  events.pageshow({ persisted: true });
+  assert.equal(current.hidden, true);
+  assert.equal(hitAnotherMode.hidden, true);
+  assert.equal(cards[1].hidden, false);
   assert.equal(count.textContent, '2종');
 });
 

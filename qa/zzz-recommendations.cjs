@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { buildArchive } = require('../site/build.cjs');
+const { catalogAssetKinds } = require('../site/zzz-catalog-icons.cjs');
 const { agents } = require('../site/zzz-agents.json');
 const { verifySeverianSlots } = require('./zzz-formation-flow.cjs');
 
@@ -41,7 +42,7 @@ function buildPages(variant) {
     fs.mkdirSync(site);
     const catalog = require('../site/zzz-catalog-assets.json');
     // Five equipment images are shared with the calendar. Mirror every real catalog path.
-    const files = new Set(['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks']
+    const files = new Set(catalogAssetKinds
       .flatMap(kind => Object.values(catalog[kind]).map(asset => asset.path)));
     for (const relative of files) {
       assert.ok(relative.startsWith('site/assets/') && !relative.includes('\\') && path.posix.normalize(relative) === relative);
@@ -187,10 +188,12 @@ async function verifyZzzRecommendations(browser) {
 
       if (width === 320) {
         const evidence = starter.locator(':scope > .zzz-team-evidence');
-        assert.ok(!(await evidence.getByRole('link').first().isVisible()));
+        const continuation = evidence.locator('.zzz-formation-reason-more');
+        assert.ok(await continuation.isHidden());
         await activate(evidence.locator('summary'));
-        const source = data.sources.find(item => item.id === party.sources[0]);
-        assert.ok((await evidence.getByRole('link').evaluateAll(links => links.map(a => a.href))).includes(source.url));
+        assert.ok(await continuation.isVisible());
+        assert.equal([await starter.locator(':scope > .zzz-team-reason').innerText(), await continuation.innerText()].join(' '), party.rationale);
+        assert.equal(await evidence.locator('a[href^="https://"]').count(), 0);
         await verifySeverianSlots(page, relative => origins.recommendations + prefix + relative, activate, {
           touch, visitProfiles: false,
         });
@@ -246,8 +249,10 @@ async function verifyZzzRecommendations(browser) {
       if (width !== 320) {
         const atlasUrl = origins.recommendations + bossPath;
         await Promise.all([page.waitForURL(atlasUrl), activate(page.locator('[data-zzz-catalog-tab="bosses"]'))]);
-        await activate(page.locator('[data-zzz-boss-card] [data-zzz-boss-link="integrated-girtablullu"]'));
-        await page.waitForURL(origins.recommendations + bossDetail('integrated-girtablullu'));
+        const tile = page.locator('[data-zzz-boss-link="integrated-girtablullu"]:visible');
+        const tileUrl = await tile.evaluate(link => link.href);
+        assert.equal(tileUrl.split('#')[0], origins.recommendations + bossDetail('integrated-girtablullu'));
+        await Promise.all([page.waitForURL(tileUrl), activate(tile)]);
         const traits = page.locator('#integrated-girtablullu');
         assert.ok(await traits.isVisible());
         const note = data.bosses.find(item => item.id === 'integrated-girtablullu').affinityNote;
@@ -307,7 +312,7 @@ async function verifyZzzRecommendations(browser) {
         assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /보스 도감|강습전·시유 방어전/);
         assert.deepEqual(await page.locator('.zzz-endgame-schedules h2').allTextContents(), schedules.map(item => item.title));
         const urls = await page.getByRole('link', { name: /공식 회차 공지/ }).evaluateAll(links => links.map(link => link.href));
-        assert.deepEqual(urls, schedules.map(item => new URL(item.sourceUrl).href));
+        assert.deepEqual(urls, []);
         assert.equal(await page.locator('[data-zzz-team]').count(), 0);
 
         await page.goto(origins.empty + catalogPath);

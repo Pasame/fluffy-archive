@@ -28,7 +28,7 @@
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip]';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
@@ -95,7 +95,7 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'search' ? '← 검색 결과로'
-      : source.kind === 'member' ? '← 편성으로 돌아가기'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
@@ -151,11 +151,12 @@
     }
 
     const member = link.dataset.partyMember;
-    const kind = member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
-    const scope = member && link.closest(teamScopeSelector);
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -164,7 +165,7 @@
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
-      member, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+      member, bossId: link.dataset.zzzBossLink, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
@@ -197,13 +198,15 @@
     const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
     const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
       : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
-    const target = link || (saved.member && [
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
     ].find(visible));
     if (target) {
-      if (target !== link) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -304,8 +307,48 @@
   background: var(--surface);
   overflow-wrap: anywhere;
 }
-.zzz-team h4 { margin: 0 0 8px; font-size: .9375rem; }
+.zzz-team-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-block-end: 8px; }
+.zzz-team-heading h4 { flex: 1 1 7rem; min-inline-size: 0; margin: 0; font-size: .9375rem; }
 .zzz-team-scope { margin-inline-start: 8px; color: var(--muted); font-size: .8125rem; font-weight: normal; }
+.zzz-team-bangboo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+.zzz-team-bangboo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+  font-size: .8125rem;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.zzz-team-bangboo-chip[data-zzz-bangboo-kind="fallback"] { border-style: dashed; }
+.zzz-team-bangboo-chip:hover { border-color: var(--accent); color: var(--accent); }
+.zzz-team-bangboo-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zzz-team-bangboo-chip .zzz-team-bangboo-copy { display: grid; min-inline-size: 0; gap: 1px; }
+.zzz-team-bangboo-copy strong { text-decoration: underline; text-underline-offset: .14em; }
+.zzz-team-bangboo-copy small { color: var(--muted); font-size: .8125rem; font-weight: normal; }
+@media (max-width: 480px) {
+  .zzz-team-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .zzz-team-bangboo-chips { flex-wrap: nowrap; }
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
+    display: grid; justify-items: center; align-content: center; width: 4.5rem; text-align: center; padding-inline: 2px;
+  }
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) small { font-size: .75rem; }
+  .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
+}
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
 .zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
   margin: 0;
@@ -331,6 +374,14 @@
   object-fit: cover;
   object-position: center top;
   background: var(--soft);
+}
+.zzz-team .zzz-team-bangboo-chip img {
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 6px;
+  object-fit: contain;
+  object-position: center;
 }
 .zzz-team-role, .zzz-encounter-period, .zzz-team-source-condition, .zzz-team-position-status { color: var(--muted); }
 .zzz-team-current { background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -367,13 +418,7 @@
   padding: 4px;
   scroll-padding: 4px;
 }
-.zzz-team-alternatives p, .zzz-team-variants p, .zzz-team-bangboo p { margin: 4px 0 0; }
-.zzz-team-bangboo { font-size: .8125rem; }
-.zzz-team-bangboo .zzz-bangboo-icon {
-  display: inline-block;
-  margin-inline-end: 5px;
-  vertical-align: middle;
-}
+.zzz-team-alternatives p, .zzz-team-variants p { margin: 4px 0 0; }
 .zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
 .zzz-team-variants { margin-top: 4px; }
 .zzz-team-variants > ul > li {
@@ -688,6 +733,37 @@
 .zzz-atlas-page [hidden] { display: none !important; }
 
 .zzz-atlas-page .zzz-boss-index h2 { margin: 0 0 .55rem; }
+.zzz-atlas-current, .zzz-atlas-history { margin: .85rem 0 1.1rem; }
+.zzz-atlas-page .zzz-boss-index .zzz-atlas-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: .3rem;
+  gap: .5rem;
+}
+.zzz-atlas-slot { min-width: 0; }
+.zzz-atlas-slot--shiyu { --atlas-slot-ring: #68a7f7; }
+.zzz-atlas-slot--trial { --atlas-slot-ring: #ff9b56; }
+.zzz-atlas-slot--despair { --atlas-slot-ring: #ff677a; }
+.zzz-atlas-slot .zzz-atlas-badge { justify-self: start; }
+.zzz-atlas-slot-empty {
+  display: grid;
+  gap: .25rem;
+  align-content: start;
+  height: 100%;
+  padding: .4rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.zzz-atlas-slot-dash {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--muted);
+}
+.zzz-atlas-history-group + .zzz-atlas-history-group { margin-top: 1rem; }
+.zzz-atlas-history-group h3 { margin: .65rem 0 .45rem; font-size: .9rem; color: var(--muted); }
 .zzz-atlas-page .zzz-atlas-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
@@ -696,10 +772,10 @@
   margin: 0;
   gap: .55rem;
 }
-.zzz-atlas-grid li { min-width: 0; }
+.zzz-atlas-grid li { min-width: 0; scroll-margin-block-start: .75rem; }
 .zzz-atlas-page .zzz-atlas-tile {
   display: grid;
-  grid-template: auto auto 1fr / minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: .25rem;
   align-content: start;
   align-items: start;
@@ -729,10 +805,6 @@
   object-fit: contain;
   object-position: center;
 }
-.zzz-atlas-page .zzz-atlas-portrait .zzz-atlas-badges {
-  position: absolute;
-  inset: auto .24rem .24rem;
-}
 .zzz-atlas-badges { display: flex; flex-wrap: wrap; gap: .2rem; }
 .zzz-atlas-badge {
   display: inline-flex;
@@ -750,12 +822,13 @@
 .zzz-atlas-badge--shiyu { --boss-badge: #184c9e; }
 .zzz-atlas-badge--trial { --boss-badge: #9a3908; }
 .zzz-atlas-badge--despair { --boss-badge: #aa2536; }
-.zzz-atlas-tile .zzz-boss-name, .zzz-atlas-tile .zzz-boss-variant {
+.zzz-atlas-tile .zzz-boss-name, .zzz-atlas-tile .zzz-boss-variant, .zzz-atlas-tile .zzz-boss-release {
   grid-column: 1;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.zzz-atlas-tile .zzz-boss-variant { color: var(--muted, #a9a6b4); }
+.zzz-atlas-tile .zzz-boss-variant, .zzz-atlas-tile .zzz-boss-release { color: var(--muted, #a9a6b4); }
+.zzz-boss-release { font-size: .7rem; }
 .zzz-atlas-tools { display: flex; align-items: center; gap: .65rem 1rem; flex-wrap: wrap; }
 .zzz-atlas-tools .zzz-boss-search { margin: 0; flex: 1 1 17rem; }
 .zzz-atlas-toggle {
@@ -766,7 +839,7 @@
   cursor: pointer;
 }
 .zzz-atlas-toggle input { width: 1.1rem; height: 1.1rem; accent-color: #3262d3; }
-.zzz-atlas-grid + .empty-state { margin-top: .85rem; }
+.zzz-atlas-history + .empty-state { margin-top: .85rem; }
 .zzz-atlas-page .zzz-stage-index { margin: .35rem 0 .25rem; }
 .zzz-atlas-detail .zzz-atlas-detail-head {
   display: grid;
@@ -779,7 +852,19 @@
 .zzz-atlas-detail-head .zzz-atlas-badges:not(:empty) { margin-top: .35rem; }
 .zzz-atlas-encounters { margin-top: 1.4rem; }
 .zzz-atlas-page .zzz-atlas-tile:focus-visible,
-.zzz-atlas-page .zzz-atlas-toggle input:focus-visible { outline: 2px solid #8daaff; outline-offset: 2px; }
+.zzz-atlas-page .zzz-atlas-grid li:target > .zzz-atlas-tile,
+.zzz-atlas-detail .zzz-atlas-badge:focus-visible,
+.zzz-atlas-page .zzz-atlas-toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 6.5rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: .3rem;
+  }
+}
 @media (max-width: 520px) {
   .zzz-atlas-page .zzz-atlas-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.75rem), 1fr));
@@ -803,8 +888,6 @@
 .zzz-atlas-affinity-panel h2 { font-size: 1rem; margin: 0 0 .25rem; }
 .zzz-atlas-affinity-panel .zzz-boss-traits { margin: .5rem 0 0; }
 .zzz-atlas-affinity-panel .zzz-boss-traits div { grid-template-columns: max-content minmax(0, 1fr); gap: .75rem; }
-.zzz-atlas-affinity-sources { margin-top: .3rem; font-size: .875rem; }
-.zzz-atlas-affinity-panel .zzz-recommendation-sources { font-size: .8rem; margin: .45rem 0 0; }
 .zzz-atlas-affinity-panel .zzz-encounter-period { margin: .15rem 0 .3rem; }
 
 
@@ -820,56 +903,51 @@
   width: 100%;
   box-sizing: border-box;
   border-radius: .75rem;
-  border: 2px solid transparent;
-  --atlas-ring-shiyu: #68a7f7;
-  --atlas-ring-trial: #ff9b56;
-  --atlas-ring-despair: #ff677a;
-}
-.zzz-atlas-portrait:has(.zzz-atlas-badge--shiyu:not([hidden])) { border-color: var(--atlas-ring-shiyu); }
-.zzz-atlas-portrait:has(.zzz-atlas-badge--trial:not([hidden])) { border-color: var(--atlas-ring-trial); }
-.zzz-atlas-portrait:has(.zzz-atlas-badge--despair:not([hidden])) { border-color: var(--atlas-ring-despair); }
-.zzz-atlas-portrait:has(.zzz-atlas-badge--shiyu:not([hidden])):has(.zzz-atlas-badge--trial:not([hidden])),
-.zzz-atlas-portrait:has(.zzz-atlas-badge--shiyu:not([hidden])):has(.zzz-atlas-badge--despair:not([hidden])) {
-  border-block-start-color: var(--atlas-ring-shiyu);
-  border-inline-start-color: var(--atlas-ring-shiyu);
-}
-.zzz-atlas-portrait:has(.zzz-atlas-badge--trial:not([hidden])):has(.zzz-atlas-badge--despair:not([hidden])) {
-  border-block-end-color: var(--atlas-ring-trial);
+  border: 2px solid var(--atlas-slot-ring, transparent);
 }
 
 .zzz-bangboo-catalog { display: grid; gap: 16px; min-width: 0; }
-.zzz-bangboo-catalog :is(h1, h2, h3, p), .zzz-bangboo-team p { margin-block: 0; }
-.zzz-bangboo-catalog header, .zzz-bangboo-catalog section { display: grid; gap: 9px; }
-.zzz-bangboo-eyebrow, .zzz-bangboo-condition { color: var(--muted); font-size: .83rem; }
-.zzz-bangboo-list-group h2 small { color: var(--muted); font-size: .78em; font-weight: 400; }
-.zzz-bangboo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 226px), 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
-.zzz-bangboo-tile, .zzz-bangboo-rec, .zzz-bangboo-detail-header { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; min-width: 0; }
-.zzz-bangboo-tile { height: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.zzz-bangboo-tile:hover { border-color: var(--accent); }
-.zzz-bangboo-tile h3 { font-size: .95rem; }
-.zzz-bangboo-tile img, .zzz-bangboo-detail-header img, .zzz-team .zzz-bangboo-rec img { display: block; width: 64px; height: 64px; object-fit: contain; object-position: center; border-radius: 10px; background: var(--soft); }
-.zzz-bangboo-tile-compact img, .zzz-team .zzz-bangboo-rec img { width: 48px; height: 48px; }
-.zzz-bangboo-detail-header img { width: clamp(88px, 20vw, 152px); height: clamp(88px, 20vw, 152px); }
-.zzz-bangboo-rank { display: inline-block; min-width: 1.45em; padding: 0 3px; border: 1px solid currentColor; border-radius: 5px; font-size: .75rem; font-weight: 700; text-align: center; vertical-align: middle; }
-.zzz-bangboo-rank[data-rank="S"] { color: #9c5504; background: #ffdba4; }
-.zzz-bangboo-rank[data-rank="A"] { color: #603a9b; background: #e5d5ff; }
-.zzz-bangboo-team { display: grid; gap: 6px; margin-block: 10px 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
-.zzz-bangboo-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: .84rem; }
-.zzz-bangboo-recs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 6px; }
-.zzz-bangboo-rec { align-items: start; padding: 6px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; font-size: .82rem; }
-.zzz-bangboo-rec > div { display: grid; gap: 2px; }
-.zzz-bangboo-rec-portrait { display: block; border-radius: 10px; }
-.zzz-bangboo-rec-portrait:hover { outline: 1px solid var(--accent); }
-.zzz-bangboo-rec[data-zzz-bangboo-kind="fallback"] { border-style: dashed; }
-.zzz-bangboo-rec-meta { display: flex; gap: 5px; align-items: baseline; flex-wrap: wrap; }
-.zzz-bangboo-name { text-decoration: underline; text-underline-offset: .15em; font-weight: 700; }
-.zzz-bangboo-rec-meta > span:first-child, .zzz-bangboo-source { color: var(--muted); font-size: .76rem; }
-.zzz-bangboo-mechanic { padding: 7px 9px; border-inline-start: 3px solid var(--accent); background: var(--soft); }
-.zzz-bangboo-filters { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
-.zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .83rem; }
-.zzz-bangboo-filters input, .zzz-bangboo-filters select { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; }
-.zzz-bangboo-filters input { width: min(260px, 72vw); }
+.zzz-bangboo-catalog :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.zzz-bangboo-catalog section { display: grid; align-content: start; gap: 10px; }
+.zzz-bangboo-catalog .page-heading, .zzz-bangboo-catalog .zzz-catalog-tabs { margin-bottom: 0; }
+.zzz-bangboo-list-group h2 small, .zzz-bangboo-condition, .zzz-bangboo-ability small { color: var(--muted); font-size: .875rem; font-weight: 500; }
+.zzz-bangboo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
+.zzz-bangboo-tile { display: grid; align-content: start; justify-items: center; gap: 7px; height: 100%; min-width: 0; padding: 11px 5px; text-align: center; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: inherit; text-decoration: none; }
+.zzz-bangboo-tile:hover, .zzz-bangboo-partner:hover { border-color: var(--accent); background: var(--soft); }
+.zzz-bangboo-tile h3 { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.zzz-bangboo-tile > img, .zzz-bangboo-detail-header > img { display: block; width: 70px; height: 70px; margin: 0; object-fit: contain; }
+.zzz-bangboo-meta { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px; font-size: .875rem; color: var(--muted); }
+.zzz-bangboo-meta .zzz-icon { flex: none; }
+.zzz-bangboo-detail-header { display: flex; gap: 14px; align-items: center; }
+.zzz-bangboo-detail-header > img { width: clamp(72px, 13vw, 98px); height: auto; aspect-ratio: 1; background: var(--soft); border-radius: 20px; }
+.zzz-bangboo-ability dl { display: grid; gap: 8px; }
+.zzz-bangboo-ability dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.zzz-bangboo-ability dt { color: var(--muted); }
+.zzz-bangboo-ability dd small { display: block; }
+.zzz-bangboo-partners { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+.zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.zzz-bangboo-partner-group h3 { display: flex; align-items: center; gap: 6px; font-size: 1rem; }
+.zzz-bangboo-partner-group .zzz-icon--factions { background: #36343d; }
+.zzz-bangboo-partner-group ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); max-inline-size: 22rem; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.zzz-bangboo-partner { display: grid; width: 100%; max-width: 74px; justify-items: center; text-align: center; padding: 3px 1px; gap: 4px; color: inherit; text-decoration: none; border-radius: 10px; font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.zzz-bangboo-partner span { word-break: keep-all; }
+.zzz-bangboo-partner img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; background: var(--soft); }
+.zzz-bangboo-notes summary { cursor: pointer; font-weight: 700; }
+.zzz-bangboo-notes[open] > :not(summary) { margin-top: 8px; }
+.zzz-bangboo-alt-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
+.zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
+.zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
+.zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
+.zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
 .zzz-bangboo-catalog [hidden] { display: none !important; }
+@media (max-width: 480px) {
+  .zzz-bangboo-catalog { gap: 12px; }
+  .zzz-bangboo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
+  .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
+  .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+}
 </style>
     <script src="../../../../site/app.js?v=953f6f8df8c3" defer></script>
   </head>
@@ -902,11 +980,11 @@
 
       <details class="zzz-boss-story"><summary>메인 스토리 상성 · 2.8부터</summary>
         <dl class="zzz-boss-traits"><div><dt>약점</dt><dd>없음</dd></div><div><dt>저항</dt><dd>없음</dd></div></dl>
-        <p>2.8부터 메인 스토리 보스 전투는 속성 약점·저항을 적용하지 않는다. 도감 고정 상성은 도감 카드의 기본 전투 개체 기준이다.</p><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://zenless.hoyoverse.com/ko-kr/news/163836" target="_blank" rel="noopener noreferrer">2.8 공식 공지 · 메인 스토리 보스의 속성 보정 <span aria-hidden="true">↗</span></a></li></ul>
+        <p>2.8부터 메인 스토리 보스 전투는 속성 약점·저항을 적용하지 않는다. 도감 고정 상성은 도감 카드의 기본 전투 개체 기준이다.</p>
       </details>
       <div class="zzz-boss-counter"><h3>대응</h3><ul class="zzz-boss-tips"><li>극한 시야를 펼친 뒤 돌진할 때 극한 회피나 극한 지원을 맞춘다.</li></ul></div>
-      <details class="zzz-team-evidence"><summary>근거</summary><ul class="zzz-recommendation-sources" aria-label="출처"><li><a class="text-link" href="https://github.com/Genshin-Optimizer/zzz-hakushin-data/blob/497b67493ea746b76c2c370394cd170c4cfa72c9/monster.json" target="_blank" rel="noopener noreferrer">3.3 인게임 적 도감 카드·공식 한국어 이름 <span aria-hidden="true">↗</span></a></li><li><a class="text-link" href="https://github.com/Genshin-Optimizer/zzz-hakushin-data/blob/497b67493ea746b76c2c370394cd170c4cfa72c9/monster/30030.json" target="_blank" rel="noopener noreferrer">고정 전투 개체 데이터 <span aria-hidden="true">↗</span></a></li></ul></details><section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><p class="empty-state">등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다.</p></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
-<script src="../../../../site/zzz-bosses.js?v=99fff6957c0c" defer></script></main>
+      <section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><p class="empty-state">등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다.</p></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
+<script src="../../../../site/zzz-bosses.js?v=630c52cdd681" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

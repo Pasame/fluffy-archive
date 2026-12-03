@@ -250,22 +250,26 @@ async function verify(page, home, touch, screenshotDir) {
   await page.waitForURL(address('games/zzz/bosses/index.html'));
   await page.waitForLoadState('load');
   const bossSearch = page.locator('[data-zzz-boss-search]');
-  const shownBosses = () => page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link]')
+  const visibleTiles = page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link], [data-zzz-current-card]:visible');
+  const shownBosses = () => visibleTiles
     .evaluateAll(tiles => tiles.map(tile => tile.dataset.zzzBossLink).sort());
   const kusarikkuIds = ['integrated-kusarikku', 'kusarikku'];
   const openBossAndReturn = async (id, name, query) => {
     const filtered = page.url();
-    const tile = page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link="' + id + '"]');
+    const tile = visibleTiles.and(page.locator('[data-zzz-boss-link="' + id + '"]'));
     const detailUrl = address('games/zzz/bosses/' + id + '/index.html');
-    assert.equal(await tile.evaluate(link => link.href), detailUrl);
+    const tileUrl = await tile.evaluate(link => link.href);
+    const [tilePath, room] = tileUrl.split('#');
+    assert.equal(tilePath, detailUrl);
     assert.equal(await tile.locator('.zzz-boss-name').innerText(), name);
     await activate(tile);
-    await page.waitForURL(detailUrl);
+    await page.waitForURL(tileUrl);
     const detail = page.locator('[data-zzz-boss-detail] section#' + id);
     assert.equal(await detail.locator('h1').innerText(), name);
     if (id === 'integrated-kusarikku') {
       assert.equal(await detail.locator('.zzz-boss-title .zzz-boss-variant').innerText(), '융합');
     }
+    if (room) assert.equal(await page.locator(':target').getAttribute('id'), room);
     await activate(page.locator('[data-zzz-catalog-return]'));
     await page.waitForURL(filtered);
     assert.equal(await bossSearch.inputValue(), query);

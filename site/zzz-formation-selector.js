@@ -390,20 +390,6 @@
       const detail = el('details', '', 'zzz-formation-transition');
       detail.append(el('summary', '교체 조건'), el('p', transition.condition));
       if (transition.sourceCondition?.condition) detail.append(el('p', transition.sourceCondition.condition));
-      if (transition.sources?.length) {
-        const list = el('ul', '', 'zzz-recommendation-sources');
-        for (const source of transition.sources) {
-          if (!/^https:\/\//.test(source.url)) continue;
-          const item = el('li');
-          const link = el('a', source.label, 'text-link');
-          link.href = source.url;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          item.append(link);
-          list.append(item);
-        }
-        if (list.childElementCount) detail.append(list);
-      }
       condition.append(detail);
     }
   }

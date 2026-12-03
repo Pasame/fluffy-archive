@@ -13,14 +13,17 @@
         condition: star >= 3 ? candidate.condition3 ?? candidate.condition : candidate.condition };
     };
     const selected = matching(data.id);
+    const usable = row => row.matching >= row.required
+      && (row.candidate.effect !== 'energy' || party.filter(id => data.agents[id][1]).length >= 2)
+      && (row.candidate.effect !== 'aftershock' || party.some(id => data.agents[id][2]));
     const alternatives = [...new Set([...chosen, ...selected.candidate.alternatives])].filter(id => id !== data.id)
-      .map(matching).filter(row => row.matching >= row.required && (row.candidate.effect !== 'energy' || party.filter(id => data.agents[id][1]).length >= 2)).slice(0, 3);
+      .map(matching).filter(usable).slice(0, 3);
     const forward = new URLSearchParams();
     forward.set('party', party.join(','));
     if (chosen.length) forward.set('boos', chosen.join(','));
     const activeStars = chosen.filter(id => stars[id]).map(id => `${id}.${stars[id]}`);
     if (activeStars.length) forward.set('bstar', activeStars.join(','));
-    return { names: party.map(id => data.agents[id][0]), selected, alternatives, query: forward.toString() };
+    return { names: party.map(id => data.agents[id][0]), selected, alternatives, hasAftershock: party.some(id => data.agents[id][2]), query: forward.toString() };
   }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { resolveParty };
@@ -37,11 +40,14 @@
     if (!context) return;
     const status = detail.querySelector('[data-zzz-bangboo-party-status]');
     status.hidden = false;
-    status.textContent = `${context.names.join(' · ')}에서 ${context.selected.condition} 조건을 ${context.selected.matching >= context.selected.required ? '충족합니다' : '충족하지 않습니다'}${context.selected.star > 1 ? ` (${context.selected.star}★ 기준)` : ''}.`;
+    status.textContent = `${context.names.join(' · ')} — 편성 조건 ${context.selected.matching >= context.selected.required ? '충족' : '미충족'}${context.selected.star > 1 ? ` (${context.selected.star}★)` : ''}`;
+    if (context.selected.candidate.effect === 'aftershock' && context.selected.matching >= context.selected.required && !context.hasAftershock) {
+      status.textContent += ' · 기본 스킬에 여진 없음';
+    }
     const explainer = detail.querySelector('[data-zzz-bangboo-alt-explainer]');
     explainer.textContent = context.alternatives.length
-      ? '현재 세 명에서 추가 능력의 편성 조건이 맞는 후보입니다. 역할과 전투 중 발동 조건은 다를 수 있습니다.'
-      : '현재 세 명으로 추가 능력을 발동할 수 있는 대체 후보가 없습니다.';
+      ? '현재 편성에서 선택할 수 있는 방부'
+      : '현재 편성에 맞는 대체 후보가 없습니다.';
     const make = (tag, className, value) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -62,11 +68,13 @@
       portrait.loading = 'lazy';
       portrait.decoding = 'async';
       const copy = make('div');
-      const grade = make('span', 'zzz-bangboo-rank', row.candidate.rank);
-      grade.dataset.rank = row.candidate.rank;
-      grade.setAttribute('aria-label', row.candidate.rank + '급');
-      copy.append(grade, make('h3', '', row.candidate.name), make('p', '', row.candidate.role),
-        make('p', 'zzz-bangboo-condition', `${row.condition} 충족${row.star > 1 ? ` · ${row.star}★ 기준` : ''}`));
+      const meta = make('span', 'zzz-bangboo-meta');
+      const grade = make('img');
+      grade.src = data.prefix + data.ranks[row.candidate.rank];
+      grade.width = grade.height = 18;
+      grade.alt = row.candidate.rank + '급';
+      meta.append(grade, make('span', '', row.candidate.role));
+      copy.append(make('h3', '', row.candidate.name), meta);
       link.append(portrait, copy);
       wrapper.append(link);
       return wrapper;
@@ -81,6 +89,12 @@
   const groups = [...catalog.querySelectorAll('[data-zzz-bangboo-group]')].map(group => ({ group,
     count: group.querySelector('[data-zzz-bangboo-count]'), items: [...group.querySelectorAll('[data-zzz-bangboo-search]')] }));
   const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[\s·「」'’.-]+/gu, '');
+  const initials = value => value.replace(/[가-힣]/g, char =>
+    String.fromCharCode(0x1100 + Math.floor((char.charCodeAt(0) - 0xac00) / 588)));
+  const termsByRow = new Map(groups.flatMap(({ items }) => items.map(row => {
+    const words = row.dataset.zzzBangbooSearch.split('|').map(normalize);
+    return [row, { words, initials: words.map(initials) }];
+  })));
   function updateUrl() {
     try {
       const url = new URL(location.href);
@@ -92,12 +106,14 @@
     } catch { /* Filtering still works on file URLs. */ }
   }
   function filter() {
-    const query = normalize(search.value);
+    const queries = search.value.trim().split(/\s+/u).map(normalize);
     let total = 0;
     for (const { group, count, items } of groups) {
       let visible = 0;
       for (const row of items) {
-        row.hidden = (rank.value && rank.value !== group.dataset.zzzBangbooGroup) || !normalize(row.dataset.zzzBangbooSearch).includes(query);
+        const terms = termsByRow.get(row);
+        row.hidden = Boolean(rank.value && rank.value !== group.dataset.zzzBangbooGroup) || !queries.every(query =>
+          terms.words.some(word => word.includes(query)) || (/[\u1100-\u1112]/u.test(query) && terms.initials.some(word => word.includes(query))));
         if (!row.hidden) ++visible;
       }
       count.textContent = `${visible}종`;

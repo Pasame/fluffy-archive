@@ -12,7 +12,7 @@ const zzzRoster = require('./zzz-agents.json');
 const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
 const { agentRecommendationContent } = require('./zzz-recommendation-views.cjs');
 const { bossAtlasPage, bossAtlasPath, bossDetailPage, bossDetailPath, listedBosses } = require('./zzz-boss-atlas.cjs');
-const { bangbooEntries, bangbooCatalogPath, bangbooPath, renderBangbooCatalog, renderBangbooDetail } = require('./zzz-bangboo.cjs');
+const { bangbooEntries, bangbooSearchTerms, bangbooCatalogPath, bangbooPath, renderBangbooCatalog, renderBangbooDetail } = require('./zzz-bangboo.cjs');
 const { loadAgentProfiles, agentProfilePage, agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { loadCatalogAssets, catalogAssetPath } = require('./zzz-catalog-icons.cjs');
 const { loadRegisteredCatalogs } = require('./registered-catalog.cjs');
@@ -558,7 +558,7 @@ ${toolAssets}  </head>
     write(destination, layout({
       title: `${bangboo.name} · 방부 도감`, description: bangboo.summary, canonicalPath: destination,
       prefix, active: 'games', catalogGame: 'zzz', ogType: 'article', ogImage: bangboo.image, pageStyles: bangbooStyles,
-      body: renderBangbooDetail(bangboo.id, { prefix }) + fieldScript(prefix, 'zzz-bangboo.js'),
+      body: renderBangbooDetail(bangboo.id, { prefix }).replace(/^[ \t]+$/gm, '') + fieldScript(prefix, 'zzz-bangboo.js'),
     }));
   }
 
@@ -741,7 +741,7 @@ ${toolAssets}  </head>
   const extraEntries = [...catalogs.values()].flatMap(catalog => catalog.entries);
   const bangbooSearchEntries = bangbooEntries.map(item => ({
     id: `zzz-bangboo-${item.id}`, game: 'zzz', kind: 'bangboo', title: item.name, href: bangbooPath(item.id),
-    portrait: item.image, summary: item.summary, tags: [item.rank],
+    portrait: item.image, summary: item.summary, tags: [item.rank, item.role], searchAliases: bangbooSearchTerms(item),
   }));
   const searchEntries = [...entries, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries];
 

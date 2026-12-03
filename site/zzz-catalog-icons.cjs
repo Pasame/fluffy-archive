@@ -3,6 +3,7 @@ const path = require('node:path');
 const { characterClassification } = require('./character-catalog.cjs');
 
 const rankLabels = { S: 'S급', A: 'A급', '∞': '전용 등급 (∞)' };
+const catalogAssetKinds = ['ranks', 'elements', 'specialties', 'bosses', 'agents', 'engines', 'discs', 'bangboos', 'factions'];
 
 function catalogAssetPath(catalogAssets, kind, value) {
   const asset = catalogAssets?.[kind]?.[value];
@@ -24,7 +25,7 @@ function loadCatalogAssets(root) {
     }
     return fs.statSync(dir).isFile();
   }
-  for (const kind of ['ranks', 'elements', 'specialties', 'bosses', 'agents', 'engines', 'discs', 'bangboos']) {
+  for (const kind of catalogAssetKinds) {
     for (const value of Object.keys(catalog[kind] || {})) {
       const relative = catalogAssetPath(catalog, kind, value);
       if (typeof relative !== 'string' || !existsWithCase(relative)) {
@@ -73,4 +74,4 @@ function zzzCatalogTabs({ active, prefix = '', interactive = false }) {
   }).join('')}</nav>`;
 }
 
-module.exports = { agentClassification, catalogAssetPath, loadCatalogAssets, rankLabels, zzzCatalogTabs, zzzIcon };
+module.exports = { agentClassification, catalogAssetKinds, catalogAssetPath, loadCatalogAssets, rankLabels, zzzCatalogTabs, zzzIcon };

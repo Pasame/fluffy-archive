@@ -1,6 +1,37 @@
 .zzz-atlas-page [hidden] { display: none !important; }
 
 .zzz-atlas-page .zzz-boss-index h2 { margin: 0 0 .55rem; }
+.zzz-atlas-current, .zzz-atlas-history { margin: .85rem 0 1.1rem; }
+.zzz-atlas-page .zzz-boss-index .zzz-atlas-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: .3rem;
+  gap: .5rem;
+}
+.zzz-atlas-slot { min-width: 0; }
+.zzz-atlas-slot--shiyu { --atlas-slot-ring: #68a7f7; }
+.zzz-atlas-slot--trial { --atlas-slot-ring: #ff9b56; }
+.zzz-atlas-slot--despair { --atlas-slot-ring: #ff677a; }
+.zzz-atlas-slot .zzz-atlas-badge { justify-self: start; }
+.zzz-atlas-slot-empty {
+  display: grid;
+  gap: .25rem;
+  align-content: start;
+  height: 100%;
+  padding: .4rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+.zzz-atlas-slot-dash {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--muted);
+}
+.zzz-atlas-history-group + .zzz-atlas-history-group { margin-top: 1rem; }
+.zzz-atlas-history-group h3 { margin: .65rem 0 .45rem; font-size: .9rem; color: var(--muted); }
 .zzz-atlas-page .zzz-atlas-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
@@ -9,10 +40,10 @@
   margin: 0;
   gap: .55rem;
 }
-.zzz-atlas-grid li { min-width: 0; }
+.zzz-atlas-grid li { min-width: 0; scroll-margin-block-start: .75rem; }
 .zzz-atlas-page .zzz-atlas-tile {
   display: grid;
-  grid-template: auto auto 1fr / minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: .25rem;
   align-content: start;
   align-items: start;
@@ -42,10 +73,6 @@
   object-fit: contain;
   object-position: center;
 }
-.zzz-atlas-page .zzz-atlas-portrait .zzz-atlas-badges {
-  position: absolute;
-  inset: auto .24rem .24rem;
-}
 .zzz-atlas-badges { display: flex; flex-wrap: wrap; gap: .2rem; }
 .zzz-atlas-badge {
   display: inline-flex;
@@ -63,12 +90,13 @@
 .zzz-atlas-badge--shiyu { --boss-badge: #184c9e; }
 .zzz-atlas-badge--trial { --boss-badge: #9a3908; }
 .zzz-atlas-badge--despair { --boss-badge: #aa2536; }
-.zzz-atlas-tile .zzz-boss-name, .zzz-atlas-tile .zzz-boss-variant {
+.zzz-atlas-tile .zzz-boss-name, .zzz-atlas-tile .zzz-boss-variant, .zzz-atlas-tile .zzz-boss-release {
   grid-column: 1;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.zzz-atlas-tile .zzz-boss-variant { color: var(--muted, #a9a6b4); }
+.zzz-atlas-tile .zzz-boss-variant, .zzz-atlas-tile .zzz-boss-release { color: var(--muted, #a9a6b4); }
+.zzz-boss-release { font-size: .7rem; }
 .zzz-atlas-tools { display: flex; align-items: center; gap: .65rem 1rem; flex-wrap: wrap; }
 .zzz-atlas-tools .zzz-boss-search { margin: 0; flex: 1 1 17rem; }
 .zzz-atlas-toggle {
@@ -79,7 +107,7 @@
   cursor: pointer;
 }
 .zzz-atlas-toggle input { width: 1.1rem; height: 1.1rem; accent-color: #3262d3; }
-.zzz-atlas-grid + .empty-state { margin-top: .85rem; }
+.zzz-atlas-history + .empty-state { margin-top: .85rem; }
 .zzz-atlas-page .zzz-stage-index { margin: .35rem 0 .25rem; }
 .zzz-atlas-detail .zzz-atlas-detail-head {
   display: grid;
@@ -92,7 +120,19 @@
 .zzz-atlas-detail-head .zzz-atlas-badges:not(:empty) { margin-top: .35rem; }
 .zzz-atlas-encounters { margin-top: 1.4rem; }
 .zzz-atlas-page .zzz-atlas-tile:focus-visible,
-.zzz-atlas-page .zzz-atlas-toggle input:focus-visible { outline: 2px solid #8daaff; outline-offset: 2px; }
+.zzz-atlas-page .zzz-atlas-grid li:target > .zzz-atlas-tile,
+.zzz-atlas-detail .zzz-atlas-badge:focus-visible,
+.zzz-atlas-page .zzz-atlas-toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 6.5rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: .3rem;
+  }
+}
 @media (max-width: 520px) {
   .zzz-atlas-page .zzz-atlas-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.75rem), 1fr));
@@ -116,8 +156,6 @@
 .zzz-atlas-affinity-panel h2 { font-size: 1rem; margin: 0 0 .25rem; }
 .zzz-atlas-affinity-panel .zzz-boss-traits { margin: .5rem 0 0; }
 .zzz-atlas-affinity-panel .zzz-boss-traits div { grid-template-columns: max-content minmax(0, 1fr); gap: .75rem; }
-.zzz-atlas-affinity-sources { margin-top: .3rem; font-size: .875rem; }
-.zzz-atlas-affinity-panel .zzz-recommendation-sources { font-size: .8rem; margin: .45rem 0 0; }
 .zzz-atlas-affinity-panel .zzz-encounter-period { margin: .15rem 0 .3rem; }
 
 
@@ -133,19 +171,5 @@
   width: 100%;
   box-sizing: border-box;
   border-radius: .75rem;
-  border: 2px solid transparent;
-  --atlas-ring-shiyu: #68a7f7;
-  --atlas-ring-trial: #ff9b56;
-  --atlas-ring-despair: #ff677a;
-}
-.zzz-atlas-portrait:has(.zzz-atlas-badge--shiyu:not([hidden])) { border-color: var(--atlas-ring-shiyu); }
-.zzz-atlas-portrait:has(.zzz-atlas-badge--trial:not([hidden])) { border-color: var(--atlas-ring-trial); }
-.zzz-atlas-portrait:has(.zzz-atlas-badge--despair:not([hidden])) { border-color: var(--atlas-ring-despair); }
-.zzz-atlas-portrait:has(.zzz-atlas-badge--shiyu:not([hidden])):has(.zzz-atlas-badge--trial:not([hidden])),
-.zzz-atlas-portrait:has(.zzz-atlas-badge--shiyu:not([hidden])):has(.zzz-atlas-badge--despair:not([hidden])) {
-  border-block-start-color: var(--atlas-ring-shiyu);
-  border-inline-start-color: var(--atlas-ring-shiyu);
-}
-.zzz-atlas-portrait:has(.zzz-atlas-badge--trial:not([hidden])):has(.zzz-atlas-badge--despair:not([hidden])) {
-  border-block-end-color: var(--atlas-ring-trial);
+  border: 2px solid var(--atlas-slot-ring, transparent);
 }
