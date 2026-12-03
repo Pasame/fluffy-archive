@@ -17,7 +17,8 @@
   };
   const DEFAULT_TYPES = new Set(['gacha', 'event', 'broadcast', 'update']);
   const FILTER_STORAGE_KEY = 'fluffy-calendar-filters-v1';
-  const INTERNAL_GUIDE_RE = /^guides\/[a-z0-9-]+\/index\.html$/;
+  const guidePaths = { hsr: /^guides\/[a-z0-9-]+\/index\.html$/, zzz: /^games\/zzz\/agents\/\d+\/index\.html$/ };
+  const battlePath = /^games\/zzz\/bosses\/[a-z0-9-]+\/index\.html#(?:sd|da)-[a-z0-9-]+$/;
   const TYPE_PRIORITY = { gacha: 0, event: 1, endgame: 1, pass: 1, web: 1, login: 2, claim: 2, broadcast: 3, update: 3, offline: 4 };
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -328,7 +329,7 @@
       if (!showNames && (!pickup.image || pictures.has(pickup.image))) continue;
       pictures.add(pickup.image);
       const inner = image(pickup.image, showNames ? 44 : 28) + (showNames ? '<span>' + esc(pickup.name) + '</span>' : '');
-      if (showNames && typeof pickup.guideHref === 'string' && INTERNAL_GUIDE_RE.test(pickup.guideHref)) {
+      if (showNames && typeof pickup.guideHref === 'string' && guidePaths[event.game]?.test(pickup.guideHref)) {
         items.push('<a class="calendar-pickup calendar-pickup-link" href="' + esc(pickup.guideHref) + '">' + inner + '</a>');
       } else {
         items.push('<span class="calendar-pickup">' + inner + '</span>');
@@ -382,7 +383,11 @@
     const purchase = event.purchaseEnd ? '<p>구매 마감 ' + esc(dateText(event.purchaseEnd, true)) +
       (event.webPurchaseEnd ? ' · 웹 구매 ' + esc(dateText(event.webPurchaseEnd, true)) : '') + '</p>' : '';
     const redemption = event.redemptionEnd ? '<p>코드 입력·보상 수령 마감 ' + esc(redemptionText(event.redemptionEnd)) + '</p>' : '';
-    return location + purchase + redemption + (event.rewards?.length
+    const battles = event.game === 'zzz' && event.type === 'endgame' ? (event.battles || []).filter(battle => battlePath.test(battle.href)) : [];
+    const battleLinks = battles.length ? '<div class="calendar-tooltip-pickups"><strong>이번 회차 보스</strong><div>' +
+      battles.map(battle => '<a class="calendar-battle-link" href="' + esc(battle.href) + '">' +
+        esc(battle.label) + ' · ' + esc(battle.boss) + '</a>').join('') + '</div></div>' : '';
+    return location + purchase + redemption + battleLinks + (event.rewards?.length
       ? '<div class="calendar-tooltip-rewards"><strong>보상</strong><div class="calendar-rewards">' + rewardItems(event) + '</div></div>'
       : event.type === 'endgame' ? '<p class="calendar-tooltip-period">보상 미확인</p>' : '');
   }

@@ -14,6 +14,7 @@ const { resolveParty } = require('./site/zzz-bangboo.js');
 const get = id => bangbooEntries.find(item => item.id === id);
 const ids = result => [result.representative, ...result.alternatives].filter(Boolean).map(({item}) => item.id);
 const chipIds = html => [...html.matchAll(/data-zzz-bangboo-id="(\d+)"/g)].map(([, id]) => id);
+const payload = id => JSON.parse(renderBangbooDetail(id).match(/data-zzz-bangboo-context>([^<]+)</)[1]);
 
 test('the Korean live 3.4 combat roster includes both newcomers and all event Bangboo, with no placeholder rows', () => {
   const expected = [
@@ -241,7 +242,6 @@ test('formation header chips link from both portrait and name and preserve the s
 });
 
 test('detail routes preserve the chosen trio and only show usable alternatives', () => {
-  const payload = id => JSON.parse(renderBangbooDetail(id).match(/data-zzz-bangboo-context>([^<]+)</)[1]);
   const phoenix = resolveParty(payload('54022'), new URLSearchParams({ party: '1581,1641,1561', boos: '54022,54023' }));
   assert.equal(phoenix.selected.matching, 1);
   assert.deepEqual(phoenix.alternatives.map(row => row.id), ['54023']);
@@ -257,9 +257,47 @@ test('detail routes preserve the chosen trio and only show usable alternatives',
   assert.equal(resolveParty(payload('54022'), new URLSearchParams({ party: '1581,1581,1641' })), null);
 });
 
+test('몽유부의 세 더블 단조 편성에서 단독 에너지 수혜자에게 울트라 제이크를 그대로 제안한다', () => {
+  const { teams } = require('./site/zzz-boss-teams.json');
+  for (const [teamId, beneficiary] of [
+    ['sunbringer-claret-robin', '로빈'], ['sunbringer-claret-roxy', '록시'], ['sunbringer-claret-rina', '리나'],
+  ]) {
+    const members = teams.find(team => team.id === teamId).members;
+    const results = recommendBangboo(members);
+    assert.equal(results.representative.item.id, '54024', teamId);
+    const link = renderBangbooTeamCard(members).match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+    const landing = resolveParty(payload('54024'), new URL(link, 'file:///archive/').searchParams);
+    assert.ok(landing.alternatives.some(row => row.id === '54022'));
+    const alternate = landing.alternatives.find(row => row.id === '54022');
+    assert.equal(alternate.recipients.length, 1, teamId);
+    assert.ok(alternate.energyHint.startsWith('에너지 회복 · ' + beneficiary), teamId);
+    const follow = resolveParty(payload('54022'), new URLSearchParams(landing.query));
+    assert.equal(follow.selected.energyHint, alternate.energyHint, teamId);
+    assert.ok(follow.alternatives.some(row => row.id === '54024'), teamId);
+    if (beneficiary === '리나') assert.equal(alternate.energyHint, '에너지 회복 · 리나만');
+  }
+});
+
+test('편성 조건을 충족해도 에너지 수혜자가 없으면 해당 효과로 추천하지 않는다', () => {
+  const team = ['1601', '1611', '1371'];
+  assert.equal(gameMatch('54022', team), true, '로스캘리퍼 1명 조건은 충족');
+  assert.ok(!ids(recommendBangboo(team)).includes('54022'));
+  const direct = resolveParty(payload('54022'), new URLSearchParams({ party: team.join(','), boos: '54022,53016,garbage' }));
+  assert.ok(direct.selected.matching >= direct.selected.required);
+  assert.equal(direct.selected.reason, undefined);
+  assert.equal(direct.selected.energyHint, '에너지 회복 대상 없음');
+  assert.deepEqual(direct.alternatives.map(row => row.id), ids(recommendBangboo(team)));
+  assert.doesNotMatch(direct.query, /53016|garbage/);
+  for (const invalid of ['', team.slice(0, 2).join(','), '1601,1601,1371', '1601,1651,1371', '1601,xxxx,1371']) {
+    assert.equal(resolveParty(payload('54022'), new URLSearchParams({ party: invalid })), null);
+  }
+});
+
 test('all registered trios use unique and eligible candidates, never global filler', () => {
   const { teams } = require('./site/zzz-boss-teams.json');
   assert.ok(teams.length >= 547);
+  const data = new Map(bangbooEntries.map(item => [item.id, payload(item.id)]));
+  let dual = 0;
   for (const team of teams) {
     const { representative, alternatives, featuredAlternative } = recommendBangboo(team.members, { teamId: team.id });
     assert.ok(representative, `${team.id}: a meaningful Bangboo option must be identified`);
@@ -267,16 +305,25 @@ test('all registered trios use unique and eligible candidates, never global fill
     assert.equal(new Set(items.map(row => row.item.id)).size, items.length);
     assert.ok(items.length <= 3);
     const double = representative.item.id === '54019' && team.members.some(member => member.agentId === '1381') && gameMatch('54008', team.members);
+    if (double) dual++;
     assert.equal(Boolean(featuredAlternative), double, team.id);
     assert.deepEqual(chipIds(renderBangbooTeamCard(team.members)), double ? ['54019', '54008'] : [representative.item.id], team.id);
     for (const row of items) {
       assert.ok(gameMatch(row.item.id, team.members), `${team.id}: ${row.item.name} condition must match`);
       assert.ok(row.reason && row.evidence);
       assert.equal(row.type, representative.type, `${team.id}: generic fallbacks cannot be conflated with recommendations`);
+      const property = resolveParty(data.get(row.item.id), new URLSearchParams({
+        party: team.members.map(member => member.agentId).join(','),
+      }));
+      assert.equal(property.selected.reason, row.reason, team.id);
+      assert.equal(property.selected.energyHint, row.effect.energyHint, team.id);
+      assert.deepEqual(property.alternatives.map(option => option.id),
+        items.filter(option => option !== row).map(option => option.item.id), team.id);
       if (row.type === 'fallback') {
         assert.ok(['53004', '53005', '53008', '53012'].includes(row.item.id));
         assert.ok(row.use && row.evidence === '게임 스킬 기반 활용');
       }
     }
   }
+  assert.equal(dual, 15, '0호·엔비의 여진 대표 + 전기 축적 대체가 두 칩으로 표시되는 등록 편성');
 });

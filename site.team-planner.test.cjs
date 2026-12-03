@@ -2,7 +2,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { teamPlannerPage } = require('./site/team-planner.cjs');
-const { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices } = require('./site/team-planner.js');
+const { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices,
+  comparisonChoices, isCurrentComparisonChoice } = require('./site/team-planner.js');
 const profiles = require('./site/profiles.json');
 const docs = require('./site/content.json');
 const assets = require('./site/assets-manifest.json');
@@ -23,6 +24,7 @@ assert.equal((html.match(/<dialog [^>]+ data-team-picker>/g) || []).length, 1);
 assert.match(html, /data-team-half="2"[^>]+ hidden>/);
 assert.match(html, /<h1>엔드게임 파티 편성<\/h1>/);
 assert.match(html, /<p[^>]+role="status" data-team-status>/);
+assert.match(html, /<p[^>]+role="status" data-team-compare-status>/);
 assert.deepEqual([...characters.keys()].sort(), roster.map(character => character.id).sort(), 'all released characters and only released characters can be selected');
 const localPath = relative => path.resolve(__dirname, 'tools', 'hsr-teams', relative);
 for (const [id, character] of characters) {
@@ -50,6 +52,43 @@ console.log(`PASS ${parties.length} archived parties, ${characters.size} release
 
 const front = byId.get('hsr-jing-yuan-team');
 const back = byId.get('hsr-imbibitor-lunae-skill-points');
+{
+  const teams = [createTeam(front), createTeam(back), createTeam()];
+  const candidate = (half, slot, count) => comparisonChoices(teams, half, slot, characters, count)
+    .map(choice => [choice.character.id, choice.blocker, choice.reason]);
+  const request = { half: 1, slot: 2, memberId: '1512', partyId: back.id, id: '1215' };
+  assert.deepEqual(candidate(0, 2), front.slots[2].alternatives.map(alt => [alt.id, '', alt.reason]));
+  assert.deepEqual(candidate(1, 2), back.slots[2].alternatives.map(alt => [alt.id, alt.id === '1313' ? 'other' : '', alt.reason]));
+  assert.equal(isCurrentComparisonChoice(teams, { ...request, id: '1313' }, characters), false);
+  assert.equal(isCurrentComparisonChoice(teams, { ...request, id: '1002' }, characters), false, 'arbitrary roster members are not verified substitutes');
+  assert.equal(isCurrentComparisonChoice(teams, { ...request, partyId: front.id }, characters), false, 'changed preset invalidates the request');
+  assert.equal(isCurrentComparisonChoice(teams, request, characters), true);
+  teams[2].selected[0] = characters.get('1215');
+  assert.equal(isCurrentComparisonChoice(teams, request, characters), false, 'a visible third party blocks an occupied candidate');
+  assert.equal(isCurrentComparisonChoice(teams, request, characters, 2), true, 'a hidden third party does not affect comparisons');
+  assert.deepEqual(candidate(2, 0), [], 'free compositions do not get invented recommendations');
+  teams[1].selected[3] = characters.get('1301');
+  assert.deepEqual(candidate(1, 2, 2), [], 'one other change invalidates the single-slot recommendation');
+  teams[1].selected[3] = characters.get('1217');
+  assert.equal(selectReplacement(teams, 1, 2, request.id, characters, 2), true);
+  assert.equal(isCurrentComparisonChoice(teams, request, characters, 2), false, 'reject an already-resolved request');
+  assert.equal(findConflicts(teams, 2).length, 0);
+  assert.equal(findConflicts(teams, 3).length, 1, 'the hidden third party is preserved and rechecked when visible');
+  const restored = candidate(1, 2, 3).find(choice => choice[0] === '1512');
+  assert.match(restored[2], /^기본 편성/);
+  assert.equal(restored[1], 'other', 'original slot restoration cannot create a cross-party conflict');
+}
+{
+  const competing = [createTeam(front), createTeam(front), createTeam()];
+  competing[2].selected[0] = characters.get('1202');
+  const request = { half: 0, slot: 2, memberId: '1512', partyId: front.id, id: '1218' };
+  assert.equal(findConflicts(competing).length, 4);
+  assert.equal(isCurrentComparisonChoice(competing, request, characters), true);
+  assert.equal(selectReplacement(competing, 0, 2, request.id, characters), true);
+  assert.equal(findConflicts(competing).length, 3, 'applying one comparison only resolves the selected conflict');
+}
+console.log('PASS both conflict sides, sourced replacements, visible and hidden blockers, and isolated conflict resolution');
+
 const teams = [createTeam(front), createTeam(back)];
 const memberIds = team => team.selected.map(member => member?.id || null);
 assert.deepEqual(findConflicts([null, teams[1]]), []);
@@ -195,6 +234,31 @@ function storageTabs() {
 }
 
 const read = tab => readDraft(tab.view, byId, characters);
+{
+  const [editing, other] = storageTabs();
+  saveTeam(editing.view, 0, createTeam(front));
+  saveTeam(editing.view, 1, createTeam(back));
+  const request = { half: 1, slot: 2, memberId: '1512', partyId: back.id, id: '1215' };
+  const before = read(editing);
+  assert.equal(isCurrentComparisonChoice(before.teams, request, characters, 2), true);
+  const newer = read(other);
+  assert.equal(selectReplacement(newer.teams, 0, 3, '1215', characters, 2), true);
+  saveSlot(other.view, 0, newer.teams[0], 3, characters);
+  assert.equal(isCurrentComparisonChoice(read(editing).teams, request, characters, 2), false,
+    'an occupied candidate in another tab cannot be applied from stale options');
+  assert.equal(read(editing).teams[1].selected[2].id, '1512');
+
+  const fresh = read(other);
+  assert.equal(selectReplacement(fresh.teams, 0, 3, '1414', characters, 2), true);
+  saveSlot(other.view, 0, fresh.teams[0], 3, characters);
+  const confirmed = read(editing);
+  assert.equal(isCurrentComparisonChoice(confirmed.teams, request, characters, 2), true);
+  assert.equal(selectReplacement(confirmed.teams, request.half, request.slot, request.id, characters, 2), true);
+  saveSlot(editing.view, request.half, confirmed.teams[request.half], request.slot, characters);
+  assert.equal(read(other).teams[1].selected[2].id, '1215');
+  assert.equal(findConflicts(read(other).teams, 2).length, 0);
+}
+
 function editSlot(tab, draft, index, id) {
   assert.equal(selectReplacement(draft.teams, 0, index, id, characters), true);
   saveSlot(tab.view, 0, draft.teams[0], index, characters);

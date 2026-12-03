@@ -126,6 +126,8 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       assert.equal(await current.count(), 0);
       await verifyBangboo(page, testUrl, activate);
       await verifySearch(page, testUrl, activate);
+      await clock.setSystemTime(now('2026-12-03T16:00:00'));
+      await verifyArchiveUpdates(page, testUrl, activate);
     } finally {
       await context.close();
     }
@@ -154,6 +156,17 @@ async function verifySearch(page, testUrl, activate) {
   const kind = page.locator('[data-type-filter]');
   const query = page.locator('[data-query]');
   const cards = page.locator('a[data-entry]:visible');
+  for (const [text, path] of [
+    ['트리거', '/agents/1361/index.html'], ['「트리거」', '/agents/1361/index.html'],
+    ['아하속도계산기', '/tools/aha/index.html'], ['장비역검색', '/tools/hsr-equipment/index.html'],
+  ]) {
+    await query.fill(text);
+    assert.ok((await cards.first().getAttribute('href')).endsWith(path), `${text} 이름 검색`);
+  }
+  await query.fill('카프카');
+  assert.deepEqual(new Set(await cards.evaluateAll(nodes => nodes.slice(0, 2).map(node => node.dataset.game))), new Set(['hsr', 'zzz']));
+  await query.fill('ㅌㄹㄱ');
+  assert.ok(await cards.and(page.locator('[href$="/bangboo/54019/index.html"]')).count(), '관련 방부는 초성으로도 찾을 수 있다');
   await game.selectOption('zzz');
   await kind.selectOption('boss');
   await query.fill('제인 도');
@@ -178,6 +191,65 @@ async function verifySearch(page, testUrl, activate) {
   assert.equal(await fans.count(), 1);
   await Promise.all([page.waitForURL(testUrl('games/zzz/bangboo/54010/index.html')), activate(fans)]);
   assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /팬팬/);
+}
+
+async function verifyArchiveUpdates(page, testUrl, activate) {
+  await page.goto(testUrl('index.html'));
+  const roundId = 'zzz-34-deadly-assault-20261202';
+  await activate(page.locator('[data-calendar-type="endgame"]'));
+  await activate(page.locator(`[data-calendar-event="${roundId}"]`));
+  const battles = page.locator('[data-calendar-tooltip] a.calendar-battle-link');
+  assert.equal(await battles.count(), 4);
+  await activate(battles.first());
+  await page.waitForURL(url => url.hash === '#da-20261202-trial-1');
+  assert.equal(await page.locator(':target').getAttribute('id'), 'da-20261202-trial-1');
+
+  await page.goto(testUrl('games/zzz/bosses/index.html') + '#zzz-room-planner');
+  const planner = page.locator('[data-zzz-room-planner]');
+  const rooms = planner.locator('[data-zzz-planner-room]');
+  for (const mode of ['shiyu', 'trial']) {
+    await activate(planner.locator(`[data-zzz-room-mode="${mode}"]`));
+    assert.equal(await rooms.count(), 3);
+    const members = await rooms.locator('a[aria-label$=" 육성 보기"]').evaluateAll(links => links.map(link => link.href));
+    const buddies = await rooms.locator('[data-zzz-planner-bangboo]').evaluateAll(links => links.map(link => link.dataset.zzzPlannerBangboo));
+    assert.equal(new Set(members).size, 9);
+    assert.equal(new Set(buddies).size, 3);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  const second = planner.locator('[data-zzz-room-control="select-2"]');
+  await second.selectOption('promeia-anomaly');
+  assert.equal(await rooms.nth(1).getAttribute('data-zzz-planner-team'), 'promeia-anomaly');
+  await activate(planner.locator('[data-zzz-room-control="pin-2"]'));
+  assert.equal(await second.inputValue(), '');
+
+  await page.goto(testUrl('tools/hsr-teams/index.html'));
+  await page.locator('[data-team-select="0"]').selectOption('hsr-jing-yuan-team');
+  await page.locator('[data-team-select="1"]').selectOption('hsr-imbibitor-lunae-skill-points');
+  const conflict = page.locator('[data-team-compare="1512"]');
+  await activate(conflict.locator('summary'));
+  assert.equal(await conflict.locator('[data-team-compare-side]').count(), 2);
+  const choices = conflict.locator('[data-team-compare-side="1"]');
+  assert.ok(await choices.locator('[data-team-compare-choice="1313"]').isDisabled());
+  await activate(choices.locator('[data-team-compare-choice="1215"]'));
+  assert.equal(await conflict.count(), 0);
+  assert.ok(await page.locator('[data-team-half="1"] [data-team-edit="2"]').evaluate(node => node === document.activeElement));
+
+  await page.goto(testUrl('tools/zzz-equipment/index.html'));
+  const query = page.locator('[data-equipment-query]');
+  await query.fill('별빛엔진');
+  await activate(page.locator('[data-equipment-item="engine-13004"]'));
+  const results = page.locator('[data-equipment-character]');
+  assert.equal(await results.count(), 15);
+  const link = results.first().locator('.equipment-recommendations a').first();
+  const href = await link.getAttribute('href');
+  const destination = new URL(href, page.url());
+  await Promise.all([page.waitForURL(destination.href), activate(link)]);
+  const engineId = destination.searchParams.get('w-engine');
+  await page.locator(`[data-profile-option="${engineId}"][aria-pressed="true"]`).waitFor();
+  await Promise.all([page.waitForURL(url => url.pathname.endsWith('/tools/zzz-equipment/index.html')),
+    activate(page.getByRole('link', { name: /장비 역검색으로/ }).first())]);
+  assert.equal(await query.inputValue(), '별빛엔진');
+  await page.waitForFunction(expected => document.activeElement?.getAttribute('href') === expected, href);
 }
 
 async function verifyBangboo(page, testUrl, activate) {

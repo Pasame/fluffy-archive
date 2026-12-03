@@ -53,7 +53,8 @@ function teamPlannerPage({ profiles, assets, docs, escape, prefix, partyGroups =
       <button class="planner-button" type="button" data-team-example hidden>경원·음월 예시 불러오기</button>
     </div>
     <section class="planner-board" aria-label="출전 중복 확인" data-team-board hidden>
-      <p class="planner-status" role="status" data-team-status>0 / 8명 편성</p>
+      <p class="planner-status" tabindex="-1" role="status" data-team-status>0 / 8명 편성</p>
+      <p class="sr-only" role="status" data-team-compare-status></p>
       <ul class="planner-conflicts" data-team-conflicts hidden></ul>
     </section>
     <div class="planner-halves" data-team-halves="2" hidden>

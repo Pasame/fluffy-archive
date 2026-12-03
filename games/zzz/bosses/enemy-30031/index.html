@@ -28,12 +28,14 @@
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
@@ -98,7 +100,7 @@
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -156,6 +158,7 @@
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
@@ -165,7 +168,8 @@
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
-      member, bossId: link.dataset.zzzBossLink, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
@@ -195,7 +199,8 @@
     const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
     const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
       .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
-    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
     const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
       : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
     const archivedBoss = !link && saved.bossId && links.find(anchor =>
@@ -218,7 +223,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=cec6b5329d59"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -706,6 +711,31 @@
   background: transparent;
 }
 .zzz-boss-links [data-agent-boss-alternative] small { color: var(--muted); }
+.zzz-agent-encounters { margin-block-start: 16px; }
+.zzz-agent-encounters h3, .zzz-agent-encounters h4 { margin: 0 0 6px; }
+.zzz-agent-encounters > .zzz-other-battles { margin-block: 8px; }
+.zzz-agent-encounters [data-zzz-agent-no-current] { color: var(--muted); margin: 4px 0 8px; }
+.zzz-agent-encounters .zzz-boss-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.zzz-boss-links .zzz-agent-encounter-link {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.zzz-agent-encounter-tag { padding: 2px 5px; background: var(--soft); border-radius: 6px; font-size: .75rem; }
+.zzz-agent-encounter-copy { display: grid; gap: 2px; line-height: 1.3; }
+.zzz-agent-encounter-copy small { color: var(--muted); font-size: .75rem; }
+.zzz-encounter [data-zzz-encounter-target] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zzz-encounter [data-zzz-encounter-target], .zzz-encounter [data-zzz-encounter-target] h4 { scroll-margin-top: 12px; }
 .zzz-manual-choice { display: flex; gap: 4px; align-items: center; min-width: 0; }
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
@@ -937,6 +967,7 @@
 .zzz-bangboo-alt-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
 .zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
+.zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
 .zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
 .zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
 .zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
@@ -949,7 +980,7 @@
   .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
 }
 </style>
-    <script src="../../../../site/app.js?v=953f6f8df8c3" defer></script>
+    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -981,7 +1012,8 @@
 
       <div class="zzz-boss-counter"><h3>대응</h3><ul class="zzz-boss-tips"><li>한 개체가 쓰러지면 남은 개체가 광폭화한다. 둘의 체력을 고르게 깎는다.</li></ul></div>
       <section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><p class="empty-state">등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다.</p></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
-<script src="../../../../site/zzz-bosses.js?v=630c52cdd681" defer></script></main>
+<script src="../../../../site/zzz-bosses.js?v=630c52cdd681" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

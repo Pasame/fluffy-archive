@@ -224,6 +224,7 @@ async function verifyGameAtlas(browser, home) {
         await profileClassificationRow(heading);
         await fits('스타레일 출시 예고');
 
+        await page.clock.setFixedTime(new Date('2026-12-03T12:00:00+09:00'));
         await page.goto(address('games/zzz/index.html'));
         const first = page.locator('[data-agent]').first();
         assert.deepEqual(await catalogLayout(page, '#catalog-agents'), starRailLayout, '두 도감의 열·간격·초상 크기');
@@ -264,7 +265,10 @@ async function verifyGameAtlas(browser, home) {
         await assertCanonicalRoster(selection, address, members, '1611');
         const claretUrl = page.url();
         assert.equal(new URL(claretUrl).searchParams.get('formation'), 'claret-sharp');
-        const bossLink = page.locator('[data-agent-boss="kusarikku"]');
+        const history = page.locator('[data-zzz-agent-history]');
+        assert.ok(!(await history.evaluate(node => node.open)));
+        await activate(history.locator('summary'));
+        const bossLink = history.locator('[data-agent-boss="da-20261120-trial-2"]');
         await bossLink.scrollIntoViewIfNeeded();
         await bossLink.focus();
         const position = () => bossLink.evaluate(link => ({
@@ -275,8 +279,10 @@ async function verifyGameAtlas(browser, home) {
         const boss = page.locator('#kusarikku');
         await boss.waitFor();
         assert.equal(new URL(page.url()).pathname, new URL(address('games/zzz/bosses/kusarikku/index.html')).pathname);
+        assert.equal(new URL(page.url()).hash, '#da-20261120-trial-2');
         assert.equal(await boss.locator('h1').innerText(), '쿠사리쿠');
-        const recommended = boss.locator('[data-zzz-team="claret-sharp"]').first();
+        const recommended = boss.locator('#da-20261120-trial-2 [data-zzz-team="claret-sharp"]');
+        await page.waitForFunction(() => document.activeElement?.closest('[data-zzz-team]')?.dataset.zzzTeam === 'claret-sharp');
         assert.deepEqual(await recommended.locator('[data-zzz-team-primary]').evaluateAll(nodes =>
           nodes.map(node => node.dataset.zzzTeamPrimary)), members);
         await fits('쿠사리쿠');
@@ -290,7 +296,7 @@ async function verifyGameAtlas(browser, home) {
         await page.waitForURL(claretUrl);
         await selection.expect('claret-sharp', members);
         assert.equal(await selection.group('stun-support').getAttribute('aria-pressed'), 'true');
-        await page.waitForFunction(() => document.activeElement?.dataset.agentBoss === 'kusarikku');
+        await page.waitForFunction(() => document.activeElement?.dataset.agentBoss === 'da-20261120-trial-2');
         const restored = await position();
         assert.ok(Math.abs(restored.top - before.top) <= 8, '클라렛의 같은 편성 링크가 화면의 원래 위치에 보인다');
         // If loading equipment has not moved the link within the document, the absolute scroll offset also matches.

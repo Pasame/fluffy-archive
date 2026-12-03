@@ -16,6 +16,8 @@
 - After filtering, entries share a bar when their game, known version, category and exclusive end time match and either both started before today in Korea or their start times match exactly. Compare timestamps before clipping to the chart. When starts differ, show the shared deadline on the bar and each original period in the details.
 - Keep official source URLs and research notes in the dataset so maintainers can verify dates and rewards. Put eligibility details needed to understand a listed reward in the reward's `note`.
 - `calendar-pickups.json` maps event IDs to featured characters and weapons. Keep each verified local image with its item name. Desktop hover, keyboard focus and tapping a bar reveal its details.
+- For ZZZ agents, set `agentId` to the verified local roster ID. Gear has no character link. For HSR the build resolves the portrait to its own guide. Only the popover contains links.
+- The build combines normalized ZZZ rotations with endgame events by rotation ID. The atlas supplies start, exclusive end and encounter anchors. Keep official rewards and notice sources on the matching calendar event. A rotation with no separate reward record still appears with its known battles.
 - A mouse route between an event bar and its popup keeps the detail open while the pointer travels toward the popup or back to the bar. Click or tap a bar to pin the detail. Another explicit selection, an outside click, or Escape dismisses it. Keyboard activation moves focus into the detail, and Escape returns focus to its bar.
 - `type` uses one of ten categories.
   - `gacha` (픽업·뽑기) covers character and equipment banners.

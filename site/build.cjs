@@ -18,6 +18,7 @@ const { loadCatalogAssets, catalogAssetPath } = require('./zzz-catalog-icons.cjs
 const { loadRegisteredCatalogs } = require('./registered-catalog.cjs');
 const { calendarSection } = require('./calendar.cjs');
 const { equipmentPage } = require('./equipment.cjs');
+const { zzzEquipmentPage } = require('./zzz-equipment.cjs');
 const { teamPlannerPage } = require('./team-planner.cjs');
 
 const games = [
@@ -182,13 +183,20 @@ function buildArchive(root, art) {
       tags: ['광추', '유물', '장신구', '세트', '장비 검색', '장비 역검색'],
       images: [assets.relicSets['308'].pieces.sphere], module: 'equipment', render: equipmentPage,
     },
+    ...(agentProfiles.size && zzzAssets.engines ? [{
+      id: 'zzz-equipment', game: 'zzz', title: '젠레스 장비 역검색',
+      summary: 'W-엔진과 디스크를 쓰는 에이전트와 추천 세팅을 찾습니다.',
+      tags: ['W-엔진', '엔진', '디스크', '세트', '장비 역검색'],
+      images: [catalogAssetPath(zzzAssets, 'engines', '13004') || zzzRoster.agents[0].portrait],
+      module: 'equipment', render: options => zzzEquipmentPage({ ...options, roster: zzzRoster, agentProfiles, catalogAssets: zzzAssets }),
+    }] : []),
     {
       id: 'hsr-teams', title: '엔드게임 파티 편성',
       summary: '2·3파티를 직접 짜거나 추천 편성에서 시작하세요.',
       tags: ['엔드게임', '두 파티', '세 파티', '2파티', '3파티', '자유 편성', '전반', '후반', '중복', '대체'],
       images: [assets.characters['1204'].path, assets.characters['1213'].path], module: 'team-planner', render: teamPlannerPage,
     },
-  ].map(tool => ({ ...tool, kind: 'tool', game: 'hsr', href: `tools/${tool.id}/index.html` }));
+  ].map(tool => ({ game: 'hsr', ...tool, kind: 'tool', href: `tools/${tool.id}/index.html` }));
   const entries = [...docs.filter(doc => !groupedParties.has(doc.id)), ...groupDocs, ...archiveTools];
   const hrefFor = doc => doc.href || `guides/${doc.id}/index.html`;
   const gameImage = id => games.find(game => game.id === id).image;
@@ -265,7 +273,7 @@ function buildArchive(root, art) {
       ...equipmentDetails,
     ]);
     const searchAttributes = searchable
-      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"`
+      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName || doc.title)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"`
       : '';
     const actionLabel = doc.kind === 'tool' ? '도구 열기' : '읽어보기';
     return `
@@ -393,9 +401,9 @@ ${toolAssets}  </head>
     <img class="evanescia-sticker" src="${art['char-eva']}" alt="에바네시아" width="80" height="80">`;
 
   const redeemCodes = JSON.parse(fs.readFileSync(path.join(root, 'site/redeem-codes.json'), 'utf8'));
-  const codeRows = redeemCodes.codes.map(({ game, code, validThrough, redeemUrl }) => {
+  const codeRows = redeemCodes.codes.map(({ game, code, validThrough, redeemUrl, availability }) => {
     const name = games.find(entry => entry.id === game).name;
-    let end = '', deadline = '기한 미공개';
+    let end = '', deadline = availability === 'long-running' ? '장기 배포 · 기한 미공개' : '기한 미공개';
     if (validThrough?.length === 10) {
       end = Date.parse(validThrough + 'T00:00:00+09:00') + 86400000;
       deadline = validThrough.slice(5).replace('-', '/') + '까지';
@@ -452,9 +460,9 @@ ${toolAssets}  </head>
         </details>
         <script defer src="site/redeem-codes.js?v=${assetVersion('redeem-codes.js')}"></script>
       </section>
-      ${calendarSection(calendar, games, escape, calendarVersion)}
+      ${calendarSection(calendar, games, escape, calendarVersion, recommendations)}
       <section id="tools" class="home-section">
-        <div class="section-heading"><h2>스타레일 도구</h2></div>
+        <div class="section-heading"><h2>게임 도구</h2></div>
         <div class="doc-grid">${archiveTools.map(tool => card(tool, '')).join('')}</div>
       </section>
       <section class="home-section">
@@ -498,9 +506,10 @@ ${toolAssets}  </head>
         </div>
         <div class="game-page">
           ${registered ? registered.hub({ prefix: '../../', escape, guideCards: ownDocs.map(doc => card(doc, '../../')).join('') }) : hasAgents
-            ? agentCatalog({ docs: ownDocs, card, escape, prefix: '../../', catalogAssets: zzzAssets })
+            ? agentCatalog({ docs: ownDocs.filter(doc => doc.kind !== 'tool'), card, escape, prefix: '../../', catalogAssets: zzzAssets })
             : visual.gameCatalog(ownDocs, '../../', kinds, card)}
-          <aside class="info-board">${hasAgents ? agentSourceBoard() : `
+          <aside class="info-board">${hasAgents ? ownDocs.filter(doc => doc.kind === 'tool').map(doc =>
+            `<a class="text-link" href="../../${escape(hrefFor(doc))}">${escape(doc.title)} →</a>`).join('') + agentSourceBoard() : `
             <h2>${isStarRail ? '한국 서버 출시 기준' : '공식 소식'}</h2>${isStarRail ? `
             <p>${escape(hsrRoster.version)} · <time datetime="${escape(hsrRoster.checked)}">${escape(hsrRoster.checked)}</time></p>` : ''}
             <a class="text-link" href="${game.official}" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>`}
@@ -531,9 +540,10 @@ ${toolAssets}  </head>
     active: 'games',
     canonicalPath: bossAtlasPath,
     ogImage: gameImage('zzz'),
-    pageStyles: bossStyles,
+    pageStyles: bossStyles + '\n' + fs.readFileSync(path.join(root, 'site/zzz-room-planner.css'), 'utf8'),
     catalogGame: 'zzz',
-    body: bossAtlasPage({ ...bossPageOptions, prefix: '../../../' }).replace(/^[ \t]+$/gm, '') + fieldScript('../../../', 'zzz-bosses.js'),
+    body: bossAtlasPage({ ...bossPageOptions, prefix: '../../../' }).replace(/^[ \t]+$/gm, '') + fieldScript('../../../', 'zzz-bosses.js')
+      + fieldScript('../../../', 'zzz-encounter-links.js') + fieldScript('../../../', 'zzz-room-planner.js'),
   }));
   for (const boss of recommendations.bosses) {
     const prefix = '../../../../';
@@ -543,7 +553,8 @@ ${toolAssets}  </head>
       description: `${boss.name}의 약점·저항, 대응법과 회차별 추천 편성`, canonicalPath: destination,
       prefix, active: 'games', catalogGame: 'zzz', ogType: 'article', ogImage: bossPortrait(boss) || gameImage('zzz'),
       pageStyles: bossStyles,
-      body: bossDetailPage({ ...bossPageOptions, prefix, bossId: boss.id }).replace(/^[ \t]+$/gm, '') + fieldScript(prefix, 'zzz-bosses.js'),
+      body: bossDetailPage({ ...bossPageOptions, prefix, bossId: boss.id }).replace(/^[ \t]+$/gm, '') + fieldScript(prefix, 'zzz-bosses.js')
+        + fieldScript(prefix, 'zzz-encounter-links.js'),
     }));
   }
   const bangbooStyles = [zzzCatalogStyles, zzzBangbooStyles].join('\n');
@@ -574,7 +585,8 @@ ${toolAssets}  </head>
       catalogGame: 'zzz',
       body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor, skillBook: zzzSkillBook, potential: zzzPotential[agent.id],
         prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, '')
-        + (teamHtml.includes('data-zzz-formation-data') ? `\n<script src="${prefix}site/zzz-formation-selector.js?v=${zzzFormationVersion}" defer></script>` : ''),
+        + (teamHtml.includes('data-zzz-formation-data') ? `\n<script src="${prefix}site/zzz-formation-selector.js?v=${zzzFormationVersion}" defer></script>` : '')
+        + (teamHtml ? fieldScript(prefix, 'zzz-encounter-links.js') : ''),
     }));
   }
 
@@ -741,7 +753,7 @@ ${toolAssets}  </head>
   const extraEntries = [...catalogs.values()].flatMap(catalog => catalog.entries);
   const bangbooSearchEntries = bangbooEntries.map(item => ({
     id: `zzz-bangboo-${item.id}`, game: 'zzz', kind: 'bangboo', title: item.name, href: bangbooPath(item.id),
-    portrait: item.image, summary: item.summary, tags: [item.rank, item.role], searchAliases: bangbooSearchTerms(item),
+    portrait: item.image, summary: item.summary, tags: [item.rank, ...bangbooSearchTerms(item)], searchAliases: [item.englishName].filter(Boolean),
   }));
   const searchEntries = [...entries, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries];
 
@@ -787,7 +799,8 @@ ${toolAssets}  </head>
     const prefix = '../../';
     write(tool.href, layout({
       title: tool.title, description: tool.summary, canonicalPath: tool.href, ogImage: tool.images[0],
-      prefix, body: tool.render({ profiles, assets, docs, escape, prefix, partyGroups }),
+      prefix, catalogGame: tool.module === 'equipment' ? tool.game : undefined,
+      body: tool.render({ profiles, assets, docs, escape, prefix, partyGroups }),
     }));
   }
 

@@ -1,5 +1,11 @@
 # 개발 안내
 
+## 검색·편성·장비 연결
+
+- 전역 검색에서 `data-search-name`은 원래 이름이나 도구 제목, `data-search-aliases`는 그 대상의 다른 이름입니다. 방부의 추천 동료와 장비 이름은 일반 검색어로 둡니다. 이름을 붙여 쓰거나 초성으로 입력해도 같은 결과로 이동해야 합니다.
+- [세 방 편성](site/zzz-room-planner.cjs)은 회차에 기록된 직접 추천과 검증된 3인 교체를 사용합니다. 에이전트와 방부 중복, 고정한 방, 회차 만료는 `node site.zzz-room-planner.test.cjs`로 검증합니다. 캐릭터에서 보스로 연결할 때는 전투 ID와 실제 팀·교체 ID를 넘깁니다.
+- [젠레스 장비 인덱스](site/zzz-equipment.cjs)는 에이전트 도감과 같은 W-엔진·디스크 원본을 읽습니다. `?w-engine=<ID>#w-engines`, `?disc=<세팅 ID>#drive-discs`에서 실제 선택과 복귀를 확인합니다. `node qa/field-guide.cjs [홈 URL]`로 모바일·PC에서 두 게임 도구와 일정→전투 경로를 검증합니다.
+
 캐릭터 목록·상세·스킬·편성을 추가할 때는 [캐릭터 도감 작성 기준](docs/character-guides.md)을 먼저 확인합니다. 공통 스킬 표시는 `site/skill-guide.cjs`, 데이터·이미지 검사는 `node --test site.skill-guides.test.cjs`에 있습니다. `qa/guide-skills.cjs`와 `qa/character-guides.cjs`의 상호작용 검사는 `node qa/game-catalog-atlas.cjs`에서 실행합니다.
 
 Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 정적 HTML을 생성합니다. 브라우저에서는 순수 JavaScript를 실행합니다. 프로젝트 경로 아래의 상대 링크와 오프라인 실행을 모두 지원합니다.

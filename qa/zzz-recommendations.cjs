@@ -15,6 +15,9 @@ const bossDetail = id => prefix + `games/zzz/bosses/${id}/index.html`;
 const infernalPath = bossDetail('infernal-revenant');
 const agentPath = prefix + 'games/zzz/agents/1631/index.html';
 const roxyPath = prefix + 'games/zzz/agents/1621/index.html';
+const nicolePath = prefix + 'games/zzz/agents/1031/index.html';
+const sunbringerPath = prefix + 'games/zzz/agents/1601/index.html';
+const bangbooDetail = id => prefix + `games/zzz/bangboo/${id}/index.html`;
 const origins = {
   recommendations: 'https://zzz-recommendations.test',
   schedules: 'https://zzz-schedules.test',
@@ -32,7 +35,9 @@ const party = data.teams.find(team => team.id === 'severian-roxy');
 const rotation = data.rotations.find(item => item.id === 'zzz-33-deadly-assault-20261120');
 const trial = rotation.battles.find(battle => battle.id === 'da-20261120-trial-1');
 const matchupReason = trial.recommendations.find(rec => rec.teamId === party.id).reason;
-const bossSelector = '[data-agent-boss="infernal-revenant"]';
+const bossSelector = '[data-agent-boss="da-20261120-trial-1"]';
+const infernalTeam = infernalPath + '?team=severian-roxy#' + trial.id;
+const fixedNow = () => new Date('2026-12-03T12:00:00+09:00');
 
 function buildPages(variant) {
   const temp = path.resolve(os.tmpdir());
@@ -60,7 +65,9 @@ function buildPages(variant) {
     if (variant === 'schedules') calendar.events.push(...schedules);
     fs.writeFileSync(path.join(site, 'calendar.json'), JSON.stringify(calendar));
     buildArchive(work, require('../art.json'));
-    const paths = [catalogPath, bossPath, agentPath, roxyPath, ...(variant === 'recommendations' ? bosses.map(boss => bossDetail(boss.id)) : [])];
+    const paths = [catalogPath, bossPath, agentPath, roxyPath, ...(variant === 'recommendations'
+      ? [nicolePath, sunbringerPath, bangbooDetail('54024'), bangbooDetail('54022'), ...bosses.map(boss => bossDetail(boss.id))]
+      : [])];
     return new Map(paths.map(url =>
       [url, fs.readFileSync(path.join(work, url.slice(prefix.length)), 'utf8')]));
   } finally {
@@ -93,6 +100,7 @@ async function verifyEarlyReturn(browser, pages) {
   try {
     await servePages(context, pages);
     const page = await context.newPage();
+    await page.clock.setFixedTime(fixedNow());
     await page.route(url => url.pathname.endsWith('.js'), async route => {
       await scripts;
       await route.fallback();
@@ -107,11 +115,12 @@ async function verifyEarlyReturn(browser, pages) {
 
     const origin = origins.recommendations;
     await page.goto(origin + agentPath, { waitUntil: 'commit' });
+    await tapBeforeScripts(page.locator('[data-zzz-agent-history] > summary'));
     const opener = page.locator(bossSelector);
     await opener.scrollIntoViewIfNeeded();
     const originalTop = (await opener.boundingBox()).y;
     await tapBeforeScripts(opener);
-    await page.waitForURL(origin + infernalPath, { waitUntil: 'commit' });
+    await page.waitForURL(origin + infernalTeam, { waitUntil: 'commit' });
     const back = page.locator('[data-zzz-catalog-return]');
     await tapBeforeScripts(back);
     await page.waitForURL(url => url.pathname !== infernalPath, { waitUntil: 'commit' });
@@ -128,9 +137,45 @@ async function verifyEarlyReturn(browser, pages) {
   }
 }
 
+async function verifyRotationBoundary(browser, pages) {
+  const context = await browser.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+  try {
+    await servePages(context, pages);
+    const page = await context.newPage();
+    const before = new Date('2026-12-02T04:59:59.500+09:00');
+    await page.clock.install({ time: new Date('2026-12-02T04:00:00+09:00') });
+    await page.clock.pauseAt(before);
+    await page.goto(origins.recommendations + sunbringerPath);
+    const current = page.locator('[data-zzz-agent-current]');
+    const future = page.locator('[data-zzz-agent-future]');
+    const history = page.locator('[data-zzz-agent-history]');
+    const noCurrent = page.locator('[data-zzz-agent-no-current]');
+    await future.waitFor();
+    assert.ok(await current.isHidden());
+    assert.ok(await noCurrent.isVisible());
+    const ids = () => current.locator('[data-agent-boss]').evaluateAll(links => links.map(link => link.dataset.agentBoss));
+    await page.evaluate(() => { window.verifiedSameDocument = true; });
+    await page.clock.runFor(500);
+    assert.deepEqual(await ids(), ['da-20261202-trial-1', 'da-20261202-trial-3', 'da-20261202-despair-1']);
+    assert.ok(await future.isHidden());
+    assert.ok(await noCurrent.isHidden());
+    assert.ok(await page.evaluate(() => window.verifiedSameDocument));
+    const end = new Date('2026-12-18T05:00:00+09:00');
+    await page.clock.fastForward(end.getTime() - before.getTime() - 500);
+    assert.ok(await current.isHidden());
+    assert.ok(await noCurrent.isVisible());
+    assert.ok(await history.isVisible());
+    assert.ok(!(await history.evaluate(node => node.open)));
+    assert.ok(await page.evaluate(() => window.verifiedSameDocument));
+  } finally {
+    await context.close();
+  }
+}
+
 async function verifyZzzRecommendations(browser) {
   const pages = new Map(Object.entries(origins).map(([variant, origin]) => [origin, buildPages(variant)]));
   await verifyEarlyReturn(browser, pages);
+  await verifyRotationBoundary(browser, pages);
   for (const width of [320, 390, 1280]) {
     const touch = width < 768;
     const context = await browser.newContext({
@@ -145,6 +190,7 @@ async function verifyZzzRecommendations(browser) {
       }
       await servePages(context, pages);
       const page = await context.newPage();
+      await page.clock.setFixedTime(fixedNow());
       page.setDefaultTimeout(20000);
       page.setDefaultNavigationTimeout(20000);
       const activate = control => touch ? control.tap() : control.click();
@@ -185,6 +231,13 @@ async function verifyZzzRecommendations(browser) {
       assert.equal(await recommendations.locator('[data-zzz-team]:visible').count(), 1);
       assert.ok(await fits());
       assert.ok(await profile.evaluate(el => el.scrollWidth <= el.clientWidth));
+      const currentBattle = profile.locator('[data-zzz-agent-current] [data-agent-boss]').first();
+      assert.equal(await currentBattle.getAttribute('data-agent-boss'), 'sd-20261127-5-1');
+      assert.equal(await currentBattle.locator('.zzz-agent-encounter-tag').innerText(), '시유·1');
+      assert.match(await currentBattle.innerText(), /5지점 · 1번 방 · 직접 출전/);
+      assert.match(await currentBattle.getAttribute('href'), /conqueror\/index\.html\?team=severian-norma#sd-20261127-5-1$/);
+      const battleHistory = profile.locator('[data-zzz-agent-history]');
+      assert.ok(!(await battleHistory.evaluate(node => node.open)));
 
       if (width === 320) {
         const evidence = starter.locator(':scope > .zzz-team-evidence');
@@ -206,18 +259,20 @@ async function verifyZzzRecommendations(browser) {
         assert.equal(await recommendations.locator('[data-zzz-team]:visible').count(), 1);
       }
 
-      const link = profile.locator(bossSelector);
+      await activate(battleHistory.locator('summary'));
+      const link = battleHistory.locator(bossSelector);
       await link.scrollIntoViewIfNeeded();
       const urlBefore = page.url();
       const previousScroll = await page.evaluate(() => window.scrollY);
       if (width === 320) assert.ok(previousScroll > 0, '긴 육성 상세의 문서 위치를 복원한다');
       await Promise.all([
-        page.waitForURL(origins.recommendations + infernalPath),
+        page.waitForURL(origins.recommendations + infernalTeam),
         activate(link),
       ]);
       const subject = page.locator('#infernal-revenant');
       assert.equal(await subject.locator('h1').innerText(), '연옥을 누비는 자');
       const matchup = subject.locator('#' + trial.id);
+      await page.waitForFunction(() => document.activeElement?.closest('[data-zzz-team]')?.dataset.zzzTeam === 'severian-roxy');
       assert.equal(await matchup.locator('[data-zzz-team="severian-roxy"]').count(), 1);
       assert.equal(await matchup.locator('[data-zzz-team="severian-roxy"] .zzz-team-reason').innerText(), matchupReason);
       assert.match(await matchup.locator('.zzz-encounter-period').innerText(), /2026-11-20 05:00 ~ 2026-12-02 05:00 KST/);
@@ -305,6 +360,34 @@ async function verifyZzzRecommendations(browser) {
         await activate(page.locator('[data-zzz-boss-list-return]'));
         await page.waitForURL(url => url.pathname === bossPath && url.searchParams.get('q') === '인페르노');
         assert.equal(await page.locator('[data-zzz-boss-search]').inputValue(), '인페르노');
+
+        await page.goto(origins.recommendations + nicolePath);
+        const pairLink = page.locator('[data-zzz-agent-current] [data-agent-boss="da-20261202-trial-1"]');
+        assert.match(await pairLink.innerText(), /강습·1.*두 자리 함께 교체/s);
+        const pairUrl = await pairLink.evaluate(link => link.href);
+        await Promise.all([page.waitForURL(pairUrl), activate(pairLink)]);
+        const chosen = page.locator('#da-20261202-trial-1 [data-zzz-team="sunbringer-roxy-robin"] [data-zzz-team-variant="sunbringer-anby-nicole"]');
+        assert.ok(await chosen.isVisible());
+        assert.deepEqual(await chosen.locator('[data-zzz-team-alternative]').evaluateAll(rows => rows.map(row => row.dataset.zzzTeamAlternative)),
+          ['1011', '1031']);
+        await page.waitForFunction(() => document.activeElement?.dataset.zzzTeamVariant === 'sunbringer-anby-nicole');
+        await activate(page.locator('[data-zzz-catalog-return]'));
+        await page.waitForURL(origins.recommendations + nicolePath);
+        await page.waitForFunction(() => document.activeElement?.dataset.agentBoss === 'da-20261202-trial-1');
+        await page.goto(pairUrl);
+        await activate(page.locator('[data-zzz-boss-list-return]'));
+        await page.waitForURL(url => url.pathname === bossPath);
+
+        const original = new URL(origins.recommendations + bangbooDetail('54024'));
+        original.searchParams.set('party', '1601,1611,1211');
+        await page.goto(original.href);
+        await activate(page.getByText('대체 방부', { exact: true }));
+        const energy = page.locator('[data-zzz-bangboo-alternatives] [data-zzz-bangboo-id="54022"]');
+        assert.match(await energy.innerText(), /에너지 회복 · 리나만/);
+        await activate(energy);
+        await page.waitForURL(url => url.pathname === bangbooDetail('54022') && url.searchParams.get('party') === '1601,1611,1211');
+        assert.match(await page.locator('[data-zzz-bangboo-party-status]').innerText(), /편성 조건 충족 · 에너지 회복 · 리나만/);
+        assert.match(await page.locator('[data-zzz-bangboo-party-use]').innerText(), /이 편성의 추천/);
 
         await page.goto(origins.schedules + catalogPath);
         const calendar = page.getByRole('link', { name: '보스 도감', exact: true });

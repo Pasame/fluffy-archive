@@ -28,12 +28,14 @@
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
@@ -98,7 +100,7 @@
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -156,6 +158,7 @@
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
     savedOnLoad = null;
@@ -165,7 +168,8 @@
       linkTop: link.getBoundingClientRect().top,
       open: [...document.querySelectorAll('details')].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
-      member, bossId: link.dataset.zzzBossLink, scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
@@ -195,7 +199,8 @@
     const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
     const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
       .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
-    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) && visible(anchor);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
     const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
       : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
     const archivedBoss = !link && saved.bossId && links.find(anchor =>
@@ -218,7 +223,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=cec6b5329d59"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -706,6 +711,31 @@
   background: transparent;
 }
 .zzz-boss-links [data-agent-boss-alternative] small { color: var(--muted); }
+.zzz-agent-encounters { margin-block-start: 16px; }
+.zzz-agent-encounters h3, .zzz-agent-encounters h4 { margin: 0 0 6px; }
+.zzz-agent-encounters > .zzz-other-battles { margin-block: 8px; }
+.zzz-agent-encounters [data-zzz-agent-no-current] { color: var(--muted); margin: 4px 0 8px; }
+.zzz-agent-encounters .zzz-boss-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.zzz-boss-links .zzz-agent-encounter-link {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.zzz-agent-encounter-tag { padding: 2px 5px; background: var(--soft); border-radius: 6px; font-size: .75rem; }
+.zzz-agent-encounter-copy { display: grid; gap: 2px; line-height: 1.3; }
+.zzz-agent-encounter-copy small { color: var(--muted); font-size: .75rem; }
+.zzz-encounter [data-zzz-encounter-target] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zzz-encounter [data-zzz-encounter-target], .zzz-encounter [data-zzz-encounter-target] h4 { scroll-margin-top: 12px; }
 .zzz-manual-choice { display: flex; gap: 4px; align-items: center; min-width: 0; }
 .zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
 .zzz-manual-choice select { flex: 1; min-width: 0; }
@@ -842,6 +872,7 @@
 .zzz-bangboo-alt-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
 .zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
 .zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
+.zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
 .zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
 .zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
 .zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
@@ -854,7 +885,7 @@
   .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
 }
 </style>
-    <script src="../../../../site/app.js?v=953f6f8df8c3" defer></script>
+    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -2519,7 +2550,68 @@
       <p class="zzz-team-reason">오피가 불 여진으로 대기 중에도 공격에 가세한다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나가 인형을 내보내 동료의 관통률을 높인다. 시드는 다른 강공 요원이 에너지를 쓸 때 확보한 자원으로 강화 일반 공격을 잇는다.</p></details>
-    </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>태양을 가져온 자 · 록시 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · 알렉산드리나 세바스티안</li><li><strong>코린 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1061/index.html">코린 위크스</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 감전 표식</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1251/index.html">청의</a> · 알렉산드리나 세바스티안</li><li><strong>세베리안과 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1631/index.html">세베리안 로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 예리 피해</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · 알렉산드리나 세바스티안</li><li><strong>앤톤 전기 격파</strong> · <a class="text-link" href="../../../../games/zzz/agents/1111/index.html">앤톤 이바노프</a> · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>세베리안 하우스키핑·관통률</strong> · <a class="text-link" href="../../../../games/zzz/agents/1631/index.html">세베리안 로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>엘렌 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1191/index.html">엘렌 조</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>세베리안 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1631/index.html">세베리안 로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>시그리드 오염·그로기</strong> · <a class="text-link" href="../../../../games/zzz/agents/1591/index.html">시그리드·드라주르</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · 알렉산드리나 세바스티안</li><li><strong>피로이스 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1551/index.html">피로이스</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사와 엔비</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛과 노르마</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 콜레다 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 트리거 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 리카온 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 청의 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1251/index.html">청의</a> · 알렉산드리나 세바스티안</li><li><strong>앤톤 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1111/index.html">앤톤 이바노프</a> · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1251/index.html">청의</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1351/index.html">펄크라 페리니</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1391/index.html">귤복복</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 트리거 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 콜레다 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 노르마 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 리카온 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>미야비 극성 혼돈</strong> · <a class="text-link" href="../../../../games/zzz/agents/1091/index.html">호시미 미야비</a> · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a> · 알렉산드리나 세바스티안</li><li><strong>그레이스 대기 중 이상·혼돈</strong> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · <a class="text-link" href="../../../../games/zzz/agents/1331/index.html">비비안</a> · 알렉산드리나 세바스티안</li><li><strong>야나기 대기 중 이상·혼돈</strong> · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a> · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a> · 알렉산드리나 세바스티안</li><li><strong>앤톤 감전 추격</strong> · <a class="text-link" href="../../../../games/zzz/agents/1111/index.html">앤톤 이바노프</a> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 감전 표식 추격</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · 알렉산드리나 세바스티안</li><li><strong>시드 이중 강공·지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1461/index.html">「시드」</a> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 클라렛 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · 알렉산드리나 세바스티안</li><li><strong>코린과 카이사르</strong> · <a class="text-link" href="../../../../games/zzz/agents/1061/index.html">코린 위크스</a> · <a class="text-link" href="../../../../games/zzz/agents/1071/index.html">카이사르 킹</a> · 알렉산드리나 세바스티안</li><li><strong>제인과 세스·리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1261/index.html">제인 도</a> · <a class="text-link" href="../../../../games/zzz/agents/1271/index.html">세스 로웰</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 리나와 로빈의 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · 알렉산드리나 세바스티안 · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>그레이스 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · <a class="text-link" href="../../../../games/zzz/agents/1411/index.html">우키나미 유즈하</a> · 알렉산드리나 세바스티안</li><li><strong>야나기 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a> · <a class="text-link" href="../../../../games/zzz/agents/1271/index.html">세스 로웰</a> · 알렉산드리나 세바스티안</li><li><strong>그레이스 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · <a class="text-link" href="../../../../games/zzz/agents/1271/index.html">세스 로웰</a> · 알렉산드리나 세바스티안</li><li><strong>시드 이중 강공·지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1461/index.html">「시드」</a> · <a class="text-link" href="../../../../games/zzz/agents/1301/index.html">오피 &amp; 「도깨비불」</a> · 알렉산드리나 세바스티안</li></ul></details></noscript></div><ul class="zzz-boss-links" aria-label="이 에이전트의 보스별 추천"><li><a class="text-link" href="../../../../games/zzz/bosses/infernal-revenant/index.html" data-agent-boss="infernal-revenant">연옥을 누비는 자 추천 보기 <span aria-hidden="true">→</span></a></li><li><a class="text-link" href="../../../../games/zzz/bosses/kusarikku/index.html" data-agent-boss="kusarikku">쿠사리쿠 추천 보기 <span aria-hidden="true">→</span></a></li></ul><details class="zzz-other-battles"><summary>다른 전투 추천 3개</summary><ul class="zzz-boss-links" aria-label="이 에이전트의 보스별 추천"><li><a class="text-link" href="../../../../games/zzz/bosses/miasmic-terror-raptor/index.html" data-agent-boss="miasmic-terror-raptor">미아즈믹·자율 보조 유닛·「테러 랩터」 추천 보기 <span aria-hidden="true">→</span></a></li><li><a class="text-link" href="../../../../games/zzz/bosses/newborn-chain/index.html" data-agent-boss="newborn-chain">재탄생의 매듭·??? 추천 보기 <span aria-hidden="true">→</span></a></li><li><a class="text-link" href="../../../../games/zzz/bosses/index.html#sd-20261127-2-back" data-agent-boss="sd-20261127-2-back">2지점 · 후반 추천 보기 <span aria-hidden="true">→</span></a></li></ul></details><details class="zzz-other-battles"><summary>교체 가능한 회차 1개</summary><ul class="zzz-boss-links" aria-label="회차에 등록된 대체 가능 편성"><li><a class="text-link" href="../../../../games/zzz/bosses/integrated-kusarikku/index.html#da-20261202-despair-1" data-agent-boss="da-20261202-despair-1" data-agent-boss-alternative>융합·쿠사리쿠 · 절망 1 <small>교체 가능</small> <span aria-hidden="true">→</span></a></li></ul></details>
+    </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>태양을 가져온 자 · 록시 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · 알렉산드리나 세바스티안</li><li><strong>코린 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1061/index.html">코린 위크스</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 감전 표식</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1251/index.html">청의</a> · 알렉산드리나 세바스티안</li><li><strong>세베리안과 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1631/index.html">세베리안 로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 예리 피해</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · 알렉산드리나 세바스티안</li><li><strong>앤톤 전기 격파</strong> · <a class="text-link" href="../../../../games/zzz/agents/1111/index.html">앤톤 이바노프</a> · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>세베리안 하우스키핑·관통률</strong> · <a class="text-link" href="../../../../games/zzz/agents/1631/index.html">세베리안 로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>엘렌 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1191/index.html">엘렌 조</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>세베리안 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1631/index.html">세베리안 로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>시그리드 오염·그로기</strong> · <a class="text-link" href="../../../../games/zzz/agents/1591/index.html">시그리드·드라주르</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · 알렉산드리나 세바스티안</li><li><strong>피로이스 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1551/index.html">피로이스</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사와 엔비</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛과 노르마</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 콜레다 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 트리거 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 리카온 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>클라렛 · 청의 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1251/index.html">청의</a> · 알렉산드리나 세바스티안</li><li><strong>앤톤 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1111/index.html">앤톤 이바노프</a> · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1251/index.html">청의</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1351/index.html">펄크라 페리니</a> · 알렉산드리나 세바스티안</li><li><strong>시시아 그로기 집중</strong> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · <a class="text-link" href="../../../../games/zzz/agents/1391/index.html">귤복복</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 트리거 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 콜레다 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 노르마 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 리카온 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · 알렉산드리나 세바스티안</li><li><strong>미야비 극성 혼돈</strong> · <a class="text-link" href="../../../../games/zzz/agents/1091/index.html">호시미 미야비</a> · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a> · 알렉산드리나 세바스티안</li><li><strong>그레이스 대기 중 이상·혼돈</strong> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · <a class="text-link" href="../../../../games/zzz/agents/1331/index.html">비비안</a> · 알렉산드리나 세바스티안</li><li><strong>야나기 대기 중 이상·혼돈</strong> · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a> · <a class="text-link" href="../../../../games/zzz/agents/1171/index.html">버니스</a> · 알렉산드리나 세바스티안</li><li><strong>앤톤 감전 추격</strong> · <a class="text-link" href="../../../../games/zzz/agents/1111/index.html">앤톤 이바노프</a> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · 알렉산드리나 세바스티안</li><li><strong>하루마사 감전 표식 추격</strong> · <a class="text-link" href="../../../../games/zzz/agents/1201/index.html">아사바 하루마사</a> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · 알렉산드리나 세바스티안</li><li><strong>시드 이중 강공·지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1461/index.html">「시드」</a> · <a class="text-link" href="../../../../games/zzz/agents/1521/index.html">시시아</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 클라렛 · 리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · 알렉산드리나 세바스티안</li><li><strong>코린과 카이사르</strong> · <a class="text-link" href="../../../../games/zzz/agents/1061/index.html">코린 위크스</a> · <a class="text-link" href="../../../../games/zzz/agents/1071/index.html">카이사르 킹</a> · 알렉산드리나 세바스티안</li><li><strong>제인과 세스·리나</strong> · <a class="text-link" href="../../../../games/zzz/agents/1261/index.html">제인 도</a> · <a class="text-link" href="../../../../games/zzz/agents/1271/index.html">세스 로웰</a> · 알렉산드리나 세바스티안</li><li><strong>태양을 가져온 자 · 리나와 로빈의 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1601/index.html">태양을 가져온 자</a> · 알렉산드리나 세바스티안 · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>그레이스 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · <a class="text-link" href="../../../../games/zzz/agents/1411/index.html">우키나미 유즈하</a> · 알렉산드리나 세바스티안</li><li><strong>야나기 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1221/index.html">츠키시로 야나기</a> · <a class="text-link" href="../../../../games/zzz/agents/1271/index.html">세스 로웰</a> · 알렉산드리나 세바스티안</li><li><strong>그레이스 이중 지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1181/index.html">그레이스 하워드</a> · <a class="text-link" href="../../../../games/zzz/agents/1271/index.html">세스 로웰</a> · 알렉산드리나 세바스티안</li><li><strong>시드 이중 강공·지원</strong> · <a class="text-link" href="../../../../games/zzz/agents/1461/index.html">「시드」</a> · <a class="text-link" href="../../../../games/zzz/agents/1301/index.html">오피 &amp; 「도깨비불」</a> · 알렉산드리나 세바스티안</li></ul></details></noscript></div><section class="zzz-agent-encounters" data-zzz-agent-encounters="[[&quot;zzz-33-deadly-assault-20261120&quot;,&quot;deadly-assault&quot;,1795118400000,1796155200000],[&quot;zzz-33-shiyu-defense-20261127&quot;,&quot;shiyu-defense&quot;,1795723200000,1796932800000],[&quot;zzz-34-deadly-assault-20261202&quot;,&quot;deadly-assault&quot;,1796155200000,1797537600000]]" aria-labelledby="zzz-agent-encounters-heading">
+    <h3 id="zzz-agent-encounters-heading">보스·전투 추천</h3>
+    <section data-zzz-agent-current hidden><h4>현재 회차</h4><ul class="zzz-boss-links"></ul></section>
+    <p data-zzz-agent-no-current hidden>현재 진행 중인 회차에 등록된 추천이 없습니다.</p>
+    <details class="zzz-other-battles" data-zzz-agent-history><summary>과거 회차 및 기록 · 9개</summary>
+      <ul class="zzz-boss-links"><li data-zzz-agent-encounter="zzz-34-deadly-assault-20261202" data-zzz-encounter-priority="1">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/newborn-chain/index.html?team=claret-norma#da-20261202-trial-1" data-agent-boss="da-20261202-trial-1" data-agent-boss-id="newborn-chain" data-agent-boss-kind="direct">
+        <span class="zzz-agent-encounter-tag">강습·1</span>
+        <span class="zzz-agent-encounter-copy"><strong>재탄생의 매듭·???</strong>
+          <small>3.4 · 제1기 · 시련 1 · 직접 출전</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-34-deadly-assault-20261202" data-zzz-encounter-priority="2">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/integrated-kusarikku/index.html?team=sunbringer-roxy-robin&amp;replace=sunbringer-roxy-rina#da-20261202-despair-1" data-agent-boss="da-20261202-despair-1" data-agent-boss-id="integrated-kusarikku" data-agent-boss-kind="single" data-agent-boss-alternative>
+        <span class="zzz-agent-encounter-tag">절망</span>
+        <span class="zzz-agent-encounter-copy"><strong>융합·쿠사리쿠</strong>
+          <small>3.4 · 제1기 · 절망 1 · 한 자리 교체</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-33-shiyu-defense-20261127" data-zzz-encounter-priority="0">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/miasmic-terror-raptor/index.html?team=claret-sharp#sd-20261127-5-2" data-agent-boss="sd-20261127-5-2" data-agent-boss-id="miasmic-terror-raptor" data-agent-boss-kind="direct">
+        <span class="zzz-agent-encounter-tag">시유·2</span>
+        <span class="zzz-agent-encounter-copy"><strong>미아즈믹·자율 보조 유닛·「테러 랩터」</strong>
+          <small>3.3 · 제3기 · 5지점 · 2번 방 · 직접 출전</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-33-shiyu-defense-20261127" data-zzz-encounter-priority="3">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/index.html?team=severian-roxy&amp;replace=severian-dialyn#sd-20261127-1-back" data-agent-boss="sd-20261127-1-back" data-agent-boss-kind="pair" data-agent-boss-alternative>
+        <span class="zzz-agent-encounter-tag">시유</span>
+        <span class="zzz-agent-encounter-copy"><strong>1지점 · 후반</strong>
+          <small>3.3 · 제3기 · 두 자리 함께 교체</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-33-shiyu-defense-20261127" data-zzz-encounter-priority="3">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/index.html?team=severian-dialyn#sd-20261127-2-back" data-agent-boss="sd-20261127-2-back" data-agent-boss-kind="direct">
+        <span class="zzz-agent-encounter-tag">시유</span>
+        <span class="zzz-agent-encounter-copy"><strong>2지점 · 후반</strong>
+          <small>3.3 · 제3기 · 직접 출전</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-33-shiyu-defense-20261127" data-zzz-encounter-priority="3">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/index.html?team=severian-roxy&amp;replace=severian-dialyn#sd-20261127-3-back" data-agent-boss="sd-20261127-3-back" data-agent-boss-kind="pair" data-agent-boss-alternative>
+        <span class="zzz-agent-encounter-tag">시유</span>
+        <span class="zzz-agent-encounter-copy"><strong>3지점 · 후반</strong>
+          <small>3.3 · 제3기 · 두 자리 함께 교체</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-33-deadly-assault-20261120" data-zzz-encounter-priority="1">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/infernal-revenant/index.html?team=severian-dialyn#da-20261120-trial-1" data-agent-boss="da-20261120-trial-1" data-agent-boss-id="infernal-revenant" data-agent-boss-kind="direct">
+        <span class="zzz-agent-encounter-tag">강습·1</span>
+        <span class="zzz-agent-encounter-copy"><strong>연옥을 누비는 자</strong>
+          <small>3.3 · 제3기 · 시련 1 · 직접 출전</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-33-deadly-assault-20261120" data-zzz-encounter-priority="1">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/kusarikku/index.html?team=claret-sharp#da-20261120-trial-2" data-agent-boss="da-20261120-trial-2" data-agent-boss-id="kusarikku" data-agent-boss-kind="direct">
+        <span class="zzz-agent-encounter-tag">강습·2</span>
+        <span class="zzz-agent-encounter-copy"><strong>쿠사리쿠</strong>
+          <small>3.3 · 제3기 · 시련 2 · 직접 출전</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-33-deadly-assault-20261120" data-zzz-encounter-priority="2">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/integrated-girtablullu/index.html?team=severian-roxy&amp;replace=severian-dialyn#da-20261120-despair-1" data-agent-boss="da-20261120-despair-1" data-agent-boss-id="integrated-girtablullu" data-agent-boss-kind="pair" data-agent-boss-alternative>
+        <span class="zzz-agent-encounter-tag">절망</span>
+        <span class="zzz-agent-encounter-copy"><strong>융합·기르타블리르</strong>
+          <small>3.3 · 제3기 · 절망 1 · 두 자리 함께 교체</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li></ul></details>
+    <details class="zzz-other-battles" data-zzz-agent-future hidden><summary>예정 회차</summary><ul class="zzz-boss-links"></ul></details>
+  </section>
     </section>
 
     <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
@@ -2527,7 +2619,8 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=3e17f88e5c1c" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=3e17f88e5c1c" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

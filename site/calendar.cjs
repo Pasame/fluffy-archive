@@ -3,6 +3,9 @@ const pickups = require('./calendar-pickups.json');
 const profiles = require('./profiles.json');
 const assets = require('./assets-manifest.json');
 const docs = require('./content.json');
+const { agents } = require('./zzz-agents.json');
+const { bossAtlasAppearances, bossEncounterPath } = require('./zzz-boss-atlas.cjs');
+const zzzAgentIds = new Set(agents.map(agent => agent.id));
 const filterNames = { gacha: '픽업', event: '인게임', endgame: '엔드', web: '웹', login: '출석', claim: '접속', broadcast: '방송', update: '버전', offline: '공식행사' };
 const EVENT_FIELDS = [
   'id', 'version', 'game', 'type', 'title', 'start', 'end', 'endDisplay',
@@ -37,7 +40,9 @@ function compactEvent(event, featured) {
   const items = featured || event.pickups;
   if (items?.length) {
     entry.pickups = items.map(pickup => {
-      const guideHref = event.game === 'hsr' && pickup.image ? hsrGuideByImage.get(pickup.image) : undefined;
+      let guideHref;
+      if (event.game === 'hsr') guideHref = hsrGuideByImage.get(pickup.image);
+      if (event.game === 'zzz' && zzzAgentIds.has(pickup.agentId)) guideHref = `games/zzz/agents/${pickup.agentId}/index.html`;
       return {
         name: pickup.name,
         ...(pickup.image ? { image: pickup.image } : {}),
@@ -48,12 +53,30 @@ function compactEvent(event, featured) {
   return entry;
 }
 
-function calendarSection(data, games, escape, scriptVersion) {
+function calendarEvents(events, recommendations) {
+  const entries = new Map(events.map(event => [event.id, compactEvent(event, pickups[event.id])]));
+  const bossNames = new Map((recommendations?.bosses || []).map(boss => [boss.id, boss.name]));
+  for (const rotation of recommendations?.rotations || []) {
+    const mode = rotation.mode === 'shiyu-defense' ? '시유 방어전' : rotation.mode === 'deadly-assault' ? '위험한 강습전' : '';
+    if (!mode || !rotation.id || !(Date.parse(rotation.start) < Date.parse(rotation.end))) continue;
+    const entry = entries.get(rotation.id) || {
+      id: rotation.id, game: 'zzz', type: 'endgame', title: `${mode} · ${rotation.version} ${rotation.label}`,
+    };
+    const battles = bossAtlasAppearances({ rotations: [rotation] }).filter(row => bossNames.has(row.bossId)).map(row => ({
+      label: row.kind === 'despair' ? '절망' : (row.kind === 'shiyu' ? '시유' : '강습') + '·' + row.slot.split('-')[1],
+      boss: bossNames.get(row.bossId), href: bossEncounterPath(row.bossId, row.encounterId),
+    }));
+    entries.set(rotation.id, { ...entry, version: rotation.version, start: rotation.start, end: rotation.end, battles });
+  }
+  return [...entries.values()];
+}
+
+function calendarSection(data, games, escape, scriptVersion, recommendations) {
   const payload = {
     checkedAt: data.checkedAt,
     versionTimeline: data.versionTimeline,
     games: games.map(game => ({ id: game.id, name: game.name, image: `site/assets/games/${game.id}.jpg` })),
-    events: data.events.map(event => compactEvent(event, pickups[event.id])),
+    events: calendarEvents(data.events, recommendations),
   };
   return `<section class="home-section game-calendar" data-game-calendar aria-labelledby="calendar-title">
     <div class="section-heading horizontal"><h2 id="calendar-title">지금부터 6주</h2><span class="calendar-range" data-calendar-range></span></div>
@@ -67,4 +90,4 @@ function calendarSection(data, games, escape, scriptVersion) {
     <script type="application/json" id="game-calendar-data">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script><script src="site/calendar.js?v=${scriptVersion}" defer></script>
   </section>`;
 }
-module.exports = { calendarSection, compactEvent, hsrGuideByImage };
+module.exports = { calendarSection, calendarEvents, compactEvent, hsrGuideByImage };

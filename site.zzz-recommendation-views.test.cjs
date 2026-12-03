@@ -7,8 +7,9 @@ const test = require('node:test');
 const docs = require('./site/content.json');
 const roster = require('./site/zzz-agents.json');
 const cloud = require('./site/zzz-boss-teams.json');
-const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs');
-const { agentRecommendationContent } = require('./site/zzz-recommendation-views.cjs');
+const { loadRecommendations, battleReplacementTeams } = require('./site/zzz-recommendation-data.cjs');
+const { agentRecommendationContent, encounterAgentRecommendations } = require('./site/zzz-recommendation-views.cjs');
+const { activeRotations, encounterTarget } = require('./site/zzz-encounter-links.js');
 const { formationCatalog } = require('./site/zzz-formation-catalog.cjs');
 const { formationSeatNotes } = require('./site/zzz-formation-seat-notes.cjs');
 const { bossAtlasPage, bossDetailPage, bossAtlasAppearances, activeAppearances } = require('./site/zzz-boss-atlas.cjs');
@@ -439,7 +440,7 @@ test('같은 운용은 대표 편성에 한 번 나오고 보스 기록과 다�
     else assert.deepEqual(entries.get('fixture-single').transitions[0].changes, [
       { slot: 1, fromAgentId: '1081', toAgentId: '1041' },
     ]);
-    assert.match(html, /data-agent-boss="fixture-boss"/);
+    assert.match(html, /fixture-boss\/index\.html\?team=fixture-single#fixture-encounter" data-agent-boss="fixture-encounter" data-agent-boss-id="fixture-boss" data-agent-boss-kind="direct"/);
   }
   const shared = agentRecommendationContent({ ...options, agent: roster.agents.find(agent => agent.id === '1031') });
   const before = selection(shared);
@@ -492,7 +493,7 @@ test('과거 회차와 범용 공략은 각 용도의 설명을 표시하고 출
   const html = agentRecommendationContent({ agent, ...opts });
   assert.match(html, /평소 운용 순서/);
   assert.match(html, /지원은 다음 캐릭터로 연결/);
-  assert.match(html, /data-agent-boss="fixture-boss"/);
+  assert.match(html, /fixture-boss\/index\.html\?team=fixture-linked#fixture-encounter" data-agent-boss="fixture-encounter" data-agent-boss-id="fixture-boss" data-agent-boss-kind="direct"/);
   const battle = fixtureBoss(opts);
   assert.doesNotMatch(battle, /평소 운용 순서|지원은 다음 캐릭터로 연결/);
   assert.doesNotMatch(html, externalLink);
@@ -842,8 +843,8 @@ test('회차에서만 대체 가능한 노르마는 별도 링크로 정확한 �
   const agent = roster.agents.find(agent => agent.id === '1571');
   const options = { recommendations, agents: roster.agents, prefix: '', escape };
   const html = agentRecommendationContent({ ...options, agent });
-  assert.match(html, /href="games\/zzz\/bosses\/infernal-revenant\/index\.html#da-20261120-trial-1" data-agent-boss="da-20261120-trial-1" data-agent-boss-alternative[^>]*>[^<]*<small>교체 가능<\/small>/);
-  assert.doesNotMatch(html, /data-agent-boss="infernal-revenant"[^>]*>[^<]*추천 보기/);
+  assert.match(html, /href="games\/zzz\/bosses\/infernal-revenant\/index\.html\?team=severian-roxy&amp;replace=severian-norma#da-20261120-trial-1" data-agent-boss="da-20261120-trial-1" data-agent-boss-id="infernal-revenant" data-agent-boss-kind="single" data-agent-boss-alternative/);
+  assert.doesNotMatch(html, /data-agent-boss="da-20261120-trial-1"[^>]*data-agent-boss-kind="direct"/);
   const boss = bossAtlasPage(options);
   const cards = [...boss.matchAll(/data-zzz-boss-card data-search="([^"]+)"/g)].map(match => match[1]);
   for (const [term, expectedIds] of [['오버클럭형', ['enemy-300042', 'enemy-300052', 'enemy-300062']], ['환영의 화살 유닛', ['enemy-30015']]]) {
@@ -853,6 +854,84 @@ test('회차에서만 대체 가능한 노르마는 별도 링크로 정확한 �
   }
   assert.doesNotMatch(boss, /data-zzz-boss-link="enemy-300061"/, '안정 10에서 확인된 프라이데이 오버클럭형 기록은 에너지형까지 증명하지 않는다');
   assert.ok(cards.length > 1);
+});
+
+test('실전 스냅샷의 새 멤버만 직접·한 자리·두 자리 역링크로 이어진다', () => {
+  const recommendations = loadRecommendations();
+  const byTeam = new Map(recommendations.teams.map(team => [team.id, team]));
+  const uncovered = [];
+  for (const rotation of recommendations.rotations) for (const encounter of rotation.encounters) {
+    const shown = encounter.recommendations.map(row => row.teamSnapshot ?? byTeam.get(row.teamId));
+    const primary = new Set(shown.flatMap(team => team.members.map(member => member.agentId)));
+    const singles = new Set(shown.flatMap(team => team.members.flatMap(member => member.alternatives.map(option => option.agentId))));
+    const paired = new Set(shown.flatMap(team => (team.variants || []).flatMap(option =>
+      byTeam.get(option.teamId).members.map(member => member.agentId)
+        .filter(id => !team.members.some(member => member.agentId === id)))));
+    for (const id of new Set([...primary, ...singles, ...paired])) {
+      const rows = encounterAgentRecommendations(recommendations, id).filter(row => row.encounter.id === encounter.id);
+      assert.equal(rows.length, 1, encounter.id + '/' + id);
+      const [row] = rows;
+      assert.ok(shown.includes(row.team), encounter.id + '/' + id);
+      if (primary.has(id)) assert.equal(row.kind, 'direct');
+      else if (singles.has(id)) assert.equal(row.kind, 'single');
+      else {
+        assert.ok(['pair', 'reorder'].includes(row.kind));
+        assert.ok(row.target.members.some(member => member.agentId === id));
+        assert.ok(row.team.variants.some(option => option.teamId === row.teamId));
+        uncovered.push(encounter.id + '/' + id);
+      }
+    }
+  }
+  assert.equal(new Set(uncovered).size, 18);
+  for (const id of ['1011', '1031']) {
+    const agent = roster.agents.find(row => row.id === id);
+    const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
+    assert.match(html, /newborn-chain\/index\.html\?team=sunbringer-roxy-robin&amp;replace=sunbringer-anby-nicole#da-20261202-trial-1"[^>]*data-agent-boss-kind="pair"/);
+    assert.match(html, /integrated-kusarikku\/index\.html\?team=sunbringer-roxy-robin&amp;replace=sunbringer-anby-nicole#da-20261202-despair-1"[^>]*data-agent-boss-kind="pair"/);
+    assert.match(html, /두 자리 함께 교체/);
+  }
+});
+
+test('과거 편성의 필터된 대체는 역연결하지 않고 교체 배열과 실제 자리가 어긋나면 거른다', () => {
+  const recommendations = load(fixture());
+  const encounter = recommendations.rotations[0].encounters[0];
+  const base = recommendations.teams[0];
+  const byTeam = new Map(recommendations.teams.map(team => [team.id, team]));
+  assert.deepEqual(battleReplacementTeams(base, byTeam).map(option => option.kind), ['single', 'pair']);
+  const broken = structuredClone(base);
+  broken.variants[0].changes.reverse();
+  assert.deepEqual(battleReplacementTeams(broken, byTeam).map(option => option.kind), ['single']);
+  const reordered = structuredClone(base);
+  const target = reordered.variants[0];
+  target.targetMembers = [base.members[1], byTeam.get('fixture-linked').members[1], base.members[2]];
+  target.changes[0].toAgentId = base.members[1].agentId;
+  target.reordered = true;
+  byTeam.set(target.teamId, { ...byTeam.get(target.teamId), members: target.targetMembers });
+  assert.deepEqual(battleReplacementTeams(reordered, byTeam).at(-1).newAgents, ['1071']);
+  encounter.recommendations[0].teamSnapshot = { ...base, variants: [] };
+  assert.deepEqual(encounterAgentRecommendations(recommendations, '1061'), []);
+  assert.equal(encounterAgentRecommendations(recommendations, '1041')[0].kind, 'single');
+});
+
+test('현재 회차는 KST 경계에서 교체되며 정확한 팀·교체 링크를 검증한다', () => {
+  const recommendations = loadRecommendations();
+  const intervals = recommendations.rotations.map(rotation =>
+    [rotation.id, rotation.mode, Date.parse(rotation.start), Date.parse(rotation.end)]);
+  const end = Date.parse('2026-12-02T05:00:00+09:00');
+  assert.deepEqual([...activeRotations(intervals, end - 1).ids], ['zzz-33-deadly-assault-20261120', 'zzz-33-shiyu-defense-20261127']);
+  assert.equal(activeRotations(intervals, end - 1).next, end);
+  assert.deepEqual([...activeRotations(intervals, end).ids], ['zzz-33-shiyu-defense-20261127', 'zzz-34-deadly-assault-20261202']);
+  assert.equal(activeRotations(intervals, Date.parse('2026-12-18T05:00:00+09:00')).ids.size, 0);
+  const agent = roster.agents.find(row => row.id === '1631');
+  const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
+  assert.match(html, /data-zzz-agent-current hidden><h4>현재 회차/);
+  assert.match(html, /<details class="zzz-other-battles" data-zzz-agent-history><summary>과거 회차/);
+  assert.match(html, /conqueror\/index\.html\?team=severian-norma#sd-20261127-5-1"[^>]*data-agent-boss-kind="direct"/);
+  assert.match(html, /infernal-revenant\/index\.html\?team=severian-roxy#da-20261120-trial-1/);
+  assert.deepEqual(encounterTarget(new URL('file:///boss/index.html?team=sunbringer-roxy-robin&replace=sunbringer-anby-nicole#da-20261202-despair-1')),
+    { hash: 'da-20261202-despair-1', team: 'sunbringer-roxy-robin', replacement: 'sunbringer-anby-nicole' });
+  assert.equal(encounterTarget(new URL('file:///boss/index.html?team=severian-roxy&replace=%5Bbad%5D#da-20261120-trial-1')), null);
+  assert.equal(encounterTarget(new URL('file:///boss/index.html#da-20261120-trial-1')), null, '기존 해시는 기본 브라우저 탐색에 넘긴다');
 });
 
 test('세베리안 슬롯과 노르마 앞자리 안내는 선택할 실제 세 명과 같은 순서로 렌더링된다', () => {

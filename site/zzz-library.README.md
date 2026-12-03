@@ -28,6 +28,8 @@
 
 ## 자료 출처
 
+캐릭터의 현재·예정·지난 회차는 보스 도감과 같은 기간으로 구분합니다. 한 자리 및 묶음 교체는 기록된 3인 편성 ID로 연결하며, 일반 편성을 특정 회차 실적으로 올리지 않습니다. 세 방 배정은 같은 회차 안에서만 조합하고 방부 도감과 같은 추천 조건을 확인합니다.
+
 - **방부** — [스킬 원문·한국 서버 패치](zzz-bangboo.json), [에이전트별 실전 공략·활용 예시](zzz-bangboo-partners.json), [초상 원본](zzz-bangboo-assets.json), [진영 엠블럼](zzz-catalog-assets.json). 편성 조건과 실전 추천을 구분합니다. 여진은 방위군 인원 판정과 별도로 확인합니다.
 - **편성** — [3인 편성과 회차 기록](zzz-boss-teams.json), [빠른 지원과 자리 조건](zzz-formation-seat-notes.cjs). 팀과 교체 후보의 검증 자료는 원본의 `sources`에 유지합니다.
 - **보스** — [첫 출시 버전과 개방일 근거](zzz-boss-releases.json), [실제 출현·전투별 상성](zzz-boss-atlas-rotations.json). 개체 ID를 대조하고 실제 개방일을 확인할 수 있을 때만 한국 날짜를 기록합니다.

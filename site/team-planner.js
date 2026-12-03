@@ -315,6 +315,26 @@
       .map(id => ({ character: characters.get(id), reason: alternatives.get(id), original: id === original }));
   }
 
+  function comparisonChoices(teams, half, slot, characters, activeCount = teams.length) {
+    const team = teams[half];
+    if (!team || half >= activeCount) return [];
+    const current = team.selected[slot];
+    const context = presetContext(team, slot);
+    if (!current || !context) return [];
+    const base = { id: context.member.id, reason: ['기본 편성', context.member.role].filter(Boolean).join(' · ') };
+    return [base, ...context.alternatives].filter(choice => choice.id !== current.id && choice.reason && characters.has(choice.id)).map(choice => ({
+      character: characters.get(choice.id), reason: choice.reason,
+      blocker: replacementConflict(teams, half, slot, choice.id, activeCount),
+    }));
+  }
+
+  function isCurrentComparisonChoice(teams, { half, slot, memberId, partyId, id }, characters, activeCount = teams.length) {
+    const team = teams[half];
+    return Boolean(team?.party && team.party.id === partyId && team.selected[slot]?.id === memberId &&
+      replacementConflict(teams, half, slot, memberId, activeCount) === 'other' &&
+      comparisonChoices(teams, half, slot, characters, activeCount).some(choice => choice.character.id === id && !choice.blocker));
+  }
+
   const normalizeName = text => text.normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu, '');
 
   function mount(root) {
@@ -347,6 +367,7 @@
     }));
     const countButtons = [...root.querySelectorAll('[data-team-count]')];
     const status = get('status');
+    const compareStatus = get('compare-status');
     const conflictsList = get('conflicts');
     const example = get('example');
     const dialog = get('picker');
@@ -430,6 +451,85 @@
       return [...new Set(entries.map(entry => entry.member.name))].join(' / ');
     }
 
+    function applyComparison(request, revision) {
+      const { half, slot, id } = request;
+      // A choice may no longer be valid when another tab edits any visible party.
+      syncDraft(readLatest());
+      if (revision !== currentRevision(half) || !isCurrentComparisonChoice(teams, request, characters, activeCount) ||
+          !selectReplacement(teams, half, slot, id, characters, activeCount)) {
+        if (compareStatus) compareStatus.textContent = '편성이 바뀌었습니다. 현재 중복 출전과 교체안을 다시 확인해 주세요.';
+        status.focus();
+        return;
+      }
+      const result = saveSlot(doc.defaultView, half, teams[half], slot, characters);
+      finishEdit([half], result);
+      if (compareStatus) {
+        const applied = teams[half]?.selected[slot]?.id === id;
+        compareStatus.textContent = !applied ? '편성이 바뀌어 교체하지 않았습니다.'
+          : halfLabel(half) + ' ' + (slot + 1) + '번 · 교체 완료 (' + characters.get(id).name + ')' +
+            (result.state === 'pending' ? ' · 저장 대기 중' : '');
+      }
+      (panels[half].panel.hidden ? status : panels[half].slots[slot]?.edit || status).focus();
+    }
+
+    function conflictView(entries, open, focusTargets) {
+      const key = deploymentKey(entries[0].member.id);
+      const item = element('li', 'planner-conflict');
+      item.dataset.teamConflict = '';
+      item.append(element('strong', '', describeConflict(entries)));
+      const buttons = element('div', 'planner-conflict-actions');
+      const comparison = element('details', 'planner-comparison');
+      comparison.dataset.teamCompare = key;
+      comparison.open = open.has(key);
+      const summary = element('summary', '', '교체안 비교');
+      summary.dataset.teamCompareFocus = key;
+      summary.setAttribute('aria-label', describeConflict(entries) + ' 교체안 비교');
+      focusTargets.set(key, summary);
+      const sides = element('div', 'planner-comparison-sides');
+      for (const { half, slot, member } of entries) {
+        const label = halfLabel(half) + ' ' + (slot + 1) + '번';
+        const button = element('button', 'planner-button', halfLabel(half) + '에서 교체');
+        button.type = 'button';
+        button.dataset.teamConflictEdit = String(half);
+        button.setAttribute('aria-label', halfLabel(half) + '에서 ' + member.name + ' 교체');
+        button.addEventListener('click', () => openPicker(half, slot));
+        buttons.append(button);
+
+        const side = element('section', 'planner-comparison-side');
+        side.dataset.teamCompareSide = String(half);
+        side.append(element('h3', '', label + ' · ' + member.name + ' 자리'));
+        const choices = comparisonChoices(teams, half, slot, characters, activeCount);
+        if (!choices.length) {
+          side.append(element('p', 'planner-condition', '현재 편성에서 확인된 대체가 없습니다. 직접 교체하려면 위의 교체 버튼을 사용하세요.'));
+        } else {
+          const list = element('ul', 'planner-comparison-options');
+          for (const { character, reason, blocker } of choices) {
+            const option = element('li', 'planner-comparison-option');
+            const apply = element('button', 'planner-button', character.name + ' 적용');
+            apply.type = 'button';
+            apply.dataset.teamCompareChoice = character.id;
+            apply.disabled = Boolean(blocker);
+            apply.setAttribute('aria-label', label + '에서 ' + character.name + ' 적용');
+            const focusKey = [key, half, slot, character.id].join(':');
+            apply.dataset.teamCompareFocus = focusKey;
+            focusTargets.set(focusKey, blocker ? summary : apply);
+            const request = { half, slot, memberId: member.id, partyId: teams[half].party.id, id: character.id };
+            const revision = currentRevision(half);
+            apply.addEventListener('click', () => applyComparison(request, revision));
+            option.append(apply);
+            if (blocker) option.append(element('small', 'planner-choice-message', blockedMessages[blocker]));
+            option.append(element('p', 'planner-condition', reason));
+            list.append(option);
+          }
+          side.append(list);
+        }
+        sides.append(side);
+      }
+      comparison.append(summary, sides);
+      item.append(buttons, comparison);
+      return item;
+    }
+
     function render() {
       const conflicts = findConflicts(teams, activeCount);
       let activeMembers = 0;
@@ -466,22 +566,11 @@
       });
 
       conflictsList.hidden = conflicts.length === 0;
-      conflictsList.replaceChildren(...conflicts.map(entries => {
-        const item = element('li', 'planner-conflict');
-        item.dataset.teamConflict = '';
-        item.append(element('strong', '', describeConflict(entries)));
-        const buttons = element('div', 'planner-conflict-actions');
-        for (const { half, slot, member } of entries) {
-          const button = element('button', 'planner-button', halfLabel(half) + '에서 교체');
-          button.type = 'button';
-          button.dataset.teamConflictEdit = String(half);
-          button.setAttribute('aria-label', halfLabel(half) + '에서 ' + member.name + ' 교체');
-          button.addEventListener('click', () => openPicker(half, slot));
-          buttons.append(button);
-        }
-        item.append(buttons);
-        return item;
-      }));
+      const open = new Set([...conflictsList.querySelectorAll('[data-team-compare][open]')].map(details => details.dataset.teamCompare));
+      const previousFocus = doc.activeElement?.dataset.teamCompareFocus;
+      const focusTargets = new Map();
+      conflictsList.replaceChildren(...conflicts.map(entries => conflictView(entries, open, focusTargets)));
+      if (previousFocus) (focusTargets.get(previousFocus) || focusTargets.get(previousFocus.split(':')[0]) || status).focus();
       if (conflicts.length) {
         status.textContent = '중복 출전 ' + conflicts.length + '건';
         status.append(element('span', 'sr-only', ' · ' + conflicts.map(describeConflict).join(', ')));
@@ -709,7 +798,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices };
+    module.exports = { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices, comparisonChoices, isCurrentComparisonChoice };
   }
   if (typeof document !== 'undefined') document.querySelectorAll('[data-team-planner]').forEach(mount);
 })();
