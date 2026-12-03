@@ -32,7 +32,7 @@ function source(url) {
   assert.equal(new URL(url).protocol, 'https:')
 }
 
-const categories = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks']
+const categories = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks', 'factions']
 const allAssets = categories.flatMap(kind => Object.values(manifest[kind]))
 const art = index(allAssets, 'id')
 const pending = index(manifest.pending, 'gameId')

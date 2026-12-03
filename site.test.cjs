@@ -692,7 +692,7 @@ assert.deepEqual(new Set(sitemapUrls.filter(url => url.startsWith(siteUrl + 'gam
 for (const [i, page] of bangbooPages.entries()) {
   const item = bangboos[i];
   const html = fs.readFileSync(path.join(root, page), 'utf8');
-  assert.ok(html.includes(`data-zzz-bangboo-id="${item.id}"`) && html.includes(` ${encodeHtml(item.name)}</h1>`), item.name);
+  assert.ok(html.includes(`data-zzz-bangboo-id="${item.id}"`) && html.includes(`<h1>${encodeHtml(item.name)}</h1>`), item.name);
   assert.ok(html.includes(`<meta property="og:url" content="${siteUrl}${page}">`), item.name);
   assert.ok(html.includes(`<meta property="og:image" content="${siteUrl}${item.image}">`), item.name);
 }

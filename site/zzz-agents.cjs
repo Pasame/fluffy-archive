@@ -57,7 +57,8 @@ function agentSourceBoard() {
   const cutoff = roster.verifiedAt.slice(0, 16).replace('T', ' ');
   return `<h2>한국 서버 출시 기준</h2>
     <p><time datetime="${roster.verifiedAt}">${cutoff} KST</time></p>
-    <a class="text-link" href="${roster.directory}" target="_blank" rel="noopener noreferrer">공식 에이전트 소개 <span aria-hidden="true">↗</span></a>`;
+    <a class="text-link" href="${roster.directory}" target="_blank" rel="noopener noreferrer">공식 에이전트 소개 <span aria-hidden="true">↗</span></a>
+    <a class="text-link" href="https://github.com/Pasame/fluffy-archive/blob/main/site/zzz-library.README.md#자료-출처" target="_blank" rel="noopener noreferrer">자료 출처 <span aria-hidden="true">↗</span></a>`;
 }
 
 module.exports = { agentCatalog, agentSourceBoard };

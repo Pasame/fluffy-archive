@@ -24,7 +24,10 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
       entries: group.entries.map(entry => ({
         id: entry.team.id, picks: entry.picks || [], flexible: !!entry.flexible,
         alternatePicks: entry.alternatePicks,
-        transitions: entry.transitions,
+        transitions: entry.transitions?.map(({ fromTeamId, condition, sourceCondition, slots, changes }) => ({
+          fromTeamId, condition, sourceCondition: sourceCondition && { condition: sourceCondition.condition },
+          slots, changes,
+        })),
       })),
     })),
     teams: Object.fromEntries(entries.map(({team}) => [team.id, {

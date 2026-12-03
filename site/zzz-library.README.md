@@ -26,6 +26,12 @@
 
 각 추천 행의 `sources[]`는 표시할 한국어 이름과 HTTPS 주소를 갖는다. 엔비의 전용 W-엔진은 `13101`, 대체는 `13005`다. 디스크는 `33200` 4세트와 `31200` 2세트이며, 범용 편성 중 하나는 `hares`다. 두 화면의 공용 참조는 에이전트 `1611`과 쿠사리쿠 양쪽에 연결된 `claret-sharp`에서 확인할 수 있다. [엔비 한국어 게임 데이터](https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1011.json) · [엔비 육성 공략](https://www.prydwen.gg/zenless/characters/anby-demara)
 
+## 자료 출처
+
+- **방부** — [스킬 원문·한국 서버 패치](zzz-bangboo.json), [에이전트별 실전 공략·활용 예시](zzz-bangboo-partners.json), [초상 원본](zzz-bangboo-assets.json), [진영 엠블럼](zzz-catalog-assets.json). 편성 조건과 실전 추천을 구분합니다. 여진은 방위군 인원 판정과 별도로 확인합니다.
+- **편성** — [3인 편성과 회차 기록](zzz-boss-teams.json), [빠른 지원과 자리 조건](zzz-formation-seat-notes.cjs). 팀과 교체 후보의 검증 자료는 원본의 `sources`에 유지합니다.
+- **보스** — [첫 출시 버전과 개방일 근거](zzz-boss-releases.json), [실제 출현·전투별 상성](zzz-boss-atlas-rotations.json). 개체 ID를 대조하고 실제 개방일을 확인할 수 있을 때만 한국 날짜를 기록합니다.
+
 ## 이미지 등록과 검증
 
 `zzz-catalog-assets.json`에서 등급·속성·특성은 도감 표시 값, 보스는 사이트 ID, 에이전트·W-엔진·디스크·방부는 게임 ID로 조회한다. 각 자산의 `gameId`, `path`, `source`, `sha256`를 기록한다. 보스는 공식 스프라이트 이름, 특수 속성과 ∞ 등급은 소유 에이전트와의 대응도 보관한다. S와 ∞의 내부 등급 4가 겹치고 서리·현묵·서슬은 기본 속성과 게임 ID가 겹치므로, 아이콘을 고를 때는 표시 값까지 확인한다. 에이전트 초상과 일정의 장비 그림이 맞으면 기존 경로를 재사용한다. 예를 들어 쿠사리쿠의 초상은 `site/assets/zzz/bosses/40010.webp`에 있다. 그림이 없는 항목은 `pending[]`에 근거와 사유를 적고 검증된 로컬 파일을 받은 뒤 옮긴다. [이미지·출처 목록](zzz-catalog-assets.json)

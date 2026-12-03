@@ -45,7 +45,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 ## 젠레스 편성과 회차 자료
 
-젠레스 편성은 [전투 원본](site/zzz-boss-teams.json), 새 보스와 회차·출현 이력은 [보스 도감 자료](site/zzz-boss-atlas-rotations.json), 방부는 [조건·효과](site/zzz-bangboo.json)와 [초상 목록](site/zzz-bangboo-assets.json)에서 편집합니다. 전투 인스턴스의 약점·저항과 지점 권장 속성을 구분하고, 시유·강습 출현은 개체별 전투 기록으로 검증합니다. [등록과 검증](site/zzz-library.README.md)
+젠레스 편성은 [전투 원본](site/zzz-boss-teams.json), 새 보스와 회차·출현 이력은 [보스 도감 자료](site/zzz-boss-atlas-rotations.json), 방부는 [조건·효과](site/zzz-bangboo.json), [함께 쓰는 에이전트·근거](site/zzz-bangboo-partners.json), [초상 목록](site/zzz-bangboo-assets.json)에서 편집합니다. 보스 출시순은 [개체 ID별 첫 출시 이력](site/zzz-boss-releases.json)을 사용합니다. 신규 회차에는 시유 방 번호와 강습 시련 순번을 기록합니다. 도감 검색·초성, 추천 방부→에이전트 왕복, 현재 방 필터·종료 경계는 `node qa/field-guide.cjs [홈 URL]`로 확인합니다. 전투 인스턴스의 약점·저항과 지점 권장 속성을 구분하고, 시유·강습 출현은 개체별 전투 기록으로 검증합니다. [등록과 검증](site/zzz-library.README.md)
 
 두 게임의 추천 무기 버튼과 선택 상세는 [공통 무기 카드](site/weapon-card.cjs)를 사용합니다. 한국어 장비명, 성급·등급, 현재 캐릭터의 추천 구분, 원래 주인을 각각 전달하세요. 젠레스는 `engines[].ownerAgentId`를 도감 ID로 조회합니다. 공용은 `null`이며 스토리 보상도 전용일 수 있습니다. 장비 근거는 원본에 보관합니다. 스타레일 캐릭터 자료의 개별 장비 전용 출처는 `topic: "equipment"`로 표시합니다. [전수 렌더링 테스트](site.weapon-cards.test.cjs)
 

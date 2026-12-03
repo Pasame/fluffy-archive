@@ -414,10 +414,10 @@ function selectRotation(rotation, data, lookups, agents, openings, sources, team
       return { teamId: team.id, reason: string(reason, `${ref}.reason`), evidence, sources: support,
         ...(teamSnapshot && { teamSnapshot }) };
     });
-    const { id, bossId, modifier, score, effectMode, recommendedAttributes, resistances, otherEnemies, frontier, difficulty, room } = battle;
+    const { id, bossId, modifier, score, effectMode, recommendedAttributes, resistances, otherEnemies, frontier, position, difficulty, room } = battle;
     return {
       id, bossId, label: encounterLabel(battle, mode, where), modifier, score, effectMode,
-      frontier, difficulty, room, bossAffinity, affinityVerified: battle.affinity != null,
+      frontier, position, difficulty, room, bossAffinity, affinityVerified: battle.affinity != null,
       affinitySources: battle.affinity == null ? undefined : battleSources,
       recommendedAttributes: textList(recommendedAttributes, `${where}.recommendedAttributes`),
       resistances: textList(resistances, `${where}.resistances`), otherEnemies: textList(otherEnemies, `${where}.otherEnemies`),

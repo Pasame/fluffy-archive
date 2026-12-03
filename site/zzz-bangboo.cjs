@@ -1,6 +1,9 @@
-const { entries: bangbooEntries, sources, gameVersion, verifiedAt } = require('./zzz-bangboo.json');
+const { entries: bangbooEntries } = require('./zzz-bangboo.json');
 const { agents: defaultAgents } = require('./zzz-agents.json');
-const { zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
+const { entries: partners, shortNames } = require('./zzz-bangboo-partners.json');
+const catalogAssets = require('./zzz-catalog-assets.json');
+const { agentProfilePath } = require('./zzz-agent-profile.cjs');
+const { zzzIcon, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
 
 const bangbooCatalogPath = 'games/zzz/bangboo/index.html';
 const bangbooPath = id => `games/zzz/bangboo/${id}/index.html`;
@@ -70,9 +73,12 @@ const evidenceSources = {
   phoenix: ['피닉스 방부 실전 분석', 'https://141store.com/blogs/articles/zzz-recommended-bangboo'],
   promeia: ['프로미아 편성 실전 가이드', 'https://www.icy-veins.com/zenless-zone-zero/promeia-teams'],
   ether: ['공명부 조합·운용 사례', 'https://pity.gg/zenless-zone-zero/bangboos/resonaboo'],
+  trigger: ['트리거·0호·엔비 방부 실전 가이드', 'https://www.icy-veins.com/zenless-zone-zero/trigger-teams'],
 };
 
-const aftershock = new Set(['1051', '1301', '1361', '1381', '1391', '1461', '1551', '1621', '1661']);
+// Unupgraded kits with explicit Aftershock DMG. Seed counts toward Defense Force,
+// but his follow-up becomes Aftershock only with Mindscape 2.
+const nativeAftershock = new Set(['1301', '1351', '1361', '1381', '1391', '1661']);
 const usesEnergy = agent => !['명파', '단조'].includes(agent.specialty);
 const resourceCaveat = squad => squad.some(agent => !usesEnergy(agent))
   ? `${squad.some(agent => agent.specialty === '명파') ? '명파의 아드레날린' : ''}${squad.some(agent => agent.specialty === '명파') && squad.some(agent => agent.specialty === '단조') ? '이나 ' : ''}${squad.some(agent => agent.specialty === '단조') ? '단조의 예리' : ''}에는 적용되지 않습니다.` : '';
@@ -149,8 +155,13 @@ function recommendBangboo(members, { agents, teamId, stars = {} } = {}) {
   if (countFaction('대공동 6과') >= 2 && (hasSpecialty('이상') || countElement('전기') >= 2)) {
     input('54014', 96, '대공동 6과 인원을 충족합니다. 감전은 피해를, 다른 이상 상태는 방부의 전기 축적을 강화합니다.');
   }
-  if (countFaction('방위군') && squad.some(agent => aftershock.has(agent.id))) {
-    input('54019', 94, '방위군 인원과 여진 공격을 모두 갖춰 다음 방부 공격을 강화할 수 있습니다.');
+  const anbyElectric = has('1381') && countElement('전기') >= 2;
+  const anbyTriggerGuide = has('1381') && has('1361') ? 'trigger' : undefined;
+  if (squad.some(agent => nativeAftershock.has(agent.id))) {
+    input('54019', 94, '방위군 인원 조건을 충족하고, 에이전트의 여진 명중으로 「머큐리」의 다음 액티브 피해를 높입니다.', anbyTriggerGuide);
+  }
+  if (anbyElectric) {
+    input('54008', 83, '전기 에이전트 두 명으로 방부 콤보의 전기 이상 축적이 늘어납니다. 감전이 필요할 때 맞고, 여진 자체를 강화하지는 않습니다.', anbyTriggerGuide, 'guide');
   }
   if (countFaction('크람푸스의 검은 가지') && hasSpecialty('격파')) {
     input('54020', 93, '강화 특수 스킬로 방부 그로기 보조를 강화합니다. 그로기 타이밍을 앞당기고 싶을 때 맞습니다.');
@@ -193,16 +204,16 @@ function recommendBangboo(members, { agents, teamId, stars = {} } = {}) {
   const ordered = [...candidates.values()].sort((a, b) => b.priority - a.priority || a.item.id.localeCompare(b.item.id, 'en'));
   const selected = ordered.length ? ordered : fallbackBangboo(squad, stars);
   const representative = selected[0] ?? null;
-  const alternatives = selected.slice(1, 3);
-  return { representative, alternatives,
+  const featuredAlternative = representative?.item.id === '54019' && anbyElectric ? candidates.get('54008') : undefined;
+  const alternatives = (featuredAlternative ? [featuredAlternative, ...selected.slice(1).filter(row => row !== featuredAlternative)] : selected.slice(1)).slice(0, 2);
+  return { representative, alternatives, featuredAlternative,
     ...(!representative && { reason: '이 세 명에 맞춘 추천과 그로기·실드·에너지 등 목적이 확인되는 대체 방부가 없습니다. 기본 공격만으로는 추천하지 않습니다.' }),
     ...(teamId && { teamId }) };
 }
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-const external = (href, label) => `<a class="text-link" href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`;
 const pic = (item, prefix) => `<img loading="lazy" decoding="async" src="${escape(prefix + item.image)}" alt="" width="72" height="72">`;
-const rank = item => `<span class="zzz-bangboo-rank" data-rank="${escape(item.rank)}" aria-label="${escape(item.rank)}급">${escape(item.rank)}</span>`;
+const rank = (item, prefix) => zzzIcon('ranks', item.rank, { catalogAssets, prefix, escape });
 
 function contextualPath(item, prefix, party, rows) {
   const params = new URLSearchParams();
@@ -214,27 +225,76 @@ function contextualPath(item, prefix, party, rows) {
 }
 
 function renderBangbooTeamCard(members, { agents, prefix = '', teamId, stars } = {}) {
-  const recommendation = recommendBangboo(members, { agents, teamId, stars });
-  const { representative, alternatives, reason } = recommendation;
-  const party = representative && asTeam(members, agents);
-  const rows = representative ? [representative, ...alternatives] : [];
-  const fallback = representative?.type === 'fallback';
-  const heading = fallback ? '범용 대체 방부' : '추천 방부';
-  const card = ({ item, reason: detail, use, evidence, source, star, type }, label) => {
+  const { representative, alternatives, featuredAlternative } = recommendBangboo(members, { agents, teamId, stars });
+  if (!representative) return '';
+  const party = asTeam(members, agents);
+  const rows = [representative, ...alternatives];
+  const groupName = representative.type === 'fallback' ? '범용 방부' : '추천 방부';
+  const chip = ({ item, use, star, type }, choice) => {
     const href = escape(contextualPath(item, prefix, party, rows));
-    return `<div class="zzz-bangboo-rec" data-zzz-bangboo-id="${escape(item.id)}" data-zzz-bangboo-kind="${type}"><a class="zzz-bangboo-rec-portrait" href="${href}" tabindex="-1" aria-label="${escape(item.name)} 방부 상세">${pic(item, prefix)}</a><div><div class="zzz-bangboo-rec-meta"><span>${escape(use || label)}</span>${rank(item)}<a class="zzz-bangboo-name" href="${href}">${escape(item.name)}</a></div><p>${escape(detail)}</p><p class="zzz-bangboo-condition">${star > 1 ? `${star}★ 기준 · ` : ''}${escape(conditionText(item, star))} 충족 · ${escape(evidence)}${type === 'fallback' ? ` · ${external(item.source, '스킬 근거')}` : ''}</p>${source ? `<p class="zzz-bangboo-source">${external(source[1], source[0])}</p>` : ''}</div></div>`;
+    const { kind, min, grade3Min, value, values } = item.condition;
+    const required = star >= 3 ? grade3Min ?? min : min;
+    const hint = item.id === '54019' ? '여진 연계'
+      : item.id === '54008' ? '전기 이상 축적'
+      : type === 'fallback' ? `범용 · ${use}`
+      : kind === 'agent' && values.length === 1 ? `${defaultRoster.get(values[0]).name} ${required}명`
+      : values?.length > 1 ? item.role : `${value ?? values[0]} ${required}명${required === 1 ? ' 이상' : ''}`;
+    const choiceLabel = choice ? `${choice} · ` : '';
+    const accessible = `${item.name} ${groupName} 상세 · ${choiceLabel}${use || item.role} · ${conditionText(item, star)}${item.id === '54019' ? '과 여진 명중' : ''}${star > 1 ? ` · ${star}★ 기준` : ''}`;
+    return `<a class="zzz-bangboo-name zzz-team-bangboo-chip" href="${href}" data-zzz-bangboo-id="${escape(item.id)}" data-zzz-bangboo-kind="${type}" aria-label="${escape(accessible)}">${pic(item, prefix)}<span class="zzz-team-bangboo-copy"><strong>${escape(item.name)}</strong><small>${escape(hint)}</small></span></a>`;
   };
-  return `<section class="zzz-bangboo-team" data-zzz-bangboo-team${teamId ? ` data-zzz-bangboo-team-id="${escape(teamId)}"` : ''} aria-label="${heading}"><div class="zzz-bangboo-heading"><strong>${heading}</strong><a class="text-link" href="${escape(prefix + bangbooCatalogPath)}">방부 도감</a></div>${fallback ? '<p class="zzz-bangboo-condition">전용 시너지를 확인한 추천은 아닙니다. 그로기·보호·에너지 등 필요한 보조 역할에 따라 선택하세요.</p>' : ''}${representative ? `<div class="zzz-bangboo-recs">${card(representative, '대표')}${alternatives.map(row => card(row, '대체')).join('')}</div>` : `<p class="zzz-bangboo-condition">${escape(reason)}</p>`}</section>`;
+  return `<div class="zzz-team-bangboo-chips" data-zzz-bangboo-team${teamId ? ` data-zzz-bangboo-team-id="${escape(teamId)}"` : ''} role="group" aria-label="${groupName}">${chip(representative, featuredAlternative ? '대표' : '')}${featuredAlternative ? chip(featuredAlternative, '대체') : ''}</div>`;
 }
 
-const tile = (item, prefix, compact = false) => `<li${compact ? '' : ` data-zzz-bangboo-search="${escape([item.name, item.englishName, item.role, conditionText(item)].filter(Boolean).join(' '))}"`}><a class="zzz-bangboo-tile${compact ? ' zzz-bangboo-tile-compact' : ''}" data-zzz-bangboo-id="${escape(item.id)}" href="${escape(prefix + bangbooPath(item.id))}">${pic(item, prefix)}<div>${rank(item)}<h3>${escape(item.name)}</h3><p>${escape(item.role)}</p><p class="zzz-bangboo-condition">${escape(conditionText(item))}</p></div></a></li>`;
+function bangbooSearchTerms(item) {
+  const groups = partners[item.id] || [];
+  const labels = groups.flatMap(group => [group.label, ...group.agents.flatMap(id => {
+    const agent = defaultRoster.get(id);
+    return [agent.name, shortNames[id], ...(agent.aliases || [])].filter(Boolean);
+  })]);
+  return [...new Set([item.name, item.englishName, item.role, conditionText(item), ...labels])];
+}
+
+function tile(item, prefix, compact = false) {
+  const search = compact ? '' : ` data-zzz-bangboo-search="${escape(bangbooSearchTerms(item).join('|'))}"`;
+  return `<li${search}><a class="zzz-bangboo-tile${compact ? ' zzz-bangboo-tile-compact' : ''}" data-zzz-bangboo-id="${escape(item.id)}" href="${escape(prefix + bangbooPath(item.id))}">
+    ${pic(item, prefix)}<div><h3>${escape(item.name)}</h3><span class="zzz-bangboo-meta">${rank(item, prefix)}<span>${escape(item.role)}</span></span></div></a></li>`;
+}
 
 function renderBangbooCatalog({ prefix = '' } = {}) {
   const sections = ['S', 'A'].map(grade => {
     const rows = bangbooEntries.filter(item => item.rank === grade).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    return `<section class="zzz-bangboo-list-group" aria-label="${grade}급 방부" data-zzz-bangboo-group="${grade}"><h2>${grade}급 방부 <small data-zzz-bangboo-count>${rows.length}종</small></h2><ul class="zzz-bangboo-grid">${rows.map(item => tile(item, prefix)).join('')}</ul></section>`;
+    return `<section class="zzz-bangboo-list-group" aria-label="${grade}급 방부" data-zzz-bangboo-group="${grade}">
+      <h2>${grade}급 <small data-zzz-bangboo-count>${rows.length}종</small></h2>
+      <ul class="zzz-bangboo-grid">${rows.map(item => tile(item, prefix)).join('')}</ul></section>`;
   }).join('');
-  return `<article class="zzz-bangboo-catalog" data-zzz-bangboo-catalog><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="${escape(prefix + 'games/zzz/index.html')}">← 젠레스 존 제로</a></div>${zzzCatalogTabs({ active: 'bangboo', prefix })}<header><p class="zzz-bangboo-eyebrow">젠레스 존 제로</p><h1>방부 도감</h1><p>한국 서버 ${escape(gameVersion)} 기준으로 일반 전투에 편성할 수 있는 방부 ${bangbooEntries.length}종을 모았습니다. 지난 이벤트로 배포된 방부도 포함합니다.</p><p class="zzz-bangboo-condition">${escape(verifiedAt)} 확인 · ${external(sources.officialPatch, '공식 업데이트')} · ${external(sources.roster, '한국어 게임 데이터')}</p></header><form hidden class="zzz-bangboo-filters" data-zzz-bangboo-filters role="search"><label>방부 검색<input type="search" name="bangboo" placeholder="이름, 역할, 발동 조건" autocomplete="off"></label><label>등급<select name="bangbooRank"><option value="">전체</option><option value="S">S급</option><option value="A">A급</option></select></label><p class="sr-only" role="status" data-zzz-bangboo-status></p></form><p hidden data-zzz-bangboo-empty>조건에 맞는 방부가 없습니다.</p>${sections}</article>`;
+  return `<article class="zzz-bangboo-catalog" data-zzz-bangboo-catalog>
+    <div class="page-heading"><a class="back-link" data-zzz-catalog-return href="${escape(prefix + 'games/zzz/index.html')}">← 젠레스 존 제로</a></div>
+    ${zzzCatalogTabs({ active: 'bangboo', prefix })}
+    <h1>방부 도감</h1>
+    <form hidden class="zzz-bangboo-filters" data-zzz-bangboo-filters role="search">
+      <label>방부 검색<input type="search" name="bangboo" placeholder="방부·에이전트·역할" autocomplete="off"></label>
+      <label>등급<select name="bangbooRank"><option value="">전체</option><option value="S">S급</option><option value="A">A급</option></select></label>
+      <span class="sr-only" role="status" data-zzz-bangboo-status></span>
+    </form>
+    <p hidden data-zzz-bangboo-empty>조건에 맞는 방부가 없습니다.</p>${sections}</article>`;
+}
+
+function partnerGroups(item, prefix) {
+  const groups = partners[item.id];
+  if (!groups?.length) return '';
+  const rows = groups.map(group => {
+    const icon = group.icon ? zzzIcon(...group.icon, { catalogAssets, prefix, escape, decorative: true, fallback: false }) : '';
+    const label = group.conditionGroup && item.condition.grade3Min
+      ? `${group.label} ${item.condition.min}명 · 3★부터 ${item.condition.grade3Min}명` : group.label;
+    const agents = group.agents.map(id => {
+      const agent = defaultRoster.get(id);
+      return `<li><a class="zzz-bangboo-partner" href="${escape(prefix + agentProfilePath(id))}" data-zzz-bangboo-partner="${escape(id)}" aria-label="${escape(agent.name)} 육성" title="${escape(agent.name)}">
+        <img src="${escape(prefix + agent.portrait)}" alt="" width="46" height="46" loading="lazy" decoding="async"><span>${escape(shortNames[id] || agent.name)}</span></a></li>`;
+    }).join('');
+    return `<div class="zzz-bangboo-partner-group"><h3>${icon}${escape(label)}</h3><ul>${agents}</ul></div>`;
+  }).join('');
+  return `<section><h2>함께 쓰는 에이전트</h2><div class="zzz-bangboo-partners">${rows}</div></section>`;
 }
 
 const mechanics = {
@@ -264,9 +324,9 @@ const contextualItems = bangbooEntries.map(item => [item.id, {
 }]);
 
 function contextPayload(id, prefix) {
-  const booleans = { 53012: 'energy', 54004: 'energy', 54018: 'recovery', 54022: 'energy' };
-  return JSON.stringify({ id, prefix,
-    agents: Object.fromEntries(releasedAgents.map(agent => [agent.id, [agent.name, usesEnergy(agent)]])),
+  const booleans = { 53012: 'energy', 54004: 'energy', 54018: 'recovery', 54022: 'energy', 54019: 'aftershock' };
+  return JSON.stringify({ id, prefix, ranks: Object.fromEntries(Object.entries(catalogAssets.ranks).map(([grade, asset]) => [grade, asset.path])),
+    agents: Object.fromEntries(releasedAgents.map(agent => [agent.id, [agent.name, usesEnergy(agent), nativeAftershock.has(agent.id)]])),
     buddies: Object.fromEntries(contextualItems.map(([key, item]) => [key, { ...item, effect: booleans[key] }])),
   }).replace(/</g, '\\u003c');
 }
@@ -274,7 +334,25 @@ function contextPayload(id, prefix) {
 function renderBangbooDetail(id, { prefix = '' } = {}) {
   const item = byId.get(String(id));
   if (!item) return '';
-  return `<article class="zzz-bangboo-catalog zzz-bangboo-detail" data-zzz-bangboo-id="${escape(item.id)}"><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="${escape(prefix + bangbooCatalogPath)}">← 방부 도감</a></div>${zzzCatalogTabs({ active: 'bangboo', prefix })}<header class="zzz-bangboo-detail-header">${pic(item, prefix)}<div><p class="zzz-bangboo-eyebrow">젠레스 존 제로 · ${escape(item.role)}</p><h1>${rank(item)} ${escape(item.name)}</h1><p>${escape(item.summary)}</p>${item.releaseDate ? `<p>첫 출시 <time datetime="${escape(item.releaseDate)}">${escape(item.releaseDate)} KST</time></p>` : ''}${item.availability ? `<p>${escape(item.availability)}</p>` : ''}</div></header><section><h2>추가 능력</h2><p><strong>${escape(conditionText(item))}</strong></p><p>${escape(item.effect)}</p>${item.condition.grade3Min ? `<p class="zzz-bangboo-condition">3★부터 ${escape(conditionText(item, 3))}으로 조건이 완화됩니다.</p>` : ''}${mechanics[item.id] ? `<p class="zzz-bangboo-mechanic">${escape(mechanics[item.id])}</p>` : ''}<p class="zzz-bangboo-condition">수치는 1★ 기준입니다. ${external(item.source, '게임 스킬 원문')}${item.releaseDate ? ' · ' + external(sources.officialPatch, '출시 공지') : ''}</p><p class="zzz-bangboo-mechanic" data-zzz-bangboo-party-status hidden></p></section><section><h2>상황별 대체 방부</h2><p class="zzz-bangboo-condition" data-zzz-bangboo-alt-explainer>비슷한 목적의 후보입니다. 파티 조건을 다시 확인하세요. 전용 효과나 동급 성능을 보장하지 않습니다.</p><ul class="zzz-bangboo-grid" data-zzz-bangboo-alternatives>${item.alternatives.map(id => tile(byId.get(id), prefix, true)).join('')}</ul></section><script type="application/json" data-zzz-bangboo-context>${contextPayload(item.id, prefix)}</script></article>`;
+  const upgraded = item.condition.grade3Min ? `<small>3★부터 ${escape(conditionText(item, 3))}</small>` : '';
+  return `<article class="zzz-bangboo-catalog zzz-bangboo-detail" data-zzz-bangboo-id="${escape(item.id)}">
+    <div class="page-heading"><a class="back-link" data-zzz-catalog-return href="${escape(prefix + bangbooCatalogPath)}">← 방부 도감</a></div>
+    ${zzzCatalogTabs({ active: 'bangboo', prefix })}
+    <header class="zzz-bangboo-detail-header">${pic(item, prefix)}<div>
+      <h1>${escape(item.name)}</h1><div class="zzz-bangboo-meta">${rank(item, prefix)} ${escape(item.role)}</div></div></header>
+    <section class="zzz-bangboo-ability"><h2>추가 능력</h2>
+      <dl><div><dt>편성 조건</dt><dd><strong>${escape(conditionText(item))}</strong>${upgraded}</dd></div>
+      <div><dt>효과 <small>1★</small></dt><dd>${escape(item.effect)}</dd></div></dl>
+      <p class="zzz-bangboo-condition" data-zzz-bangboo-party-status hidden></p>
+    </section>
+    ${partnerGroups(item, prefix)}
+    <details class="zzz-bangboo-notes"><summary>스킬·획득 정보</summary><p>${escape(item.summary)}</p>
+      ${mechanics[item.id] ? `<p class="zzz-bangboo-mechanic">${escape(mechanics[item.id])}</p>` : ''}
+      ${item.releaseDate ? `<p>첫 출시 <time datetime="${escape(item.releaseDate)}">${escape(item.releaseDate)}</time></p>` : ''}
+      ${item.availability ? `<p>${escape(item.availability)}</p>` : ''}</details>
+    <details class="zzz-bangboo-notes"><summary>대체 방부</summary><p class="zzz-bangboo-condition" data-zzz-bangboo-alt-explainer>비슷한 역할의 방부</p>
+      <ul class="zzz-bangboo-grid zzz-bangboo-alt-grid" data-zzz-bangboo-alternatives>${item.alternatives.map(id => tile(byId.get(id), prefix, true)).join('')}</ul></details>
+    <script type="application/json" data-zzz-bangboo-context>${contextPayload(item.id, prefix)}</script></article>`;
 }
 
-module.exports = { renderBangbooTeamCard, renderBangbooCatalog, renderBangbooDetail, bangbooCatalogPath, bangbooPath, bangbooEntries, recommendBangboo, gameMatch, conditionText };
+module.exports = { renderBangbooTeamCard, renderBangbooCatalog, renderBangbooDetail, bangbooCatalogPath, bangbooPath, bangbooEntries, bangbooSearchTerms, recommendBangboo, gameMatch, conditionText };

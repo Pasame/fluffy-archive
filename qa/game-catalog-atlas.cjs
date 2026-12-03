@@ -318,20 +318,21 @@ async function verifyGameAtlas(browser, home) {
         }
         const query = page.locator('[data-zzz-boss-search]');
         await query.fill('ㅋㅅㄹㅋ');
-        const matches = page.locator('[data-zzz-boss-card]:visible');
-        assert.deepEqual(await matches.locator('[data-zzz-boss-link]').evaluateAll(links => links.map(link => link.dataset.zzzBossLink)), ['kusarikku', 'integrated-kusarikku']);
-        assert.equal(await matches.locator('[data-zzz-boss-link="kusarikku"] .zzz-boss-name').innerText(), '쿠사리쿠');
+        const matches = page.locator('[data-zzz-boss-card]:visible [data-zzz-boss-link], [data-zzz-current-card]:visible');
+        const matchedIds = () => matches.evaluateAll(links => links.map(link => link.dataset.zzzBossLink).sort());
+        assert.deepEqual(await matchedIds(), ['integrated-kusarikku', 'kusarikku']);
+        assert.equal(await matches.and(page.locator('[data-zzz-boss-link="kusarikku"]')).locator('.zzz-boss-name').innerText(), '쿠사리쿠');
         await query.fill('환영의 화살 유닛');
         assert.equal(await matches.count(), 1);
-        assert.equal(await matches.locator('a').getAttribute('data-zzz-boss-link'), 'enemy-30015');
+        assert.equal(await matches.getAttribute('data-zzz-boss-link'), 'enemy-30015');
         await query.fill('오버클럭형');
-        assert.deepEqual(await matches.locator('a').evaluateAll(links => links.map(link => link.dataset.zzzBossLink)), ['enemy-300042', 'enemy-300052', 'enemy-300062']);
+        assert.deepEqual(await matchedIds(), ['enemy-300042', 'enemy-300052', 'enemy-300062']);
         await query.fill('제인 도');
         assert.equal(await matches.count(), 0);
         assert.ok(await page.locator('[data-zzz-boss-empty]').isVisible());
         assert.equal(await page.locator('[data-zzz-boss-count]').innerText(), '0종');
         await query.fill('');
-        assert.equal(await matches.locator('[data-zzz-boss-link="enemy-300061"]').count(), 0, '출현 근거가 확인된 프라이데이 변형만 목록에 넣는다');
+        assert.equal(await matches.and(page.locator('[data-zzz-boss-link="enemy-300061"]')).count(), 0, '출현 근거가 확인된 프라이데이 변형만 목록에 넣는다');
         const index = page.locator('.zzz-stage-index');
         await activate(index.locator('summary'));
         const rotation = rotations.find(item => item.id === 'zzz-33-shiyu-defense-20261127');

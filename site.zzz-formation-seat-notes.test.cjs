@@ -10,6 +10,7 @@ const team = id => teams.find(row => row.id === id);
 const members = (...ids) => ids.map(agentId => ({ agentId }));
 const original = ids => Object.freeze(ids.map(id => Object.freeze({ agentId: id })));
 const notesFor = id => formationSeatNotes(team(id).members);
+const externalLink = /<a\b[^>]*\bhref="https?:\/\//i;
 const targets = rows => rows.map(({ agentId, from, target, targetId, wraps }) => [agentId, from, target, targetId, wraps]);
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 const recommendations = loadRecommendations();
@@ -64,7 +65,7 @@ test('조건부 효과와 레미엘의 기존 루멘 기준을 혼동하지 않�
   assert.deepEqual(formationSeatNotes(members('1581', '1631', '1041')), []);
 });
 
-test('실제 등록 파티에서만 짧은 자리 안내를 만들고 카드별 대상·출처를 렌더링한다', () => {
+test('등록된 편성의 자리·조건은 카드에 표시하고 해당 출처는 원본에 보존한다', () => {
   const known = new Set(agents.filter(agent => agent.releaseStatus !== 'upcoming').map(agent => agent.id));
   const applicable = new Set();
   for (const row of teams.filter(row => row.scope === 'general' || row.generalGuide)) {
@@ -88,10 +89,12 @@ test('실제 등록 파티에서만 짧은 자리 안내를 만들고 카드별 
   const brief = norma.match(/<p[^>]+data-zzz-slot-rule="1571"[^>]*>[\s\S]*?<\/p>/)[0];
   assert.match(brief, /빠른 지원/);
   assert.doesNotMatch(brief, /모자 트릭|5초|80%|딜러에게/);
-  assert.match(norma, /<details class="zzz-team-evidence"><summary>운용·근거<\/summary>[\s\S]+?모자 트릭[\s\S]+?약실 예열 80%[\s\S]+?딜러에게 넘기려면/);
-  assert.match(norma, /\/Avatars\/1571\.json/);
-  assert.equal(notesFor('severian-norma').find(note => note.agentId === '1571').kit,
+  assert.match(norma, /<details class="zzz-team-evidence"><summary>운용 자세히<\/summary>[\s\S]+?모자 트릭[\s\S]+?약실 예열 80%[\s\S]+?딜러에게 넘기려면/);
+  assert.doesNotMatch(norma, externalLink);
+  const normaNote = notesFor('severian-norma').find(note => note.agentId === '1571');
+  assert.equal(normaNote.kit,
     'https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1571.json');
+  assert.equal(normaNote.guide, 'https://www.prydwen.gg/zenless/characters/norma');
   const dual = teamTemplate(severian, 'guide-1571-1621-1631');
   assert.match(dual, /data-zzz-slot-rule="1571" data-zzz-slot-from="3" data-zzz-slot-target="2"[\s\S]*?앞자리 <strong>2번 록시·이프리타·프라이스<\/strong>/);
 
@@ -108,6 +111,8 @@ test('리카온의 잠재력 전용 안내만 본인 AS 토글에 종속되고 �
   assert.match(owner, /zzz-formation-seat-details operation-after"[\s\S]*?포위 사냥/);
   assert.match(companion, /zzz-formation-seat-note" data-zzz-slot-rule="1141"[\s\S]*?잠재력 6단계면/);
   assert.doesNotMatch(companion, /zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141"/);
-  assert.match(companion, /\/Avatars\/1141-6\.json/);
-  assert.match(companion, /20f2a252183db70a06bcd4efe80e3ec1e4a45492\/tooltip-data\/zzz\/KR\/Avatars\/1141-6\.json/);
+  assert.doesNotMatch(owner, externalLink);
+  assert.doesNotMatch(companion, externalLink);
+  assert.equal(notesFor(teamId).find(note => note.agentId === '1141').kit,
+    'https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1141-6.json');
 });
