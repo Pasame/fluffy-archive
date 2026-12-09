@@ -304,6 +304,13 @@ test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고�
     assert.equal(createHash('sha256').update(binary).digest('hex'), asset.sha256, asset.name)
     paths.add(asset.path)
   }
+  const indicators = require('./site/zzz-ability-indicator-assets.json')
+  source(indicators.source)
+  for (const icon of Object.values(indicators.indicators)) {
+    assert.match(icon.path, /^site\/assets\/zzz\/abilities\/(?:met|unmet)\.webp$/)
+    assert.equal(createHash('sha256').update(fs.readFileSync(path.join(__dirname, icon.path))).digest('hex'), icon.sha256)
+    paths.add(icon.path)
+  }
   const dir = path.join(__dirname, 'site/assets/zzz')
   for (const file of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
     if (file.isFile()) {

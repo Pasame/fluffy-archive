@@ -91,7 +91,9 @@ function buildArchive(root, art) {
   const zzzAssets = loadCatalogAssets(root);
   const agentProfiles = loadAgentProfiles({ root, docs, roster: zzzRoster, catalogAssets: zzzAssets });
   const zzzSchedules = calendar.events.filter(event => event.game === 'zzz' && event.type === 'endgame');
-  const zzzPartyStyles = fs.readFileSync(path.join(root, 'site/zzz-recommendations.css'), 'utf8');
+  const styles = (...files) => files.map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n');
+  const zzzPartyStyles = styles('zzz-recommendations.css', 'zzz-lineup-choices.css');
+  const zzzRoomStyles = styles('zzz-room-planner.css', 'zzz-room-planner-extra.css');
   const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
   const zzzBangbooStyles = fs.readFileSync(path.join(root, 'site/zzz-bangboo.css'), 'utf8');
   const zzzBossStyles = fs.readFileSync(path.join(root, 'site/zzz-boss-atlas.css'), 'utf8');
@@ -99,7 +101,10 @@ function buildArchive(root, art) {
     .map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n');
   const catalogNavigationScript = fs.readFileSync(path.join(root, 'site/catalog-navigation.js'), 'utf8').trimEnd();
   const zzzProfileVersion = assetVersion('zzz-agent-profile.js');
-  const zzzFormationVersion = assetVersion('zzz-formation-selector.js');
+  const zzzSquadDataScript = 'zzz-squad-data.generated.js';
+  const zzzSquadData = JSON.parse(fs.readFileSync(path.join(root, 'site/zzz-additional-abilities.json'), 'utf8'));
+  write('site/' + zzzSquadDataScript, '// Generated from zzz-additional-abilities.json by build.js.\nwindow.zzzSquadAbilityData = ' + JSON.stringify(zzzSquadData) + ';\n');
+  const fieldScript = (prefix, name) => `\n<script src="${prefix}site/${name}?v=${assetVersion(name)}" defer></script>`;
   const catalogs = loadRegisteredCatalogs(root, games);
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const hsrRoster = JSON.parse(fs.readFileSync(path.join(root, 'site/hsr-roster.json'), 'utf8'));
@@ -309,6 +314,10 @@ function buildArchive(root, art) {
     const toolAssets = toolModule
       ? `    <link rel="stylesheet" href="${prefix}site/${toolModule}.css?v=${assetVersion(toolModule + '.css')}">\n    <script src="${prefix}site/${toolModule}.js?v=${assetVersion(toolModule + '.js')}" defer></script>\n`
       : '';
+    const squadPage = catalogGame === 'zzz' && /\bdata-zzz-(?:team=|room-planner\b)/.test(body);
+    const squadStyles = squadPage ? `\n    <link rel="stylesheet" href="${prefix}site/zzz-squad-badges.css?v=${assetVersion('zzz-squad-badges.css')}">` : '';
+    const squadScripts = squadPage ? ['zzz-additional-abilities.js', zzzSquadDataScript, 'zzz-squad-badges.js']
+      .map(name => fieldScript(prefix, name)).join('') : '';
 
     return `<!doctype html>
 <html lang="ko">
@@ -334,7 +343,7 @@ function buildArchive(root, art) {
 ${catalogNavigationScript}
     </script>` : ''}
     <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
-${pageStyles}</style>` : ''}${legacyScript}${catalogGame === 'hsr' ? `
+${pageStyles}</style>` : ''}${squadStyles}${legacyScript}${catalogGame === 'hsr' ? `
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>` : ''}
     <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>
 ${toolAssets}  </head>
@@ -358,7 +367,7 @@ ${toolAssets}  </head>
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1">${body}</main>
+    <main id="main" tabindex="-1">${body}${squadScripts}</main>
     <footer class="site-footer">
       <a class="footer-brand" href="${prefix}index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>
@@ -531,7 +540,6 @@ ${toolAssets}  </head>
 
   const bossPageOptions = { recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, catalogAssets: zzzAssets, escape };
   const bossStyles = [zzzCatalogStyles, zzzPartyStyles, zzzBossStyles, zzzBangbooStyles].join('\n');
-  const fieldScript = (prefix, name) => `\n<script src="${prefix}site/${name}?v=${assetVersion(name)}" defer></script>`;
   const bossPortrait = boss => catalogAssetPath(zzzAssets, 'bosses', boss.id) || boss.image;
   write(bossAtlasPath, layout({
     title: '젠레스 존 제로 보스 도감',
@@ -540,7 +548,7 @@ ${toolAssets}  </head>
     active: 'games',
     canonicalPath: bossAtlasPath,
     ogImage: gameImage('zzz'),
-    pageStyles: bossStyles + '\n' + fs.readFileSync(path.join(root, 'site/zzz-room-planner.css'), 'utf8'),
+    pageStyles: bossStyles + '\n' + zzzRoomStyles,
     catalogGame: 'zzz',
     body: bossAtlasPage({ ...bossPageOptions, prefix: '../../../' }).replace(/^[ \t]+$/gm, '') + fieldScript('../../../', 'zzz-bosses.js')
       + fieldScript('../../../', 'zzz-encounter-links.js') + fieldScript('../../../', 'zzz-room-planner.js'),
@@ -585,7 +593,8 @@ ${toolAssets}  </head>
       catalogGame: 'zzz',
       body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor, skillBook: zzzSkillBook, potential: zzzPotential[agent.id],
         prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion }).replace(/^[ \t]+$/gm, '')
-        + (teamHtml.includes('data-zzz-formation-data') ? `\n<script src="${prefix}site/zzz-formation-selector.js?v=${zzzFormationVersion}" defer></script>` : '')
+        + (teamHtml.includes('data-zzz-formation-manual') ? fieldScript(prefix, 'zzz-bangboo.js') : '')
+        + (teamHtml.includes('data-zzz-formation-data') ? fieldScript(prefix, 'zzz-formation-selector.js') : '')
         + (teamHtml ? fieldScript(prefix, 'zzz-encounter-links.js') : ''),
     }));
   }

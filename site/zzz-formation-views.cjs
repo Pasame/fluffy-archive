@@ -1,5 +1,6 @@
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { catalogAssetPath } = require('./zzz-catalog-icons.cjs');
+const { manualBangbooData } = require('./zzz-bangboo.cjs');
 
 function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamCard, catalogAssets }) {
   const groups = catalog.groups.filter(group => group.entries.length);
@@ -16,6 +17,7 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
   ]);
   const payload = {
     agent: agent.id,
+    ...(manual.length && { manualBangboo: manualBangbooData(prefix, [agent.id, ...manual.map(item => item.id)]) }),
     roleIcons: Object.fromEntries(Object.entries({ damage: '강공', stun: '격파', support: '지원', anomaly: '이상', rupture: '명파', shatter: '단조' }).map(([key, name]) =>
       [key, catalogAssetPath(catalogAssets, 'specialties', name)]).filter(([, file]) => file).map(([key, file]) => [key, prefix + file])),
     groups: groups.map(group => ({
@@ -58,9 +60,10 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
     '<div data-zzz-formation-controls hidden></div>' +
     '<p class="sr-only" aria-live="polite" data-zzz-formation-status></p>' +
     (manual.length ? '<details class="zzz-formation-manual" data-zzz-formation-manual hidden><summary>다른 이상 직접 선택</summary>' +
-      '<p>추천 목록과 별개로 3이상 조건만 확인합니다.</p><div class="zzz-formation-manual-picks">' +
+      '<p>추천 편성을 바꾸지 않고, 직접 고른 세 명의 3이상·추가 능력·방부 조건을 확인합니다.</p><div class="zzz-formation-manual-picks">' +
       manualChoices('다른 이상 1') + manualChoices('다른 이상 2') +
-      '</div><p role="status" data-zzz-formation-manual-status>다른 이상 두 명을 선택하세요.</p></details>' : '') +
+      '</div><p role="status" data-zzz-formation-manual-status>다른 이상 두 명을 선택하세요.</p>' +
+      '<div data-zzz-formation-manual-abilities hidden></div><div data-zzz-formation-manual-bangboo hidden></div></details>' : '') +
     entries.map(entry => '<template data-zzz-formation-template="' + escape(entry.team.id) + '">' + asCard(entry) + '</template>').join('') +
     (entries.length > 1 ? '<noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul>' +
     entries.slice(1).map(({team, operation}) => '<li><strong>' + escape(team.name) + '</strong>' +

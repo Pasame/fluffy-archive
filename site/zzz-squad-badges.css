@@ -1,0 +1,122 @@
+.zzz-squad-ability-count {
+  display: inline-block;
+  margin-inline-start: .35rem;
+  padding: .1rem .4rem;
+  border: 1px solid var(--line, #777);
+  border-radius: .55rem;
+  color: var(--muted, #555);
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.zzz-squad-ability-seat { position: relative; }
+.zzz-squad-ability-badge {
+  position: absolute;
+  inset-block-start: var(--zzz-squad-badge-top, 0);
+  inset-inline-start: var(--zzz-squad-badge-left, calc(50% + 6px));
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text, #333);
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 1;
+}
+[data-zzz-team-primary].zzz-squad-ability-seat { --zzz-squad-badge-top: 2px; }
+[data-zzz-squad-seat].zzz-squad-ability-seat { --zzz-squad-badge-left: calc(50% + 8px); }
+.zzz-squad-ability-badge::before {
+  content: '';
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1px solid var(--line, #777);
+  border-radius: 50%;
+  background: var(--surface, white) center / 100% no-repeat;
+  font: 700 .73rem/18px system-ui, sans-serif;
+}
+.zzz-squad-ability-badge[data-zzz-ability-state="met"]::before {
+  background-image: url("assets/zzz/abilities/met.webp");
+}
+.zzz-squad-ability-badge[data-zzz-ability-state="unmet"]::before {
+  background-image: url("assets/zzz/abilities/unmet.webp");
+}
+.zzz-squad-ability-badge[data-zzz-ability-state="unknown"]::before { content: '?'; }
+.zzz-squad-ability-badge:hover::before,
+.zzz-squad-ability-badge[aria-expanded="true"]::before { border-color: var(--accent, #294f91); }
+.zzz-squad-ability-badge:focus-visible { outline: 2px solid var(--accent, #294f91); outline-offset: 1px; }
+.zzz-squad-ability-detail {
+  position: fixed;
+  inset: auto;
+  z-index: 10000;
+  box-sizing: border-box;
+  inline-size: min(22rem, calc(100vw - 16px));
+  max-block-size: min(24rem, var(--zzz-squad-ability-available-height, calc(100dvh - 16px)));
+  margin: 0;
+  padding: .8rem .9rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line, #888);
+  border-radius: .75rem;
+  background: var(--surface, #fff);
+  color: var(--text, #222);
+  box-shadow: 0 .35rem 1.2rem #0003;
+  text-align: start;
+  font-size: .81rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.zzz-squad-ability-detail[hidden] { display: none; }
+.zzz-squad-ability-detail p { margin: .32rem 0; }
+.zzz-squad-ability-detail__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 .65rem;
+}
+.zzz-squad-ability-detail__title { font-size: .94rem; }
+.zzz-squad-ability-detail__state { color: var(--muted, #555); font-size: .74rem; font-weight: 650; }
+.zzz-squad-ability-detail__state[data-zzz-ability-state="met"] { color: var(--accent, #294f91); }
+.zzz-squad-ability-detail__name { margin-block: .25rem; font-weight: 650; }
+.zzz-squad-ability-detail__matches,
+.zzz-squad-ability-detail__note { color: var(--muted, #555); }
+.zzz-squad-ability-detail__effects { display: grid; gap: .35rem; margin: .4rem 0 0; padding-inline-start: 1.03rem; }
+.zzz-squad-ability-detail__effects li > span { display: block; }
+.zzz-squad-manual-members {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .25rem;
+  margin: .35rem 0;
+  padding: 0;
+  list-style: none;
+}
+.zzz-squad-manual-members li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .24rem;
+  text-align: center;
+  font-size: .78rem;
+}
+.zzz-squad-manual-members img {
+  border-radius: 50%;
+  background: var(--soft, #eee);
+}
+@media (max-width: 520px) {
+  .zzz-team-members--with-alternatives [data-zzz-team-primary].zzz-squad-ability-seat {
+    --zzz-squad-badge-left: 32px;
+  }
+}
+@media (pointer: coarse) {
+  .zzz-squad-ability-badge { inline-size: 32px; block-size: 32px; }
+}
+@media (forced-colors: active) {
+  .zzz-squad-ability-badge[data-zzz-ability-state="met"]::before { content: '✓'; background-image: none; }
+  .zzz-squad-ability-badge[data-zzz-ability-state="unmet"]::before { content: '×'; background-image: none; }
+}

@@ -18,6 +18,21 @@ const groupCounts = catalog => Object.fromEntries(catalog.groups.map(item => [it
 const allEntries = catalog => catalog.groups.flatMap(item => item.entries);
 const memberIds = team => team.members.map(member => member.agentId);
 
+test('남궁우의 등록 격파 + 지원 18편성은 실제 10딜러의 강공·이상 특성만, 이상 연계는 실제 3이상만 제공한다', () => {
+  const catalog = forAgent('1511');
+  for (const [id, expectedTeams, expectedDealers, specialties] of [
+    ['stun-support', 18, 10, ['강공', '이상']], ['anomaly', 3, 3, ['이상']],
+  ]) {
+    const family = group(catalog, id);
+    assert.equal(family.mode, 'lead');
+    assert.equal(family.entries.length, expectedTeams);
+    const candidates = [...new Set(family.entries.map(({ picks }) => picks[0]))];
+    assert.equal(candidates.length, expectedDealers);
+    assert.deepEqual([...new Set(candidates.map(id => roster.get(id).specialty))].sort(), specialties);
+    assert.ok(family.entries.every(({ team, picks }) => team.members[0].agentId === picks[0]));
+  }
+});
+
 test('현재 자료실의 64명, 범용 546조와 별도 범용 근거가 있는 회차 1조를 빠짐없이 한 번씩 연결한다', () => {
   const all = new Set();
   const published = agents.filter(agent => agent.releaseStatus !== 'upcoming');

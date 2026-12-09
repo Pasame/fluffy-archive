@@ -72,18 +72,27 @@ async function verifyRemielle(page, address, activate) {
   assert.equal(await f.current.locator('[data-zzz-slot-rule="' + ids.remielle + '"]').count(), 0);
 
   const manual = f.root.locator('[data-zzz-formation-manual]');
-  await activate(manual.locator('summary'));
+  await activate(manual.locator(':scope > summary'));
   const slots = manual.locator('select');
   await slots.nth(0).selectOption('1641'); // 피닉스
   assert.equal(await slots.nth(1).locator('option:disabled').getAttribute('value'), '1641');
   await slots.nth(1).selectOption(ids.burnice);
-  assert.match(await manual.locator('[role="status"]').innerText(), /3이상 조건 충족/);
-  const faces = manual.locator('img:visible');
+  assert.match(await manual.locator('[data-zzz-formation-manual-status]').innerText(), /3이상 조건 충족/);
+  const faces = manual.locator('.zzz-manual-choice img:visible');
   assert.deepEqual(await Promise.all([0, 1].map(i => portraitUrl(faces.nth(i)))), [address(atlas.get('1641').portrait), address(atlas.get(ids.burnice).portrait)]);
+  const manualBoo = manual.locator('[data-zzz-formation-manual-bangboo] [data-zzz-bangboo-id="54023"]');
+  assert.match(await manualBoo.innerText(), /아리엘.*발동 조건 · 레미엘 댄 1명/s);
+  assert.equal(new URL(await manualBoo.evaluate(link => link.href)).searchParams.get('party'), '1581,1641,1171');
+  const manualUrl = await manualBoo.evaluate(link => link.href);
+  await Promise.all([page.waitForURL(manualUrl), activate(manualBoo)]);
+  assert.match(await page.locator('[data-zzz-bangboo-party-status]').innerText(), /레미엘.*피닉스.*버니스.*편성 조건 충족/s);
+  await Promise.all([page.waitForURL(shared), activate(page.locator('[data-zzz-catalog-return]'))]);
+  await page.waitForFunction(() => document.activeElement?.dataset.zzzBangbooId === '54023');
+  assert.deepEqual(await slots.evaluateAll(fields => fields.map(field => field.value)), ['1641', ids.burnice]);
   assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '25');
   await f.expect(selected, [ids.promeia, ids.remielle, '1221']);
   assert.equal(page.url(), shared);
-  await activate(manual.locator('summary'));
+  await activate(manual.locator(':scope > summary'));
   const archive = page.locator('#recommended-teams details').filter({ has: page.getByText('별도 실전 기록', { exact: true }) });
   await activate(archive.locator(':scope > summary'));
   assert.match(await archive.innerText(), /레미엘·피닉스·버니스/);
@@ -123,16 +132,29 @@ async function verifySupportLead(page, address, activate, touch) {
   assert.equal((await f.roster())[2], aftershockLineups.at(-1));
   const group = f.group('stun-support');
   const placeholder = group.locator('[data-zzz-formation-lead-placeholder]');
-  assert.match(await placeholder.innerText(), /딜러 선택/);
+  assert.deepEqual(await placeholder.locator('[data-zzz-formation-dealer-specialty]').evaluateAll(
+    nodes => nodes.map(node => node.dataset.zzzFormationDealerSpecialty)), ['강공', '이상', '명파', '단조']);
   assert.equal(await placeholder.count(), 1);
   await page.goto(address(profile + '?formation=guide-1211-1361-1631#recommended-teams'));
   await f.expect('guide-1211-1361-1631', [ids.severian, ids.trigger, ids.rina]);
   assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '57');
-  assert.equal(await f.seat(ids.trigger).locator('button:visible').count(), 0);
+  assert.equal(await f.seat(ids.trigger).locator('[data-zzz-formation-open], [data-zzz-formation-direct]').count(), 0);
   assert.equal(await placeholder.count(), 0);
   const opener = f.root.locator('[data-zzz-formation-open="finder"]');
+  assert.equal(await opener.innerText(), '딜러 교체');
+  assert.ok(await opener.evaluate(button => button.previousElementSibling?.matches('a.zzz-team-person-link')));
   const before = page.url();
+  const leadTop = await opener.evaluate(button => button.getBoundingClientRect().top + window.scrollY);
   await activate(opener);
+  assert.equal(await opener.evaluate(button => button.getBoundingClientRect().top + window.scrollY), leadTop,
+    '딜러 위치를 아래로 밀지 않고 패널은 편성 안에 열린다');
+  assert.ok(await f.current.locator('#zzz-formation-finder-panel').isVisible());
+  if (!touch) {
+    await page.keyboard.press('Tab');
+    assert.match(await page.locator(':focus').getAttribute('data-formation-focus'), /^find:lead:/);
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await opener.evaluate(button => button === document.activeElement));
+  }
   const finderChoices = f.root.locator('[data-formation-focus^="find:lead:"]:visible');
   const expectedLeads = new Set((await f.payload()).groups.find(group => group.id === 'stun-support').entries.map(item => item.picks[0]));
   assert.ok(expectedLeads.size > 4);
@@ -189,6 +211,26 @@ async function verifySupportLead(page, address, activate, touch) {
   assert.match(await f.current.locator('[data-zzz-formation-condition]').textContent(), /남궁우의 궁극기/);
   await page.reload();
   await f.expect('aria-yuzuha', ['1501', '1511', '1411']);
+  await page.goto(address('games/zzz/agents/1511/index.html#recommended-teams'));
+  const nangong = formation(page);
+  const twoKinds = nangong.group('stun-support');
+  assert.match(await twoKinds.innerText(), /딜러 10명 · 18개 편성/);
+  assert.deepEqual(await twoKinds.locator('[data-zzz-formation-dealer-specialty]').evaluateAll(
+    nodes => nodes.map(node => node.dataset.zzzFormationDealerSpecialty)), ['강공', '이상']);
+  const anomaly = nangong.group('anomaly');
+  assert.match(await anomaly.innerText(), /딜러 3명 · 3개 편성/);
+  assert.equal(await anomaly.locator('[data-zzz-formation-dealer-specialty]').getAttribute('data-zzz-formation-dealer-specialty'), '이상');
+  await activate(twoKinds);
+  const nangongOpener = nangong.current.getByRole('button', { name: '딜러 교체', exact: true });
+  if (touch) await activate(nangongOpener);
+  else {
+    await nangongOpener.press('ArrowDown');
+    assert.match(await page.locator(':focus').getAttribute('data-formation-focus'), /^find:lead:/);
+  }
+  assert.equal(await nangong.root.locator('[data-formation-focus^="find:lead:"]:visible').count(), 10);
+  await activate(anomaly);
+  await activate(nangong.current.getByRole('button', { name: '딜러 교체', exact: true }));
+  assert.equal(await nangong.root.locator('[data-formation-focus^="find:lead:"]:visible').count(), 3);
   await checkPortalWidth(page);
 }
 

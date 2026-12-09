@@ -14,6 +14,7 @@ const { resolveParty } = require('./site/zzz-bangboo.js');
 const get = id => bangbooEntries.find(item => item.id === id);
 const ids = result => [result.representative, ...result.alternatives].filter(Boolean).map(({item}) => item.id);
 const chipIds = html => [...html.matchAll(/data-zzz-bangboo-id="(\d+)"/g)].map(([, id]) => id);
+const chipConditions = html => [...html.matchAll(/<small>([\s\S]*?)<\/small>/g)].map(([, value]) => value.replace(/<[^>]+>/g, ''));
 const payload = id => JSON.parse(renderBangbooDetail(id).match(/data-zzz-bangboo-context>([^<]+)</)[1]);
 
 test('the Korean live 3.4 combat roster includes both newcomers and all event Bangboo, with no placeholder rows', () => {
@@ -149,7 +150,7 @@ test('Mercury needs both eligible Defense Force members and native Aftershock, P
   const upgraded = renderBangbooTeamCard(plugbooOnly, { stars: { 54019: 3 } });
   assert.deepEqual(chipIds(upgraded), ['54019', '54008']);
   assert.match(upgraded, /bstar=54019\.3/);
-  assert.match(upgraded, /<small>여진 연계<\/small>/);
+  assert.deepEqual(chipConditions(upgraded), ['발동 조건 · 방위군 1명', '발동 조건 · 전기 2명']);
   assert.match(upgraded, /방위군 소속 1명 이상과 여진 명중 · 3★ 기준/);
 });
 
@@ -175,9 +176,9 @@ test('base elements, additional factions and attack type use game conditions, bu
 });
 
 test('generic options cover specific needs while leaving Sharpness and Adrenaline untouched', () => {
-  const claret = recommendBangboo(['1611', '1571', '1211']);
+  const claret = recommendBangboo(['1611', '1571', '1031']);
   assert.deepEqual(ids(claret), ['53004', '53012']);
-  assert.match(claret.alternatives[0].reason, /노르마.*알렉산드리나.*단조의 예리에는 적용되지 않습니다\./);
+  assert.match(claret.alternatives[0].reason, /노르마.*니콜.*단조의 예리에는 적용되지 않습니다\./);
   assert.doesNotMatch(claret.alternatives[0].reason, /클라렛/);
   assert.match(claret.representative.reason, /50%를 넘긴 적/);
   const rupture = recommendBangboo(['1371', '1481', '1451']);
@@ -187,9 +188,9 @@ test('generic options cover specific needs while leaving Sharpness and Adrenalin
   assert.match(defensive.representative.reason, /방부 콤보 명중/);
   const fewEnergyUsers = recommendBangboo(['1051', '1371', '1311']);
   assert.ok(!ids(fewEnergyUsers).includes('53012'));
-  const html = renderBangbooTeamCard(['1611', '1571', '1211']);
+  const html = renderBangbooTeamCard(['1611', '1571', '1031']);
   assert.deepEqual(chipIds(html), ['53004']);
-  assert.match(html, /범용 · 그로기 보조/);
+  assert.deepEqual(chipConditions(html), ['발동 조건 · 격파 1명']);
   assert.match(html, /data-zzz-bangboo-kind="fallback"/);
   assert.doesNotMatch(html, /대표|대체 ·|스킬 근거|https:/);
 });
@@ -220,7 +221,11 @@ test('formation header chips link from both portrait and name and preserve the s
   assert.match(single, /data-zzz-bangboo-team-id="aria-yuzuha"/);
   assert.deepEqual(chipIds(single), ['54010']);
   assert.match(single, /54010\/index.html\?party=1501%2C1511%2C1411&amp;boos=54010%2C54009[^\"]*/);
-  assert.match(single, /<a [^>]+aria-label="팬팬 추천 방부 상세[^\"]+AOD 소속 2명 이상"[^>]*><img [^>]+alt=""[^>]*><span [^>]+><strong>팬팬<\/strong><small>AOD 2명<\/small><\/span><\/a>/);
+  assert.match(single, /<a [^>]+aria-label="팬팬 추천 방부 상세[^\"]+AOD 소속 2명 이상"[^>]*><img [^>]+alt=""[^>]*><span [^>]+><strong>팬팬<\/strong>/);
+  assert.deepEqual(chipConditions(single), ['발동 조건 · AOD 2명']);
+  const { factions } = require('./site/zzz-catalog-assets.json');
+  assert.ok(single.includes(`class="zzz-bangboo-faction-icon" src="${prefix + factions.AOD.path}" alt=""`));
+  assert.ok(renderBangbooDetail('54010', { prefix }).includes(`class="zzz-bangboo-faction-icon" src="${prefix + factions.AOD.path}" alt=""`));
   assert.doesNotMatch(single, /대표|대체 ·|https:|tabindex=/);
   assert.doesNotMatch(renderBangbooTeamCard(['1501', '1171', '1411']), /data-zzz-bangboo-id="54010"/);
 
@@ -233,12 +238,52 @@ test('formation header chips link from both portrait and name and preserve the s
     assert.equal(link.searchParams.get('party'), '1381,1361,1301');
     assert.equal(link.searchParams.get('boos'), '54019,54008');
   }
-  assert.match(duo, /<small>여진 연계<\/small>/);
+  assert.deepEqual(chipConditions(duo), ['발동 조건 · 방위군 2명', '발동 조건 · 전기 2명']);
+  assert.ok(duo.includes(`src="${prefix + factions['방위군'].path}" alt=""`));
   assert.match(duo, /방위군 소속 2명 이상과 여진 명중/);
-  assert.match(duo, /<small>전기 이상 축적<\/small>/);
   assert.match(duo, /전기 속성 2명 이상/);
   assert.doesNotMatch(duo, /https:|tabindex=/);
   assert.equal(renderBangbooTeamCard(['1051', '1371', '1611']), '');
+  const remielle = renderBangbooTeamCard(['1581', '1411', '1511']);
+  assert.match(remielle, /<strong>아리엘<\/strong>/);
+  assert.deepEqual(chipConditions(remielle), ['발동 조건 · 레미엘 댄 1명']);
+  assert.doesNotMatch(remielle, /zzz-bangboo-faction-icon/);
+});
+
+test('클라렛의 전기 2명 편성에서만 감전 축적용 플러그부를 제시한다', () => {
+  for (const second of ['1621', '1571']) {
+    const withRina = ['1611', second, '1211'];
+    const comparison = recommendBangboo(withRina);
+    assert.equal(comparison.representative.item.id, '54022');
+    assert.equal(comparison.featuredAlternative.item.id, '54008');
+    assert.deepEqual(chipIds(renderBangbooTeamCard(withRina)), ['54022', '54008']);
+    assert.match(comparison.featuredAlternative.reason, /플러그부 자신의 콤보 스킬.*전기 이상 축적만/);
+    assert.match(comparison.featuredAlternative.reason, /절상·예리를 직접 강화하지 않습니다/);
+    assert.match(comparison.featuredAlternative.source[1], /prydwen\.gg\/zenless\/characters\/claret$/);
+    const detail = resolveParty(payload('54008'), new URLSearchParams({ party: withRina.join(',') }));
+    assert.equal(detail.selected.matching, 2);
+    assert.equal(detail.alternatives[0].id, '54022');
+    assert.ok(!detail.alternatives[0].recipients.includes('클라렛'));
+  }
+  const withRobin = ['1611', '1621', '1661'];
+  assert.equal(gameMatch('54008', withRobin, { star: 3 }), false);
+  assert.deepEqual(chipIds(renderBangbooTeamCard(withRobin)), ['54025']);
+  assert.ok(!ids(recommendBangboo(withRobin)).includes('54008'));
+  assert.equal(resolveParty(payload('54008'), new URLSearchParams({ party: withRobin.join(',') })).selected.reason, undefined);
+});
+
+test('현재 조건을 못 채운 방부는 3★로 실제 적용되는 경우에만 별도로 비교한다', () => {
+  const party = '1381,1251,1311';
+  const plugboo = resolveParty(payload('54008'), new URLSearchParams({ party }));
+  assert.deepEqual(plugboo.alternatives, []);
+  assert.deepEqual(plugboo.upgradedAlternatives.map(row => row.id), ['54019']);
+  const mercury = plugboo.upgradedAlternatives[0];
+  assert.deepEqual([mercury.required, mercury.matching, mercury.star], [1, 1, 3]);
+  assert.match(mercury.query, /bstar=54019\.3/);
+  const follow = resolveParty(payload('54019'), new URLSearchParams(mercury.query));
+  assert.deepEqual(follow.alternatives.map(row => row.id), ['54008']);
+  assert.deepEqual(follow.upgradedAlternatives.map(row => row.id), []);
+  assert.equal(gameMatch('54008', party.split(','), { star: 3 }), true, '3★ does not alter Plugboo’s two Electric condition');
 });
 
 test('detail routes preserve the chosen trio and only show usable alternatives', () => {
@@ -304,10 +349,12 @@ test('all registered trios use unique and eligible candidates, never global fill
     const items = [representative, ...alternatives].filter(Boolean);
     assert.equal(new Set(items.map(row => row.item.id)).size, items.length);
     assert.ok(items.length <= 3);
-    const double = representative.item.id === '54019' && team.members.some(member => member.agentId === '1381') && gameMatch('54008', team.members);
+    const double = representative.item.id !== '54008' && gameMatch('54008', team.members) &&
+      (team.members.some(member => member.agentId === '1611') ||
+        (representative.item.id === '54019' && team.members.some(member => member.agentId === '1381')));
     if (double) dual++;
     assert.equal(Boolean(featuredAlternative), double, team.id);
-    assert.deepEqual(chipIds(renderBangbooTeamCard(team.members)), double ? ['54019', '54008'] : [representative.item.id], team.id);
+    assert.deepEqual(chipIds(renderBangbooTeamCard(team.members)), double ? [representative.item.id, '54008'] : [representative.item.id], team.id);
     for (const row of items) {
       assert.ok(gameMatch(row.item.id, team.members), `${team.id}: ${row.item.name} condition must match`);
       assert.ok(row.reason && row.evidence);
@@ -325,5 +372,5 @@ test('all registered trios use unique and eligible candidates, never global fill
       }
     }
   }
-  assert.equal(dual, 15, '0호·엔비의 여진 대표 + 전기 축적 대체가 두 칩으로 표시되는 등록 편성');
+  assert.equal(dual, 23, '0호·엔비의 여진 및 클라렛의 전기 2명 예외만 두 칩으로 표시되는 등록 편성');
 });

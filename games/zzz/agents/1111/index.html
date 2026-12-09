@@ -760,8 +760,101 @@
   .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
+.zzz-formation-dealer-specialties {
+  max-inline-size: none;
+  border-style: solid;
+  background: #393741;
+  color: #fff;
+}
+.zzz-formation-dealer-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: .6875rem;
+  line-height: 1;
+}
+.zzz-formation-dealer-icons > img { inline-size: 15px; block-size: 15px; }
+.zzz-formation-seat-actions img.zzz-formation-role-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #393741;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.zzz-formation-dealer-toggle {
+  justify-content: center;
+  margin: 1px 0;
+  min-width: min(100%, 72px);
+  padding-inline: 4px;
+  text-align: center;
+  word-break: keep-all;
+}
+.zzz-formation-pair-slot-change {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.35;
+}
+[data-zzz-formation-manual-bangboo] { margin-block-start: 8px; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chips { justify-content: flex-start; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chip img { object-fit: contain; }
+@media (max-width: 480px) {
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
+    inline-size: auto;
+    max-inline-size: 6.75rem;
+  }
+  .zzz-team-bangboo-chip:only-child { max-inline-size: 10rem; }
+  .zzz-team-bangboo-copy small { overflow-wrap: normal; word-break: keep-all; }
+}
+@media (max-width: 350px) {
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:only-child) {
+    grid-template-columns: minmax(0, 1fr) fit-content(7rem);
+    align-items: start;
+  }
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zzz-team-heading h4 { line-height: 1.35; word-break: keep-all; }
+  .zzz-team-heading h4 .zzz-team-scope {
+    display: inline-block;
+    margin-inline: 0 4px;
+    font-size: .75rem;
+  }
+  .zzz-team-heading h4 .zzz-squad-ability-count {
+    margin-inline-start: 0;
+    padding-inline: .3rem;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1fr);
+    max-inline-size: 7rem;
+    padding-inline: 4px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child > img {
+    inline-size: 23px;
+    block-size: 23px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child small {
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 .zzz-profile-back { justify-self: start; margin: 0; }
 .zzz-profile-heading > .profile-portrait { object-fit: cover; }
+.zzz-profile-affiliation { display: flex; align-items: center; gap: .35em; min-inline-size: 0; }
+.zzz-profile-faction-mark {
+  display: block;
+  flex: none;
+  inline-size: 22px;
+  block-size: auto;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 1px;
+  border-radius: 20%;
+  background: #36343d;
+  object-fit: contain;
+}
 .zzz-profile-facts {
   display: flex;
   flex-wrap: wrap;
@@ -770,7 +863,7 @@
   margin: 5px 0 0;
   font-size: .875rem;
 }
-.zzz-profile-facts div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.zzz-profile-facts div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
 .zzz-profile-facts dd { margin: 0; }
 .zzz-profile-section > p { margin: 6px 0; }
@@ -873,6 +966,23 @@
 .zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
 .zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
 .zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
+.zzz-bangboo-compare-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.zzz-bangboo-compare-grid .zzz-bangboo-tile { align-items: start; padding: 10px; }
+.zzz-bangboo-compare-grid .zzz-bangboo-effect-hint { margin-block-start: 4px; }
+.zzz-bangboo-comparison-reason { display: block; margin-block-start: 6px; font-size: .8125rem; line-height: 1.45; }
+.zzz-bangboo-evidence { white-space: normal; font-size: .8125rem; }
+.zzz-bangboo-inline-condition { display: inline; overflow-wrap: anywhere; }
+small.zzz-bangboo-inline-condition { display: block; }
+.zzz-bangboo-inline-condition > img.zzz-bangboo-faction-icon {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 3px;
+  vertical-align: -.15em;
+  border-radius: 3px;
+  background: #393741;
+  object-fit: contain;
+}
 .zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
 .zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
 .zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
@@ -883,8 +993,11 @@
   .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
   .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
   .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .zzz-bangboo-compare-grid { grid-template-columns: 1fr; }
+  .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
     <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
@@ -916,7 +1029,7 @@
       <span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" aria-hidden="true"><img src="../../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="character-rank-label">A급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>전기</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>강공</span></span></span></span>
 
       <dl class="zzz-profile-facts">
-          <div><dt>소속</dt><dd>벨로보그 중공업</dd></div>
+          <div><dt>소속</dt><dd class="zzz-profile-affiliation"><img class="zzz-profile-faction-mark" data-zzz-profile-faction="factions-belobog" src="../../../../site/assets/zzz/factions/belobog.webp" alt="" width="22" height="22" decoding="async"><span>벨로보그 중공업</span></dd></div>
           <div><dt>한국 출시일</dt><dd><time datetime="2024-07-04">2024-07-04</time></dd></div>
         </dl>
       <p class="profile-role zzz-profile-role">폭발 상태 감전 추격</p>
@@ -1141,7 +1254,7 @@
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
       <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="13"><script type="application/json" data-zzz-formation-data>{"agent":"1111","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1111"],"entries":[{"id":"anton-anby","picks":["1011","1211"],"flexible":false},{"id":"guide-1101-1111-1121","picks":["1101","1121"],"flexible":false},{"id":"guide-1111-1211-1481","picks":["1481","1211"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1011","toAgentId":"1481"}]}]},{"id":"guide-1011-1031-1111","picks":["1011","1031"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1031"}]}]},{"id":"guide-1111-1251-1311","picks":["1251","1311"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"청의가 그로기 약체화 배율을 쌓아 격파한다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1011","toAgentId":"1251"},{"slot":3,"fromAgentId":"1211","toAgentId":"1311"}]}]},{"id":"guide-1111-1311-1481","picks":["1481","1311"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1011","toAgentId":"1481"},{"slot":3,"fromAgentId":"1211","toAgentId":"1311"}]}]},{"id":"guide-1111-1311-1361","picks":["1361","1311"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1011","toAgentId":"1361"},{"slot":3,"fromAgentId":"1211","toAgentId":"1311"}]}]},{"id":"guide-1111-1121-1251","picks":["1251","1121"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"청의가 그로기 약체화 배율을 쌓아 격파한다. 벤이 패링 뒤 실드를 제공한다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1011","toAgentId":"1251"},{"slot":3,"fromAgentId":"1211","toAgentId":"1121"}]}]},{"id":"guide-1071-1111-1251","picks":["1251","1071"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"청의가 그로기 약체화 배율을 쌓아 격파한다. 카이사르가 실드로 공격 중단을 막고 공격력을 보탠다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1011","toAgentId":"1251"},{"slot":3,"fromAgentId":"1211","toAgentId":"1071"}]}]},{"id":"guide-1111-1121-1361","picks":["1361","1121"],"flexible":false,"transitions":[{"fromTeamId":"anton-anby","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 벤이 패링 뒤 실드를 제공한다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1011","toAgentId":"1361"},{"slot":3,"fromAgentId":"1211","toAgentId":"1121"}]}]}]},{"id":"paired-damage","label":"복수 딜러 연계","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1111"],"entries":[{"id":"anton-shock","picks":["1181","1211"],"flexible":true},{"id":"guide-1111-1311-1461","picks":["1461","1311"],"flexible":true},{"id":"guide-1111-1491-1521","picks":["1521","1491"],"flexible":true}]}],"teams":{"anton-anby":{"name":"앤톤 전기 격파","members":["1111","1011","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1101-1111-1121":{"name":"앤톤 벨로보그 협동 공격","members":["1111","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1111-1211-1481":{"name":"앤톤 그로기 집중","members":["1111","1481","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1011-1031-1111":{"name":"앤톤 그로기 집중","members":["1111","1011","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1111-1251-1311":{"name":"앤톤 그로기 집중","members":["1111","1251","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1111-1311-1481":{"name":"앤톤 그로기 집중","members":["1111","1481","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1111-1311-1361":{"name":"앤톤 그로기 집중","members":["1111","1361","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1111-1121-1251":{"name":"앤톤 그로기 집중","members":["1111","1251","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1071-1111-1251":{"name":"앤톤 그로기 집중","members":["1111","1251","1071"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1111-1121-1361":{"name":"앤톤 그로기 집중","members":["1111","1361","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"anton-shock":{"name":"앤톤 감전 추격","members":["1111","1181","1211"],"roleKinds":["damage","damage","support"],"specialties":["강공","이상","지원"]},"guide-1111-1311-1461":{"name":"앤톤 시드 교대 강공","members":["1111","1461","1311"],"roleKinds":["damage","damage","support"],"specialties":["강공","강공","지원"]},"guide-1111-1491-1521":{"name":"앤톤 시시아 전기 강공","members":["1111","1521","1491"],"roleKinds":["damage","damage","support"],"specialties":["강공","강공","지원"]}},"people":{"1011":{"name":"엔비 데마라","portrait":"../../../../site/assets/zzz/agents/1011.webp"},"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1071":{"name":"카이사르 킹","portrait":"../../../../site/assets/zzz/agents/1071.webp"},"1101":{"name":"콜레다 벨로보그","portrait":"../../../../site/assets/zzz/agents/1101.webp"},"1111":{"name":"앤톤 이바노프","portrait":"../../../../site/assets/zzz/agents/1111.webp"},"1121":{"name":"벤 비거","portrait":"../../../../site/assets/zzz/agents/1121.webp"},"1181":{"name":"그레이스 하워드","portrait":"../../../../site/assets/zzz/agents/1181.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1461":{"name":"「시드」","portrait":"../../../../site/assets/zzz/agents/1461.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1521":{"name":"시시아","portrait":"../../../../site/assets/zzz/agents/1521.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="anton-anby">
-      <header class="zzz-team-heading"><h4>앤톤 전기 격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="anton-anby" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1011%2C1211&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 전기 격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="anton-anby" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1011%2C1211&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1170,7 +1283,7 @@
       <div data-zzz-formation-condition hidden></div>
 
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="anton-anby"><article class="zzz-team zzz-team--current-formation" data-zzz-team="anton-anby">
-      <header class="zzz-team-heading"><h4>앤톤 전기 격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="anton-anby" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1011%2C1211&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 전기 격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="anton-anby" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1011%2C1211&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1199,7 +1312,7 @@
       <div data-zzz-formation-condition hidden></div>
 
     </article></template><template data-zzz-formation-template="guide-1101-1111-1121"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1101-1111-1121">
-      <header class="zzz-team-heading"><h4>앤톤 벨로보그 협동 공격</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1101-1111-1121" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1111%2C1101%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>벨로보그 중공업 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 벨로보그 협동 공격</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1101-1111-1121" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1111%2C1101%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/belobog.webp" alt="" width="14" height="14" decoding="async">벨로보그 중공업 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1228,7 +1341,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1111-1211-1481"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1211-1481">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1211-1481" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1481%2C1211&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1211-1481" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1481%2C1211&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1262,7 +1375,7 @@
         <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1011-1031-1111"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1011-1031-1111">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1011-1031-1111" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54005/index.html?party=1111%2C1011%2C1031&amp;boos=54005" data-zzz-bangboo-id="54005" data-zzz-bangboo-kind="tailored" aria-label="에밀리온 추천 방부 상세 · 직접 피해 · 교활한 토끼굴 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54005.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>에밀리온</strong><small>교활한 토끼굴 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1011-1031-1111" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54005/index.html?party=1111%2C1011%2C1031&amp;boos=54005" data-zzz-bangboo-id="54005" data-zzz-bangboo-kind="tailored" aria-label="에밀리온 추천 방부 상세 · 직접 피해 · 교활한 토끼굴 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54005.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>에밀리온</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/cunning-hares.webp" alt="" width="14" height="14" decoding="async">교활한 토끼굴 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1291,7 +1404,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1111-1251-1311"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1251-1311">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1251-1311" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1251%2C1311&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1251-1311" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1251%2C1311&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1320,7 +1433,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1111-1311-1481"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1311-1481">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1311-1481" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1481%2C1311&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1311-1481" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1481%2C1311&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1354,7 +1467,7 @@
         <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1111-1311-1361"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1311-1361">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1311-1361" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1361%2C1311&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1311-1361" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1361%2C1311&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1388,7 +1501,7 @@
 
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1111-1121-1251"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1121-1251">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1121-1251" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1111%2C1251%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>벨로보그 중공업 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1121-1251" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1111%2C1251%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/belobog.webp" alt="" width="14" height="14" decoding="async">벨로보그 중공업 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1417,7 +1530,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">벤이 패링 뒤 실드를 제공한다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1071-1111-1251"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1071-1111-1251">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1071-1111-1251" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1251%2C1071&amp;boos=53004%2C53005" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1071-1111-1251" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1111%2C1251%2C1071&amp;boos=53004%2C53005" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1446,7 +1559,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">카이사르가 실드로 공격 중단을 막고 공격력을 보탠다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1111-1121-1361"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1121-1361">
-      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1121-1361" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1111%2C1361%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>벨로보그 중공업 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1121-1361" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1111%2C1361%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/belobog.webp" alt="" width="14" height="14" decoding="async">벨로보그 중공업 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1480,7 +1593,7 @@
 
         </div></details>
     </article></template><template data-zzz-formation-template="anton-shock"><article class="zzz-team zzz-team--current-formation" data-zzz-team="anton-shock">
-      <header class="zzz-team-heading"><h4>앤톤 감전 추격</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="anton-shock" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54008/index.html?party=1111%2C1181%2C1211&amp;boos=54008%2C53010%2C54002" data-zzz-bangboo-id="54008" data-zzz-bangboo-kind="tailored" aria-label="플러그부 추천 방부 상세 · 이상 축적 · 전기 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54008.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>플러그부</strong><small>전기 이상 축적</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 감전 추격</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="anton-shock" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54008/index.html?party=1111%2C1181%2C1211&amp;boos=54008%2C53010%2C54002" data-zzz-bangboo-id="54008" data-zzz-bangboo-kind="tailored" aria-label="플러그부 추천 방부 상세 · 이상 축적 · 전기 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54008.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>플러그부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">전기 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1509,7 +1622,7 @@
       <div data-zzz-formation-condition hidden></div>
 
     </article></template><template data-zzz-formation-template="guide-1111-1311-1461"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1311-1461">
-      <header class="zzz-team-heading"><h4>앤톤 시드 교대 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1311-1461" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1111%2C1461%2C1311&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>범용 · 대기 에너지</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 시드 교대 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1311-1461" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1111%2C1461%2C1311&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">지원 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1538,7 +1651,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 앤톤은 에너지를 모아 폭발 상태로 들어가 전기 공격을 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1111-1491-1521"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1111-1491-1521">
-      <header class="zzz-team-heading"><h4>앤톤 시시아 전기 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1491-1521" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1111%2C1521%2C1491&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>범용 · 대기 에너지</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>앤톤 시시아 전기 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1111-1491-1521" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1111%2C1521%2C1491&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">지원 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1111">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1111">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1111.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>앤톤 이바노프</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1574,8 +1687,11 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=3e17f88e5c1c" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=4e028018c29c" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
+<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
+<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

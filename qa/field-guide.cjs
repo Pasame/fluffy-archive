@@ -347,7 +347,7 @@ async function verifyBangboo(page, testUrl, activate) {
   try {
     await pasted.goto(sharedBangboo);
     assert.match(await pasted.locator('[data-zzz-bangboo-party-status]:visible').innerText(), /클라렛[\s\S]*록시[\s\S]*로빈[\s\S]*편성 조건 충족/);
-    await pasted.getByText('대체 방부', { exact:true }).click();
+    await pasted.getByText('다른 방부 비교', { exact:true }).click();
     const alt = pasted.locator('[data-zzz-bangboo-alternatives] [data-zzz-bangboo-id="53004"]');
     const next = new URL(await alt.evaluate(link => link.href));
     assert.equal(next.searchParams.get('party'), '1611,1621,1661');

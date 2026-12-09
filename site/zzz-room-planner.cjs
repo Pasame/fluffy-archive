@@ -35,11 +35,7 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
     const start = time(rotation.start), end = time(rotation.end);
     if (!mode || !(start < end)) return [];
     const frontier = mode === 'shiyu' ? Math.max(0, ...rotation.encounters.map(e => e.frontier || 0)) : 0;
-    const rooms = [1, 2, 3].map(number => {
-      const room = rotation.encounters.find(encounter => mode === 'shiyu'
-        ? encounter.frontier === frontier && encounter.room === number
-        : encounter.difficulty === '시련' && encounter.position === number);
-      const label = mode === 'shiyu' ? `${frontier ? frontier + '지점 · ' : ''}${number}번 방` : `시련 ${number}`;
+    function packRoom(room, number, label, allowLinkedTeams) {
       const direct = new Map(), linked = new Map();
       for (const record of room?.recommendations || []) {
         const team = record.teamSnapshot ?? teams.get(record.teamId);
@@ -48,6 +44,8 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
         const primary = packTeam(team, rotation, { direct: true, evidence, reason: record.reason, sources: sourceLinks(record.sources) });
         if (!primary) continue;
         direct.set(primary.id, primary);
+        // In Adversity, a Trial/general swap is not evidence of a run on this boss.
+        if (!allowLinkedTeams) continue;
         // A room inherits a single step from an authored rotation snapshot. Do not
         // mix candidates across seats, follow another substitution, or add a generic team.
         const options = [...team.members.flatMap(member => member.alternatives || []), ...(team.variants || [])];
@@ -61,9 +59,19 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
       return { number, label, id: room?.id ?? '', bossId: room?.bossId ?? '',
         boss: bosses.get(room?.bossId)?.name || '', href: room ? encounterHref(room.bossId, room.id) : '',
         teams: [...direct.values(), ...[...linked.values()].filter(team => !direct.has(team.id))] };
+    }
+    const rooms = [1, 2, 3].map(number => {
+      const room = rotation.encounters.find(encounter => mode === 'shiyu'
+        ? encounter.frontier === frontier && encounter.room === number
+        : encounter.difficulty === '시련' && encounter.position === number);
+      const label = mode === 'shiyu' ? `${frontier ? frontier + '지점 · ' : ''}${number}번 방` : `시련 ${number}`;
+      return packRoom(room, number, label, true);
     });
+    const adversity = mode === 'trial' && rotation.encounters.find(encounter =>
+      encounter.difficulty === '절망' && encounter.position === 1);
     return [{ id: rotation.id, mode, start, end, label: `${rotation.version} · ${rotation.label}`,
-      period: `${local(rotation.start)} ~ ${local(rotation.end)} KST`, rooms }];
+      period: `${local(rotation.start)} ~ ${local(rotation.end)} KST`, rooms,
+      ...(adversity && { despair: packRoom(adversity, 1, '절망 편성', false) }) }];
   });
 
   return { rotations, people: Object.fromEntries([...usedPeople].map(id => {
@@ -77,15 +85,25 @@ function renderRoomPlanner(options) {
   const json = JSON.stringify(data).replace(/[<&>\u2028\u2029]/g, char =>
     '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
   return `<section class="zzz-room-planner" id="zzz-room-planner" aria-labelledby="zzz-room-planner-title" data-zzz-room-planner hidden>
-    <header><h2 id="zzz-room-planner-title">세 방 함께 짜기</h2>
-      <p>한 방을 고정하면 나머지 두 방의 편성을 다시 찾습니다.</p></header>
-    <div class="zzz-room-planner__modes" role="group" aria-label="편성할 콘텐츠">
-      <button type="button" data-zzz-room-mode="shiyu" aria-pressed="false" aria-controls="zzz-room-planner-rooms">시유 방어전</button>
-      <button type="button" data-zzz-room-mode="trial" aria-pressed="false" aria-controls="zzz-room-planner-rooms">강습 시련</button>
+    <header><h2 id="zzz-room-planner-title"><button type="button" class="zzz-room-planner__toggle" data-zzz-room-toggle aria-expanded="false" aria-controls="zzz-room-planner-body">세 방 함께 짜기</button></h2></header>
+    <div class="zzz-room-planner__body" id="zzz-room-planner-body" data-zzz-room-body hidden>
+      <p class="zzz-room-planner__hint">한 방을 고정하면 나머지 두 방의 편성을 다시 찾습니다.</p>
+      <div class="zzz-room-planner__modes" role="group" aria-label="편성할 콘텐츠">
+        <button type="button" data-zzz-room-mode="shiyu" aria-pressed="false" aria-controls="zzz-room-planner-round">시유 방어전</button>
+        <button type="button" data-zzz-room-mode="trial" aria-pressed="false" aria-controls="zzz-room-planner-round">위험한 강습전</button>
+      </div>
+      <div class="zzz-room-planner__round" id="zzz-room-planner-round">
+        <p class="zzz-room-planner__period" data-zzz-room-period></p>
+        <h3 class="zzz-room-planner__group-title" data-zzz-room-trial-title hidden>시련</h3>
+        <p id="zzz-room-planner-status" class="zzz-room-planner__status" data-zzz-room-status role="status" aria-atomic="true"></p>
+        <div class="zzz-room-planner__rooms" id="zzz-room-planner-rooms" data-zzz-room-rooms></div>
+        <section class="zzz-room-planner__despair" aria-labelledby="zzz-room-planner-despair-title" data-zzz-room-despair hidden>
+          <h3 class="zzz-room-planner__group-title" id="zzz-room-planner-despair-title">절망</h3>
+          <p class="zzz-room-planner__hint">이번 회차의 시련에서 9★를 달성하면 게임에서 열립니다. 시련에서 쓴 에이전트와 방부를 다시 쓸 수 있습니다.</p>
+          <div data-zzz-room-despair-content></div>
+        </section>
+      </div>
     </div>
-    <p class="zzz-room-planner__period" data-zzz-room-period></p>
-    <p id="zzz-room-planner-status" class="zzz-room-planner__status" data-zzz-room-status role="status" aria-atomic="true"></p>
-    <div class="zzz-room-planner__rooms" id="zzz-room-planner-rooms" data-zzz-room-rooms></div>
     <script type="application/json" data-zzz-room-data>${json}</script>
   </section>`;
 }

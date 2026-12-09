@@ -760,6 +760,86 @@
   .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
+.zzz-formation-dealer-specialties {
+  max-inline-size: none;
+  border-style: solid;
+  background: #393741;
+  color: #fff;
+}
+.zzz-formation-dealer-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: .6875rem;
+  line-height: 1;
+}
+.zzz-formation-dealer-icons > img { inline-size: 15px; block-size: 15px; }
+.zzz-formation-seat-actions img.zzz-formation-role-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #393741;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.zzz-formation-dealer-toggle {
+  justify-content: center;
+  margin: 1px 0;
+  min-width: min(100%, 72px);
+  padding-inline: 4px;
+  text-align: center;
+  word-break: keep-all;
+}
+.zzz-formation-pair-slot-change {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.35;
+}
+[data-zzz-formation-manual-bangboo] { margin-block-start: 8px; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chips { justify-content: flex-start; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chip img { object-fit: contain; }
+@media (max-width: 480px) {
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
+    inline-size: auto;
+    max-inline-size: 6.75rem;
+  }
+  .zzz-team-bangboo-chip:only-child { max-inline-size: 10rem; }
+  .zzz-team-bangboo-copy small { overflow-wrap: normal; word-break: keep-all; }
+}
+@media (max-width: 350px) {
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:only-child) {
+    grid-template-columns: minmax(0, 1fr) fit-content(7rem);
+    align-items: start;
+  }
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zzz-team-heading h4 { line-height: 1.35; word-break: keep-all; }
+  .zzz-team-heading h4 .zzz-team-scope {
+    display: inline-block;
+    margin-inline: 0 4px;
+    font-size: .75rem;
+  }
+  .zzz-team-heading h4 .zzz-squad-ability-count {
+    margin-inline-start: 0;
+    padding-inline: .3rem;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1fr);
+    max-inline-size: 7rem;
+    padding-inline: 4px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child > img {
+    inline-size: 23px;
+    block-size: 23px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child small {
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 .zzz-atlas-page [hidden] { display: none !important; }
 
 .zzz-atlas-page .zzz-boss-index h2 { margin: 0 0 .55rem; }
@@ -968,6 +1048,23 @@
 .zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
 .zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
 .zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
+.zzz-bangboo-compare-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.zzz-bangboo-compare-grid .zzz-bangboo-tile { align-items: start; padding: 10px; }
+.zzz-bangboo-compare-grid .zzz-bangboo-effect-hint { margin-block-start: 4px; }
+.zzz-bangboo-comparison-reason { display: block; margin-block-start: 6px; font-size: .8125rem; line-height: 1.45; }
+.zzz-bangboo-evidence { white-space: normal; font-size: .8125rem; }
+.zzz-bangboo-inline-condition { display: inline; overflow-wrap: anywhere; }
+small.zzz-bangboo-inline-condition { display: block; }
+.zzz-bangboo-inline-condition > img.zzz-bangboo-faction-icon {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 3px;
+  vertical-align: -.15em;
+  border-radius: 3px;
+  background: #393741;
+  object-fit: contain;
+}
 .zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
 .zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
 .zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
@@ -978,8 +1075,11 @@
   .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
   .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
   .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .zzz-bangboo-compare-grid { grid-template-columns: 1fr; }
+  .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
     <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
@@ -1023,7 +1123,7 @@
 
     </details>
     <article class="zzz-team" data-zzz-team="sunbringer-roxy-robin">
-      <header class="zzz-team-heading"><h4>태양을 가져온 자 · 록시 · 로빈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="sunbringer-roxy-robin" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54024/index.html?party=1601%2C1621%2C1661&amp;boos=54024%2C54025%2C54022" data-zzz-bangboo-id="54024" data-zzz-bangboo-kind="tailored" aria-label="몽유부 추천 방부 상세 · 단조 딜러 강화 · 태양을 가져온 자 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54024.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>몽유부</strong><small>태양을 가져온 자 1명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>태양을 가져온 자 · 록시 · 로빈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="sunbringer-roxy-robin" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54024/index.html?party=1601%2C1621%2C1661&amp;boos=54024%2C54025%2C54022" data-zzz-bangboo-id="54024" data-zzz-bangboo-kind="tailored" aria-label="몽유부 추천 방부 상세 · 단조 딜러 강화 · 태양을 가져온 자 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54024.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>몽유부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">태양을 가져온 자 1명</span></small></span></a></div></header>
       <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
         <div class="zzz-team-person" data-zzz-team-primary="1601">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1601/index.html" data-party-member="roster:1:1601"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1128,10 +1228,97 @@
 
     </li></ul>
       </details>
+    </article><article class="zzz-team" data-zzz-team="phoenix-triple">
+      <header class="zzz-team-heading"><h4>피닉스 삼중 이상</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="phoenix-triple" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54022/index.html?party=1641%2C1561%2C1581&amp;boos=54022%2C54023" data-zzz-bangboo-id="54022" data-zzz-bangboo-kind="tailored" aria-label="울트라 제이크 추천 방부 상세 · 불 이상·에너지 · 로스캘리퍼 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54022.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>울트라 제이크</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/roskaelifer.webp" alt="" width="14" height="14" decoding="async">로스캘리퍼 1명</span></small></span></a></div></header>
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1641">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1641/index.html" data-party-member="roster:1:1641"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">작열·불 이상</span>
+        </div>
+        <details class="zzz-team-alternatives">
+          <summary>피닉스 레파엘라 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1541" data-zzz-replaces="1641" data-zzz-alternative-team="promeia-anomaly">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1541/index.html" data-party-member="alternative:1641:promeia-anomaly:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a><p>불 내성이나 얼음 약점인 적에게 프로미아의 얼음 이상과 난개 지원이 필요할 때 쓴다. 이상 3인 조건은 유지된다.</p>
+
+    </li></ul>
+        </details>
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1561">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">바람 이상·난류</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1581">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">이상 변이 지원</span>
+        </div>
+
+      </li></ul>
+      <p class="zzz-team-reason">피닉스·벨리나·레미엘의 이상 편성으로 해당 절망에서 33,843점을 기록했다. 해당 실전에서 레미엘은 2돌이다.</p>
+
+    </article><article class="zzz-team" data-zzz-team="sunbringer-norma-robin">
+      <header class="zzz-team-heading"><h4>태양을 가져온 자 · 노르마 · 로빈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="sunbringer-norma-robin" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54024/index.html?party=1601%2C1571%2C1661&amp;boos=54024%2C54025%2C54022" data-zzz-bangboo-id="54024" data-zzz-bangboo-kind="tailored" aria-label="몽유부 추천 방부 상세 · 단조 딜러 강화 · 태양을 가져온 자 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54024.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>몽유부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">태양을 가져온 자 1명</span></small></span></a></div></header>
+      <ul class="zzz-team-members"><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1601">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1601/index.html" data-party-member="roster:1:1601"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1571">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">대기 중 격파·콤보 연계</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1661">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1661/index.html" data-party-member="roster:3:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">실드·방어력·예리 회복</span>
+        </div>
+
+      </li></ul>
+      <p class="zzz-team-reason">록시 대신 노르마를 편성한 팀의 해당 절망 31,364점 기록이 있다.</p>
+
+    </article><article class="zzz-team" data-zzz-team="sunbringer-claret-rina">
+      <header class="zzz-team-heading"><h4>태양을 가져온 자 · 클라렛 · 리나</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="sunbringer-claret-rina" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54024/index.html?party=1601%2C1611%2C1211&amp;boos=54024%2C54008%2C54022" data-zzz-bangboo-id="54024" data-zzz-bangboo-kind="tailored" aria-label="몽유부 추천 방부 상세 · 대표 · 단조 딜러 강화 · 태양을 가져온 자 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54024.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>몽유부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">태양을 가져온 자 1명</span></small></span></a><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54008/index.html?party=1601%2C1611%2C1211&amp;boos=54024%2C54008%2C54022" data-zzz-bangboo-id="54008" data-zzz-bangboo-kind="tailored" aria-label="플러그부 추천 방부 상세 · 대체 · 이상 축적 · 전기 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54008.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>플러그부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">전기 2명</span></small></span></a></div></header>
+      <ul class="zzz-team-members"><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1601">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1601/index.html" data-party-member="roster:1:1601"><img src="../../../../site/assets/zzz/agents/1601.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>태양을 가져온 자</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">예리 피해·화형</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1611">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1611/index.html" data-party-member="roster:2:1611"><img src="../../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">잔흔 축적·파상 발동</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">관통률 지원·인형 버프 갱신</span>
+        </div>
+
+      </li></ul>
+      <p class="zzz-team-reason">태양을 가져온 자와 클라렛·플린트, 리나를 함께 편성한 해당 절망 30,124점 기록이 있다.</p>
+
     </article>
   </div></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
 <script src="../../../../site/zzz-bosses.js?v=630c52cdd681" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
+<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
+<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

@@ -3,7 +3,8 @@
 ## 검색·편성·장비 연결
 
 - 전역 검색에서 `data-search-name`은 원래 이름이나 도구 제목, `data-search-aliases`는 그 대상의 다른 이름입니다. 방부의 추천 동료와 장비 이름은 일반 검색어로 둡니다. 이름을 붙여 쓰거나 초성으로 입력해도 같은 결과로 이동해야 합니다.
-- [세 방 편성](site/zzz-room-planner.cjs)은 회차에 기록된 직접 추천과 검증된 3인 교체를 사용합니다. 에이전트와 방부 중복, 고정한 방, 회차 만료는 `node site.zzz-room-planner.test.cjs`로 검증합니다. 캐릭터에서 보스로 연결할 때는 전투 ID와 실제 팀·교체 ID를 넘깁니다.
+- [세 방 편성](site/zzz-room-planner.cjs)은 회차에 기록된 직접 추천과 검증된 3인 교체를 사용합니다. 시련은 세 방의 에이전트와 방부 중복을 확인하고 절망은 독립 편성으로 계산합니다. 고정한 방, 시련과 절망 간 재사용, 회차 만료는 `node --test site.zzz-room-planner.test.cjs`로 검증합니다. 캐릭터에서 보스로 연결할 때는 전투 ID와 실제 팀·교체 ID를 넘깁니다.
+- [에이전트 추가 능력](site/zzz-additional-abilities.json)은 편성 조건과 전투 발동 조건을 구분합니다. 빌드는 이 원본으로 `site/zzz-squad-data.generated.js`를 만들며 편성을 보여 주는 젠레스 페이지에서만 표시 스크립트를 읽습니다. 구조·예외는 `node --test site.zzz-abilities.test.cjs`로 검증합니다.
 - [젠레스 장비 인덱스](site/zzz-equipment.cjs)는 에이전트 도감과 같은 W-엔진·디스크 원본을 읽습니다. `?w-engine=<ID>#w-engines`, `?disc=<세팅 ID>#drive-discs`에서 실제 선택과 복귀를 확인합니다. `node qa/field-guide.cjs [홈 URL]`로 모바일·PC에서 두 게임 도구와 일정→전투 경로를 검증합니다.
 
 캐릭터 목록·상세·스킬·편성을 추가할 때는 [캐릭터 도감 작성 기준](docs/character-guides.md)을 먼저 확인합니다. 공통 스킬 표시는 `site/skill-guide.cjs`, 데이터·이미지 검사는 `node --test site.skill-guides.test.cjs`에 있습니다. `qa/guide-skills.cjs`와 `qa/character-guides.cjs`의 상호작용 검사는 `node qa/game-catalog-atlas.cjs`에서 실행합니다.
@@ -107,7 +108,8 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 - PR 직전에 다시 원격을 fetch하고 열린 PR을 조회합니다. 최신 `origin/main`을 작업 브랜치에 반영한 뒤 `npm run build && npm test`를 실행합니다. 생성 HTML에서 충돌이 생기면 양쪽 원본 변경을 보존하고 재빌드합니다.
 - 화면 변경은 320·390·1280px에서 직접 조작합니다. 키보드, 좁은 화면 넘침, 선택 복원, 실제 이미지와 링크를 확인합니다. 자료실 도구는 프로젝트 접두 경로와 로컬 파일에서도 열어 봅니다.
 - 설치된 Playwright로 `node ui.qa.test.cjs`를 실행하면 계산기·가이드 미리보기, 장비 세팅 링크, 2·3파티 전환, 별 필터, 마감 목록과 팝오버의 포인터 이동을 실제 브라우저에서 검증합니다. 필요에 따라 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 지정합니다. 브라우저에서 파일 주소를 열 수 없는 환경에서는 프로젝트 서버를 실행하고 `QA_HTTP_ORIGIN=http://127.0.0.1:8767`을 지정합니다. 그 밖의 HTTP 주소는 차단합니다. 기존 디렉터리를 `QA_SCREENSHOTS_DIR`에 지정하면 화면을 저장합니다.
-- `node qa/formation-journeys.cjs [홈 URL]`은 320·390·1280px에서 두 게임의 검색 복귀, 스타레일 대체 자리 링크, 젠레스 보스 검색과 편성 변경을 검증합니다. 세베리안의 한 자리·두 자리 교체, 자리 안내와 얼굴 미리보기, 레미엘의 추천·직접 선택을 확인합니다. 홈 URL을 생략하면 빌드된 로컬 `index.html`을 엽니다. 서버와 공개 사이트의 홈 주소 끝에는 `/`를 둡니다.
+- `node qa/formation-journeys.cjs [홈 URL]`은 320·390·1280px에서 두 게임의 검색 복귀, 스타레일 대체 자리 링크, 젠레스 보스 검색과 편성 변경을 검증합니다. 세베리안의 한 자리·두 자리 교체, 남궁우의 딜러 특성과 후보 수, 레미엘의 직접 선택과 방부 왕복을 확인합니다. 홈 URL을 생략하면 빌드된 로컬 `index.html`을 엽니다. 서버와 공개 사이트의 홈 주소 끝에는 `/`를 둡니다.
+- `node qa/zzz-squad-conditions.cjs [홈 URL]`은 같은 세 너비와 밝은·어두운 모드에서 추가 능력 표정과 키보드·터치 도움말, 딜러·방부 비교, 소속 로고와 시련·절망의 편성 재사용을 검증합니다. 홈 URL을 생략하면 인터넷을 끊은 로컬 파일로 실행하며, 테스트 브라우저의 시각은 검증할 회차 안에 고정합니다. 이 검사는 CI에서도 실행합니다.
 - `node qa/field-guide.cjs`는 보스의 출현 이력, 현재 회차·종료 경계, 고정·회차 상성과 구형 공유 주소, 방부와 추천 편성의 왕복을 검사합니다. 아이콘·초상을 교체하면 `node site.zzz-boss-portraits.test.cjs`로 게임 원본과 대조합니다.
 - [CI](.github/workflows/ci.yml)는 빌드·테스트 후 추적 파일 변경과 미추적 산출물까지 검사합니다. PR에 검증 결과와 공유 파일·형식의 변경 사항을 적고 최신 커밋의 CI를 확인합니다.
 - 머지를 요청받으면 한 건씩 진행합니다. 다음 PR에 새 `origin/main`을 반영한 뒤 앞선 기능과 다음 기능을 함께 검증하고 CI를 다시 확인합니다. GitHub Pages는 `main`의 루트에서 배포됩니다.

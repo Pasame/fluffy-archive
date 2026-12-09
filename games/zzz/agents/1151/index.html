@@ -760,8 +760,101 @@
   .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
+.zzz-formation-dealer-specialties {
+  max-inline-size: none;
+  border-style: solid;
+  background: #393741;
+  color: #fff;
+}
+.zzz-formation-dealer-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: .6875rem;
+  line-height: 1;
+}
+.zzz-formation-dealer-icons > img { inline-size: 15px; block-size: 15px; }
+.zzz-formation-seat-actions img.zzz-formation-role-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #393741;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.zzz-formation-dealer-toggle {
+  justify-content: center;
+  margin: 1px 0;
+  min-width: min(100%, 72px);
+  padding-inline: 4px;
+  text-align: center;
+  word-break: keep-all;
+}
+.zzz-formation-pair-slot-change {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.35;
+}
+[data-zzz-formation-manual-bangboo] { margin-block-start: 8px; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chips { justify-content: flex-start; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chip img { object-fit: contain; }
+@media (max-width: 480px) {
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
+    inline-size: auto;
+    max-inline-size: 6.75rem;
+  }
+  .zzz-team-bangboo-chip:only-child { max-inline-size: 10rem; }
+  .zzz-team-bangboo-copy small { overflow-wrap: normal; word-break: keep-all; }
+}
+@media (max-width: 350px) {
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:only-child) {
+    grid-template-columns: minmax(0, 1fr) fit-content(7rem);
+    align-items: start;
+  }
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zzz-team-heading h4 { line-height: 1.35; word-break: keep-all; }
+  .zzz-team-heading h4 .zzz-team-scope {
+    display: inline-block;
+    margin-inline: 0 4px;
+    font-size: .75rem;
+  }
+  .zzz-team-heading h4 .zzz-squad-ability-count {
+    margin-inline-start: 0;
+    padding-inline: .3rem;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1fr);
+    max-inline-size: 7rem;
+    padding-inline: 4px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child > img {
+    inline-size: 23px;
+    block-size: 23px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child small {
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 .zzz-profile-back { justify-self: start; margin: 0; }
 .zzz-profile-heading > .profile-portrait { object-fit: cover; }
+.zzz-profile-affiliation { display: flex; align-items: center; gap: .35em; min-inline-size: 0; }
+.zzz-profile-faction-mark {
+  display: block;
+  flex: none;
+  inline-size: 22px;
+  block-size: auto;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 1px;
+  border-radius: 20%;
+  background: #36343d;
+  object-fit: contain;
+}
 .zzz-profile-facts {
   display: flex;
   flex-wrap: wrap;
@@ -770,7 +863,7 @@
   margin: 5px 0 0;
   font-size: .875rem;
 }
-.zzz-profile-facts div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.zzz-profile-facts div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
 .zzz-profile-facts dd { margin: 0; }
 .zzz-profile-section > p { margin: 6px 0; }
@@ -873,6 +966,23 @@
 .zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
 .zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
 .zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
+.zzz-bangboo-compare-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.zzz-bangboo-compare-grid .zzz-bangboo-tile { align-items: start; padding: 10px; }
+.zzz-bangboo-compare-grid .zzz-bangboo-effect-hint { margin-block-start: 4px; }
+.zzz-bangboo-comparison-reason { display: block; margin-block-start: 6px; font-size: .8125rem; line-height: 1.45; }
+.zzz-bangboo-evidence { white-space: normal; font-size: .8125rem; }
+.zzz-bangboo-inline-condition { display: inline; overflow-wrap: anywhere; }
+small.zzz-bangboo-inline-condition { display: block; }
+.zzz-bangboo-inline-condition > img.zzz-bangboo-faction-icon {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 3px;
+  vertical-align: -.15em;
+  border-radius: 3px;
+  background: #393741;
+  object-fit: contain;
+}
 .zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
 .zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
 .zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
@@ -883,8 +993,11 @@
   .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
   .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
   .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .zzz-bangboo-compare-grid { grid-template-columns: 1fr; }
+  .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
     <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
@@ -916,7 +1029,7 @@
       <span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" aria-hidden="true"><img src="../../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span><span class="character-rank-label">A급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>불</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>지원</span></span></span></span>
 
       <dl class="zzz-profile-facts">
-          <div><dt>소속</dt><dd>칼리돈의 자손</dd></div>
+          <div><dt>소속</dt><dd class="zzz-profile-affiliation"><img class="zzz-profile-faction-mark" data-zzz-profile-faction="factions-calydon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="22" height="22" decoding="async"><span>칼리돈의 자손</span></dd></div>
           <div><dt>한국 출시일</dt><dd><time datetime="2024-07-04">2024-07-04</time></dd></div>
         </dl>
       <p class="profile-role zzz-profile-role">공격력 지원</p>
@@ -1116,7 +1229,7 @@
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
       <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="24"><script type="application/json" data-zzz-formation-data>{"agent":"1151","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"veil-support","label":"장막 연계","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1151","1431"],"entries":[{"id":"guide-1151-1341-1431","picks":["1431","1341"],"flexible":false}]},{"id":"rupture-support","label":"명파 · 관입 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1151"],"entries":[{"id":"guide-1151-1371-1451","picks":["1371","1451"],"flexible":false}]},{"id":"stun-support","label":"격파 + 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1151"],"entries":[{"id":"soldier-lucy","picks":["1041","1101"],"flexible":false},{"id":"guide-1151-1161-1321","picks":["1321","1161"],"flexible":false},{"id":"guide-1151-1391-1551","picks":["1551","1391"],"flexible":false},{"id":"guide-1151-1161-1591","picks":["1591","1161"],"flexible":false},{"id":"guide-1151-1381-1391","picks":["1381","1391"],"flexible":false},{"id":"guide-1151-1161-1441","picks":["1441","1161"],"flexible":false},{"id":"guide-1041-1151-1161","picks":["1041","1161"],"flexible":false,"transitions":[{"fromTeamId":"soldier-lucy","condition":"불·얼음 피해를 늘릴 때 라이터의 사기를 모아 저항 감소를 유지한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1101","toAgentId":"1161"}]}]},{"id":"guide-1041-1151-1391","picks":["1041","1391"],"flexible":false,"transitions":[{"fromTeamId":"soldier-lucy","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1101","toAgentId":"1391"}]}]},{"id":"guide-1151-1321-1391","picks":["1321","1391"],"flexible":false,"transitions":[{"fromTeamId":"guide-1151-1161-1321","condition":"귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 루시가 강화 특수 스킬로 동료의 공격력을 올린다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.","sourceCondition":{"condition":"귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 루시가 강화 특수 스킬로 동료의 공격력을 올린다."},"slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1391"}]}]},{"id":"guide-1151-1321-1571","picks":["1321","1571"],"flexible":false,"transitions":[{"fromTeamId":"guide-1151-1161-1321","condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 루시가 강화 특수 스킬로 동료의 공격력을 올린다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.","sourceCondition":{"condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 루시가 강화 특수 스킬로 동료의 공격력을 올린다."},"slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1571"}]}]}]},{"id":"anomaly","label":"이상 연계","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1151"],"entries":[{"id":"piper-burn","picks":["1281","1171"],"flexible":false},{"id":"piper-grace","picks":["1281","1181"],"flexible":false},{"id":"guide-1151-1171-1331","picks":["1171","1331"],"flexible":false},{"id":"guide-1151-1171-1181","picks":["1181","1171"],"flexible":false},{"id":"guide-1151-1171-1261","picks":["1261","1171"],"flexible":false},{"id":"guide-1091-1151-1171","picks":["1091","1171"],"flexible":false},{"id":"guide-1151-1281-1331","picks":["1281","1331"],"flexible":false},{"id":"guide-1151-1171-1221","picks":["1221","1171"],"flexible":false}]},{"id":"paired-damage","label":"복수 딜러 연계","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1151"],"entries":[{"id":"neko-lucy","picks":["1021","1281"],"flexible":false}]},{"id":"double-support","label":"무격파 2지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1151"],"entries":[{"id":"guide-1091-1151-1411","picks":["1091","1411"],"flexible":false},{"id":"guide-1071-1151-1221","picks":["1221","1071"],"flexible":false},{"id":"guide-1071-1151-1281","picks":["1281","1071"],"flexible":false}]}],"teams":{"guide-1151-1341-1431":{"name":"엽빛나 장막·이중 지원","members":["1431","1341","1151"],"roleKinds":["damage","support","support"],"specialties":["강공","방어","지원"]},"guide-1151-1371-1451":{"name":"의현 이중 지원 관입","members":["1371","1151","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","지원","지원"]},"soldier-lucy":{"name":"11호와 루시","members":["1041","1101","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1161-1321":{"name":"이블린 그로기 집중","members":["1321","1161","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1391-1551":{"name":"피로이스 대기 중 격파","members":["1551","1391","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1161-1591":{"name":"시그리드 그로기 집중","members":["1591","1161","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1381-1391":{"name":"0호·엔비 대기 중 여진·지원","members":["1381","1391","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1161-1441":{"name":"마나토 범용 지원·격파","members":["1441","1161","1151"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1041-1151-1161":{"name":"11호 그로기 집중","members":["1041","1161","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1041-1151-1391":{"name":"11호 그로기 집중","members":["1041","1391","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1321-1391":{"name":"이블린 그로기 집중","members":["1321","1391","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1321-1571":{"name":"이블린 그로기 집중","members":["1321","1571","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"piper-burn":{"name":"칼리돈 혼돈","members":["1281","1171","1151"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"piper-grace":{"name":"파이퍼 감전 혼돈","members":["1281","1181","1151"],"roleKinds":["damage","damage","support"],"specialties":["이상","이상","지원"]},"guide-1151-1171-1331":{"name":"버니스 대기 중 이상·혼돈","members":["1171","1331","1151"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1151-1171-1181":{"name":"그레이스 대기 중 이상·혼돈","members":["1181","1171","1151"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1151-1171-1261":{"name":"제인 대기 중 이상·혼돈","members":["1261","1171","1151"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1091-1151-1171":{"name":"미야비 대기 중 이상·혼돈","members":["1091","1171","1151"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1151-1281-1331":{"name":"파이퍼 난개·짧은 강화 특수","members":["1281","1331","1151"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"guide-1151-1171-1221":{"name":"야나기 대기 중 이상·혼돈","members":["1221","1171","1151"],"roleKinds":["damage","other","support"],"specialties":["이상","이상","지원"]},"neko-lucy":{"name":"네코마타와 루시","members":["1021","1281","1151"],"roleKinds":["damage","damage","support"],"specialties":["강공","이상","지원"]},"guide-1091-1151-1411":{"name":"미야비 이중 지원","members":["1091","1411","1151"],"roleKinds":["damage","support","support"],"specialties":["이상","지원","지원"]},"guide-1071-1151-1221":{"name":"야나기 이중 지원","members":["1221","1071","1151"],"roleKinds":["damage","support","support"],"specialties":["이상","방어","지원"]},"guide-1071-1151-1281":{"name":"파이퍼 이중 지원","members":["1281","1071","1151"],"roleKinds":["damage","support","support"],"specialties":["이상","방어","지원"]}},"people":{"1021":{"name":"네코미야 마나","portrait":"../../../../site/assets/zzz/agents/1021.webp"},"1041":{"name":"「11호」","portrait":"../../../../site/assets/zzz/agents/1041.webp"},"1071":{"name":"카이사르 킹","portrait":"../../../../site/assets/zzz/agents/1071.webp"},"1091":{"name":"호시미 미야비","portrait":"../../../../site/assets/zzz/agents/1091.webp"},"1101":{"name":"콜레다 벨로보그","portrait":"../../../../site/assets/zzz/agents/1101.webp"},"1151":{"name":"루시","portrait":"../../../../site/assets/zzz/agents/1151.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1171":{"name":"버니스","portrait":"../../../../site/assets/zzz/agents/1171.webp"},"1181":{"name":"그레이스 하워드","portrait":"../../../../site/assets/zzz/agents/1181.webp"},"1221":{"name":"츠키시로 야나기","portrait":"../../../../site/assets/zzz/agents/1221.webp"},"1261":{"name":"제인 도","portrait":"../../../../site/assets/zzz/agents/1261.webp"},"1281":{"name":"파이퍼 휠","portrait":"../../../../site/assets/zzz/agents/1281.webp"},"1321":{"name":"이블린 슈발리에","portrait":"../../../../site/assets/zzz/agents/1321.webp"},"1331":{"name":"비비안","portrait":"../../../../site/assets/zzz/agents/1331.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1371":{"name":"의현","portrait":"../../../../site/assets/zzz/agents/1371.webp"},"1381":{"name":"0호·엔비","portrait":"../../../../site/assets/zzz/agents/1381.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1411":{"name":"우키나미 유즈하","portrait":"../../../../site/assets/zzz/agents/1411.webp"},"1431":{"name":"엽빛나","portrait":"../../../../site/assets/zzz/agents/1431.webp"},"1441":{"name":"코마노 마나토","portrait":"../../../../site/assets/zzz/agents/1441.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1551":{"name":"피로이스","portrait":"../../../../site/assets/zzz/agents/1551.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"},"1591":{"name":"시그리드·드라주르","portrait":"../../../../site/assets/zzz/agents/1591.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1341-1431">
-      <header class="zzz-team-heading"><h4>엽빛나 장막·이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1341-1431" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54021/index.html?party=1431%2C1341%2C1151&amp;boos=54021" data-zzz-bangboo-id="54021" data-zzz-bangboo-kind="tailored" aria-label="싹싹 추천 방부 상세 · 결단 장막 · 엽빛나 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54021.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>싹싹</strong><small>엽빛나 1명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>엽빛나 장막·이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1341-1431" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54021/index.html?party=1431%2C1341%2C1151&amp;boos=54021" data-zzz-bangboo-id="54021" data-zzz-bangboo-kind="tailored" aria-label="싹싹 추천 방부 상세 · 결단 장막 · 엽빛나 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54021.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>싹싹</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">엽빛나 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1431">
         <div class="zzz-team-person" data-zzz-team-primary="1431">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1431/index.html" data-party-member="roster:1:1431"><img src="../../../../site/assets/zzz/agents/1431.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>엽빛나</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1150,7 +1263,7 @@
 
         </div></details>
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="guide-1151-1341-1431"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1341-1431">
-      <header class="zzz-team-heading"><h4>엽빛나 장막·이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1341-1431" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54021/index.html?party=1431%2C1341%2C1151&amp;boos=54021" data-zzz-bangboo-id="54021" data-zzz-bangboo-kind="tailored" aria-label="싹싹 추천 방부 상세 · 결단 장막 · 엽빛나 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54021.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>싹싹</strong><small>엽빛나 1명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>엽빛나 장막·이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1341-1431" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54021/index.html?party=1431%2C1341%2C1151&amp;boos=54021" data-zzz-bangboo-id="54021" data-zzz-bangboo-kind="tailored" aria-label="싹싹 추천 방부 상세 · 결단 장막 · 엽빛나 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54021.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>싹싹</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">엽빛나 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1431">
         <div class="zzz-team-person" data-zzz-team-primary="1431">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1431/index.html" data-party-member="roster:1:1431"><img src="../../../../site/assets/zzz/agents/1431.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>엽빛나</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1184,7 +1297,7 @@
 
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1151-1371-1451"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1371-1451">
-      <header class="zzz-team-heading"><h4>의현 이중 지원 관입</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1371-1451" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1371%2C1151%2C1451&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>범용 · 대기 에너지</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>의현 이중 지원 관입</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1371-1451" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1371%2C1151%2C1451&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">지원 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1371">
         <div class="zzz-team-person" data-zzz-team-primary="1371">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1371/index.html" data-party-member="roster:1:1371"><img src="../../../../site/assets/zzz/agents/1371.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>의현</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1213,7 +1326,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 의현은 기운을 관리하면서 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="soldier-lucy"><article class="zzz-team zzz-team--current-formation" data-zzz-team="soldier-lucy">
-      <header class="zzz-team-heading"><h4>11호와 루시</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="soldier-lucy" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1041%2C1101%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>11호와 루시</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="soldier-lucy" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1041%2C1101%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1041">
         <div class="zzz-team-person" data-zzz-team-primary="1041">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1041/index.html" data-party-member="roster:1:1041"><img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1242,7 +1355,7 @@
       <div data-zzz-formation-condition hidden></div>
 
     </article></template><template data-zzz-formation-template="guide-1151-1161-1321"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1161-1321">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1321%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>칼리돈의 자손 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1321%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="14" height="14" decoding="async">칼리돈의 자손 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1321/index.html" data-party-member="roster:1:1321"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1271,7 +1384,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1391-1551"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1391-1551">
-      <header class="zzz-team-heading"><h4>피로이스 대기 중 격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1391-1551" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1551%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>피로이스 대기 중 격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1391-1551" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1551%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1551">
         <div class="zzz-team-person" data-zzz-team-primary="1551">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1551/index.html" data-party-member="roster:1:1551"><img src="../../../../site/assets/zzz/agents/1551.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피로이스</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1300,7 +1413,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 피로이스는 콤보 스킬로 데시벨을 모으고 궁극기에 화력을 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1161-1591"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1161-1591">
-      <header class="zzz-team-heading"><h4>시그리드 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1591" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1591%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>칼리돈의 자손 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>시그리드 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1591" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1591%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="14" height="14" decoding="async">칼리돈의 자손 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1591">
         <div class="zzz-team-person" data-zzz-team-primary="1591">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1591/index.html" data-party-member="roster:1:1591"><img src="../../../../site/assets/zzz/agents/1591.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>시그리드·드라주르</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1329,7 +1442,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1381-1391"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1381-1391">
-      <header class="zzz-team-heading"><h4>0호·엔비 대기 중 여진·지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1381-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1381%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>0호·엔비 대기 중 여진·지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1381-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1381%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1381">
         <div class="zzz-team-person" data-zzz-team-primary="1381">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1381/index.html" data-party-member="roster:1:1381"><img src="../../../../site/assets/zzz/agents/1381.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>0호·엔비</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1358,7 +1471,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 0호·엔비는 은빛 표식을 채워 특수 스킬과 여진을 같은 적에게 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1161-1441"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1161-1441">
-      <header class="zzz-team-heading"><h4>마나토 범용 지원·격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1441" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1441%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>칼리돈의 자손 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>마나토 범용 지원·격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1441" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1441%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="14" height="14" decoding="async">칼리돈의 자손 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1441">
         <div class="zzz-team-person" data-zzz-team-primary="1441">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1441/index.html" data-party-member="roster:1:1441"><img src="../../../../site/assets/zzz/agents/1441.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>코마노 마나토</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1387,7 +1500,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 마나토는 HP를 소모해 공격을 강화하고 그로기 구간에 궁극기를 집중한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1041-1151-1161"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1041-1151-1161">
-      <header class="zzz-team-heading"><h4>11호 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1041-1151-1161" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1041%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>칼리돈의 자손 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>11호 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1041-1151-1161" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1041%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="14" height="14" decoding="async">칼리돈의 자손 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1041">
         <div class="zzz-team-person" data-zzz-team-primary="1041">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1041/index.html" data-party-member="roster:1:1041"><img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1416,7 +1529,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 11호는 일반 공격의 입력 간격을 맞춰 불 속성 공격을 이어간다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1041-1151-1391"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1041-1151-1391">
-      <header class="zzz-team-heading"><h4>11호 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1041-1151-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1041%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>11호 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1041-1151-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1041%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1041">
         <div class="zzz-team-person" data-zzz-team-primary="1041">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1041/index.html" data-party-member="roster:1:1041"><img src="../../../../site/assets/zzz/agents/1041.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「11호」</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1445,7 +1558,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 11호는 일반 공격의 입력 간격을 맞춰 불 속성 공격을 이어간다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1321-1391"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1321-1391">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1321/index.html" data-party-member="roster:1:1321"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1474,7 +1587,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1321-1571"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1321-1571">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1571" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54022/index.html?party=1321%2C1571%2C1151&amp;boos=54022" data-zzz-bangboo-id="54022" data-zzz-bangboo-kind="tailored" aria-label="울트라 제이크 추천 방부 상세 · 불 이상·에너지 · 로스캘리퍼 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54022.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>울트라 제이크</strong><small>로스캘리퍼 1명 이상</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1571" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54022/index.html?party=1321%2C1571%2C1151&amp;boos=54022" data-zzz-bangboo-id="54022" data-zzz-bangboo-kind="tailored" aria-label="울트라 제이크 추천 방부 상세 · 불 이상·에너지 · 로스캘리퍼 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54022.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>울트라 제이크</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/roskaelifer.webp" alt="" width="14" height="14" decoding="async">로스캘리퍼 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person" data-zzz-team-primary="1321">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1321/index.html" data-party-member="roster:1:1321"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1508,7 +1621,7 @@
         <p class="zzz-formation-seat-condition">기본 5초당 1회. 약실 예열 80% 이상이면 재사용 대기시간 없이 콤보 스킬로 전환합니다.</p>
         <p class="zzz-formation-seat-placement">딜러에게 넘기려면 노르마를 그 딜러 바로 뒤에 둡니다.</p></div></details>
     </article></template><template data-zzz-formation-template="piper-burn"><article class="zzz-team zzz-team--current-formation" data-zzz-team="piper-burn">
-      <header class="zzz-team-heading"><h4>칼리돈 혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="piper-burn" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1281%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>불 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>칼리돈 혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="piper-burn" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1281%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">불 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1281">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1281/index.html" data-party-member="roster:1:1281"><img src="../../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1537,7 +1650,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 공격력을 보태고 버니스의 필드 점유를 줄인다.</p></details>
     </article></template><template data-zzz-formation-template="piper-grace"><article class="zzz-team zzz-team--current-formation" data-zzz-team="piper-grace">
-      <header class="zzz-team-heading"><h4>파이퍼 감전 혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="piper-grace" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1281%2C1181%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>칼리돈의 자손 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>파이퍼 감전 혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="piper-grace" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1281%2C1181%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="14" height="14" decoding="async">칼리돈의 자손 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1281">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1281/index.html" data-party-member="roster:1:1281"><img src="../../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1566,7 +1679,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 두 공격수의 공격력을 지원한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1171-1331"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1171-1331">
-      <header class="zzz-team-heading"><h4>버니스 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1331" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54016/index.html?party=1171%2C1331%2C1151&amp;boos=54016%2C54006%2C53007" data-zzz-bangboo-id="54016" data-zzz-bangboo-kind="tailored" aria-label="로빈 추천 방부 상세 · 카드 전환 · 모킹버드 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54016.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>로빈</strong><small>모킹버드 1명 이상</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>버니스 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1331" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54016/index.html?party=1171%2C1331%2C1151&amp;boos=54016%2C54006%2C53007" data-zzz-bangboo-id="54016" data-zzz-bangboo-kind="tailored" aria-label="로빈 추천 방부 상세 · 카드 전환 · 모킹버드 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54016.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>로빈</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/mockingbird.webp" alt="" width="14" height="14" decoding="async">모킹버드 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1171">
         <div class="zzz-team-person" data-zzz-team-primary="1171">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1171/index.html" data-party-member="roster:1:1171"><img src="../../../../site/assets/zzz/agents/1171.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>버니스</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1595,7 +1708,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 버니스는 발화점을 채우고 잿불을 남겨 다른 동료가 공격하는 동안에도 연소를 축적한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1171-1181"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1171-1181">
-      <header class="zzz-team-heading"><h4>그레이스 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1181" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1181%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>불 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>그레이스 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1181" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1181%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">불 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1181">
         <div class="zzz-team-person" data-zzz-team-primary="1181">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1181/index.html" data-party-member="roster:1:1181"><img src="../../../../site/assets/zzz/agents/1181.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>그레이스 하워드</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1624,7 +1737,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 그레이스는 일반 공격으로 전력을 쌓고 특수 스킬로 감전을 건다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1171-1261"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1171-1261">
-      <header class="zzz-team-heading"><h4>제인 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1261" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1261%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>불 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>제인 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1261" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1261%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">불 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1261">
         <div class="zzz-team-person" data-zzz-team-primary="1261">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1261/index.html" data-party-member="roster:1:1261"><img src="../../../../site/assets/zzz/agents/1261.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>제인 도</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1653,7 +1766,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 제인은 열광 상태를 유지하며 물리 이상을 빠르게 쌓아 강타를 낸다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1091-1151-1171"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1091-1151-1171">
-      <header class="zzz-team-heading"><h4>미야비 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1091-1151-1171" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1091%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>불 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>미야비 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1091-1151-1171" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1091%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">불 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1091">
         <div class="zzz-team-person" data-zzz-team-primary="1091">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1091/index.html" data-party-member="roster:1:1091"><img src="../../../../site/assets/zzz/agents/1091.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>호시미 미야비</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1682,7 +1795,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1281-1331"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1281-1331">
-      <header class="zzz-team-heading"><h4>파이퍼 난개·짧은 강화 특수</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1281-1331" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54016/index.html?party=1281%2C1331%2C1151&amp;boos=54016%2C54011" data-zzz-bangboo-id="54016" data-zzz-bangboo-kind="tailored" aria-label="로빈 추천 방부 상세 · 카드 전환 · 모킹버드 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54016.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>로빈</strong><small>모킹버드 1명 이상</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>파이퍼 난개·짧은 강화 특수</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1281-1331" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54016/index.html?party=1281%2C1331%2C1151&amp;boos=54016%2C54011" data-zzz-bangboo-id="54016" data-zzz-bangboo-kind="tailored" aria-label="로빈 추천 방부 상세 · 카드 전환 · 모킹버드 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54016.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>로빈</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/mockingbird.webp" alt="" width="14" height="14" decoding="async">모킹버드 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1281">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1281/index.html" data-party-member="roster:1:1281"><img src="../../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1711,7 +1824,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">파이퍼는 강화 특수 스킬로 물리 이상을 쌓아 강타를 낸다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1171-1221"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1171-1221">
-      <header class="zzz-team-heading"><h4>야나기 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1221" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1221%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>불 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>야나기 대기 중 이상·혼돈</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1171-1221" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54006/index.html?party=1221%2C1171%2C1151&amp;boos=54006%2C53007%2C54011" data-zzz-bangboo-id="54006" data-zzz-bangboo-kind="tailored" aria-label="날쌘부 추천 방부 상세 · 이상 축적 · 불 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54006.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>날쌘부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">불 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1221">
         <div class="zzz-team-person" data-zzz-team-primary="1221">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1221/index.html" data-party-member="roster:1:1221"><img src="../../../../site/assets/zzz/agents/1221.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>츠키시로 야나기</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1740,7 +1853,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 야나기는 자세를 바꾸며 전기 이상을 쌓고 강화 특수 스킬로 극성 혼돈을 낸다.</p></details>
     </article></template><template data-zzz-formation-template="neko-lucy"><article class="zzz-team zzz-team--current-formation" data-zzz-team="neko-lucy">
-      <header class="zzz-team-heading"><h4>네코마타와 루시</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="neko-lucy" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54013/index.html?party=1021%2C1281%2C1151&amp;boos=54013%2C53002%2C54011" data-zzz-bangboo-id="54013" data-zzz-bangboo-kind="tailored" aria-label="리볼버부 추천 방부 상세 · 이상 축적 · 물리 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54013.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>리볼버부</strong><small>물리 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>네코마타와 루시</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="neko-lucy" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54013/index.html?party=1021%2C1281%2C1151&amp;boos=54013%2C53002%2C54011" data-zzz-bangboo-id="54013" data-zzz-bangboo-kind="tailored" aria-label="리볼버부 추천 방부 상세 · 이상 축적 · 물리 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54013.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>리볼버부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">물리 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1021">
         <div class="zzz-team-person" data-zzz-team-primary="1021">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1021/index.html" data-party-member="roster:1:1021"><img src="../../../../site/assets/zzz/agents/1021.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>네코미야 마나</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1769,7 +1882,7 @@
       <div data-zzz-formation-condition hidden></div>
 
     </article></template><template data-zzz-formation-template="guide-1091-1151-1411"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1091-1151-1411">
-      <header class="zzz-team-heading"><h4>미야비 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1091-1151-1411" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1091%2C1411%2C1151&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>범용 · 대기 에너지</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>미야비 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1091-1151-1411" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53012/index.html?party=1091%2C1411%2C1151&amp;boos=53012%2C53008" data-zzz-bangboo-id="53012" data-zzz-bangboo-kind="fallback" aria-label="압력부 범용 방부 상세 · 대기 에너지 · 지원 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53012.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>압력부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">지원 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1091">
         <div class="zzz-team-person" data-zzz-team-primary="1091">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1091/index.html" data-party-member="roster:1:1091"><img src="../../../../site/assets/zzz/agents/1091.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>호시미 미야비</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1798,7 +1911,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1071-1151-1221"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1071-1151-1221">
-      <header class="zzz-team-heading"><h4>야나기 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1071-1151-1221" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1221%2C1071%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>칼리돈의 자손 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>야나기 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1071-1151-1221" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1221%2C1071%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="14" height="14" decoding="async">칼리돈의 자손 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1221">
         <div class="zzz-team-person" data-zzz-team-primary="1221">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1221/index.html" data-party-member="roster:1:1221"><img src="../../../../site/assets/zzz/agents/1221.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>츠키시로 야나기</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1827,7 +1940,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 야나기는 자세를 바꾸며 전기 이상을 쌓고 강화 특수 스킬로 극성 혼돈을 낸다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1071-1151-1281"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1071-1151-1281">
-      <header class="zzz-team-heading"><h4>파이퍼 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1071-1151-1281" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54013/index.html?party=1281%2C1071%2C1151&amp;boos=54013%2C53002%2C54011" data-zzz-bangboo-id="54013" data-zzz-bangboo-kind="tailored" aria-label="리볼버부 추천 방부 상세 · 이상 축적 · 물리 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54013.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>리볼버부</strong><small>물리 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>파이퍼 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1071-1151-1281" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54013/index.html?party=1281%2C1071%2C1151&amp;boos=54013%2C53002%2C54011" data-zzz-bangboo-id="54013" data-zzz-bangboo-kind="tailored" aria-label="리볼버부 추천 방부 상세 · 이상 축적 · 물리 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54013.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>리볼버부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">물리 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1281">
         <div class="zzz-team-person" data-zzz-team-primary="1281">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1281/index.html" data-party-member="roster:1:1281"><img src="../../../../site/assets/zzz/agents/1281.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>파이퍼 휠</strong><span class="sr-only"> 육성 보기</span></a>
@@ -1882,8 +1995,11 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=3e17f88e5c1c" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=4e028018c29c" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
+<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
+<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>

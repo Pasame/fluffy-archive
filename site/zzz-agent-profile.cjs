@@ -17,6 +17,16 @@ function itemImage(item, prefix, escape, size, label = '') {
   return `<img src="${prefix}${escape(item.image)}" alt="${escape(label)}" width="${size}" height="${size}" loading="lazy" decoding="async">`;
 }
 
+function profileFactionMark(agent, { catalogAssets, prefix, escape }) {
+  const confirmed = Object.values(catalogAssets?.factions || {}).filter(row =>
+    Array.isArray(row?.profileAgents) && typeof row.profileName === 'string' && row.path);
+  const observed = confirmed.find(row => row.profileAgents.includes(agent.id));
+  const matchingName = confirmed.filter(row => !row.profileVariant &&
+    (row.profileName === agent.faction || row.profileAliases?.includes(agent.faction)));
+  const asset = observed || (matchingName.length === 1 ? matchingName[0] : null);
+  return asset?.path ? `<img class="zzz-profile-faction-mark" data-zzz-profile-faction="${escape(asset.id)}" src="${prefix}${escape(asset.path)}" alt="" width="22" height="22" decoding="async">` : '';
+}
+
 function engineIdentity(option, { prefix, escape }) {
   return weaponIdentity({
     imageHtml: itemImage(option, prefix, escape, 80),
@@ -158,6 +168,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
   const guide = docs.find(doc => doc.game === 'zzz' && (doc.id === agent.guide || doc.id === profile?.guideId));
   const upcoming = agent.releaseStatus === 'upcoming';
   const references = profileReferences(escape);
+  const factionMark = profileFactionMark(agent, { catalogAssets, prefix, escape });
   const context = { prefix, escape, references, upcoming };
   const releaseDateTime = upcoming && agent.releaseAt ? agent.releaseAt : agent.released;
   const releaseDate = upcoming && agent.releaseAt ? agent.releaseAt.slice(0, 16).replace('T', ' ') + ' KST' : agent.released;
@@ -196,7 +207,9 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
       classification: agentClassification(agent, { catalogAssets, prefix, escape, showRankLabel: true }),
       status: upcoming ? `<p class="zzz-profile-status">${agent.releaseVersion ? `${escape(agent.releaseVersion)} ` : ''}미출시</p>` : '',
       facts: `<dl class="zzz-profile-facts">
-          <div><dt>소속</dt><dd>${escape(agent.faction)}</dd></div>
+          <div><dt>소속</dt>${factionMark
+            ? `<dd class="zzz-profile-affiliation">${factionMark}<span>${escape(agent.faction)}</span></dd>`
+            : `<dd>${escape(agent.faction)}</dd>`}</div>
           <div><dt>${upcoming ? '한국 출시 예정' : '한국 출시일'}</dt><dd><time datetime="${escape(releaseDateTime)}">${escape(releaseDate)}</time></dd></div>
         </dl>`,
       role: profile?.role,

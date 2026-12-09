@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -81,6 +81,82 @@ test('도감과 상세가 공통 등급·분류를 쓰고, 상세에서 등급 �
   assert.equal((tile.match(/data-zzz-icon-value=/g) || []).length, 3);
   assert.match(tile, /class="character-rank"><span[^>]*aria-label="A급"/);
   assert.doesNotMatch(tile, /character-rank-label/);
+});
+
+test('에이전트 65명의 확인된 진영 로고가 각 상세의 소속 이름 왼쪽에 하나만 들어간다', () => {
+  const { loadCatalogAssets } = require('./site/zzz-catalog-icons.cjs');
+  const catalogAssets = loadCatalogAssets(__dirname);
+  const rows = Object.values(catalogAssets.factions);
+  assert.equal(new Set(rows.map(row => row.profileName)).size, 22);
+  assert.equal(new Set(rows.map(row => row.path)).size, 23);
+  const byAgent = new Map();
+  const checkedArt = new Set();
+  for (const row of rows) {
+    const source = new URL(row.profileArtworkSource || row.source);
+    const identity = new URL(row.profileIdentitySource);
+    assert.equal(source.hostname, 'i.gachabase.net');
+    assert.equal(identity.hostname, 'zzz.gachabase.net');
+    assert.match(identity.pathname, new RegExp('^/agents/' + row.profileAgents[0] + '/[^/]+/release/3[.]4[.]0/?$'));
+    assert.equal(identity.searchParams.get('lang'), 'ko');
+    assert.ok(!checkedArt.has(source.href), row.profileName);
+    checkedArt.add(source.href);
+    const image = fs.readFileSync(path.join(__dirname, row.path));
+    assert.equal(image.toString('ascii', 8, 12), 'WEBP');
+    assert.equal(createHash('sha256').update(image).digest('hex'), row.sha256);
+    for (const id of row.profileAgents) {
+      assert.ok(!byAgent.has(id), id);
+      byAgent.set(id, row);
+    }
+  }
+  assert.equal(byAgent.size, 65);
+  assert.deepEqual([...byAgent.keys()].sort(), roster.agents.map(member => member.id).sort());
+  for (const member of roster.agents) {
+    const row = byAgent.get(member.id);
+    const html = agentProfilePage({ agent: member, prefix: '../../../../', escape, catalogAssets });
+    const affiliation = html.match(/<dt>소속<\/dt><dd class="zzz-profile-affiliation">([^]*?)<\/dd>/)?.[1];
+    assert.ok(affiliation?.startsWith(`<img class="zzz-profile-faction-mark" data-zzz-profile-faction="${row.id}" src="../../../../${row.path}" alt=""`), member.name);
+    assert.ok(affiliation?.endsWith(`<span>${escape(member.faction)}</span>`), member.name);
+    assert.ok(html.includes('<h1>' + escape(member.name) + '</h1>'), member.name);
+    assert.equal((html.match(/data-zzz-profile-faction=/g) || []).length, 1, member.name);
+  }
+  for (const [id, paths] of [
+    ['5', ['defense-force', 'silver-squad']],
+    ['7', ['pubsec', 'pubsec-undercover', 'city-administration']],
+    ['16', ['external-strategy', 'airspace-patrol', 'roskaelifer', 'flint-workshop']],
+  ]) {
+    assert.deepEqual(rows.filter(row => row.gameId === id).map(row => path.basename(row.path, '.webp')).sort(), paths.sort());
+  }
+  assert.deepEqual(byAgent.get('1261').profileAgents, ['1261']);
+  assert.equal(byAgent.get('1261').profileName, byAgent.get('1241').profileName);
+  const futureMark = faction => agentProfilePage({ agent: { ...agent, id: '9001', faction }, prefix: '../../../../', escape, catalogAssets });
+  assert.match(futureMark('AOD'), /소속<\/dt><dd class="zzz-profile-affiliation"><img[^>]+factions-aod/);
+  assert.match(futureMark('형사특수팀'), /data-zzz-profile-faction="factions-pubsec"/);
+  assert.match(futureMark('치안국·형사특수팀'), /data-zzz-profile-faction="factions-pubsec"/);
+  assert.doesNotMatch(futureMark('형사특수팀'), /factions-pubsec-undercover/);
+  assert.match(futureMark('검증되지 않은 소속'), /<dt>소속<\/dt><dd>검증되지 않은 소속<\/dd>/);
+  const noFaction = render(undefined, { factions: { [agent.faction]: picture } });
+  assert.match(noFaction, /<h1>엔비 데마라<\/h1>/);
+  assert.match(noFaction, /<dt>소속<\/dt><dd>교활한 토끼굴<\/dd>/);
+  assert.doesNotMatch(noFaction, /zzz-profile-faction-mark/);
+});
+
+test('추가 능력 눈·입 표정의 원본 좌표와 무손실 로컬 이미지 해시가 일치한다', () => {
+  const { source, article, sourceSize, sourceSha256, indicators } = require('./site/zzz-ability-indicator-assets.json');
+  assert.equal(new URL(source).hostname, 'www.gamespot.com');
+  assert.equal(new URL(article).hostname, 'www.gamespot.com');
+  assert.deepEqual(sourceSize, [1280, 720]);
+  assert.match(sourceSha256, /^[a-f0-9]{64}$/);
+  assert.deepEqual(indicators.met.center, [447, 622]);
+  assert.deepEqual(indicators.unmet.center, [130, 622]);
+  for (const [state, row] of Object.entries(indicators)) {
+    assert.equal(row.path, 'site/assets/zzz/abilities/' + state + '.webp');
+    assert.deepEqual(row.crop, { left: row.center[0] - 17, top: row.center[1] - 17, width: 35, height: 35 });
+    assert.equal(row.maskRadius, 16);
+    const image = fs.readFileSync(path.join(__dirname, row.path));
+    assert.equal(image.toString('ascii', 8, 16), 'WEBPVP8L');
+    assert.equal(createHash('sha256').update(image).digest('hex'), row.sha256);
+  }
+  assert.notEqual(indicators.met.sha256, indicators.unmet.sha256);
 });
 
 test('W-엔진 선택 카드와 상세는 중앙 장비 자료의 S·A·B 등급과 전용·대체를 함께 표시한다', () => {

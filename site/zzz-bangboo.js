@@ -39,6 +39,14 @@
       return `${names}${suffix} ${required}명 이상`;
     }
 
+    function compactCondition({ condition }, star = 1) {
+      const { kind, value, values, min, grade3Min } = condition;
+      const required = star >= 3 ? grade3Min ?? min : min;
+      const name = kind === 'agent' ? values.map(id => defaultRoster.get(id)?.name ?? id).join('·')
+        : values?.join('·') ?? value;
+      return `${name} ${required}명`;
+    }
+
     function matchesAgent({ kind, value, values }, agent) {
       if (kind === 'agent') return values.includes(agent.id);
       if (kind === 'specialty') return values.includes(agent.specialty);
@@ -64,6 +72,7 @@
       promeia: ['프로미아 편성 실전 가이드', 'https://www.icy-veins.com/zenless-zone-zero/promeia-teams'],
       ether: ['공명부 조합·운용 사례', 'https://pity.gg/zenless-zone-zero/bangboos/resonaboo'],
       trigger: ['트리거·0호·엔비 방부 실전 가이드', 'https://www.icy-veins.com/zenless-zone-zero/trigger-teams'],
+      claret: ['클라렛 편성별 방부 사용 사례', 'https://www.prydwen.gg/zenless/characters/claret'],
     };
 
     // Unupgraded kits with explicit Aftershock DMG. Seed counts toward Defense Force,
@@ -143,6 +152,10 @@
         input('54017', 70, '운규산 조건을 만족할 때 궁극기로 액티브 대기시간을 줄이는 대체입니다. 결단 장막의 검은 만들지 않습니다.', null, 'guide');
       }
       if (has('1661') || has('1651')) input('54025', 110, '편성에 있는 로빈 또는 카프카를 직접 강화합니다. 둘 다 있으면 두 에이전트 모두 적용됩니다.', null);
+      const claretElectric = has('1611') && countElement('전기') >= 2;
+      if (has('1611') && has('1211') && squad.filter(usesEnergy).length >= 2) {
+        input('54022', 101, appendCaveat('로스캘리퍼 조건으로 에이전트 콤보를 이을 때 에너지 순환을 돕습니다.', resourceCaveat(squad)), 'claret');
+      }
 
       if (has('1561') && (has('1641') || has('1171'))) {
         input('54022', 115, appendCaveat('벨리나의 난류로 에너지를 돌려받고, 방부가 불 이상 축적을 보조합니다.', resourceCaveat(squad)), has('1641') && has('1581') ? 'phoenix' : 'wind');
@@ -169,6 +182,9 @@
       input('54019', 94, '방위군 인원 조건을 충족하고, 에이전트의 여진 명중으로 「머큐리」의 다음 액티브 피해를 높입니다.', anbyTriggerGuide);
       if (anbyElectric) {
         input('54008', 83, '전기 에이전트 두 명으로 방부 콤보의 전기 이상 축적이 늘어납니다. 감전이 필요할 때 맞고, 여진 자체를 강화하지는 않습니다.', anbyTriggerGuide, 'guide');
+      }
+      if (claretElectric) {
+        input('54008', 88, '전기 에이전트 두 명으로 플러그부 자신의 콤보 스킬이 쌓는 전기 이상 축적만 늘어납니다. 감전 축적이 필요한 전투의 대안이며, 클라렛의 전기 피해·절상·예리를 직접 강화하지 않습니다.', 'claret');
       }
       if (countFaction('크람푸스의 검은 가지') && hasSpecialty('격파')) {
         input('54020', 93, '강화 특수 스킬로 방부 그로기 보조를 강화합니다. 그로기 타이밍을 앞당기고 싶을 때 맞습니다.');
@@ -211,13 +227,32 @@
       const ordered = [...candidates.values()].sort((a, b) => b.priority - a.priority || a.item.id.localeCompare(b.item.id, 'en'));
       const selected = ordered.length ? ordered : fallbackBangboo(squad, stars);
       const representative = selected[0] ?? null;
-      const featuredAlternative = representative?.item.id === '54019' && anbyElectric ? candidates.get('54008') : undefined;
+      const plugboo = candidates.get('54008');
+      const featuredAlternative = plugboo && representative !== plugboo &&
+        ((representative?.item.id === '54019' && anbyElectric) || claretElectric) ? plugboo : undefined;
       const alternatives = (featuredAlternative ? [featuredAlternative, ...selected.slice(1).filter(row => row !== featuredAlternative)] : selected.slice(1)).slice(0, 2);
       return { representative, alternatives, featuredAlternative,
         ...(!representative && { reason: '이 세 명에 맞춘 추천과 그로기·실드·에너지 등 목적이 확인되는 대체 방부가 없습니다. 기본 공격만으로는 추천하지 않습니다.' }),
         ...(teamId && { teamId }) };
     }
-    return { asTeam, gameMatch, conditionText, matchesAgent, recommendBangboo, assess };
+    return { asTeam, gameMatch, conditionText, compactCondition, matchesAgent, recommendBangboo, assess };
+  }
+
+  function teamChipModel(engine, members, { agents, teamId, stars } = {}) {
+    const { representative, alternatives, featuredAlternative } = engine.recommendBangboo(members, { agents, teamId, stars });
+    if (!representative) return null;
+    const party = engine.asTeam(members, agents);
+    const rows = [representative, ...alternatives];
+    const query = new URLSearchParams({ party: party.map(agent => agent.id).join(','), boos: rows.map(row => row.item.id).join(',') });
+    const upgrades = rows.filter(row => row.star > 1).map(row => `${row.item.id}.${row.star}`);
+    if (upgrades.length) query.set('bstar', upgrades.join(','));
+    const groupName = representative.type === 'fallback' ? '범용 방부' : '추천 방부';
+    return { groupName, chips: (featuredAlternative ? [representative, featuredAlternative] : [representative])
+      .map(({ item, use, star, type, effect }, index) => {
+        const choice = featuredAlternative ? (index ? '대체 · ' : '대표 · ') : '';
+        return { item, type, query: query.toString(), hint: engine.compactCondition(item, star),
+          accessible: `${item.name} ${groupName} 상세 · ${choice}${effect.energyHint || use || item.role} · ${engine.conditionText(item, star)}${item.id === '54019' ? '과 여진 명중' : ''}${star > 1 ? ` · ${star}★ 기준` : ''}` };
+      }) };
   }
 
   function resolveParty(data, params) {
@@ -230,29 +265,87 @@
       .filter(([id]) => Object.hasOwn(data.buddies, id)).map(([id, n]) => [id, Number(n)]));
     const engine = bangbooEngine(Object.values(data.buddies), Object.values(data.agents));
     const squad = engine.asTeam(party);
+    if (!squad) return null;
     const { representative, alternatives: others } = engine.recommendBangboo(party, { stars });
     // The link carries the trio and investment, not an authority to add an
     // arbitrary Bangboo to the recommendations.
     const recommendations = [representative, ...others].filter(Boolean);
     const current = recommendations.find(row => row.item.id === data.id);
     const star = stars[data.id] || 1;
-    const selected = { id: data.id, star, candidate, ...engine.assess(candidate, squad, star),
-      condition: engine.conditionText(candidate, star), reason: current?.reason, type: current?.type };
-    const alternatives = recommendations.filter(row => row !== current).map(row => ({
-      id: row.item.id, candidate: row.item, ...row.effect, star: row.star, reason: row.reason, type: row.type,
+    const asAlternative = row => ({
+      id: row.item.id, candidate: row.item, ...row.effect, star: row.star, reason: row.reason, type: row.type, source: row.source,
       condition: engine.conditionText(row.item, row.star),
-    }));
+    });
+    const selected = { id: data.id, star, candidate, ...engine.assess(candidate, squad, star),
+      condition: engine.conditionText(candidate, star), reason: current?.reason, type: current?.type, source: current?.source };
+    const alternatives = recommendations.filter(row => row !== current).map(asAlternative);
     const forward = new URLSearchParams();
     forward.set('party', party.join(','));
     if (recommendations.length) forward.set('boos', recommendations.map(row => row.item.id).join(','));
     const activeStars = Object.entries(stars).map(([id, grade]) => `${id}.${grade}`);
     if (activeStars.length) forward.set('bstar', activeStars.join(','));
-    return { names: squad.map(agent => agent.name), selected, alternatives, query: forward.toString() };
+    const upgradedAlternatives = [...Object.values(data.buddies)].flatMap(item => {
+      if (item.id === data.id || !item.condition.grade3Min || engine.gameMatch(item.id, party, { star: stars[item.id] || 1 })
+          || !engine.gameMatch(item.id, party, { star: 3 })) return [];
+      const upgraded = engine.recommendBangboo(party, { stars: { ...stars, [item.id]: 3 } });
+      const pick = [upgraded.representative, ...upgraded.alternatives].find(row => row?.item.id === item.id);
+      if (!pick) return [];
+      const link = new URLSearchParams(forward);
+      link.set('bstar', [...activeStars.filter(value => !value.startsWith(item.id + '.')), `${item.id}.3`].join(','));
+      return [{ ...asAlternative(pick), query: link.toString() }];
+    });
+    return { names: squad.map(agent => agent.name), selected, alternatives, upgradedAlternatives, query: forward.toString() };
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { bangbooEngine, resolveParty };
+    module.exports = { bangbooEngine, teamChipModel, resolveParty };
     return;
   }
+  const make = (tag, className, value) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (value) element.textContent = value;
+    return element;
+  };
+  function appendCondition(target, item, text, prefix) {
+    if (item.factionIcon) {
+      const emblem = make('img', 'zzz-bangboo-faction-icon');
+      emblem.src = prefix + item.factionIcon;
+      emblem.alt = '';
+      emblem.width = emblem.height = 14;
+      target.append(emblem);
+    }
+    target.append(text);
+  }
+  function renderTeamChips(target, members, { agents, buddies, prefix }) {
+    const model = teamChipModel(bangbooEngine(Object.values(buddies), Object.values(agents)), members);
+    target.replaceChildren();
+    if (!model) return;
+    const group = make('div', 'zzz-team-bangboo-chips');
+    group.dataset.zzzBangbooTeam = '';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', model.groupName);
+    for (const { item, type, query, hint, accessible } of model.chips) {
+      const anchor = make('a', 'zzz-bangboo-name zzz-team-bangboo-chip');
+      anchor.href = `${prefix}games/zzz/bangboo/${item.id}/index.html?${query}`;
+      anchor.dataset.zzzBangbooId = item.id;
+      anchor.dataset.zzzBangbooKind = type;
+      anchor.setAttribute('aria-label', accessible);
+      const image = make('img');
+      image.src = prefix + item.image;
+      image.alt = '';
+      image.width = image.height = 32;
+      const copy = make('span', 'zzz-team-bangboo-copy');
+      const caption = make('small', '', '발동 조건 · ');
+      const condition = make('span', 'zzz-bangboo-inline-condition');
+      appendCondition(condition, item, hint, prefix);
+      caption.append(condition);
+      copy.append(make('strong', '', item.name), caption);
+      anchor.append(image, copy);
+      group.append(anchor);
+    }
+    target.append(group);
+  }
+  window.zzzBangboo = { renderTeamChips };
   const catalog = document.querySelector('[data-zzz-bangboo-catalog]');
   const key = 'zzz:bangboo:catalog-return';
   if (!catalog) {
@@ -264,7 +357,7 @@
     if (!context) return;
     const status = detail.querySelector('[data-zzz-bangboo-party-status]');
     status.hidden = false;
-    status.textContent = `${context.names.join(' · ')} — 편성 조건 ${context.selected.matching >= context.selected.required ? '충족' : '미충족'}${context.selected.star > 1 ? ` (${context.selected.star}★)` : ''}`;
+    status.textContent = `${context.names.join(' · ')} — 편성 조건 ${context.selected.matching >= context.selected.required ? '충족' : '미충족'} (${context.selected.matching}/${context.selected.required}명 · ${context.selected.star}★)`;
     if (context.selected.id === '54019' && context.selected.matching >= context.selected.required && !context.selected.hasAftershock) {
       status.textContent += ' · 기본 스킬에 여진 없음';
     }
@@ -274,21 +367,22 @@
     use.textContent = context.selected.reason
       ? `${context.selected.type === 'fallback' ? '범용 활용' : '이 편성의 추천'} · ${context.selected.reason}`
       : '이 편성의 추천에는 포함되지 않습니다.';
+    if (context.selected.source) {
+      const source = make('a', 'text-link zzz-bangboo-evidence', context.selected.source[0]);
+      source.href = context.selected.source[1];
+      use.append(' ', source);
+    }
     const explainer = detail.querySelector('[data-zzz-bangboo-alt-explainer]');
-    explainer.textContent = context.alternatives.length
-      ? '현재 편성의 다른 추천·범용 방부'
+    explainer.closest('details').querySelector('summary').textContent = '다른 방부 비교';
+    explainer.textContent = context.alternatives.length || context.upgradedAlternatives.length
+      ? '같은 세 명이 쓰는 방부를 비교합니다. 3★가 필요한 후보는 따로 표시합니다.'
       : '현재 편성에 맞는 대체 후보가 없습니다.';
-    const make = (tag, className, value) => {
-      const element = document.createElement(tag);
-      if (className) element.className = className;
-      if (value) element.textContent = value;
-      return element;
-    };
     const list = detail.querySelector('[data-zzz-bangboo-alternatives]');
-    list.replaceChildren(...context.alternatives.map(row => {
+    list.classList.add('zzz-bangboo-compare-grid');
+    list.replaceChildren(...[...context.alternatives, ...context.upgradedAlternatives].map(row => {
       const wrapper = make('li');
       const link = make('a', 'zzz-bangboo-tile zzz-bangboo-tile-compact');
-      link.href = `${data.prefix}games/zzz/bangboo/${row.id}/index.html?${context.query}`;
+      link.href = `${data.prefix}games/zzz/bangboo/${row.id}/index.html?${row.query || context.query}`;
       link.dataset.zzzBangbooId = row.id;
       const portrait = make('img');
       portrait.src = data.prefix + row.candidate.image;
@@ -305,7 +399,17 @@
       grade.alt = row.candidate.rank + '급';
       meta.append(grade, make('span', '', row.candidate.role));
       copy.append(make('h3', '', row.candidate.name), meta);
+      if (row.query) copy.append(make('strong', 'zzz-bangboo-effect-hint', '3★부터 조건 충족'));
+      const condition = make('small', 'zzz-bangboo-effect-hint');
+      condition.classList.add('zzz-bangboo-inline-condition');
+      appendCondition(condition, row.candidate, `${row.condition} · 현재 ${row.matching}명`, data.prefix);
+      copy.append(condition);
+      if (row.candidate.condition.grade3Min) {
+        const { min, grade3Min } = row.candidate.condition;
+        copy.append(make('small', 'zzz-bangboo-effect-hint', `필요 인원 · 1–2★ ${min}명 / 3–5★ ${grade3Min}명`));
+      }
       if (row.energyHint) copy.append(make('small', 'zzz-bangboo-effect-hint', row.energyHint));
+      if (row.reason) copy.append(make('small', 'zzz-bangboo-comparison-reason', row.reason));
       link.append(portrait, copy);
       wrapper.append(link);
       return wrapper;

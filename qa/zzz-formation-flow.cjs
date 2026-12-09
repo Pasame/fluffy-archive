@@ -49,7 +49,7 @@ async function assertCanonicalRoster(f, address, ids, viewed) {
     assert.equal(await portraitUrl(profile.locator('img')), address(atlas.get(id).portrait));
     if (id === viewed) {
       assert.equal(await profile.evaluate(node => node.closest('a, button')), null);
-      assert.equal(await seat.locator('button:visible').count(), 0, '현재 캐릭터는 교체하지 않는다');
+      assert.equal(await seat.locator('[data-zzz-formation-open], [data-zzz-formation-direct]').count(), 0, '현재 캐릭터는 교체하지 않는다');
     } else {
       assert.equal(await profile.evaluate(node => node.href), address('games/zzz/agents/' + id + '/index.html'));
       assert.equal(await profile.getAttribute('data-party-member'), ['roster', i + 1, id].join(':'));
@@ -105,7 +105,7 @@ async function verifySeverianSlots(page, address, activate, { touch = false, vis
   assert.equal(await portraitUrl(badge.locator('img')), address(specialties['격파'].path));
   assert.match(await badge.textContent(), /격파/);
   await assertCanonicalRoster(f, address, base, ids.severian);
-  assert.equal(await f.seat(ids.suna).locator('button:visible').count(), 0, '수나의 자리를 독립 교체라고 표시하지 않는다');
+  assert.equal(await f.seat(ids.suna).locator('[data-zzz-formation-open], [data-zzz-formation-direct]').count(), 0, '수나의 자리를 독립 교체라고 표시하지 않는다');
 
   const normaChip = f.seat(ids.roxy).locator('button[data-zzz-formation-direct="stun"][data-formation-focus="pick:stun:1571"]');
   assert.equal(await normaChip.getAttribute('aria-label'), `${atlas.get(ids.roxy).name} 대신 ${atlas.get(ids.norma).name} 편성`);
