@@ -381,12 +381,12 @@ async function verifyZzzRecommendations(browser) {
         const original = new URL(origins.recommendations + bangbooDetail('54024'));
         original.searchParams.set('party', '1601,1611,1211');
         await page.goto(original.href);
-        await activate(page.getByText('대체 방부', { exact: true }));
+        await activate(page.getByText('다른 방부 비교', { exact: true }));
         const energy = page.locator('[data-zzz-bangboo-alternatives] [data-zzz-bangboo-id="54022"]');
         assert.match(await energy.innerText(), /에너지 회복 · 리나만/);
         await activate(energy);
         await page.waitForURL(url => url.pathname === bangbooDetail('54022') && url.searchParams.get('party') === '1601,1611,1211');
-        assert.match(await page.locator('[data-zzz-bangboo-party-status]').innerText(), /편성 조건 충족 · 에너지 회복 · 리나만/);
+        assert.match(await page.locator('[data-zzz-bangboo-party-status]').innerText(), /편성 조건 충족.* · 에너지 회복 · 리나만/);
         assert.match(await page.locator('[data-zzz-bangboo-party-use]').innerText(), /이 편성의 추천/);
 
         await page.goto(origins.schedules + catalogPath);

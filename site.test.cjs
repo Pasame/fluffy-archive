@@ -21,6 +21,31 @@ const bossPages = bossRoster.map(boss => `games/zzz/bosses/${boss.id}/index.html
 const { entries: bangboos } = require('./site/zzz-bangboo.json');
 const bangbooCatalog = 'games/zzz/bangboo/index.html';
 const bangbooPages = bangboos.map(item => `games/zzz/bangboo/${item.id}/index.html`);
+const squadDataAsset = 'zzz-squad-data.generated.js';
+const squadRuntime = ['zzz-additional-abilities.js', squadDataAsset, 'zzz-squad-badges.js'];
+const squadExport = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, 'site', squadDataAsset), 'utf8'), squadExport);
+assert.equal(JSON.stringify(squadExport.window.zzzSquadAbilityData),
+  JSON.stringify(require('./site/zzz-additional-abilities.json')), 'offline squad data exports the build input unchanged');
+const squadProfile = fs.readFileSync(path.join(root, 'games/zzz/agents/1581/index.html'), 'utf8');
+assert.ok(squadProfile.indexOf('site/zzz-bangboo.js?v=') > 0 &&
+  squadProfile.indexOf('site/zzz-bangboo.js?v=') < squadProfile.indexOf('site/zzz-formation-selector.js?v='),
+  'the manual picker can use the shared Bangboo rules on initial load');
+for (const page of ['games/zzz/agents/1581/index.html', 'games/zzz/bosses/index.html', 'games/zzz/bosses/integrated-kusarikku/index.html']) {
+  const html = fs.readFileSync(path.join(root, page), 'utf8');
+  let offset = -1;
+  for (const asset of ['zzz-squad-badges.css', ...squadRuntime]) {
+    const hash = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'site', asset))).digest('hex').slice(0, 12);
+    const link = html.indexOf(`site/${asset}?v=${hash}`);
+    assert.ok(link > offset && link >= 0, `${page} loads current ${asset} in dependency order`);
+    offset = link;
+  }
+}
+for (const page of [bangbooCatalog, 'games/zzz/index.html', 'games/zzz/agents/1651/index.html']) {
+  const html = fs.readFileSync(path.join(root, page), 'utf8');
+  assert.ok(!html.includes(squadDataAsset), `${page} has no squad rules to load`);
+}
+console.log('PASS squad rules ship as versioned offline assets only on lineup pages');
 const partyGroups = require('./site/party-groups.json');
 const groupForParty = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group])));
 const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha']);

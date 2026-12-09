@@ -32,9 +32,18 @@
     return { id: 'seat-' + (index + 1), label: (roleLabels[kind] || '동료') + ' 선택', kind };
   };
   const roleLabels = { damage: '딜러', stun: '격파', support: '지원', anomaly: '이상', other: '동료' };
+  const specialtyIcons = { 강공: 'damage', 이상: 'anomaly', 명파: 'rupture', 단조: 'shatter', 격파: 'stun', 지원: 'support' };
   const findable = family => family.mode === 'lead' || Boolean(family.findBy);
   const finderLabel = family => family.findBy || (family.id === 'lead-shatter' ? family.axes[0].label : '딜러 선택');
-  const isOpenDealer = family => family.mode === 'lead' && new Set(family.entries.map(option => option.picks[0])).size > 1;
+  const dealers = family => new Set(family.mode === 'lead' ? family.entries.map(option => option.picks[0]) : []);
+  const isOpenDealer = family => dealers(family).size > 1;
+  const dealerSpecialties = family => {
+    const actual = new Set(family.entries.map(item => {
+      const seat = members(item).indexOf(item.picks[0]);
+      return data.teams[item.id].specialties[seat];
+    }));
+    return Object.keys(specialtyIcons).filter(specialty => actual.has(specialty));
+  };
   function combatKind(axis, item, seat, family = group) {
     if (family.id.startsWith('remielle-') && data.teams[item.id].specialties?.[seat] === '이상') return 'anomaly';
     return axis.kind && axis.kind !== 'other' ? axis.kind : data.teams[item.id].roleKinds?.[seat];
@@ -42,7 +51,7 @@
   function combatIcon(kind, item, seat) {
     if (kind !== 'damage') return roleIcon(kind);
     const specialty = data.teams[item.id].specialties?.[seat];
-    return roleIcon({ 강공: 'damage', 이상: 'anomaly', 명파: 'rupture', 단조: 'shatter' }[specialty]);
+    return roleIcon(specialtyIcons[specialty]);
   }
   function tupleFor(item, axis, candidate) {
     const options = tuples(item);
@@ -133,8 +142,22 @@
       const isLead = family.mode === 'lead' && family.axes[0] === axis;
       const isGenericUnpicked = isOpenDealer(family) && isLead && !chosen.confirmed;
       if (isGenericUnpicked) {
-        const marker = el('span', finderLabel(family), 'zzz-formation-preview-placeholder');
+        const specialties = dealerSpecialties(family);
+        const label = specialties.join(' / ');
+        const marker = el('span', '', 'zzz-formation-preview-placeholder zzz-formation-dealer-specialties');
         marker.dataset.zzzFormationLeadPlaceholder = '';
+        marker.title = '선택 가능한 딜러 특성 · ' + label;
+        const icons = el('span', '', 'zzz-formation-dealer-icons');
+        icons.setAttribute('aria-hidden', 'true');
+        for (const [index, specialty] of specialties.entries()) {
+          if (index) icons.append(el('span', '/'));
+          const icon = roleIcon(specialtyIcons[specialty]);
+          if (icon) {
+            icon.dataset.zzzFormationDealerSpecialty = specialty;
+            icons.append(icon);
+          } else icons.append(el('span', specialty));
+        }
+        marker.append(icons, el('span', '선택 가능한 딜러 특성 · ' + label, 'sr-only'));
         face.append(marker);
       } else {
         face.dataset.zzzFormationPreviewMember = id;
@@ -179,7 +202,7 @@
       }, { pressed: family === group }) : el('div');
       card.classList.add('zzz-formation-operation');
       card.dataset.zzzFormationGroup = family.id;
-      const count = el('small', family.entries.length + '개 편성');
+      const count = el('small', (isOpenDealer(family) ? '딜러 ' + dealers(family).size + '명 · ' : '') + family.entries.length + '개 편성');
       count.dataset.zzzFormationGroupCount = '';
       const title = el('span', '', 'zzz-formation-operation-title');
       title.append(el('strong', family.label), count);
@@ -273,13 +296,16 @@
     const summary = before.length ? before.join('·') + ' → ' + after.join('·') :
       (moved.length ? '편성 순서 변경' : '현재 편성');
     row.append(el('strong', summary, 'zzz-formation-pair-change'));
+    if (changes.length > 1) row.append(el('small', changes.map(({ index, from, to }) =>
+      (index + 1) + '번 ' + replaced(from) + ' → ' + replaced(to)).join(' · '), 'zzz-formation-pair-slot-change'));
     if (moved.length) row.append(el('small', moved.join(' · '), 'zzz-formation-pair-move'));
     if (changes.length) row.append(orderPreview(entry, '변경 전', 'zzzFormationPairBefore'));
     row.append(orderPreview(item, changes.length ? '변경 후' : '현재', 'zzzFormationPairAfter'));
     return row;
   }
 
-  function renderFinder() {
+  function renderFinder(list) {
+    list.querySelector('[data-zzz-formation-open="finder"]')?.remove();
     lead.replaceChildren();
     lead.hidden = !findable(group);
     if (lead.hidden) return;
@@ -295,11 +321,16 @@
     lead.hidden = available.size < 2;
     if (lead.hidden) return;
     const caption = finderLabel(family);
-    const handle = button(caption, 'axis:finder', where => show('finder', where), { expanded: picker === 'finder' });
+    const handle = button(family.mode === 'lead' ? '딜러 교체' : caption, 'axis:finder', where => show('finder', where), { expanded: picker === 'finder' });
     handle.dataset.zzzFormationOpen = 'finder';
     handle.classList.add('zzz-formation-finder-toggle');
     handle.setAttribute('aria-controls', 'zzz-formation-finder-panel');
-    lead.append(handle);
+    const leadSeat = family.mode === 'lead' && list.children[members(entry).indexOf(picks[0])];
+    const profile = leadSeat && leadSeat.querySelector('.zzz-team-person-link');
+    if (profile) {
+      handle.classList.add('zzz-formation-dealer-toggle');
+      profile.after(handle);
+    } else lead.append(handle);
     const panel = el('div', '', 'zzz-formation-panel zzz-formation-finder');
     panel.id = 'zzz-formation-finder-panel';
     panel.hidden = picker !== 'finder';
@@ -332,13 +363,12 @@
     renderGroups();
     note.textContent = group.note || '';
     note.hidden = !group.note;
-    renderFinder();
-
     if (entry.id !== renderedCard) {
       active.replaceChildren(templates.get(entry.id).content.cloneNode(true));
       renderedCard = entry.id;
     }
     const list = active.querySelector('.zzz-team-members');
+    renderFinder(list);
     const title = active.querySelector('h4');
     title?.querySelector('[data-zzz-formation-default-example]')?.remove();
     if (title && isOpenDealer(group) && !confirmed) {
@@ -361,8 +391,10 @@
       if (alternatives.length > 1) panels.append(slotPanel(index, axis, alternatives));
     });
     list.after(panels);
+    if (group.mode === 'lead') panels.after(lead);
+    else active.before(lead);
     const positionNotes = active.querySelectorAll('.zzz-formation-lumen, [data-zzz-slot-rule]');
-    (positionNotes[positionNotes.length - 1] || panels).after(controls);
+    (positionNotes[positionNotes.length - 1] || (group.mode === 'lead' ? lead : panels)).after(controls);
 
     const pair = group.entries.filter(item => (group.mode !== 'lead' || item.picks[0] === picks[0])
       && changeList(entry, item).length > 1);
@@ -392,6 +424,7 @@
       if (transition.sourceCondition?.condition) detail.append(el('p', transition.sourceCondition.condition));
       condition.append(detail);
     }
+    root.dispatchEvent(new CustomEvent('zzz:formation-change', { bubbles: true, detail: { teamId: entry.id, members: members(entry) } }));
   }
 
 
@@ -400,7 +433,7 @@
     const possible = [...root.querySelectorAll('[data-formation-focus]')].find(item =>
       item.dataset.formationFocus === key && item.getClientRects().length);
     const seat = key.startsWith('seat:') && active.querySelector('[data-zzz-formation-seat-index="' + key.slice(5) + '"]');
-    const local = seat && (seat.querySelector('button') || seat.querySelector('a[data-party-member]'));
+    const local = seat && (seat.querySelector('[data-zzz-formation-open], [data-zzz-formation-direct]') || seat.querySelector('a[data-party-member]'));
     const fallback = [...active.querySelectorAll('[data-zzz-formation-open], [data-zzz-formation-direct]')].find(item => item.getClientRects().length);
     const activeLink = active.querySelector('a[data-party-member]');
     const heading = active.querySelector('h4');
@@ -477,7 +510,11 @@
     manual.hidden = false;
     const inputs = [...manual.querySelectorAll('[data-zzz-formation-manual-pick]')];
     const feedback = query('manual-status');
-    const update = () => {
+    const manualBangboo = query('manual-bangboo');
+    const saved = history.state?.[stateKey];
+    if (saved?.manualOpen) manual.open = true;
+    if (Array.isArray(saved?.manualPicks)) inputs.forEach((input, index) => { input.value = saved.manualPicks[index] || ''; });
+    const update = (persist = false) => {
       for (let index = 0; index < inputs.length; index++) {
         const other = inputs[1 - index].value;
         for (const option of inputs[index].options) option.disabled = !!option.value && option.value === other;
@@ -487,16 +524,47 @@
         if (portrait) face.src = portrait;
         else face.removeAttribute('src');
       }
-      feedback.textContent = inputs.every(input => input.value) && inputs[0].value !== inputs[1].value
+      const completed = inputs.every(input => input.value) && inputs[0].value !== inputs[1].value;
+      const members = completed ? [data.agent, ...inputs.map(input => input.value)] : [];
+      feedback.textContent = completed
         ? '3이상 조건 충족 · 레미엘과 다른 이상 2명'
         : '다른 이상 두 명을 선택하세요.';
+      if (persist) remember({ manualPicks: inputs.map(input => input.value), manualOpen: manual.open });
+      manualBangboo.hidden = !completed || !window.zzzBangboo;
+      if (!manualBangboo.hidden) window.zzzBangboo.renderTeamChips(manualBangboo, members, data.manualBangboo);
+      else manualBangboo.replaceChildren();
+      root.dispatchEvent(new CustomEvent('zzz:formation-manual-change', { bubbles: true, detail: { members } }));
     };
-    for (const input of inputs) input.addEventListener('change', update);
-    update();
+    for (const input of inputs) input.addEventListener('change', () => update(true));
+    manual.addEventListener('toggle', () => remember({ manualOpen: manual.open }));
+    // Apply URL/history state before publishing a restored manual lineup.
+    root.addEventListener('zzz:formation-change', () => update(), { once: true });
   }
 
   root.addEventListener('keydown', event => {
     const focused = event.target.closest('.zzz-formation-button');
+    if (event.key === 'Tab' && picker === 'finder' && focused) {
+      const first = lead.querySelector('.zzz-formation-person-choice');
+      if (first && !event.shiftKey && focused.matches('.zzz-formation-dealer-toggle')) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (first === focused && event.shiftKey) {
+        const opener = active.querySelector('.zzz-formation-dealer-toggle');
+        if (opener) {
+          event.preventDefault();
+          opener.focus();
+          return;
+        }
+      }
+    }
+    if (event.key === 'ArrowDown' && focused?.matches('[data-zzz-formation-open="finder"]')) {
+      event.preventDefault();
+      if (picker !== 'finder') show('finder', 'axis:finder');
+      lead.querySelector('.zzz-formation-person-choice')?.focus();
+      return;
+    }
     if (event.key === 'Escape' && picker && event.target.closest('.zzz-formation-panel, [data-zzz-formation-open]')) {
       event.preventDefault();
       show(picker, 'axis:' + picker);

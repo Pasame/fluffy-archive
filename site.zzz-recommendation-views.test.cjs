@@ -810,7 +810,9 @@ test('레미엘의 25개 근거 편성은 세 운용에 맞게 나뉘고 루멘�
   assert.match(html, /별도 실전 기록[\s\S]*레미엘·피닉스·버니스[\s\S]*performance-explorer\/rotation\/da-3-3-phase-1/);
   assert.ok(!Object.values(payload.teams).some(team => ['1581', '1641', '1171'].every(id => team.members.includes(id))));
   assert.equal([...html.matchAll(/<select data-zzz-formation-manual-pick>/g)].length, 2);
-  assert.match(html, /추천 목록과 별개로 3이상 조건만 확인/);
+  assert.match(html, /직접 고른 세 명의 3이상·추가 능력·방부 조건/);
+  assert.match(html, /data-zzz-formation-manual-abilities hidden/);
+  assert.match(html, /data-zzz-formation-manual-bangboo hidden/);
   const { cards } = selection(html);
   const source = new Map(cloud.teams.map(team => [team.id, team]));
   const segments = new Intl.Segmenter('ko', { granularity: 'sentence' });

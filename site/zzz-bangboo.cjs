@@ -3,49 +3,37 @@ const { agents: defaultAgents } = require('./zzz-agents.json');
 const { entries: partners, shortNames } = require('./zzz-bangboo-partners.json');
 const catalogAssets = require('./zzz-catalog-assets.json');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
-const { zzzIcon, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
+const { catalogAssetPath, zzzIcon, zzzCatalogTabs } = require('./zzz-catalog-icons.cjs');
 
 const bangbooCatalogPath = 'games/zzz/bangboo/index.html';
 const bangbooPath = id => `games/zzz/bangboo/${id}/index.html`;
 const byId = new Map(bangbooEntries.map(item => [item.id, item]));
 const defaultRoster = new Map(defaultAgents.map(agent => [agent.id, agent]));
-const { bangbooEngine } = require('./zzz-bangboo.js');
-const { asTeam, gameMatch, conditionText, recommendBangboo } = bangbooEngine(bangbooEntries,
+const { bangbooEngine, teamChipModel } = require('./zzz-bangboo.js');
+const engine = bangbooEngine(bangbooEntries,
   defaultAgents.map(agent => ({ ...agent, shortName: shortNames[agent.id] })));
+const { gameMatch, conditionText, recommendBangboo } = engine;
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const pic = (item, prefix) => `<img loading="lazy" decoding="async" src="${escape(prefix + item.image)}" alt="" width="72" height="72">`;
 const rank = (item, prefix) => zzzIcon('ranks', item.rank, { catalogAssets, prefix, escape });
-
-function contextualPath(item, prefix, party, rows) {
-  const params = new URLSearchParams();
-  params.set('party', party.map(agent => agent.id).join(','));
-  params.set('boos', rows.map(row => row.item.id).join(','));
-  const upgrades = rows.filter(row => row.star > 1).map(row => `${row.item.id}.${row.star}`);
-  if (upgrades.length) params.set('bstar', upgrades.join(','));
-  return `${prefix}${bangbooPath(item.id)}?${params}`;
-}
+const factionIconAsset = ({ condition }) => condition.kind === 'faction'
+  ? catalogAssetPath(catalogAssets, 'factions', condition.value === '뉴에리두 치안국' ? '형사특수팀' : condition.value) : '';
+const factionIcon = (item, prefix) => {
+  const asset = factionIconAsset(item);
+  return asset ? `<img class="zzz-bangboo-faction-icon" src="${escape(prefix + asset)}" alt="" width="14" height="14" decoding="async">` : '';
+};
+const compactHint = (item, hint, prefix) => `<small>발동 조건 · <span class="zzz-bangboo-inline-condition">${factionIcon(item, prefix)}${escape(hint)}</span></small>`;
 
 function renderBangbooTeamCard(members, { agents, prefix = '', teamId, stars } = {}) {
-  const { representative, alternatives, featuredAlternative } = recommendBangboo(members, { agents, teamId, stars });
-  if (!representative) return '';
-  const party = asTeam(members, agents);
-  const rows = [representative, ...alternatives];
-  const groupName = representative.type === 'fallback' ? '범용 방부' : '추천 방부';
-  const chip = ({ item, use, star, type, effect }, choice) => {
-    const href = escape(contextualPath(item, prefix, party, rows));
-    const { kind, min, grade3Min, value, values } = item.condition;
-    const required = star >= 3 ? grade3Min ?? min : min;
-    const hint = effect.energyHint || (item.id === '54019' ? '여진 연계'
-      : item.id === '54008' ? '전기 이상 축적'
-      : type === 'fallback' ? `범용 · ${use}`
-      : kind === 'agent' && values.length === 1 ? `${defaultRoster.get(values[0]).name} ${required}명`
-      : values?.length > 1 ? item.role : `${value ?? values[0]} ${required}명${required === 1 ? ' 이상' : ''}`);
-    const choiceLabel = choice ? `${choice} · ` : '';
-    const accessible = `${item.name} ${groupName} 상세 · ${choiceLabel}${effect.energyHint || use || item.role} · ${conditionText(item, star)}${item.id === '54019' ? '과 여진 명중' : ''}${star > 1 ? ` · ${star}★ 기준` : ''}`;
-    return `<a class="zzz-bangboo-name zzz-team-bangboo-chip" href="${href}" data-zzz-bangboo-id="${escape(item.id)}" data-zzz-bangboo-kind="${type}" aria-label="${escape(accessible)}">${pic(item, prefix)}<span class="zzz-team-bangboo-copy"><strong>${escape(item.name)}</strong><small>${escape(hint)}</small></span></a>`;
+  const model = teamChipModel(engine, members, { agents, teamId, stars });
+  if (!model) return '';
+  const { groupName, chips } = model;
+  const chip = ({ item, query, hint, accessible, type }) => {
+    const href = escape(`${prefix}${bangbooPath(item.id)}?${query}`);
+    return `<a class="zzz-bangboo-name zzz-team-bangboo-chip" href="${href}" data-zzz-bangboo-id="${escape(item.id)}" data-zzz-bangboo-kind="${type}" aria-label="${escape(accessible)}">${pic(item, prefix)}<span class="zzz-team-bangboo-copy"><strong>${escape(item.name)}</strong>${compactHint(item, hint, prefix)}</span></a>`;
   };
-  return `<div class="zzz-team-bangboo-chips" data-zzz-bangboo-team${teamId ? ` data-zzz-bangboo-team-id="${escape(teamId)}"` : ''} role="group" aria-label="${groupName}">${chip(representative, featuredAlternative ? '대표' : '')}${featuredAlternative ? chip(featuredAlternative, '대체') : ''}</div>`;
+  return `<div class="zzz-team-bangboo-chips" data-zzz-bangboo-team${teamId ? ` data-zzz-bangboo-team-id="${escape(teamId)}"` : ''} role="group" aria-label="${groupName}">${chips.map(chip).join('')}</div>`;
 }
 
 function bangbooSearchTerms(item) {
@@ -105,6 +93,7 @@ const mechanics = {
   53005: '방어 동료는 실드를 켜는 편성 조건입니다. 실제 실드는 방부의 콤보 스킬이 적에게 명중한 뒤 생깁니다.',
   53012: '명파의 아드레날린과 단조의 예리는 일반 에너지와 다릅니다. 압력부는 에너지를 사용하는 동료의 스킬 순환을 보조합니다.',
   54001: '미야비는 두 명 조건의 얼음 속성 인원에 포함되지만, 방부의 얼음 축적은 미야비의 서리 게이지에 합쳐지지 않습니다.',
+  54008: '전기 에이전트 두 명은 편성 조건입니다. 발동하면 플러그부 자신의 콤보에서 쌓는 전기 이상만 증가합니다. 클라렛의 피해·절상·예리나 다른 에이전트의 이상 축적을 높이지 않습니다.',
   54010: '3★부터는 AOD 한 명으로 추가 능력이 발동하며 파티 공격력은 75pt, 방부 콤보 이상 축적은 22.5% 증가합니다. 5★는 각각 100pt, 30%입니다. AOD 조건과 무관하게 액티브의 기본 체력 회복은 가능합니다.',
   54012: '형사특수팀과 도시 관리부는 뉴에리두 치안국으로 함께 셉니다.',
   54016: '이 방부 로빈과 협업 에이전트 로빈은 서로 다릅니다. 모킹버드가 있어도 조작 에이전트가 강공·격파·이상이 아니면 지정 카드 조건을 만족하지 않습니다.',
@@ -117,11 +106,11 @@ const mechanics = {
 };
 
 // Ship the same rule inputs with each page so a copied link works offline.
-const contextualAgents = Object.fromEntries(defaultAgents.filter(agent => agent.releaseStatus !== 'upcoming')
-  .map(({ id, name, specialty, faction, element, baseElement, attackType }) =>
-    [id, { id, name, specialty, faction, element, baseElement, attackType, shortName: shortNames[id] }]));
+const contextualAgents = Object.fromEntries(defaultAgents
+  .map(({ id, name, specialty, faction, element, baseElement, attackType, releaseStatus }) =>
+    [id, { id, name, specialty, faction, element, baseElement, attackType, releaseStatus, shortName: shortNames[id] }]));
 const contextualItems = Object.fromEntries(bangbooEntries.map(({ id, name, rank, image, role, condition }) =>
-  [id, { id, name, rank, image, role, condition }]));
+  [id, { id, name, rank, image, role, condition, factionIcon: factionIconAsset({ condition }) || undefined }]));
 
 function contextPayload(id, prefix) {
   return JSON.stringify({ id, prefix, ranks: Object.fromEntries(Object.entries(catalogAssets.ranks).map(([grade, asset]) => [grade, asset.path])),
@@ -133,13 +122,14 @@ function renderBangbooDetail(id, { prefix = '' } = {}) {
   const item = byId.get(String(id));
   if (!item) return '';
   const upgraded = item.condition.grade3Min ? `<small>3★부터 ${escape(conditionText(item, 3))}</small>` : '';
+  const defaultStar = upgraded ? ' <small>1–2★</small>' : '';
   return `<article class="zzz-bangboo-catalog zzz-bangboo-detail" data-zzz-bangboo-id="${escape(item.id)}">
     <div class="page-heading"><a class="back-link" data-zzz-catalog-return href="${escape(prefix + bangbooCatalogPath)}">← 방부 도감</a></div>
     ${zzzCatalogTabs({ active: 'bangboo', prefix })}
     <header class="zzz-bangboo-detail-header">${pic(item, prefix)}<div>
       <h1>${escape(item.name)}</h1><div class="zzz-bangboo-meta">${rank(item, prefix)} ${escape(item.role)}</div></div></header>
     <section class="zzz-bangboo-ability"><h2>추가 능력</h2>
-      <dl><div><dt>편성 조건</dt><dd><strong>${escape(conditionText(item))}</strong>${upgraded}</dd></div>
+      <dl><div><dt>편성 조건</dt><dd><strong class="zzz-bangboo-inline-condition">${factionIcon(item, prefix)}${escape(conditionText(item))}</strong>${defaultStar}${upgraded}</dd></div>
       <div><dt>효과 <small>1★</small></dt><dd>${escape(item.effect)}</dd></div></dl>
       <p class="zzz-bangboo-condition" data-zzz-bangboo-party-status hidden></p>
       <p class="zzz-bangboo-condition" data-zzz-bangboo-party-use hidden></p>
@@ -154,4 +144,8 @@ function renderBangbooDetail(id, { prefix = '' } = {}) {
     <script type="application/json" data-zzz-bangboo-context>${contextPayload(item.id, prefix)}</script></article>`;
 }
 
-module.exports = { renderBangbooTeamCard, renderBangbooCatalog, renderBangbooDetail, bangbooCatalogPath, bangbooPath, bangbooEntries, bangbooSearchTerms, recommendBangboo, gameMatch, conditionText };
+const manualBangbooData = (prefix, ids) => ({
+  prefix, agents: Object.fromEntries(ids.map(id => [id, contextualAgents[id]])), buddies: contextualItems,
+});
+
+module.exports = { renderBangbooTeamCard, renderBangbooCatalog, renderBangbooDetail, bangbooCatalogPath, bangbooPath, bangbooEntries, bangbooSearchTerms, recommendBangboo, gameMatch, conditionText, manualBangbooData };

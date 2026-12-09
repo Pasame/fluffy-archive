@@ -760,8 +760,101 @@
   .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
 }
 
+.zzz-formation-dealer-specialties {
+  max-inline-size: none;
+  border-style: solid;
+  background: #393741;
+  color: #fff;
+}
+.zzz-formation-dealer-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: .6875rem;
+  line-height: 1;
+}
+.zzz-formation-dealer-icons > img { inline-size: 15px; block-size: 15px; }
+.zzz-formation-seat-actions img.zzz-formation-role-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #393741;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.zzz-formation-dealer-toggle {
+  justify-content: center;
+  margin: 1px 0;
+  min-width: min(100%, 72px);
+  padding-inline: 4px;
+  text-align: center;
+  word-break: keep-all;
+}
+.zzz-formation-pair-slot-change {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.35;
+}
+[data-zzz-formation-manual-bangboo] { margin-block-start: 8px; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chips { justify-content: flex-start; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chip img { object-fit: contain; }
+@media (max-width: 480px) {
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
+    inline-size: auto;
+    max-inline-size: 6.75rem;
+  }
+  .zzz-team-bangboo-chip:only-child { max-inline-size: 10rem; }
+  .zzz-team-bangboo-copy small { overflow-wrap: normal; word-break: keep-all; }
+}
+@media (max-width: 350px) {
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:only-child) {
+    grid-template-columns: minmax(0, 1fr) fit-content(7rem);
+    align-items: start;
+  }
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zzz-team-heading h4 { line-height: 1.35; word-break: keep-all; }
+  .zzz-team-heading h4 .zzz-team-scope {
+    display: inline-block;
+    margin-inline: 0 4px;
+    font-size: .75rem;
+  }
+  .zzz-team-heading h4 .zzz-squad-ability-count {
+    margin-inline-start: 0;
+    padding-inline: .3rem;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1fr);
+    max-inline-size: 7rem;
+    padding-inline: 4px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child > img {
+    inline-size: 23px;
+    block-size: 23px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child small {
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 .zzz-profile-back { justify-self: start; margin: 0; }
 .zzz-profile-heading > .profile-portrait { object-fit: cover; }
+.zzz-profile-affiliation { display: flex; align-items: center; gap: .35em; min-inline-size: 0; }
+.zzz-profile-faction-mark {
+  display: block;
+  flex: none;
+  inline-size: 22px;
+  block-size: auto;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 1px;
+  border-radius: 20%;
+  background: #36343d;
+  object-fit: contain;
+}
 .zzz-profile-facts {
   display: flex;
   flex-wrap: wrap;
@@ -770,7 +863,7 @@
   margin: 5px 0 0;
   font-size: .875rem;
 }
-.zzz-profile-facts div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.zzz-profile-facts div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
 .zzz-profile-facts dd { margin: 0; }
 .zzz-profile-section > p { margin: 6px 0; }
@@ -873,6 +966,23 @@
 .zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
 .zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
 .zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
+.zzz-bangboo-compare-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.zzz-bangboo-compare-grid .zzz-bangboo-tile { align-items: start; padding: 10px; }
+.zzz-bangboo-compare-grid .zzz-bangboo-effect-hint { margin-block-start: 4px; }
+.zzz-bangboo-comparison-reason { display: block; margin-block-start: 6px; font-size: .8125rem; line-height: 1.45; }
+.zzz-bangboo-evidence { white-space: normal; font-size: .8125rem; }
+.zzz-bangboo-inline-condition { display: inline; overflow-wrap: anywhere; }
+small.zzz-bangboo-inline-condition { display: block; }
+.zzz-bangboo-inline-condition > img.zzz-bangboo-faction-icon {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 3px;
+  vertical-align: -.15em;
+  border-radius: 3px;
+  background: #393741;
+  object-fit: contain;
+}
 .zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
 .zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
 .zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
@@ -883,8 +993,11 @@
   .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
   .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
   .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .zzz-bangboo-compare-grid { grid-template-columns: 1fr; }
+  .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
     <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
   </head>
   <body>
@@ -916,7 +1029,7 @@
       <span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" aria-hidden="true"><img src="../../../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>불</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>강공</span></span></span></span>
 
       <dl class="zzz-profile-facts">
-          <div><dt>소속</dt><dd>스타즈 오브 리라</dd></div>
+          <div><dt>소속</dt><dd class="zzz-profile-affiliation"><img class="zzz-profile-faction-mark" data-zzz-profile-faction="factions-lyra" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="22" height="22" decoding="async"><span>스타즈 오브 리라</span></dd></div>
           <div><dt>한국 출시일</dt><dd><time datetime="2025-02-12">2025-02-12</time></dd></div>
         </dl>
       <p class="profile-role zzz-profile-role">콤보 스킬 공격</p>
@@ -1122,7 +1235,7 @@
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
       <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="18"><script type="application/json" data-zzz-formation-data>{"agent":"1321","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1321"],"entries":[{"id":"evelyn-chain","picks":["1161","1311"],"flexible":false},{"id":"guide-1101-1121-1321","picks":["1101","1121"],"flexible":false},{"id":"evelyn-koleda","picks":["1101","1311"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"라이터가 없거나 콜레다의 콤보 피해 지원을 활용할 때 선택한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1101"}]}]},{"id":"guide-1311-1321-1391","picks":["1391","1311"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1391"}]}]},{"id":"guide-1311-1321-1481","picks":["1481","1311"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1481"}]}]},{"id":"guide-1311-1321-1571","picks":["1571","1311"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"노르마의 창조물로 격파하고 그로기 중 콤보 스킬을 한 번 더 연결한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1571"}]}]},{"id":"guide-1311-1321-1361","picks":["1361","1311"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1361"}]}]},{"id":"guide-1311-1321-1351","picks":["1351","1311"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1351"}]}]},{"id":"guide-1151-1161-1321","picks":["1161","1151"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"루시의 강화 특수 스킬로 동료에게 공격력 버프를 준다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1151"}]}]},{"id":"guide-1161-1321-1491","picks":["1161","1491"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"수나의 장막과 표식 피해를 계속 유지할 때 선택한다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1491"}]}]},{"id":"guide-1151-1321-1391","picks":["1391","1151"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 루시가 강화 특수 스킬로 동료의 공격력을 올린다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1391"},{"slot":3,"fromAgentId":"1311","toAgentId":"1151"}]}]},{"id":"guide-1151-1321-1571","picks":["1571","1151"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 루시가 강화 특수 스킬로 동료의 공격력을 올린다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1571"},{"slot":3,"fromAgentId":"1311","toAgentId":"1151"}]}]},{"id":"guide-1031-1321-1481","picks":["1481","1031"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1481"},{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1031-1321-1391","picks":["1391","1031"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1391"},{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1321-1481-1491","picks":["1481","1491"],"flexible":false,"transitions":[{"fromTeamId":"evelyn-chain","condition":"다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1161","toAgentId":"1481"},{"slot":3,"fromAgentId":"1311","toAgentId":"1491"}]}]}]},{"id":"paired-damage","label":"복수 딜러 연계","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1321"],"entries":[{"id":"guide-1311-1321-1461","picks":["1461","1311"],"flexible":true}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1321"],"entries":[{"id":"guide-1031-1311-1321","picks":["1311","1031"],"flexible":true}]},{"id":"support-partner","label":"피해 지원 연계","mode":"roles","axes":[{"id":"support","label":"피해 지원 선택","kind":"support"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1321"],"entries":[{"id":"guide-1301-1311-1321","picks":["1311","1301"],"flexible":false}]}],"teams":{"evelyn-chain":{"name":"이블린 콤보","members":["1321","1161","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1101-1121-1321":{"name":"이블린 벨로보그 협동 공격","members":["1321","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"evelyn-koleda":{"name":"이블린과 콜레다","members":["1321","1101","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1321-1391":{"name":"이블린 그로기 집중","members":["1321","1391","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1321-1481":{"name":"이블린 그로기 집중","members":["1321","1481","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1321-1571":{"name":"이블린 그로기 집중","members":["1321","1571","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1321-1361":{"name":"이블린 그로기 집중","members":["1321","1361","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1321-1351":{"name":"이블린 그로기 집중","members":["1321","1351","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1161-1321":{"name":"이블린 그로기 집중","members":["1321","1161","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1161-1321-1491":{"name":"이블린 그로기 집중","members":["1321","1161","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1321-1391":{"name":"이블린 그로기 집중","members":["1321","1391","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1321-1571":{"name":"이블린 그로기 집중","members":["1321","1571","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1031-1321-1481":{"name":"이블린 그로기 집중","members":["1321","1481","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1031-1321-1391":{"name":"이블린 그로기 집중","members":["1321","1391","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1321-1481-1491":{"name":"이블린 그로기 집중","members":["1321","1481","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1321-1461":{"name":"이블린 시드 교대 강공","members":["1321","1461","1311"],"roleKinds":["damage","damage","support"],"specialties":["강공","강공","지원"]},"guide-1031-1311-1321":{"name":"이블린 이중 지원","members":["1321","1311","1031"],"roleKinds":["damage","support","support"],"specialties":["강공","지원","지원"]},"guide-1301-1311-1321":{"name":"이블린 오피 여진","members":["1321","1301","1311"],"roleKinds":["damage","other","support"],"specialties":["강공","강공","지원"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1101":{"name":"콜레다 벨로보그","portrait":"../../../../site/assets/zzz/agents/1101.webp"},"1121":{"name":"벤 비거","portrait":"../../../../site/assets/zzz/agents/1121.webp"},"1151":{"name":"루시","portrait":"../../../../site/assets/zzz/agents/1151.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1301":{"name":"오피 & 「도깨비불」","portrait":"../../../../site/assets/zzz/agents/1301.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1321":{"name":"이블린 슈발리에","portrait":"../../../../site/assets/zzz/agents/1321.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1461":{"name":"「시드」","portrait":"../../../../site/assets/zzz/agents/1461.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="evelyn-chain">
-      <header class="zzz-team-heading"><h4>이블린 콤보</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="evelyn-chain" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1161%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 콤보</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="evelyn-chain" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1161%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1151,7 +1264,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">이블린은 격파 또는 지원 조건으로 콤보 스킬 피해를 더한다.</p></details>
     </article></div><div data-zzz-formation-controls hidden></div><p class="sr-only" aria-live="polite" data-zzz-formation-status></p><template data-zzz-formation-template="evelyn-chain"><article class="zzz-team zzz-team--current-formation" data-zzz-team="evelyn-chain">
-      <header class="zzz-team-heading"><h4>이블린 콤보</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="evelyn-chain" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1161%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 콤보</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="evelyn-chain" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1161%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1180,7 +1293,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">이블린은 격파 또는 지원 조건으로 콤보 스킬 피해를 더한다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1101-1121-1321"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1101-1121-1321">
-      <header class="zzz-team-heading"><h4>이블린 벨로보그 협동 공격</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1101-1121-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1321%2C1101%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>벨로보그 중공업 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 벨로보그 협동 공격</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1101-1121-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54002/index.html?party=1321%2C1101%2C1121&amp;boos=54002" data-zzz-bangboo-id="54002" data-zzz-bangboo-kind="tailored" aria-label="세이프티 추천 방부 상세 · 직접 피해 · 벨로보그 중공업 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54002.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>세이프티</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/belobog.webp" alt="" width="14" height="14" decoding="async">벨로보그 중공업 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1209,7 +1322,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="evelyn-koleda"><article class="zzz-team zzz-team--current-formation" data-zzz-team="evelyn-koleda">
-      <header class="zzz-team-heading"><h4>이블린과 콜레다</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="evelyn-koleda" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1101%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린과 콜레다</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="evelyn-koleda" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1101%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1238,7 +1351,7 @@
       <div data-zzz-formation-condition hidden></div>
 
     </article></template><template data-zzz-formation-template="guide-1311-1321-1391"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1321-1391">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1391" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1391%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1391" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1391%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1267,7 +1380,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1311-1321-1481"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1321-1481">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1481" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1481%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1481" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1481%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1301,7 +1414,7 @@
         <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1311-1321-1571"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1321-1571">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1571" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1571%2C1311&amp;boos=54015%2C54022" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1571" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1571%2C1311&amp;boos=54015%2C54022" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1335,7 +1448,7 @@
         <p class="zzz-formation-seat-condition">기본 5초당 1회. 약실 예열 80% 이상이면 재사용 대기시간 없이 콤보 스킬로 전환합니다.</p>
         <p class="zzz-formation-seat-placement">딜러에게 넘기려면 노르마를 그 딜러 바로 뒤에 둡니다.</p></div></details>
     </article></template><template data-zzz-formation-template="guide-1311-1321-1361"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1321-1361">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1361" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1361%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1361" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1361%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1369,7 +1482,7 @@
 
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1311-1321-1351"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1321-1351">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1351" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1351%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1351" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1351%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1403,7 +1516,7 @@
 
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1151-1161-1321"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1161-1321">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1321%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>칼리돈의 자손 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1161-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54011/index.html?party=1321%2C1161%2C1151&amp;boos=54011" data-zzz-bangboo-id="54011" data-zzz-bangboo-kind="tailored" aria-label="레드모쿠스 추천 방부 상세 · 집결 · 칼리돈의 자손 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54011.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>레드모쿠스</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/calydon.webp" alt="" width="14" height="14" decoding="async">칼리돈의 자손 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1432,7 +1545,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1161-1321-1491"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1161-1321-1491">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1161-1321-1491" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1161%2C1491&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1161-1321-1491" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1161%2C1491&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1461,7 +1574,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1321-1391"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1321-1391">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1391%2C1151&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1490,7 +1603,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시가 강화 특수 스킬로 동료의 공격력을 올린다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1151-1321-1571"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1151-1321-1571">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1571" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54022/index.html?party=1321%2C1571%2C1151&amp;boos=54022" data-zzz-bangboo-id="54022" data-zzz-bangboo-kind="tailored" aria-label="울트라 제이크 추천 방부 상세 · 불 이상·에너지 · 로스캘리퍼 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54022.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>울트라 제이크</strong><small>로스캘리퍼 1명 이상</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1151-1321-1571" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54022/index.html?party=1321%2C1571%2C1151&amp;boos=54022" data-zzz-bangboo-id="54022" data-zzz-bangboo-kind="tailored" aria-label="울트라 제이크 추천 방부 상세 · 불 이상·에너지 · 로스캘리퍼 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54022.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>울트라 제이크</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/roskaelifer.webp" alt="" width="14" height="14" decoding="async">로스캘리퍼 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1524,7 +1637,7 @@
         <p class="zzz-formation-seat-condition">기본 5초당 1회. 약실 예열 80% 이상이면 재사용 대기시간 없이 콤보 스킬로 전환합니다.</p>
         <p class="zzz-formation-seat-placement">딜러에게 넘기려면 노르마를 그 딜러 바로 뒤에 둡니다.</p></div></details>
     </article></template><template data-zzz-formation-template="guide-1031-1321-1481"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1031-1321-1481">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1031-1321-1481" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1481%2C1031&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1031-1321-1481" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1481%2C1031&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1558,7 +1671,7 @@
         <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1031-1321-1391"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1031-1321-1391">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1031-1321-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1391%2C1031&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1031-1321-1391" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1391%2C1031&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1587,7 +1700,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1321-1481-1491"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1321-1481-1491">
-      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1321-1481-1491" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1481%2C1491&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>범용 · 그로기 보조</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 그로기 집중</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1321-1481-1491" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1321%2C1481%2C1491&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1621,7 +1734,7 @@
         <p class="zzz-formation-seat-condition">앞자리 요원이 강공·명파라면 강화 특수 스킬 바위·가위·보!의 추가 피해도 그 요원 기준입니다.</p>
         </div></details>
     </article></template><template data-zzz-formation-template="guide-1311-1321-1461"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1311-1321-1461">
-      <header class="zzz-team-heading"><h4>이블린 시드 교대 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1461" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1461%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 시드 교대 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1311-1321-1461" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1461%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1650,7 +1763,7 @@
       <div data-zzz-formation-condition hidden></div>
 
     </article></template><template data-zzz-formation-template="guide-1031-1311-1321"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1031-1311-1321">
-      <header class="zzz-team-heading"><h4>이블린 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1031-1311-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1311%2C1031&amp;boos=54015%2C54009%2C54003" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 이중 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1031-1311-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1311%2C1031&amp;boos=54015%2C54009%2C54003" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1679,7 +1792,7 @@
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 이블린은 표적과 연결을 유지하고 자원을 모아 콤보 스킬을 잇는다.</p></details>
     </article></template><template data-zzz-formation-template="guide-1301-1311-1321"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1301-1311-1321">
-      <header class="zzz-team-heading"><h4>이블린 오피 여진</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1301-1311-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1301%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>스타즈 오브 리라 2명</small></span></a></div></header>
+      <header class="zzz-team-heading"><h4>이블린 오피 여진</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1301-1311-1321" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54015/index.html?party=1321%2C1301%2C1311&amp;boos=54015" data-zzz-bangboo-id="54015" data-zzz-bangboo-kind="tailored" aria-label="찰칵이 추천 방부 상세 · 피해·회복 · 스타즈 오브 리라 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54015.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>찰칵이</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/lyra.webp" alt="" width="14" height="14" decoding="async">스타즈 오브 리라 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1321">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1321">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1321.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>이블린 슈발리에</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
@@ -1740,8 +1853,11 @@
 
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=3e17f88e5c1c" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
+<script src="../../../../site/zzz-formation-selector.js?v=4e028018c29c" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
+<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
+<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <p>좋아하는 게임을 오래, 즐겁게.</p>
