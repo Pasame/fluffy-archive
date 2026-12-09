@@ -5,6 +5,7 @@ const { verifyZzzLibrary } = require('./qa/zzz-library.cjs');
 const { verifyZzzRecommendations } = require('./qa/zzz-recommendations.cjs');
 const { verifyGameAtlas } = require('./qa/game-catalog-atlas.cjs');
 const { verifyFieldGuide } = require('./qa/field-guide.cjs');
+const { verifyRedeemGames } = require('./qa/redeem-games.cjs');
 const engine = require('./engine.js');
 const state = require('./state.js');
 // Run with an existing Playwright installation; no production dependency is needed.
@@ -431,6 +432,7 @@ async function verifyArchiveTools(browser) {
       });
 
       await verifyZzzAgents(page, width, home);
+      await verifyRedeemGames(page, home);
       await verifyExpiredCodeFeedback(page);
       await verifyCalendarHover(page, home);
       await verifyDecemberCalendar(page, home);

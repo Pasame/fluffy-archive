@@ -3,7 +3,8 @@ const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
-const roster = require('./site/zzz-agents.json').agents
+const { agents: roster, announced } = require('./site/zzz-agents.json')
+const { catalogAssetKinds } = require('./site/zzz-catalog-icons.cjs')
 const parties = require('./site/zzz-boss-teams.json')
 const atlas = require('./site/zzz-boss-atlas-rotations.json')
 const bangboo = require('./site/zzz-bangboo.json')
@@ -32,8 +33,7 @@ function source(url) {
   assert.equal(new URL(url).protocol, 'https:')
 }
 
-const categories = ['bosses', 'agents', 'engines', 'discs', 'bangboos', 'elements', 'specialties', 'ranks', 'factions']
-const allAssets = categories.flatMap(kind => Object.values(manifest[kind]))
+const allAssets = catalogAssetKinds.flatMap(kind => Object.values(manifest[kind]))
 const art = index(allAssets, 'id')
 const pending = index(manifest.pending, 'gameId')
 const agents = index(roster, 'id')
@@ -299,7 +299,10 @@ test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고�
     assert.match(asset.path, /^site\/assets\/(?:[\w-]+\/)+[\w-]+\.(?:webp|png|jpe?g)$/)
     source(asset.source)
     if (asset.identitySource) source(asset.identitySource)
-    assert.match(asset.gameId, /^\d+$/)
+    if (asset.kind === 'announcedAgents') {
+      assert.match(asset.agentId, /^[a-z]+(?:-[a-z0-9]+)*$/)
+      assert.equal(Object.hasOwn(asset, 'gameId'), false)
+    } else assert.match(asset.gameId, /^\d+$/)
     const binary = fs.readFileSync(path.join(__dirname, asset.path))
     assert.equal(createHash('sha256').update(binary).digest('hex'), asset.sha256, asset.name)
     paths.add(asset.path)
@@ -321,6 +324,18 @@ test('그림마다 로컬 경로·출처·확인한 파일 해시가 있고 고�
   for (const category of ['agents', 'engines', 'discs']) {
     const expected = category === 'agents' ? agents : category === 'engines' ? engines : discs
     sameMembers(Object.keys(manifest[category]), expected.keys())
+  }
+  sameMembers(Object.keys(manifest.announcedAgents), announced.map(agent => agent.id))
+  for (const agent of announced) {
+    const asset = manifest.announcedAgents[agent.id]
+    assert.equal(asset?.agentId, agent.id)
+    assert.equal(asset.name, agent.name)
+    assert.equal(asset.path, agent.portrait)
+    assert.equal(asset.source, agent.portraitSource)
+    assert.equal(new URL(asset.source).hostname, 'fastcdn.hoyoverse.com')
+    assert.equal(new URL(asset.identitySource).pathname, '/ko-kr/character')
+    assert.ok(agent.sources.some(({ url }) => url === asset.identitySource))
+    assert.ok(!agents.has(agent.id) && !kits.has(agent.id))
   }
   sameMembers(Object.keys(manifest.bosses), [...parties.bosses, ...atlas.bosses].filter(b => b.image).map(b => b.id))
   sameMembers(Object.keys(manifest.bangboos), new Set(parties.teams.flatMap(t => t.bangboo ? [t.bangboo.gameId] : [])))

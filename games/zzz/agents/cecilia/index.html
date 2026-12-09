@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>세실리아 로레이 출시 예고 · Fluffy Archive</title>
+    <meta name="description" content="세실리아 로레이 공식 출시 예고">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="세실리아 로레이 출시 예고 · Fluffy Archive">
+    <meta property="og:description" content="세실리아 로레이 공식 출시 예고">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/zzz/agents/cecilia/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/zzz/agents/cecilia-dec10.webp">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="세실리아 로레이 출시 예고 · Fluffy Archive">
+    <meta name="twitter:description" content="세실리아 로레이 공식 출시 예고">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/zzz/agents/cecilia-dec10.webp">
+    <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../../../" data-catalog-game="zzz">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
+.zzz-catalog-tabs { margin-bottom: 14px; }
+.zzz-catalog-tabs > a,
+.zzz-catalog-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .875rem;
+  text-align: center;
+  text-decoration: none;
+}
+.zzz-catalog-tabs > a[aria-current="page"],
+.zzz-catalog-tabs > button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.zzz-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  min-block-size: 22px;
+  padding: 1px 3px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: .6875rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.zzz-icon img { display: block; width: 18px; height: 18px; object-fit: contain; }
+.zzz-icon--specialties:has(img), .zzz-icon--elements:has(img) { background: #393741; }
+.zzz-icon--ranks { background: var(--cream); color: var(--cream-text); font-weight: 750; }
+.zzz-icon--ranks[data-zzz-icon-value="A"] { background: var(--soft); color: var(--muted); }
+.zzz-icon--ranks[data-zzz-icon-value="∞"] { background: var(--pink); color: var(--accent); }
+.zzz-catalog .catalog-tabs { margin-bottom: 14px; }
+#catalog-guide:not([hidden]) + #catalog-agents:not([hidden]) { margin-top: 14px; }
+.zzz-agent .character-portrait { object-fit: cover; object-position: center top; }
+.zzz-agent .character-rank .zzz-icon { min-block-size: 20px; }
+.character-facet-icon .zzz-icon {
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  background: transparent;
+}
+.character-facet-icon .zzz-icon img { width: 100%; height: 100%; }
+.character-filter-icon .zzz-icon { min-inline-size: 24px; min-block-size: 24px; padding: 2px; }
+.character-filter-icon .zzz-icon img { width: 20px; height: 20px; }
+.character-filter-icon :is(.zzz-icon--elements, .zzz-icon--specialties) { border-radius: 50%; }
+@media (max-width: 600px) {
+  main { padding-top: 8px; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 14px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 4px; }
+  .game-title .eyebrow { display: none; }
+  .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
+  .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
+}
+@media (max-width: 400px) {
+  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
+  .header-inner { padding-block: 6px; row-gap: 4px; }
+  main { padding-top: 4px; }
+  .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
+  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 0; }
+  .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
+  .zzz-catalog .catalog-tabs button { min-height: 44px; }
+}
+@media (max-width: 360px) {
+  .zzz-catalog .catalog-tabs { margin-bottom: 3px; }
+}
+
+.zzz-team {
+  margin: 0 0 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.zzz-team-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-block-end: 8px; }
+.zzz-team-heading h4 { flex: 1 1 7rem; min-inline-size: 0; margin: 0; font-size: .9375rem; }
+.zzz-team-scope { margin-inline-start: 8px; color: var(--muted); font-size: .8125rem; font-weight: normal; }
+.zzz-team-bangboo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+.zzz-team-bangboo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+  font-size: .8125rem;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.zzz-team-bangboo-chip[data-zzz-bangboo-kind="fallback"] { border-style: dashed; }
+.zzz-team-bangboo-chip:hover { border-color: var(--accent); color: var(--accent); }
+.zzz-team-bangboo-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zzz-team-bangboo-chip .zzz-team-bangboo-copy { display: grid; min-inline-size: 0; gap: 1px; }
+.zzz-team-bangboo-copy strong { text-decoration: underline; text-underline-offset: .14em; }
+.zzz-team-bangboo-copy small { color: var(--muted); font-size: .8125rem; font-weight: normal; }
+@media (max-width: 480px) {
+  .zzz-team-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .zzz-team-bangboo-chips { flex-wrap: nowrap; }
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
+    display: grid; justify-items: center; align-content: center; width: 4.5rem; text-align: center; padding-inline: 2px;
+  }
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) small { font-size: .75rem; }
+  .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
+}
+.zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
+.zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.zzz-team-members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.zzz-team-member { min-width: 0; }
+.zzz-team-person {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  padding: 5px 1px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.zzz-team img, .zzz-boss-title img {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--soft);
+}
+.zzz-team .zzz-team-bangboo-chip img {
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 6px;
+  object-fit: contain;
+  object-position: center;
+}
+.zzz-team-role, .zzz-encounter-period, .zzz-team-source-condition, .zzz-team-position-status { color: var(--muted); }
+.zzz-team-current { background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.zzz-team-person-link { display: grid; justify-items: center; gap: 3px; min-width: 0; min-height: 44px; }
+.zzz-team-current-marker { color: var(--accent); font-size: .75rem; }
+.zzz-team a[data-party-member] strong { text-decoration: underline; text-underline-offset: .18em; }
+.zzz-team a[data-party-member]:hover { color: var(--accent); }
+.zzz-team summary, .zzz-other-battles > summary,
+.zzz-boss summary, .zzz-stage-index > summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 3px;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.zzz-team-alternatives ul { font-size: .8125rem; }
+.zzz-team-alternatives > summary { border-top: 1px solid var(--line); line-height: 1.4; word-break: keep-all; }
+.zzz-team-alternatives li {
+  margin-bottom: 5px;
+  padding: 6px;
+  border-radius: 8px;
+  background-color: var(--soft);
+}
+.zzz-team-alt-person { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; min-height: 44px; }
+.zzz-team-alt-person img { flex: none; }
+.zzz-team-alternative-option > summary { padding-block: 7px; }
+.zzz-team-alternatives .zzz-team-many-choices, .zzz-team-variants .zzz-team-many-choices {
+  max-height: min(22rem, 56vh);
+  max-height: min(22rem, 56dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 4px;
+  scroll-padding: 4px;
+}
+.zzz-team-alternatives p, .zzz-team-variants p { margin: 4px 0 0; }
+.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
+.zzz-team-variants { margin-top: 4px; }
+.zzz-team-variants > ul > li {
+  margin: 0 0 6px;
+  padding: 7px;
+  border-radius: 8px;
+  background-color: var(--soft);
+  font-size: .8125rem;
+}
+.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 4px; border-radius: 6px; }
+.zzz-team-reorder { margin: 0; padding: 0; list-style: none; }
+@media (max-width: 520px) {
+  .zzz-team-members--with-alternatives { grid-template-columns: minmax(0, 1fr); }
+  .zzz-team-members--with-alternatives .zzz-team-person {
+    justify-items: start;
+    padding-inline: 4px;
+    text-align: start;
+  }
+  .zzz-team-members--with-alternatives .zzz-team-person-link {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 8px;
+  }
+  .zzz-team-members--with-alternatives .zzz-team-person-link:has(.zzz-team-current-marker) > img { grid-row: span 2; }
+  .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
+  .zzz-team-alternatives { margin-inline-start: 10px; }
+}
+.zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 5px;
+}
+.zzz-recommendation-sources a { font-size: .8125rem; }
+.zzz-boss-page { max-width: 860px; margin: 0 auto; }
+.zzz-boss-index { margin: 0 0 14px; }
+.zzz-boss-index ul { gap: 8px; }
+.zzz-boss-index a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.zzz-boss-index img { border-radius: 50%; object-fit: cover; }
+.zzz-boss-index .zzz-boss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(116px, 100%), 1fr)); gap: 8px; }
+.zzz-boss-index .zzz-boss-tile {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 60px;
+  padding: 9px 6px;
+  color: var(--text);
+  font-size: .8125rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.zzz-boss-index .zzz-boss-tile:hover { border-color: var(--accent); }
+.zzz-boss-variant, .zzz-boss-face-pending { color: var(--muted); font-size: .75rem; }
+.zzz-boss-variant { margin: 3px 0 0; line-height: 1.35; }
+.zzz-boss-face-pending { text-align: center; }
+.zzz-boss-index .result-count { margin: 6px 0 8px; color: var(--muted); }
+.zzz-boss-search { margin-bottom: 0; }
+.zzz-boss-cutoff { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
+.zzz-stage-index { margin-bottom: 8px; }
+.zzz-stage-attributes { color: var(--muted); font-size: .8125rem; }
+.zzz-boss, .zzz-endgame-schedules > li {
+  margin: 0 0 18px;
+  padding: clamp(12px, 4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.zzz-boss { display: none; scroll-margin-top: 12px; }
+.zzz-boss:target { display: block; border-color: var(--accent); }
+.zzz-boss:has(.zzz-encounter:target) { display: block; }
+.zzz-boss-list-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; }
+.zzz-boss-title { display: flex; gap: 12px; align-items: center; }
+.zzz-boss-title h2, .zzz-endgame-schedules h2 { margin: 0; font-size: 1.25rem; }
+.zzz-boss-traits { display: grid; gap: 4px; margin: 12px 0; }
+.zzz-boss-traits div { display: grid; grid-template-columns: 6.25rem 1fr; gap: 6px; }
+.zzz-boss-traits dt, .zzz-boss-affinity-note { color: var(--muted); }
+.zzz-boss-traits dd { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.zzz-affinity-attribute { display: inline-flex; align-items: center; gap: 3px; }
+.zzz-affinity-attribute > span:empty { display: none; }
+.zzz-boss-traits dd, .zzz-boss-tips { margin: 0; }
+.zzz-boss-intel, .zzz-boss-counter, .zzz-boss-story { font-size: .875rem; }
+.zzz-boss-story p, .zzz-boss-affinity-note { margin: 6px 0; font-size: .875rem; }
+.zzz-boss-counter { margin-top: 12px; }
+.zzz-boss-counter h3 { margin: 0 0 4px; font-size: .875rem; }
+.zzz-boss-tips { padding-inline-start: 1.25rem; }
+.zzz-encounter { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); scroll-margin-top: 12px; }
+.zzz-encounter:target { border-color: var(--accent); }
+.zzz-encounter h3 { margin: 0; font-size: 1rem; }
+.zzz-encounter p, .zzz-endgame-schedules p { margin-block: 6px 10px; font-size: .875rem; }
+.zzz-encounter-effects > ul { margin: 0; padding-inline-start: 1.25rem; font-size: .875rem; }
+.zzz-encounter .zzz-team { background-color: var(--bg); }
+.zzz-encounter .zzz-team-members { max-width: 30rem; }
+.zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
+.zzz-formation-selector [hidden] { display: none !important; }
+.zzz-formation-options {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-zzz-formation-groups] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+[data-zzz-formation-groups] > .zzz-formation-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
+.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
+.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
+.zzz-formation-preview-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  border-radius: 6px;
+}
+.zzz-formation-preview-face > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft);
+}
+.zzz-formation-preview-role {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  display: inline-flex;
+  min-inline-size: 16px;
+  block-size: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+  background: #393741;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
+.zzz-formation-preview-placeholder {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-block-size: 25px;
+  max-inline-size: 4.25rem;
+  padding-inline: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
+.zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
+.zzz-formation-button {
+  display: inline-flex;
+  min-block-size: var(--formation-control);
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .8125rem;
+  line-height: 1.3;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.zzz-formation-button[aria-expanded="true"], .zzz-formation-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.zzz-formation-finder-toggle { margin-block-end: 6px; }
+.zzz-formation-finder { margin-block: 0 8px; }
+.zzz-formation-seat-actions {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+.zzz-formation-seat-actions > button {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 3px;
+  text-align: center;
+}
+.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
+.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
+.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
+.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
+.zzz-formation-gallery {
+  min-inline-size: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.zzz-formation-gallery legend { margin-block-end: 5px; padding: 0; color: var(--muted); font-size: .8125rem; }
+.zzz-formation-person-choice { padding-inline-start: 5px; }
+.zzz-formation-role-icon { flex: none; object-fit: contain; }
+.zzz-formation-person-choice img, .zzz-formation-pair-portraits img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  background: var(--soft);
+}
+.zzz-formation-panel {
+  margin: 7px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.zzz-formation-panel .zzz-formation-gallery { margin: 0; }
+.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
+.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+[data-zzz-formation-controls] { margin-block: 5px 0; }
+.zzz-formation-paired { display: grid; gap: 6px; }
+.zzz-formation-pair-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: start;
+}
+.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
+.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
+.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
+.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
+.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
+.zzz-formation-manual > summary, .zzz-formation-static > summary {
+  min-block-size: var(--formation-control);
+  padding: 8px 3px;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.zzz-formation-manual { margin-top: 5px; }
+.zzz-formation-manual p { margin: 3px 0 6px; font-size: .8125rem; }
+.zzz-formation-manual-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.zzz-formation-manual-picks label { display: grid; gap: 3px; min-inline-size: 0; font-size: .8125rem; }
+.zzz-formation-manual-picks select { min-block-size: var(--formation-control); inline-size: 100%; }
+.zzz-formation-lumen { margin: 8px 0 0; font-size: .8125rem; }
+.zzz-formation-lumen span { color: var(--muted); }
+.zzz-team--current-formation .zzz-team-role { font-size: .75rem; }
+.zzz-team--current-formation .zzz-team-role > .zzz-icon { display: inline-flex; margin-inline-end: 2px; vertical-align: middle; }
+.zzz-team--current-formation .zzz-team-role > .zzz-icon img {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 0;
+  background: transparent;
+}
+.zzz-boss-links [data-agent-boss-alternative] small { color: var(--muted); }
+.zzz-agent-encounters { margin-block-start: 16px; }
+.zzz-agent-encounters h3, .zzz-agent-encounters h4 { margin: 0 0 6px; }
+.zzz-agent-encounters > .zzz-other-battles { margin-block: 8px; }
+.zzz-agent-encounters [data-zzz-agent-no-current] { color: var(--muted); margin: 4px 0 8px; }
+.zzz-agent-encounters .zzz-boss-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.zzz-boss-links .zzz-agent-encounter-link {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.zzz-agent-encounter-tag { padding: 2px 5px; background: var(--soft); border-radius: 6px; font-size: .75rem; }
+.zzz-agent-encounter-copy { display: grid; gap: 2px; line-height: 1.3; }
+.zzz-agent-encounter-copy small { color: var(--muted); font-size: .75rem; }
+.zzz-encounter [data-zzz-encounter-target] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zzz-encounter [data-zzz-encounter-target], .zzz-encounter [data-zzz-encounter-target] h4 { scroll-margin-top: 12px; }
+.zzz-manual-choice { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
+.zzz-manual-choice select { flex: 1; min-width: 0; }
+@media (max-width: 520px) {
+  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
+  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
+  [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zzz-team--current-formation { padding: 8px; }
+  .zzz-team--current-formation .zzz-team-members { gap: 4px; }
+  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
+  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
+  .zzz-formation-action-text { display: contents; }
+  .zzz-formation-action-text > span { justify-self: start; }
+  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
+}
+
+.zzz-formation-dealer-specialties {
+  max-inline-size: none;
+  border-style: solid;
+  background: #393741;
+  color: #fff;
+}
+.zzz-formation-dealer-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: .6875rem;
+  line-height: 1;
+}
+.zzz-formation-dealer-icons > img { inline-size: 15px; block-size: 15px; }
+.zzz-formation-seat-actions img.zzz-formation-role-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #393741;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.zzz-formation-dealer-toggle {
+  justify-content: center;
+  margin: 1px 0;
+  min-width: min(100%, 72px);
+  padding-inline: 4px;
+  text-align: center;
+  word-break: keep-all;
+}
+.zzz-formation-pair-slot-change {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.35;
+}
+[data-zzz-formation-manual-bangboo] { margin-block-start: 8px; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chips { justify-content: flex-start; }
+[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chip img { object-fit: contain; }
+@media (max-width: 480px) {
+  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
+    inline-size: auto;
+    max-inline-size: 6.75rem;
+  }
+  .zzz-team-bangboo-chip:only-child { max-inline-size: 10rem; }
+  .zzz-team-bangboo-copy small { overflow-wrap: normal; word-break: keep-all; }
+}
+@media (max-width: 350px) {
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:only-child) {
+    grid-template-columns: minmax(0, 1fr) fit-content(7rem);
+    align-items: start;
+  }
+  .zzz-team-heading:has(.zzz-team-bangboo-chip:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zzz-team-heading h4 { line-height: 1.35; word-break: keep-all; }
+  .zzz-team-heading h4 .zzz-team-scope {
+    display: inline-block;
+    margin-inline: 0 4px;
+    font-size: .75rem;
+  }
+  .zzz-team-heading h4 .zzz-squad-ability-count {
+    margin-inline-start: 0;
+    padding-inline: .3rem;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1fr);
+    max-inline-size: 7rem;
+    padding-inline: 4px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child > img {
+    inline-size: 23px;
+    block-size: 23px;
+  }
+  .zzz-team-heading .zzz-team-bangboo-chip:only-child small {
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.zzz-profile-back { justify-self: start; margin: 0; }
+.zzz-profile-heading > .profile-portrait { object-fit: cover; }
+.zzz-profile-affiliation { display: flex; align-items: center; gap: .35em; min-inline-size: 0; }
+.zzz-profile-faction-mark {
+  display: block;
+  flex: none;
+  inline-size: 22px;
+  block-size: auto;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 1px;
+  border-radius: 20%;
+  background: #36343d;
+  object-fit: contain;
+}
+.zzz-profile-facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  row-gap: 3px;
+  margin: 5px 0 0;
+  font-size: .875rem;
+}
+.zzz-profile-facts div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
+.zzz-profile-facts dd { margin: 0; }
+.zzz-profile-section > p { margin: 6px 0; }
+.zzz-profile-options[hidden], .zzz-profile-panel[hidden] { display: none; }
+.zzz-profile-panel + .zzz-profile-panel:not([hidden]) { margin-top: 10px; }
+.zzz-profile-panel h3, .zzz-profile-target h3 { margin: 0; font-size: 1rem; }
+.zzz-profile-options img, .zzz-profile-panel img {
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.zzz-profile-set-names { margin-block: 6px; color: var(--muted); font-size: .875rem; }
+.zzz-profile-disclosure dl { font-size: .875rem; }
+.zzz-profile-disclosure dl { display: grid; gap: 6px; margin: 0 0 6px; }
+.zzz-profile-disclosure dl > div {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.zzz-profile-disclosure dt { font-weight: 650; }
+.zzz-profile-disclosure dd { margin: 0; }
+.zzz-stat-value { position: relative; display: inline-block; max-inline-size: 100%; padding-inline-end: 24px; }
+.zzz-stat-value > .stat-note { position: absolute; inset: -6px 0 auto auto; }
+.zzz-stat-value .stat-note-link { display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; }
+.zzz-stat-value .stat-note-link sup { transform: translateY(-2px); }
+.zzz-stat-table th, .zzz-stat-table td { vertical-align: top; }
+.zzz-stat-sources small { display: block; margin-bottom: 6px; color: var(--muted); }
+.zzz-profile-sources summary, .zzz-profile-disclosure > summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+.zzz-profile-tips, .zzz-profile-sources ul {
+  margin: 4px 0 0;
+  padding-inline-start: 1.2rem;
+}
+.zzz-profile-tips li { margin-bottom: 6px; }
+.zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
+
+.zzz-mindscape-advice h3 { font-size: 1rem; }
+.zzz-mindscape-advice dl { display: grid; gap: 6px; margin: 6px 0 0; }
+.zzz-mindscape-advice dl > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.zzz-mindscape-advice dt { font-weight: 700; }
+.zzz-mindscape-advice dd { margin: 0; }
+.zzz-mindscape-step, .zzz-mindscape-missing { border-bottom: 1px solid var(--line); }
+.zzz-mindscape-step > summary, .zzz-mindscape-missing {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 12px);
+  min-height: 44px;
+  padding: 8px 0;
+  font-weight: 600;
+}
+.zzz-mindscape-step > summary { cursor: pointer; list-style: none; }
+.zzz-mindscape-step > summary::-webkit-details-marker { display: none; }
+.zzz-mindscape-status { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.zzz-mindscape-toggle { margin-inline-start: auto; font-size: 1.25rem; }
+.zzz-mindscape-toggle::after { content: '+'; }
+.zzz-mindscape-step[open] > summary .zzz-mindscape-toggle::after { content: '−'; }
+.zzz-mindscape-step > p { margin-block: 4px; }
+
+.zzz-bangboo-catalog { display: grid; gap: 16px; min-width: 0; }
+.zzz-bangboo-catalog :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.zzz-bangboo-catalog section { display: grid; align-content: start; gap: 10px; }
+.zzz-bangboo-catalog .page-heading, .zzz-bangboo-catalog .zzz-catalog-tabs { margin-bottom: 0; }
+.zzz-bangboo-list-group h2 small, .zzz-bangboo-condition, .zzz-bangboo-ability small { color: var(--muted); font-size: .875rem; font-weight: 500; }
+.zzz-bangboo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
+.zzz-bangboo-tile { display: grid; align-content: start; justify-items: center; gap: 7px; height: 100%; min-width: 0; padding: 11px 5px; text-align: center; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: inherit; text-decoration: none; }
+.zzz-bangboo-tile:hover, .zzz-bangboo-partner:hover { border-color: var(--accent); background: var(--soft); }
+.zzz-bangboo-tile h3 { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.zzz-bangboo-tile > img, .zzz-bangboo-detail-header > img { display: block; width: 70px; height: 70px; margin: 0; object-fit: contain; }
+.zzz-bangboo-meta { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px; font-size: .875rem; color: var(--muted); }
+.zzz-bangboo-meta .zzz-icon { flex: none; }
+.zzz-bangboo-detail-header { display: flex; gap: 14px; align-items: center; }
+.zzz-bangboo-detail-header > img { width: clamp(72px, 13vw, 98px); height: auto; aspect-ratio: 1; background: var(--soft); border-radius: 20px; }
+.zzz-bangboo-ability dl { display: grid; gap: 8px; }
+.zzz-bangboo-ability dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.zzz-bangboo-ability dt { color: var(--muted); }
+.zzz-bangboo-ability dd small { display: block; }
+.zzz-bangboo-partners { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+.zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.zzz-bangboo-partner-group h3 { display: flex; align-items: center; gap: 6px; font-size: 1rem; }
+.zzz-bangboo-partner-group .zzz-icon--factions { background: #36343d; }
+.zzz-bangboo-partner-group ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); max-inline-size: 22rem; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.zzz-bangboo-partner { display: grid; width: 100%; max-width: 74px; justify-items: center; text-align: center; padding: 3px 1px; gap: 4px; color: inherit; text-decoration: none; border-radius: 10px; font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.zzz-bangboo-partner span { word-break: keep-all; }
+.zzz-bangboo-partner img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; background: var(--soft); }
+.zzz-bangboo-notes summary { cursor: pointer; font-weight: 700; }
+.zzz-bangboo-notes[open] > :not(summary) { margin-top: 8px; }
+.zzz-bangboo-alt-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
+.zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
+.zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
+.zzz-bangboo-compare-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.zzz-bangboo-compare-grid .zzz-bangboo-tile { align-items: start; padding: 10px; }
+.zzz-bangboo-compare-grid .zzz-bangboo-effect-hint { margin-block-start: 4px; }
+.zzz-bangboo-comparison-reason { display: block; margin-block-start: 6px; font-size: .8125rem; line-height: 1.45; }
+.zzz-bangboo-evidence { white-space: normal; font-size: .8125rem; }
+.zzz-bangboo-inline-condition { display: inline; overflow-wrap: anywhere; }
+small.zzz-bangboo-inline-condition { display: block; }
+.zzz-bangboo-inline-condition > img.zzz-bangboo-faction-icon {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 3px;
+  vertical-align: -.15em;
+  border-radius: 3px;
+  background: #393741;
+  object-fit: contain;
+}
+.zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
+.zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
+.zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
+.zzz-bangboo-catalog [hidden] { display: none !important; }
+@media (max-width: 480px) {
+  .zzz-bangboo-catalog { gap: 12px; }
+  .zzz-bangboo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
+  .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
+  .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .zzz-bangboo-compare-grid { grid-template-columns: 1fr; }
+  .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
+}
+</style>
+    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../../../index.html#games" aria-current="page">게임</a>
+          <a href="../../../../index.html#tools">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><article class="zzz-profile" data-zzz-agent-profile="cecilia">
+    <a class="back-link zzz-profile-back" data-zzz-catalog-return href="../../../../games/zzz/index.html">← 에이전트 도감</a>
+    <header class="profile-header zzz-profile-heading"><img class="profile-portrait" src="../../../../site/assets/zzz/agents/cecilia-dec10.webp" alt="" width="100" height="100" decoding="async">
+    <div class="profile-heading-copy">
+      <p class="eyebrow">캐릭터 육성</p>
+      <h1>세실리아 로레이</h1>
+      <span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="바람" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/204.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>바람</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>지원</span></span></span></span>
+      <p class="zzz-profile-status">미출시</p>
+      <dl class="zzz-profile-facts">
+          <div><dt>소속</dt><dd class="zzz-profile-affiliation"><img class="zzz-profile-faction-mark" data-zzz-profile-faction="factions-aod" src="../../../../site/assets/zzz/factions/aod.webp" alt="" width="22" height="22" decoding="async"><span>AOD</span></dd></div>
+          <div><dt>한국 출시 예정</dt><dd>출시일 미정</dd></div>
+        </dl>
+
+    </div>
+  </header>
+
+    <section class="zzz-profile-section" aria-labelledby="zzz-profile-announcement">
+      <h2 id="zzz-profile-announcement">에이전트 소개</h2><p>AOD 보컬 선생님이자 한때 에리두 가요계에서 활약한 가수입니다.</p>
+    </section>
+
+
+
+    <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://zenless.hoyoverse.com/ko-kr/news/167471" target="_blank" rel="noopener noreferrer">공식 한국어 에이전트 파일 ↗</a><small>공식 에이전트 공개</small></li><li id="profile-source-2"><a href="https://zenless.hoyoverse.com/ko-kr/character?id=167498" target="_blank" rel="noopener noreferrer">공식 한국어 에이전트 소개 ↗</a><small>공식 에이전트 공개</small></li><li id="profile-source-3"><a href="https://x.com/ZZZ_KO/status/2126496296856940816" target="_blank" rel="noopener noreferrer">공식 계정 에이전트 공개 ↗</a><small>공식 에이전트 공개</small></li></ul></details>
+
+  </article>
+  <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
+      <p>좋아하는 게임을 오래, 즐겁게.</p>
+      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

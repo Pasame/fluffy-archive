@@ -37,7 +37,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 등록형 새 게임 도감 | [등록 스키마](site/registered-catalog.cjs), [가상 fixture](qa/fixtures/catalog/fixture.cjs) | `node --test site.registered-catalog.test.cjs`로 임시 루트에서 등록과 생성 결과를 검증합니다. |
 | 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
 | 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [공용 편성 카드](site/zzz-recommendation-views.cjs), [개인 추천 분류](site/zzz-formation-catalog.cjs) | [편성 분류 검증](site.zzz-formation-catalog.test.cjs) · `node qa/formation-journeys.cjs [홈 URL]` |
-| 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [노출·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs) |
+| 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [게임 선택·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs), `node qa/redeem-games.cjs`로 다섯 게임 선택·만료·클립보드 전환 확인 |
 | 홈·게임 목록·검색·공통 화면 | [site/build.cjs](site/build.cjs), [site/visual.cjs](site/visual.cjs), [site/app.js](site/app.js), [site/styles.css](site/styles.css) | [site.test.cjs](site.test.cjs), [site.interaction.test.cjs](site.interaction.test.cjs) |
 | 캐릭터·파티·육성 기준 | [본문과 파티](site/content.json), [세팅별 장비와 스탯](site/profiles.json), [파티 그룹](site/party-groups.json), [출시 캐릭터](site/hsr-roster.json), [출시 순서](site/hsr-release-order.json) | 관련 가이드 ID, 대체 가능 슬롯, 세팅·조건·각주를 확인합니다. 자체 산정한 스탯은 [site.stat-calculations.test.cjs](site.stat-calculations.test.cjs)로 검산합니다. |
 | 정련된 새 빛(AS)·기연 성혼 | [캐릭터 ID별 강화 전후 자료와 출처](site/character-upgrades.json), [기연 성혼 본문](site/content.json), [성혼 목록](site/profiles.json) | [가이드 검증](site.test.cjs). 대상 캐릭터의 적용 스위치를 전환해 효과와 일반 성혼 설명을 확인합니다. |
@@ -83,7 +83,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 ### 새 게임 도감 등록
 
-원신(`genshin`)·이환(`nte`)·명조(`wuwa`)의 현재 자료는 `site/content.json`의 입문 가이드입니다. 실제 도감을 추가할 때는 [등록 스키마](site/registered-catalog.cjs)에 맞춘 `site/game-catalogs/<게임ID>.json`을 작성합니다. [캐릭터 도감 작성 기준](docs/character-guides.md)은 한국어 표기, 게임별 팀 인원·장비 부위·코스트, 출처와 검수의 기준입니다. 기존 스타레일·젠레스에는 전용 원본을 유지합니다.
+원신(`genshin`)·이환(`nte`)·명조(`wuwa`)의 캐릭터 도감은 `site/game-catalogs/<게임ID>.json`, 입문 가이드는 `site/content.json`에서 관리합니다. [등록 스키마](site/registered-catalog.cjs)와 [캐릭터 도감 작성 기준](docs/character-guides.md)에 따라 공식 플레이어블 예고부터 등록하고 날짜·분류·육성 자료는 확인되는 시점에 채웁니다.
 
 [fixture](qa/fixtures/catalog/fixture.cjs)는 명조 ID로 가상 데이터와 로컬 그림을 임시 루트에만 등록합니다. `node --test site.registered-catalog.test.cjs`는 검색·목록·상세·편성의 정적 출력과 잘못된 등록 거부를 검사합니다. 공개 자료나 운영 도감 데이터에 fixture를 넣지 않습니다.
 

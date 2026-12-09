@@ -237,10 +237,16 @@ async function verifyGameAtlas(browser, home) {
         })), '긴 에이전트 이름의 줄바꿈');
         if (artwork.ranks && width === 320 && colorScheme === 'light') {
           const icons = page.locator('[data-agent] .character-classification img');
-          assert.equal((await loadImages(icons)).length, roster.agents.length * 3);
+          assert.equal((await loadImages(icons)).length, roster.agents.length * 3 + roster.announced.length * 2);
           assert.equal((await loadImages(page.locator('#catalog-agents fieldset button img'))).length, await page.locator('#catalog-agents fieldset button').count());
         }
         await screenshot('agent-list');
+        assert.equal(await page.locator('[data-agent]').count(), roster.agents.length + roster.announced.length);
+        for (const agent of roster.announced) {
+          const preview = page.locator(`[data-agent="${agent.id}"]`);
+          assert.equal((await loadImages(preview.locator('.character-portrait'))).length, 1);
+          assert.match(await preview.innerText(), /출시 예정|출시일 미정/);
+        }
         await verifyFacets(page, '#catalog-agents', width);
         await page.locator('[data-character-query]').fill('ㅋㄹㄹ');
         await page.locator('[data-character-sort]').selectOption('name-asc');

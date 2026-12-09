@@ -591,6 +591,13 @@ assert.match(zzzPickupDetails, /href="games\/zzz\/agents\/1631\/index\.html"/);
 assert.equal((zzzPickupDetails.match(/href=/g) || []).length, 1, '세베리안만 도감에 연결한다');
 const crossGame = compactEvent({ game: 'genshin', pickups: [{ name: '동명이인', agentId: '1631' }] });
 assert.equal(crossGame.pickups[0].guideHref, undefined);
+for (const [id, game, character] of [['genshin-73-p1-danica', 'genshin', 'danica'], ['nte-16-nitsa', 'nte', 'nitsa']]) {
+  const event = embeddedCalendar.events.find(row => row.id === id);
+  const href = `games/${game}/characters/${character}/index.html`;
+  assert.ok(event.pickups.some(row => row.guideHref === href));
+  assert.ok(renderDetails(event, games, window).includes(`href="${href}"`));
+  assert.doesNotMatch(renderDetails({ ...event, game: 'wuwa' }, games, window), /href=/);
+}
 const bogus = compactEvent({ game: 'zzz', pickups: [{ name: '장비', agentId: '99999', guideHref: 'https://example.com' }] });
 assert.equal(bogus.pickups[0].guideHref, undefined);
 const roundId = 'zzz-34-deadly-assault-20261202';

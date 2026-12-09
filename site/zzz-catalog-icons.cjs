@@ -3,7 +3,7 @@ const path = require('node:path');
 const { characterClassification } = require('./character-catalog.cjs');
 
 const rankLabels = { S: 'S급', A: 'A급', '∞': '전용 등급 (∞)' };
-const catalogAssetKinds = ['ranks', 'elements', 'specialties', 'bosses', 'agents', 'engines', 'discs', 'bangboos', 'factions'];
+const catalogAssetKinds = ['ranks', 'elements', 'specialties', 'bosses', 'agents', 'announcedAgents', 'engines', 'discs', 'bangboos', 'factions'];
 
 function catalogAssetPath(catalogAssets, kind, value) {
   const asset = catalogAssets?.[kind]?.[value];
@@ -49,14 +49,14 @@ function zzzIcon(kind, value, { catalogAssets, prefix = '', escape, label = rank
 function agentClassification(agent, { showRankLabel = false, ...options }) {
   const { escape } = options;
   const decorative = { ...options, fallback: false, decorative: true };
-  const rank = showRankLabel
+  const rank = !agent.rank ? '' : showRankLabel
     ? zzzIcon('ranks', agent.rank, decorative) + `<span class="character-rank-label">${escape(rankLabels[agent.rank] || agent.rank)}</span>`
     : zzzIcon('ranks', agent.rank, options);
   const traits = [
     { category: '속성', label: agent.element, icon: zzzIcon('elements', agent.element, decorative) },
     { category: '특성', label: agent.specialty, icon: zzzIcon('specialties', agent.specialty, decorative) },
   ].filter(trait => trait.label);
-  return characterClassification({ rank, traits }, escape);
+  return characterClassification({ rank, traits, reserveRank: !showRankLabel }, escape);
 }
 
 function zzzCatalogTabs({ active, prefix = '', interactive = false }) {

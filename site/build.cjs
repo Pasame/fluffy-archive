@@ -7,7 +7,7 @@ const hsrSkillBook = require('./skill-guides/hsr.json');
 const zzzSkillBook = require('./skill-guides/zzz.json');
 const zzzPotential = require('./zzz-potential.json');
 const { createVisuals } = require('./visual.cjs');
-const { agentCatalog, agentSourceBoard } = require('./zzz-agents.cjs');
+const { agentCatalog, agentSourceBoard, catalogAgents } = require('./zzz-agents.cjs');
 const zzzRoster = require('./zzz-agents.json');
 const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
 const { agentRecommendationContent } = require('./zzz-recommendation-views.cjs');
@@ -410,6 +410,7 @@ ${toolAssets}  </head>
     <img class="evanescia-sticker" src="${art['char-eva']}" alt="에바네시아" width="80" height="80">`;
 
   const redeemCodes = JSON.parse(fs.readFileSync(path.join(root, 'site/redeem-codes.json'), 'utf8'));
+  const codeFilters = games.map(game => `<button type="button" data-code-filter="${game.id}" aria-pressed="false" aria-controls="redeem-code-list"><img src="${escape(game.image)}" alt="" width="22" height="22">${escape(game.name)}</button>`).join('');
   const codeRows = redeemCodes.codes.map(({ game, code, validThrough, redeemUrl, availability }) => {
     const name = games.find(entry => entry.id === game).name;
     let end = '', deadline = availability === 'long-running' ? '장기 배포 · 기한 미공개' : '기한 미공개';
@@ -423,7 +424,7 @@ ${toolAssets}  </head>
     }
     const value = `<code>${escape(code)}</code>`;
     const link = redeemUrl ? `<a href="${escape(redeemUrl)}" aria-label="${escape(name + ' ' + code + ' 공식 교환 페이지')}">${value}</a>` : value;
-    return `<li data-end="${end}"><div><small>${escape(name)} · ${escape(deadline)}</small>${link}</div><button type="button" aria-label="${escape(code)} 복사">복사</button></li>`;
+    return `<li data-game="${escape(game)}" data-end="${end}"><div><small>${escape(name)} · ${escape(deadline)}</small>${link}</div><button type="button" aria-label="${escape(code)} 복사">복사</button></li>`;
   }).join('');
 
   write('index.html', layout({
@@ -460,16 +461,19 @@ ${toolAssets}  </head>
           <h2>게임 자료실</h2>
         </div>
         <div class="game-grid">${gameCards}</div>
-        <details class="home-codes" hidden>
+        <details class="home-codes" id="redeem-codes" hidden>
           <summary>리딤코드 <small></small></summary>
-          <ul>${codeRows}</ul>
+          <div class="code-game-filters" role="group" aria-label="리딤코드 게임 선택">
+            <button type="button" data-code-filter="all" aria-pressed="true" aria-controls="redeem-code-list">전체</button>${codeFilters}
+          </div>
+          <ul id="redeem-code-list">${codeRows}</ul>
           <p data-empty hidden>현재 안내할 코드가 없습니다.</p>
           <footer>${escape(redeemCodes.checkedAt)} 확인</footer>
           <p role="status"></p>
         </details>
         <script defer src="site/redeem-codes.js?v=${assetVersion('redeem-codes.js')}"></script>
       </section>
-      ${calendarSection(calendar, games, escape, calendarVersion, recommendations)}
+      ${calendarSection(calendar, games, escape, calendarVersion, recommendations, catalogs)}
       <section id="tools" class="home-section">
         <div class="section-heading"><h2>게임 도구</h2></div>
         <div class="doc-grid">${archiveTools.map(tool => card(tool, '')).join('')}</div>
@@ -533,7 +537,7 @@ ${toolAssets}  </head>
       write(profile.path, layout({
         title: profile.title, description: profile.description, canonicalPath: profile.path,
         prefix, active: 'games', catalogGame: game, ogType: 'article', ogImage: profile.portrait,
-        body: profile.render({ prefix, escape }),
+        body: profile.render({ prefix, escape }).replace(/^[ \t]+$/gm, ''),
       }));
     }
   }
@@ -581,13 +585,13 @@ ${toolAssets}  </head>
     }));
   }
 
-  for (const agent of zzzRoster.agents) {
+  for (const agent of catalogAgents) {
     const prefix = '../../../../';
     const destination = agentProfilePath(agent.id);
-    const teamHtml = agentRecommendationContent({ agent, recommendations, agents: zzzRoster.agents, prefix, escape, catalogAssets: zzzAssets });
+    const teamHtml = agent.releaseStatus === 'upcoming' ? '' : agentRecommendationContent({ agent, recommendations, agents: zzzRoster.agents, prefix, escape, catalogAssets: zzzAssets });
     write(destination, layout({
-      title: `${agent.name} 육성`, description: agent.releaseStatus === 'upcoming'
-        ? `${agent.releaseVersion} 미출시 · ${agent.name}의 공개 정보와 출시 전 세팅 조건` : `${agent.name}의 세팅과 추천 편성`,
+      title: `${agent.name} ${agent.releaseStatus === 'upcoming' ? '출시 예고' : '육성'}`, description: agent.releaseStatus === 'upcoming'
+        ? [agent.releaseVersion, `${agent.name} 공식 출시 예고`].filter(Boolean).join(' · ') : `${agent.name}의 세팅과 추천 편성`,
       prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',
       pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles, zzzBangbooStyles].join('\n'),
       catalogGame: 'zzz',
@@ -736,7 +740,7 @@ ${toolAssets}  </head>
     <option value="${game.id}">${game.name}</option>`).join('');
   const kindOptions = Object.entries(kinds).map(([key, value]) => `
     <option value="${key}">${value}</option>`).join('');
-  const agentEntries = zzzRoster.agents.map(agent => {
+  const agentEntries = catalogAgents.map(agent => {
     const profile = agentProfiles.get(agent.id);
     return {
       id: `zzz-agent-${agent.id}`, game: 'zzz', kind: 'character', title: agent.name, href: agentProfilePath(agent.id),
@@ -744,8 +748,8 @@ ${toolAssets}  </head>
       searchAliases: agent.aliases || [],
       equipmentNames: [...(profile?.weaponOptions || []).map(option => option.name),
         ...(profile?.discBuilds || []).flatMap(build => [build.name, ...build.sets, ...(build.setItems || []).map(set => set.name)])],
-      summary: [agent.element, agent.specialty, agent.faction, agent.releaseStatus === 'upcoming' && `${agent.releaseVersion} 미출시`].filter(Boolean).join(' · '),
-      tags: [...(agent.aliases || []), agent.rank, agent.internalRank, agent.baseElement].filter(Boolean),
+      summary: [agent.element, agent.specialty, agent.faction, agent.releaseStatus === 'upcoming' && (agent.releaseVersion ? `${agent.releaseVersion} 미출시` : '출시 예정')].filter(Boolean).join(' · '),
+      tags: [...(agent.aliases || []), agent.rank, agent.internalRank, agent.baseElement, ...(agent.releaseStatus === 'upcoming' ? ['미출시', '출시 예정'] : [])].filter(Boolean),
     };
   });
   const bossEntries = listedBosses(recommendations).map(boss => {
@@ -820,7 +824,7 @@ ${toolAssets}  </head>
     ...games.map(game => `games/${game.id}/index.html`),
     bossAtlasPath, ...bossEntries.map(entry => entry.href),
     bangbooCatalogPath, ...bangbooSearchEntries.map(entry => entry.href),
-    ...zzzRoster.agents.map(agent => agentProfilePath(agent.id)),
+    ...agentEntries.map(entry => entry.href),
     ...extraEntries.map(doc => doc.href),
     ...docs.filter(doc => !groupedParties.has(doc.id)).map(doc => `guides/${doc.id}/index.html`),
     ...partyGroups.map(group => `guides/${group.id}/index.html`),

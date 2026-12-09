@@ -5,18 +5,21 @@ function characterTrait({ label, category, icon }, escape) {
   return `<span class="character-facet-label">${icon ? `<span class="character-facet-icon" aria-hidden="true">${icon}</span>` : ''}<span class="sr-only">${escape(category)} </span><span>${escape(label)}</span></span>`;
 }
 
-function characterClassification({ rank, traits = [] }, escape) {
-  return `<span class="character-classification"><span class="character-rank">${rank}</span>${traits.length ? `<span class="character-traits">${traits.map(trait => characterTrait(trait, escape)).join('')}</span>` : ''}</span>`;
+function characterClassification({ rank, traits = [], reserveRank = false }, escape) {
+  if (!rank && !traits.length) return '';
+  const rankRow = rank ? `<span class="character-rank">${rank}</span>` : reserveRank ? '<span class="character-rank" aria-hidden="true"></span>' : '';
+  return `<span class="character-classification">${rankRow}${traits.length ? `<span class="character-traits">${traits.map(trait => characterTrait(trait, escape)).join('')}</span>` : ''}</span>`;
 }
 
 function characterRelease(version, escape) {
-  return `<small class="character-release">${escape(version)} 미출시</small>`;
+  return `<small class="character-release">${version ? escape(version) + ' 미출시' : '출시 예정'}</small>`;
 }
 
 function characterCard({ href, variant, data, portrait, name, classification, upcomingVersion }, escape) {
   const attributes = Object.entries(data).map(([key, value]) => value === true ? ` data-${key}` : ` data-${key}="${escape(value)}"`).join('');
-  return `<a class="character-tile${variant ? ` ${escape(variant)}` : ''}" href="${escape(href)}"${attributes}${upcomingVersion ? ' data-upcoming' : ''}>
-      ${portrait}<span class="character-name">${escape(name)}</span>${classification}${upcomingVersion ? characterRelease(upcomingVersion, escape) : ''}
+  const upcoming = upcomingVersion !== undefined;
+  return `<a class="character-tile${variant ? ` ${escape(variant)}` : ''}" href="${escape(href)}"${attributes}${upcoming ? ' data-upcoming' : ''}>
+      ${portrait}<span class="character-name">${escape(name)}</span>${classification}${upcoming ? characterRelease(upcomingVersion, escape) : ''}
     </a>`;
 }
 

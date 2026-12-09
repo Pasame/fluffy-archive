@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { agents } = require('../site/zzz-agents.json');
+const { agents: battleAgents, announced: publicityAgents } = require('../site/zzz-agents.json');
+const { catalogAgents: agents } = require('../site/zzz-agents.cjs');
 const { releases } = require('../site/zzz-agent-releases.json');
 const { profileClassificationRow } = require('./character-guides.cjs');
 
@@ -30,6 +31,8 @@ async function verifyZzzAgents(page, width, home) {
   })));
   assert.equal(photos.length, agents.length);
   assert.ok(photos.every(Boolean));
+  assert.equal(battleAgents.length, 65);
+  assert.equal(publicityAgents.length, 2);
   const releaseNames = releases.flatMap(release => [...(release.S || []), ...(release.A || []), ...(release.special || [])]);
   const announced = agents.filter(agent => agent.releaseStatus === 'upcoming');
   assert.deepEqual((await visibleNames()).sort(), [...releaseNames, ...announced.map(agent => agent.name)].sort());
@@ -69,12 +72,20 @@ async function verifyZzzAgents(page, width, home) {
     const profile = page.locator('[data-zzz-agent-profile="' + agent.id + '"]');
     assert.equal(await profile.locator('h1').innerText(), agent.name);
     const grade = agent.rank === '∞' ? '전용 등급 (∞)' : agent.rank + '급';
-    assert.equal(await profile.locator('.profile-header .character-rank-label').innerText(), grade);
+    const rank = profile.locator('.profile-header .character-rank-label');
+    if (agent.rank) assert.equal(await rank.innerText(), grade);
+    else assert.equal(await rank.count(), 0);
     assert.deepEqual(await profile.locator('.profile-header .character-traits .character-facet-label > span:last-child').allTextContents(),
       [agent.element, agent.specialty]);
-    await profileClassificationRow(profile.locator('.profile-header'));
+    if (agent.rank) await profileClassificationRow(profile.locator('.profile-header'));
     const facts = await profile.locator('.zzz-profile-facts').innerText();
-    assert.ok(facts.includes(agent.faction) && facts.includes(agent.released), agent.name);
+    assert.ok(facts.includes(agent.faction) && facts.includes(agent.released || '출시일 미정'), agent.name);
+    if (!agent.released) {
+      assert.match(await profile.locator('.zzz-profile-status').innerText(), /미출시|출시 예정/);
+      assert.equal(await profile.locator('.zzz-profile-nav, .zzz-profile-facts time').count(), 0);
+      if (agent.faction === 'AOD') assert.ok(await profile.locator('[data-zzz-profile-faction="factions-aod"]').isVisible());
+      assert.ok((await profile.textContent()).includes(agent.summary));
+    }
     const face = profile.locator('.zzz-profile-heading > img');
     assert.ok(await face.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
     assert.ok(new URL(await face.getAttribute('src'), page.url()).pathname.endsWith('/' + agent.portrait));
@@ -97,9 +108,11 @@ async function verifyZzzAgents(page, width, home) {
   const sort = page.getByRole('combobox', { name: '정렬' });
   const collator = new Intl.Collator('ko');
   const byName = (a, b) => collator.compare(a.name.replace(/[「」]/g, ''), b.name.replace(/[「」]/g, ''));
+  const releaseOrder = (a, b, direction) => direction * (Number(a.releaseStatus === 'upcoming') - Number(b.releaseStatus === 'upcoming'))
+    || direction * (a.released || '').localeCompare(b.released || '') || byName(a, b);
   for (const [value, order] of [
-    ['release-desc', (a, b) => b.released.localeCompare(a.released) || byName(a, b)],
-    ['release-asc', (a, b) => a.released.localeCompare(b.released) || byName(a, b)],
+    ['release-desc', (a, b) => releaseOrder(a, b, -1)],
+    ['release-asc', (a, b) => releaseOrder(a, b, 1)],
     ['name-desc', (a, b) => byName(b, a)],
     ['name-asc', byName],
   ]) {
@@ -112,6 +125,8 @@ async function verifyZzzAgents(page, width, home) {
     ['선브링어', ['태양을 가져온 자']], ['카프카', ['카프카']], ['로빈', ['로빈']],
     ['ㅅㅂㄹㅇㄹㅇ', ['세베리안 로웰']],
     ['엔비', ['엔비 데마라', '0호·엔비']],
+    ['ㅅㅅㄹㅇㄹㄹㅇ', ['세실리아 로레이']], ['Cecilia Lorei', ['세실리아 로레이']],
+    ['휴기', ['휴기 허먼드']], ['Hugie Hermond', ['휴기 허먼드']],
   ]) {
     await search.fill(query);
     assert.deepEqual((await visibleNames()).sort(), expected.sort(), query);
@@ -174,6 +189,15 @@ async function verifyZzzAgents(page, width, home) {
   assert.ok(await page.locator('[data-agent="1651"]').isHidden());
   await activate(previews);
   assert.ok(await page.locator('[data-agent="1651"] .character-release').isVisible());
+  for (const agent of publicityAgents) {
+    await activate(facet(agent.element));
+    await activate(facet(agent.specialty));
+    const tile = visible.and(page.locator(`[data-agent="${agent.id}"]`));
+    assert.ok(await tile.isVisible());
+    await activate(facet('S급'));
+    assert.equal(await tile.count(), 0, '미공개 등급을 S급에 넣지 않는다');
+    await activate(clear);
+  }
   await activate(page.getByRole('button', { name: '입문 가이드' }));
   await follow(page.locator('#catalog-guide .doc-card'), '/guides/zzz-first-squad/index.html');
   assert.equal(await page.locator('h1').innerText(), '교활한 토끼굴로 배우는 첫 편성과 W-엔진');

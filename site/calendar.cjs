@@ -32,7 +32,7 @@ function pickFields(source, fields) {
   return result;
 }
 
-function compactEvent(event, featured) {
+function compactEvent(event, featured, catalogs) {
   const entry = pickFields(event, EVENT_FIELDS);
   if (event.rewards?.length) {
     entry.rewards = event.rewards.map(reward => pickFields(reward, REWARD_FIELDS));
@@ -40,7 +40,8 @@ function compactEvent(event, featured) {
   const items = featured || event.pickups;
   if (items?.length) {
     entry.pickups = items.map(pickup => {
-      let guideHref;
+      let guideHref = catalogs?.get(event.game)?.entries.find(character =>
+        character.title === pickup.name && character.portrait === pickup.image)?.href;
       if (event.game === 'hsr') guideHref = hsrGuideByImage.get(pickup.image);
       if (event.game === 'zzz' && zzzAgentIds.has(pickup.agentId)) guideHref = `games/zzz/agents/${pickup.agentId}/index.html`;
       return {
@@ -53,8 +54,8 @@ function compactEvent(event, featured) {
   return entry;
 }
 
-function calendarEvents(events, recommendations) {
-  const entries = new Map(events.map(event => [event.id, compactEvent(event, pickups[event.id])]));
+function calendarEvents(events, recommendations, catalogs) {
+  const entries = new Map(events.map(event => [event.id, compactEvent(event, pickups[event.id], catalogs)]));
   const bossNames = new Map((recommendations?.bosses || []).map(boss => [boss.id, boss.name]));
   for (const rotation of recommendations?.rotations || []) {
     const mode = rotation.mode === 'shiyu-defense' ? '시유 방어전' : rotation.mode === 'deadly-assault' ? '위험한 강습전' : '';
@@ -71,12 +72,12 @@ function calendarEvents(events, recommendations) {
   return [...entries.values()];
 }
 
-function calendarSection(data, games, escape, scriptVersion, recommendations) {
+function calendarSection(data, games, escape, scriptVersion, recommendations, catalogs) {
   const payload = {
     checkedAt: data.checkedAt,
     versionTimeline: data.versionTimeline,
     games: games.map(game => ({ id: game.id, name: game.name, image: `site/assets/games/${game.id}.jpg` })),
-    events: calendarEvents(data.events, recommendations),
+    events: calendarEvents(data.events, recommendations, catalogs),
   };
   return `<section class="home-section game-calendar" data-game-calendar aria-labelledby="calendar-title">
     <div class="section-heading horizontal"><h2 id="calendar-title">지금부터 6주</h2><span class="calendar-range" data-calendar-range></span></div>
