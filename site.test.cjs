@@ -90,37 +90,61 @@ for (const game of games) {
 }
 console.log('PASS all five game headings use the same local icon as the home cards');
 const redeemCodes = require('./site/redeem-codes.json');
-const renderedCodes = [...home.matchAll(/<li data-game="([^"]+)" data-end="([^"]*)"><div><small>([^<]*)<\/small>(?:<a [^>]*>)?<code>([^<]*)<\/code>/g)];
-const codeFilters = [...home.matchAll(/<button type="button" data-code-filter="([^"]+)" aria-pressed="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
-assert.deepEqual(codeFilters.map(([, id, pressed]) => [id, pressed]), [['all', 'true'], ...games.map(game => [game.id, 'false'])]);
+const htmlAttribute = (attributes, name) => attributes.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
+const renderedCodes = [...home.matchAll(/<li\b([^>]*\bdata-game="[^" ]+"[^>]*)>([\s\S]*?)<\/li>/g)];
+const codeFilters = [...home.matchAll(/<button\b([^>]*\bdata-code-filter="[^" ]+"[^>]*)>([\s\S]*?)<\/button>/g)];
+assert.deepEqual(codeFilters.map(([, attributes]) => [htmlAttribute(attributes, 'data-code-filter'), htmlAttribute(attributes, 'aria-pressed')]),
+  games.map(({id}) => [id, String(id === 'hsr')]), 'exactly one game starts selected, with no all-games filter');
 for (const {id, name} of games) {
-  const [, , , button] = codeFilters.find(([, game]) => game === id);
+  const [, attributes, button] = codeFilters.find(([, attrs]) => htmlAttribute(attrs, 'data-code-filter') === id);
+  assert.equal(htmlAttribute(attributes, 'aria-label'), encodeHtml(name));
   assert.ok(button.includes(`src="${gameImages[id].local}"`) && button.includes(encodeHtml(name)), id);
 }
 assert.equal(renderedCodes.length, redeemCodes.codes.length);
+const kstDateTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+});
 const seenCodes = new Set();
-for (const {game, code, sources, validThrough, redeemUrl} of redeemCodes.codes) {
+for (const {game, code, sources, validThrough, redeemUrl, availability} of redeemCodes.codes) {
   assert.ok(games.some(entry => entry.id === game));
   assert.ok(code && !seenCodes.has(game + ':' + code));
   seenCodes.add(game + ':' + code);
   assert.ok(sources.length && sources.every(url => new URL(url).protocol === 'https:'));
   if (redeemUrl) assert.equal(new URL(redeemUrl).searchParams.get('code'), code);
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(validThrough);
-  let end = '';
+  let end = '', date = '??/??', time;
   if (validThrough) {
-    if (dateOnly) end = Date.parse(validThrough + 'T15:00:00Z');
-    else {
+    if (dateOnly) {
+      end = Date.parse(validThrough + 'T15:00:00Z');
+      date = validThrough.slice(5).replace('-', '/');
+    } else {
       assert.match(validThrough, /T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/);
       end = Date.parse(validThrough) + 1000;
+      const kst = Object.fromEntries(kstDateTime.formatToParts(new Date(validThrough)).map(({type, value}) => [type, value]));
+      date = `${kst.month}/${kst.day}`;
+      time = `${kst.hour}:${kst.minute}:${kst.second}`;
     }
     assert.ok(Number.isFinite(end));
   }
-  const name = games.find(entry => entry.id === game).name;
-  assert.ok(renderedCodes.some(([, gameId, cutoff, label, value]) =>
-    gameId === game && value === code && label.startsWith(name + ' · ') && cutoff === String(end)
-  ), code + ' has its own expiry in the home panel');
+  const value = `<code>${encodeHtml(code)}</code>`;
+  const row = renderedCodes.find(([, attributes, content]) => htmlAttribute(attributes, 'data-game') === game && content.includes(value));
+  assert.ok(row, `${game}/${code} appears in the home panel`);
+  const [, attributes, content] = row;
+  assert.equal(htmlAttribute(attributes, 'data-end'), String(end), `${code} has its own exclusive KST cutoff`);
+  if (redeemUrl) assert.ok(content.includes(`href="${encodeHtml(redeemUrl)}"`), `${code} keeps its official redeem link`);
+  const deadline = content.match(/<(\w+)\b([^>]*\bclass="(?:[^" ]+ )*code-deadline(?: [^"]+)?"[^>]*)>([^<]*)<\/\1>/);
+  assert.equal(deadline?.[3], '~' + date, `${code} has a compact date (or an unknown-date marker)`);
+  const detail = htmlAttribute(deadline[2], 'title') || '';
+  if (validThrough) {
+    assert.ok(detail.includes(date) && detail.includes('까지'), `${code} has the full date in its deadline title`);
+    if (time) assert.ok(detail.includes(time) && detail.includes('KST'), `${code} keeps its last valid KST second in the title`);
+  } else {
+    assert.ok(detail.includes('기한 미공개'), `${code} explains the unknown-date marker`);
+    if (availability === 'long-running') assert.ok(detail.includes('장기 배포'), `${code} keeps its long-running label`);
+  }
+  assert.ok(content.includes(`aria-label="${encodeHtml(code)} 복사"`), `${code} has its own copy button`);
 }
-console.log('PASS home redeem codes have unique game/code pairs, sources and correct KST cutoffs');
+console.log('PASS home redeem codes have five single-game filters, compact dates, sources and correct KST cutoffs');
 
 const redirect = home.match(/<script>\s*(function forwardCalculatorShare[\s\S]*?)<\/script>/)[1];
 for (const base of ['https://pasame.github.io/fluffy-archive/', 'https://pasame.github.io/fluffy-archive/index.html']) {
