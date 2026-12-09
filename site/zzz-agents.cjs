@@ -2,6 +2,8 @@ const roster = require('./zzz-agents.json');
 const { agentClassification, rankLabels, zzzCatalogTabs, zzzIcon } = require('./zzz-catalog-icons.cjs');
 const { characterCard, characterCatalogContent } = require('./character-catalog.cjs');
 
+const catalogAgents = [...roster.agents, ...(roster.announced || [])];
+
 const traitFacets = [
   { key: 'element', legend: '속성', values: ['물리', '불', '얼음', '전기', '에테르', '바람', '루멘'], iconKind: 'elements', field: 'element', group: 'baseElement' },
   { key: 'path', legend: '특성', values: ['강공', '격파', '이상', '지원', '방어', '명파', '단조'], iconKind: 'specialties', field: 'specialty' },
@@ -12,8 +14,9 @@ const byName = new Intl.Collator('ko').compare;
 
 function agentCatalog({ docs, card, escape, prefix, catalogAssets }) {
   const iconOptions = { catalogAssets, prefix, escape };
-  const agents = [...roster.agents].sort((a, b) =>
-    b.released.localeCompare(a.released) || byName(sortName(a.name), sortName(b.name)));
+  const agents = [...catalogAgents].sort((a, b) =>
+    Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
+    (b.released || '').localeCompare(a.released || '') || byName(sortName(a.name), sortName(b.name)));
 
   function tile(agent) {
     const search = [agent.name, ...(agent.aliases || [])].join('|');
@@ -23,13 +26,14 @@ function agentCatalog({ docs, card, escape, prefix, catalogAssets }) {
       href: `${prefix}games/zzz/agents/${agent.id}/index.html`, variant: 'zzz-agent',
       data: {
         agent: agent.id, character: true, name: sortName(agent.name), search,
-        element: agent.element, path: agent.specialty, rarity: agent.rank, rank, faction: agent.faction,
-        'release-date': agent.released, ...(agent.rankNote ? { 'rank-note': agent.rankNote } : {}),
+        element: agent.element, path: agent.specialty, ...(agent.rank ? { rarity: agent.rank, rank } : {}),
+        ...(agent.faction ? { faction: agent.faction } : {}),
+        'release-date': agent.released || '', ...(agent.rankNote ? { 'rank-note': agent.rankNote } : {}),
       },
       portrait: `<img class="character-portrait" src="${prefix}${escape(agent.portrait)}" width="100" height="100" alt="" decoding="async">`,
       name: agent.name,
       classification: agentClassification(agent, iconOptions),
-      upcomingVersion: upcoming ? agent.releaseVersion : undefined,
+      upcomingVersion: upcoming ? (agent.releaseVersion || '') : undefined,
     }, escape);
   }
 
@@ -61,4 +65,4 @@ function agentSourceBoard() {
     <a class="text-link" href="https://github.com/Pasame/fluffy-archive/blob/main/site/zzz-library.README.md#자료-출처" target="_blank" rel="noopener noreferrer">자료 출처 <span aria-hidden="true">↗</span></a>`;
 }
 
-module.exports = { agentCatalog, agentSourceBoard };
+module.exports = { agentCatalog, agentSourceBoard, catalogAgents };

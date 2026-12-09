@@ -19,6 +19,31 @@ test('등록 파일이 없으면 기존 허브와 섞지 않고 빈 Map을 반�
   assert.deepEqual(loadRegisteredCatalogs(root, games), new Map());
 });
 
+test('날짜와 분류가 미공개인 공식 캐릭터를 예고 카드·검색·상세에만 노출한다', t => {
+  const root = tempRoot(t);
+  const data = makeCatalog();
+  const preview = { id: 'official-preview', name: '공식 예고', portrait: image, summary: '공식 등장 예고',
+    releaseStatus: 'upcoming', sources: [{ label: '공식 소개', url: 'https://catalog-fixture.example/announcement' }] };
+  data.characters = [preview];
+  data.teams = [];
+  data.slots = [];
+  for (const facet of Object.values(data.facets)) facet.values = [];
+  installFixture(root, data);
+  const catalog = loadRegisteredCatalogs(root, games).get('wuwa');
+  const hub = catalog.hub({ prefix: '', escape, guideCards: [] });
+  const html = catalog.profiles[0].render({ prefix: '', escape });
+  assert.match(hub, /data-upcoming>/);
+  assert.match(hub, />출시 예정</);
+  assert.doesNotMatch(hub, /data-character-filter-row=|class="character-rank"/);
+  assert.ok(catalog.entries[0].tags.includes('미출시'));
+  assert.match(html, /출시일 미정/);
+  assert.match(html, /catalog-fixture\.example\/announcement/);
+  assert.doesNotMatch(html, /<time |id="parties"|>null<|>undefined</);
+  preview.released = '2027-02-30';
+  installFixture(root, data);
+  assert.throws(() => loadRegisteredCatalogs(root, games), /YYYY-MM-DD/);
+});
+
 test('가상 등록 3인에 게임별 분류·검색 항목과 동일 6섹션의 상세를 만든다', t => {
   const root = tempRoot(t);
   installFixture(root);

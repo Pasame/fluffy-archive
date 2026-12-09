@@ -1,4 +1,5 @@
 const { loadAgentProfiles, statTiers } = require('./zzz-agent-profile-data.cjs');
+const { announced = [] } = require('./zzz-agents.json');
 const { mindscape } = require('./zzz-mindscape.cjs');
 const { agentClassification } = require('./zzz-catalog-icons.cjs');
 const { skillGuide, zzzPotentialSwitch } = require('./skill-guide.cjs');
@@ -6,9 +7,12 @@ const { weaponIdentity } = require('./weapon-card.cjs');
 const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, sameOrder, statContext } = require('./character-guide.cjs');
 
 const sections = guideSections.zzz;
+const announcedIds = new Set(announced.filter(agent => typeof agent.id === 'string' && /^[a-z]+(?:-[a-z0-9]+)*$/.test(agent.id)).map(agent => agent.id));
 
 function agentProfilePath(id) {
-  if (typeof id !== 'string' || !/^\d+$/.test(id)) throw new Error('젠레스 에이전트의 게임 ID가 필요합니다.');
+  if (typeof id !== 'string' || (!/^\d+$/.test(id) && !announcedIds.has(id))) {
+    throw new Error('젠레스 에이전트의 게임 ID 또는 공식 발표 도감 ID가 필요합니다.');
+  }
   return `games/zzz/agents/${id}/index.html`;
 }
 
@@ -168,12 +172,17 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
   const guide = docs.find(doc => doc.game === 'zzz' && (doc.id === agent.guide || doc.id === profile?.guideId));
   const upcoming = agent.releaseStatus === 'upcoming';
   const references = profileReferences(escape);
+  const announcementOnly = announcedIds.has(agent.id);
   const factionMark = profileFactionMark(agent, { catalogAssets, prefix, escape });
   const context = { prefix, escape, references, upcoming };
   const releaseDateTime = upcoming && agent.releaseAt ? agent.releaseAt : agent.released;
   const releaseDate = upcoming && agent.releaseAt ? agent.releaseAt.slice(0, 16).replace('T', ' ') + ' KST' : agent.released;
   const statChoices = profile?.discBuilds?.length > 1 && profile.stats?.some(stat => stat.profileId);
   const entry = skillBook?.characters[agent.id];
+  references.add(agent.sources, '공식 에이전트 공개');
+  if (upcoming) references.add(agent.releaseSources?.map((url, index) => ({
+    url, label: index === 0 ? '공식 한국 출시 일정' : '공식 출시 참고 ' + index,
+  })), '한국 출시');
   references.add(profile?.sources, '육성 개요');
   references.add(entry?.sources, '스킬·운용');
   const visualGuide = potential && entry
@@ -199,6 +208,9 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
       sourceLinks: (sources, encode, item) => references.cite(sources, `형상 시네마 · M${item.level}`) }),
     teams: teamHtml || '<p class="zzz-profile-empty">확인된 편성이 없습니다.</p>',
   };
+  const introduction = announcementOnly && agent.summary ? `<section class="zzz-profile-section" aria-labelledby="zzz-profile-announcement">
+      <h2 id="zzz-profile-announcement">에이전트 소개</h2><p>${escape(agent.summary)}</p>
+    </section>` : '';
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 에이전트 도감</a>
     ${profileHeading({
@@ -207,17 +219,18 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
       classification: agentClassification(agent, { catalogAssets, prefix, escape, showRankLabel: true }),
       status: upcoming ? `<p class="zzz-profile-status">${agent.releaseVersion ? `${escape(agent.releaseVersion)} ` : ''}미출시</p>` : '',
       facts: `<dl class="zzz-profile-facts">
-          <div><dt>소속</dt>${factionMark
+          ${agent.faction ? `<div><dt>소속</dt>${factionMark
             ? `<dd class="zzz-profile-affiliation">${factionMark}<span>${escape(agent.faction)}</span></dd>`
-            : `<dd>${escape(agent.faction)}</dd>`}</div>
-          <div><dt>${upcoming ? '한국 출시 예정' : '한국 출시일'}</dt><dd><time datetime="${escape(releaseDateTime)}">${escape(releaseDate)}</time></dd></div>
+            : `<dd>${escape(agent.faction)}</dd>`}</div>` : ''}
+          <div><dt>${upcoming ? '한국 출시 예정' : '한국 출시일'}</dt><dd>${releaseDateTime
+            ? `<time datetime="${escape(releaseDateTime)}">${escape(releaseDate)}</time>` : '출시일 미정'}</dd></div>
         </dl>`,
       role: profile?.role,
       extraClass: 'zzz-profile-heading',
       roleClass: 'zzz-profile-role',
     }, escape)}
     ${agent.rankNote ? `<p class="zzz-rank-note">${escape(agent.rankNote)}</p>` : ''}
-    ${profileNavigation(visibleSections, 'zzz-profile-nav')}
+    ${Object.keys(visibleSections).length ? profileNavigation(visibleSections, 'zzz-profile-nav') : introduction}
     ${potential ? zzzPotentialSwitch(agent.id, potential, escape, references) : ''}
     ${Object.entries(visibleSections).map(([key, { id, label }]) => key === 'operations'
       ? profileOperations(sections.operations, operationContent, 'zzz-profile-operations', Boolean(visualGuide))
@@ -225,7 +238,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
       <h2 id="heading-${id}">${label}</h2>
       ${contents[key]}
     </section>`).join('')}
-    ${upcoming && Object.keys(visibleSections).length < Object.keys(sections).length ? `<p class="profile-stat-condition">공개 대기 · ${Object.entries(sections).filter(([key]) => !available[key]).map(([, section]) => section.label).join(' · ')}</p>` : ''}
+    ${upcoming && !announcementOnly && Object.keys(visibleSections).length < Object.keys(sections).length ? `<p class="profile-stat-condition">공개 대기 · ${Object.entries(sections).filter(([key]) => !available[key]).map(([, section]) => section.label).join(' · ')}</p>` : ''}
     ${references.render()}
     ${guide && hrefFor ? `<section class="zzz-profile-section" aria-labelledby="zzz-profile-related">
       <h2 id="zzz-profile-related">관련 가이드</h2>

@@ -18,6 +18,9 @@
   const DEFAULT_TYPES = new Set(['gacha', 'event', 'broadcast', 'update']);
   const FILTER_STORAGE_KEY = 'fluffy-calendar-filters-v1';
   const guidePaths = { hsr: /^guides\/[a-z0-9-]+\/index\.html$/, zzz: /^games\/zzz\/agents\/\d+\/index\.html$/ };
+  for (const game of ['genshin', 'nte', 'wuwa']) {
+    guidePaths[game] = new RegExp('^games/' + game + '/characters/[a-z0-9]+(?:-[a-z0-9]+)*/index\\.html$');
+  }
   const battlePath = /^games\/zzz\/bosses\/[a-z0-9-]+\/index\.html#(?:sd|da)-[a-z0-9-]+$/;
   const TYPE_PRIORITY = { gacha: 0, event: 1, endgame: 1, pass: 1, web: 1, login: 2, claim: 2, broadcast: 3, update: 3, offline: 4 };
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];

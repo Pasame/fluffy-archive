@@ -14,7 +14,9 @@ assert.equal(result.games, 5);
 assert.ok(result.documents >= 9, 'initial published guides exist');
 const docs = require('./site/content.json');
 const gameImages = require('./site/game-images.json');
-const zzzAgents = require('./site/zzz-agents.json').agents;
+const { catalogAgents: zzzAgents } = require('./site/zzz-agents.cjs');
+const announcementIds = new Set(require('./site/zzz-agents.json').announced.map(agent => agent.id));
+const registered = require('./site/registered-catalog.cjs').loadRegisteredCatalogs(root, games);
 const zzzProfilePages = zzzAgents.map(agent => `games/zzz/agents/${agent.id}/index.html`);
 const { bosses: bossRoster, listed: listedBosses } = require('./qa/field-guide.cjs');
 const bossPages = bossRoster.map(boss => `games/zzz/bosses/${boss.id}/index.html`);
@@ -55,7 +57,8 @@ for (const doc of docs) {
 console.log('PASS archive content has unique IDs, valid related documents and five games');
 
 const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html', 'tools/zzz-equipment/index.html'];
-const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
+const registeredPages = [...registered.values()].flatMap(catalog => catalog.profiles.map(page => page.path));
+const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(html.includes('lang="ko"'));
@@ -87,7 +90,13 @@ for (const game of games) {
 }
 console.log('PASS all five game headings use the same local icon as the home cards');
 const redeemCodes = require('./site/redeem-codes.json');
-const renderedCodes = [...home.matchAll(/<li data-end="([^"]*)"><div><small>([^<]*)<\/small>(?:<a [^>]*>)?<code>([^<]*)<\/code>/g)];
+const renderedCodes = [...home.matchAll(/<li data-game="([^"]+)" data-end="([^"]*)"><div><small>([^<]*)<\/small>(?:<a [^>]*>)?<code>([^<]*)<\/code>/g)];
+const codeFilters = [...home.matchAll(/<button type="button" data-code-filter="([^"]+)" aria-pressed="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
+assert.deepEqual(codeFilters.map(([, id, pressed]) => [id, pressed]), [['all', 'true'], ...games.map(game => [game.id, 'false'])]);
+for (const {id, name} of games) {
+  const [, , , button] = codeFilters.find(([, game]) => game === id);
+  assert.ok(button.includes(`src="${gameImages[id].local}"`) && button.includes(encodeHtml(name)), id);
+}
 assert.equal(renderedCodes.length, redeemCodes.codes.length);
 const seenCodes = new Set();
 for (const {game, code, sources, validThrough, redeemUrl} of redeemCodes.codes) {
@@ -107,8 +116,8 @@ for (const {game, code, sources, validThrough, redeemUrl} of redeemCodes.codes) 
     assert.ok(Number.isFinite(end));
   }
   const name = games.find(entry => entry.id === game).name;
-  assert.ok(renderedCodes.some(([, cutoff, label, value]) =>
-    value === code && label.startsWith(name + ' · ') && cutoff === String(end)
+  assert.ok(renderedCodes.some(([, gameId, cutoff, label, value]) =>
+    gameId === game && value === code && label.startsWith(name + ' · ') && cutoff === String(end)
   ), code + ' has its own expiry in the home panel');
 }
 console.log('PASS home redeem codes have unique game/code pairs, sources and correct KST cutoffs');
@@ -644,7 +653,7 @@ for (const [index, item] of bangboos.entries()) {
   expectedSearchImages.set(href, [item.image]);
   assert.match(searchByPath.get(href)?.split('>')[0], /data-game="zzz" data-kind="bangboo"/, item.name);
 }
-for (const catalog of require('./site/registered-catalog.cjs').loadRegisteredCatalogs(root, games).values()) {
+for (const catalog of registered.values()) {
   for (const doc of catalog.entries) expectedSearchImages.set(doc.href, [doc.portrait]);
 }
 assert.deepEqual(new Set(searchByPath.keys()), new Set(expectedSearchImages.keys()), 'search lists all and only the expected canonical entries');
@@ -734,13 +743,14 @@ for (const [index, page] of zzzProfilePages.entries()) {
   assert.ok(html.includes(`<meta property="og:url" content="${siteUrl}${page}">`), `${page} publishes its own URL`);
   assert.ok(html.includes(`<meta property="og:image" content="${siteUrl}${agent.portrait}">`), `${page} uses its own portrait`);
   const sections = [...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]);
-  const expectedSections = agent.releaseStatus === 'upcoming' ? ['w-engines', 'setup', 'mindscape'] : profileSections;
+  const expectedSections = announcementIds.has(agent.id) ? [] : agent.releaseStatus === 'upcoming' ? ['w-engines', 'setup', 'mindscape'] : profileSections;
   assert.deepEqual(sections, expectedSections, `${page} provides confirmed profile sections in order`);
   for (const section of expectedSections) assert.ok(html.includes(`href="#${section}"`), `${page} links to ${section}`);
   const teamCard = /<section[^>]+id="recommended-teams"[^>]*>[\s\S]*?<article[^>]+data-zzz-team=/;
   if (agent.releaseStatus === 'upcoming') {
     assert.doesNotMatch(html, teamCard, `${page} has no live-team recommendations before release`);
-    assert.ok(html.includes(agent.released) && html.includes('미출시'), `${page} identifies its announced release`);
+    assert.ok(html.includes(agent.released || '출시일 미정') && html.includes('미출시'), `${page} identifies its announced release`);
+    if (!agent.released) assert.doesNotMatch(html, /<time datetime=/);
   } else {
     assert.match(html, teamCard, `${page} contains its static recommendations`);
   }

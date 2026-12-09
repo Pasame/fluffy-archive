@@ -156,6 +156,8 @@ function normalize(file, game, root) {
   const { schemaVersion, characters, teamSize } = data;
   if (schemaVersion !== 1 || data.game !== game.id) invalid(where, 'schemaVersion 또는 게임 ID가 일치하지 않습니다.');
   if (!Number.isInteger(teamSize) || teamSize < 1) invalid(where, '게임의 정수 편성 인원이 필요합니다.');
+  const records = list(characters, `${where}.characters`, { nonempty: true });
+  const previewsOnly = records.every(record => record?.releaseStatus === 'upcoming');
   const image = readAsset(root);
   const labels = object(data.labels, `${where}.labels`);
   const guideSections = Object.fromEntries(Object.entries(sections).map(([key, section]) => [key,
@@ -165,12 +167,12 @@ function normalize(file, game, root) {
   const facets = facetsInOrder.map(key => {
     const at = `${where}.facets.${key}`;
     const { label, values } = object(facetSpec[key], at);
-    return { key, label: text(label, at), values: unique(list(values, at, { nonempty: true }).map(row => {
+    return { key, label: text(label, at), values: unique(list(values, at, { nonempty: !previewsOnly }).map(row => {
       const face = object(row, at);
       return { id: ownId(face.id, at), label: text(face.label, at), icon: image(face.icon, at, true) };
     }), at) };
   });
-  const slots = unique(list(data.slots, `${where}.slots`, { nonempty: true }).map(row => {
+  const slots = unique(list(data.slots, `${where}.slots`, { nonempty: !previewsOnly }).map(row => {
     const slot = object(row, where);
     return { id: ownId(slot.id, where), label: text(slot.label, where) };
   }), `${where}.slots`);
@@ -180,22 +182,26 @@ function normalize(file, game, root) {
     return [ownId(key, at), { path: image(asset.path, at), sources: references(asset.sources, at, true) }];
   }));
 
-  const roster = unique(list(characters, `${where}.characters`, { nonempty: true }).map((record, index) => {
+  const roster = unique(records.map((record, index) => {
     const at = `${where}.characters[${index}]`;
     const { id, name } = named(record, at);
+    const releaseStatus = record.releaseStatus ?? 'released';
+    if (!['released', 'upcoming'].includes(releaseStatus)) invalid(at, '출시 상태를 확인하세요.');
+    const upcoming = releaseStatus === 'upcoming';
     const classification = Object.fromEntries(facets.map(({ key, values }) => {
+      if (upcoming && record[key] == null) return [key, null];
       const entry = values.find(item => item.id === record[key]);
       if (!entry) invalid(at, `등록되지 않은 ${key} 필터 값 ${record[key]}`);
       return [key, entry];
     }));
-    const released = text(record.released, `${at}.released`);
-    const stamp = Date.parse(`${released}T00:00:00.000Z`);
-    if (!/^\d{4}-\d\d-\d\d$/.test(released) || !Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0, 10) !== released) {
-      invalid(at, '유효한 YYYY-MM-DD 출시일이 필요합니다.');
+    const released = text(record.released ?? undefined, `${at}.released`, upcoming);
+    if (released) {
+      const stamp = Date.parse(`${released}T00:00:00.000Z`);
+      if (!/^\d{4}-\d\d-\d\d$/.test(released) || !Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0, 10) !== released) {
+        invalid(at, '유효한 YYYY-MM-DD 출시일이 필요합니다.');
+      }
     }
-    const releaseStatus = record.releaseStatus ?? 'released';
-    if (!['released', 'upcoming'].includes(releaseStatus)) invalid(at, '출시 상태를 확인하세요.');
-    const releaseVersion = text(record.releaseVersion, `${at}.releaseVersion`, releaseStatus !== 'upcoming');
+    const releaseVersion = text(record.releaseVersion ?? undefined, `${at}.releaseVersion`, true);
     const weapons = unique(list(record.weapons, `${at}.weapons`, { optional: true }).map(weapon => {
       const label = `${at}.weapons`;
       return { ...named(weapon, label), image: image(weapon.image, label), rank: text(weapon.rank, label),
@@ -266,12 +272,14 @@ function createCatalog(file, game, root) {
   const { facets, roster, byId, guideSections, icons, teams, costLabel } = normalize(file, game, root);
   const classification = (character, prefix, escape) => {
     const rank = character.classification.rarity;
+    const traits = facets.slice(0, 2).flatMap(({ key, label }) => {
+      const value = character.classification[key];
+      return value ? [{ category: label, label: value.label, icon: value.icon && iconTag(value.icon, prefix, escape, 16) }] : [];
+    });
+    if (!rank && !traits.length) return '';
     return characterClassification({
-      rank: `${rank.icon ? iconTag(rank.icon, prefix, escape, 18) : ''}<span class="character-rank-label">${escape(rank.label)}</span>`,
-      traits: facets.slice(0, 2).map(({ key, label }) => {
-        const value = character.classification[key];
-        return { category: label, label: value.label, icon: value.icon && iconTag(value.icon, prefix, escape, 16) };
-      }),
+      rank: rank ? `${rank.icon ? iconTag(rank.icon, prefix, escape, 18) : ''}<span class="character-rank-label">${escape(rank.label)}</span>` : '',
+      traits,
     }, escape);
   };
   const entries = roster.map(character => ({
@@ -280,8 +288,8 @@ function createCatalog(file, game, root) {
     searchAliases: character.aliases,
     equipmentNames: [...new Set([...character.weapons.map(row => row.name),
       ...character.builds.flatMap(row => [row.name, ...row.slots.map(slot => slot.name)])])],
-    tags: [...new Set([...character.tags, ...Object.values(character.classification).map(row => row.label),
-      ...(character.releaseStatus === 'upcoming' ? [`${character.releaseVersion} 미출시`] : [])])],
+    tags: [...new Set([...character.tags, ...Object.values(character.classification).filter(Boolean).map(row => row.label),
+      ...(character.releaseStatus === 'upcoming' ? ['출시 예정', '미출시', character.releaseVersion].filter(Boolean) : [])])],
   }));
 
   function hub({ prefix, escape, guideCards = [] }) {
@@ -291,8 +299,8 @@ function createCatalog(file, game, root) {
       href: prefix + profilePath(game.id, character.id), name: character.name,
       data: { character: true, 'registered-character': character.id, name: character.name,
         search: [character.name, ...character.aliases].join('|'),
-        element: character.classification.element.id, path: character.classification.path.id,
-        rarity: character.classification.rarity.id, 'release-date': character.released },
+        element: character.classification.element?.id || '', path: character.classification.path?.id || '',
+        rarity: character.classification.rarity?.id || '', 'release-date': character.released },
       portrait: iconTag(character.portrait, prefix, escape, 100, 'character-portrait'),
       classification: classification(character, prefix, escape),
       upcomingVersion: character.releaseStatus === 'upcoming' ? character.releaseVersion : undefined,
@@ -301,7 +309,7 @@ function createCatalog(file, game, root) {
       <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">캐릭터 육성</button>${guides ? '<button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">가이드</button>' : ''}</div>
       <div id="catalog-character" data-view-panel="character">${characterCatalogContent({
         queryId: `${game.id}-character-query`, count: roster.length, hasUpcoming: roster.some(character => character.releaseStatus === 'upcoming'), tiles,
-        facets: facets.map(({ key, label, values }) => ({ key, legend: label,
+        facets: facets.filter(facet => facet.values.length).map(({ key, label, values }) => ({ key, legend: label,
           choices: values.map(item => ({ value: item.id, label: item.label, icon: item.icon && iconTag(item.icon, prefix, escape, 16) })) })),
       }, escape)}</div>${guides ? `<div id="catalog-guide" data-view-panel="guide" class="doc-grid">${guides}</div>` : ''}
     </section>`;
@@ -372,7 +380,9 @@ function createCatalog(file, game, root) {
     const upcoming = character.releaseStatus === 'upcoming';
     const visible = upcoming ? Object.fromEntries(Object.entries(guideSections).filter(([key]) => content[key])) : guideSections;
     const nav = Object.keys(visible).length ? profileNavigation(visible) : '';
-    const facts = `<p class="profile-release-date">${upcoming ? '출시 예정' : '출시일'} <time datetime="${character.released}">${character.released}</time></p>`;
+    const facts = character.released
+      ? `<p class="profile-release-date">${upcoming ? '출시 예정' : '출시일'} <time datetime="${character.released}">${character.released}</time></p>`
+      : '<p class="profile-release-date">출시일 미정</p>';
     return `<div class="character-guide registered-character-guide">
       <a class="back-link" data-catalog-return href="${escape(prefix + `games/${game.id}/index.html?view=character`)}">← 캐릭터 육성</a>
       ${profileHeading({ name: character.name, portrait: iconTag(character.portrait, prefix, escape, 100, 'profile-portrait'),
@@ -382,7 +392,7 @@ function createCatalog(file, game, root) {
       ${Object.entries(visible).map(([key, section]) => key === 'operations'
         ? profileOperations({ ...section, label: escape(section.label) }, content[key], '', Boolean(content[key]))
         : `<section class="visual-section" id="${section.id}"><h2>${escape(section.label)}</h2>${content[key] || '<p class="profile-guide-empty">확인된 자료가 없습니다.</p>'}</section>`).join('')}
-      ${upcoming && Object.keys(visible).length < Object.keys(guideSections).length ? '<p class="profile-stat-condition">나머지 육성 정보 공개 대기</p>' : ''}
+      ${upcoming && Object.keys(visible).length > 0 && Object.keys(visible).length < Object.keys(guideSections).length ? '<p class="profile-stat-condition">나머지 육성 정보 공개 대기</p>' : ''}
       ${sources.render()}</article></div>`;
   }
 
