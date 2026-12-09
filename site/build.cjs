@@ -410,21 +410,33 @@ ${toolAssets}  </head>
     <img class="evanescia-sticker" src="${art['char-eva']}" alt="에바네시아" width="80" height="80">`;
 
   const redeemCodes = JSON.parse(fs.readFileSync(path.join(root, 'site/redeem-codes.json'), 'utf8'));
-  const codeFilters = games.map(game => `<button type="button" data-code-filter="${game.id}" aria-pressed="false" aria-controls="redeem-code-list"><img src="${escape(game.image)}" alt="" width="22" height="22">${escape(game.name)}</button>`).join('');
+  const shortGameNames = { hsr: '붕스', zzz: '젠존제' };
+  const codeFilters = games.map((game, index) => {
+    const short = shortGameNames[game.id];
+    const label = short ? `<span class="code-game-name">${escape(game.name)}</span><span class="code-game-short">${short}</span>` : escape(game.name);
+    return `<button type="button" data-code-filter="${game.id}" aria-pressed="${index === 0}" aria-controls="redeem-code-list" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" alt="" width="20" height="20">${label}</button>`;
+  }).join('');
   const codeRows = redeemCodes.codes.map(({ game, code, validThrough, redeemUrl, availability }) => {
     const name = games.find(entry => entry.id === game).name;
-    let end = '', deadline = availability === 'long-running' ? '장기 배포 · 기한 미공개' : '기한 미공개';
+    let end = '', date = '??/??';
+    let deadline = availability === 'long-running' ? '장기 배포 · 기한 미공개' : '기한 미공개';
+    const timed = Boolean(validThrough && validThrough.length > 10);
     if (validThrough?.length === 10) {
       end = Date.parse(validThrough + 'T00:00:00+09:00') + 86400000;
-      deadline = validThrough.slice(5).replace('-', '/') + '까지';
+      date = validThrough.slice(5).replace('-', '/');
+      deadline = validThrough.replaceAll('-', '/') + ' KST까지';
     } else if (validThrough) {
       end = Date.parse(validThrough) + 1000;
       const kst = new Date(end - 1000 + 9 * 3600000).toISOString();
-      deadline = kst.slice(5, 10).replace('-', '/') + ' ' + kst.slice(11, 16) + ' KST까지';
+      date = kst.slice(5, 10).replace('-', '/');
+      deadline = kst.slice(0, 10).replaceAll('-', '/') + ' ' + kst.slice(11, 19) + ' KST까지';
     }
     const value = `<code>${escape(code)}</code>`;
-    const link = redeemUrl ? `<a href="${escape(redeemUrl)}" aria-label="${escape(name + ' ' + code + ' 공식 교환 페이지')}">${value}</a>` : value;
-    return `<li data-game="${escape(game)}" data-end="${end}"><div><small>${escape(name)} · ${escape(deadline)}</small>${link}</div><button type="button" aria-label="${escape(code)} 복사">복사</button></li>`;
+    const link = redeemUrl ? `<a class="code-value" href="${escape(redeemUrl)}" aria-label="${escape(name + ' ' + code + ' 공식 교환 페이지')}">${value}</a>` : `<span class="code-value">${value}</span>`;
+    const expiry = timed
+      ? `<details class="code-expiry" name="redeem-expiry" aria-label="교환 기한 ${deadline}"><summary class="code-deadline" title="${deadline}" aria-label="${date} 마감 시각">~${date}</summary><span class="code-expiry-detail">${deadline}</span></details>`
+      : `<span class="code-deadline" title="${deadline}" aria-hidden="true">~${date}</span><span class="sr-only">교환 기한 ${deadline}</span>`;
+    return `<li data-game="${escape(game)}" data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button></li>`;
   }).join('');
 
   write('index.html', layout({
@@ -464,7 +476,7 @@ ${toolAssets}  </head>
         <details class="home-codes" id="redeem-codes" hidden>
           <summary>리딤코드 <small></small></summary>
           <div class="code-game-filters" role="group" aria-label="리딤코드 게임 선택">
-            <button type="button" data-code-filter="all" aria-pressed="true" aria-controls="redeem-code-list">전체</button>${codeFilters}
+            ${codeFilters}
           </div>
           <ul id="redeem-code-list">${codeRows}</ul>
           <p data-empty hidden>현재 안내할 코드가 없습니다.</p>

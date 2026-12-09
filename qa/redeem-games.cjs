@@ -2,65 +2,155 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { codes, checkedAt } = require('../site/redeem-codes.json');
-const games = Object.keys(require('../site/game-images.json'));
+const { games } = require('../site/build.cjs');
 
 // Set the clock to the dataset's verification date so past broadcast codes remain testable.
 const now = Date.parse(checkedAt + 'T12:00:00+09:00');
+const kstDay = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit' });
 function active(code) {
   if (!code.validThrough) return true;
   const end = code.validThrough.length === 10 ? Date.parse(code.validThrough + 'T15:00:00Z') : Date.parse(code.validThrough) + 1000;
   return now < end;
+}
+function compactDeadline({ validThrough }) {
+  if (!validThrough) return '~??/??';
+  return '~' + (validThrough.length === 10 ? validThrough.slice(5).replace('-', '/') : kstDay.format(new Date(validThrough)));
+}
+
+function measureSingleLines(panel) {
+  const inBounds = (inner, outer) => inner && inner.left >= outer.left - 1 && inner.right <= outer.right + 1;
+  const midY = box => (box.top + box.bottom) / 2;
+  function textRects(element) {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const rects = [];
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      if (!text.textContent.trim() || text.parentElement.closest('.sr-only') || getComputedStyle(text.parentElement).visibility !== 'visible') continue;
+      range.selectNodeContents(text);
+      rects.push(...[...range.getClientRects()].filter(rect => rect.width > 0));
+    }
+    return rects;
+  }
+  const viewport = { left: 0, right: innerWidth };
+  const panelBox = panel.getBoundingClientRect();
+  const filters = [...panel.querySelectorAll('[data-code-filter]')];
+  const first = filters[0].getBoundingClientRect();
+  const tabs = filters.map((button, index) => {
+    const box = button.getBoundingClientRect();
+    const logo = button.querySelector('img').getBoundingClientRect();
+    const labels = textRects(button);
+    return box.height >= 44 && inBounds(box, panelBox) && inBounds(box, viewport) &&
+      Math.abs(box.top - first.top) <= 1 && (!index || filters[index - 1].getBoundingClientRect().right <= box.left + 1) &&
+      labels.length === 1 && inBounds(labels[0], box) && inBounds(logo, box) &&
+      logo.right <= labels[0].left + 1 && Math.abs(midY(logo) - midY(labels[0])) <= 3;
+  });
+  const rows = [...panel.querySelectorAll('li:not([hidden])')].map(row => {
+    const rowBox = row.getBoundingClientRect();
+    const code = row.querySelector('code');
+    const deadline = row.querySelector('.code-deadline');
+    const copy = row.querySelector('button');
+    const copyBox = copy.getBoundingClientRect();
+    const codeText = textRects(code);
+    const deadlineText = textRects(deadline);
+    const copyText = textRects(copy);
+    const sameLine = [codeText, deadlineText, copyText].every(rects => rects.length === 1) &&
+      codeText[0].right <= deadlineText[0].left + 1 && deadlineText[0].right <= copyBox.left + 1 &&
+      [deadlineText[0], copyText[0]].every(rect => Math.abs(midY(rect) - midY(codeText[0])) <= 3);
+    return { code: code.textContent, sameLine, fits: inBounds(rowBox, panelBox) && inBounds(rowBox, viewport) &&
+      [codeText[0], deadlineText[0], copyBox].every(rect => inBounds(rect, rowBox)) &&
+      inBounds(codeText[0], code.parentElement.getBoundingClientRect()) &&
+      inBounds(deadlineText[0], deadline.getBoundingClientRect()) && inBounds(copyText[0], copyBox) };
+  });
+  return { tabs, rows };
 }
 
 async function verifyRedeemGames(page, home) {
   await page.clock.setFixedTime(new Date(now));
   await page.goto(new URL('#redeem-codes', home).href);
   const panel = page.locator('#redeem-codes');
-  await panel.locator('[data-code-filter]').first().waitFor();
+  const summary = panel.locator(':scope > summary');
+  const buttons = panel.locator('[data-code-filter]');
+  await buttons.first().waitFor();
   assert.equal(await panel.evaluate(node => node.open), true);
+  assert.deepEqual(await buttons.evaluateAll(nodes => nodes.map(button => button.dataset.codeFilter)), games.map(({id}) => id));
   const calendarFilter = await page.locator('[data-calendar-game]').evaluateAll(buttons => buttons.map(b => b.getAttribute('aria-pressed')));
-  for (const game of ['all', ...games, 'all']) {
-    const button = panel.locator(`[data-code-filter="${game}"]`);
-    await button.press('Enter');
+  for (const [index, {id, name}] of games.entries()) {
+    const button = panel.getByRole('button', { name, exact: true });
+    if (index) await button.press('Enter');
+    assert.equal(await button.getAttribute('data-code-filter'), id);
     assert.equal(await panel.locator('[data-code-filter][aria-pressed="true"]').count(), 1);
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
-    if (game !== 'all') {
-      assert.ok(await button.locator('img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    assert.ok(await button.locator('img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    const expected = codes.filter(code => code.game === id && active(code));
+    const rows = panel.locator('li:visible');
+    assert.deepEqual(await rows.locator('code').allTextContents(), expected.map(({code}) => code), id);
+    assert.deepEqual(await rows.locator('.code-deadline').allInnerTexts(), expected.map(compactDeadline), id);
+    assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(row => row.dataset.game)), expected.map(() => id), id);
+    for (const [rowIndex, item] of expected.entries()) {
+      if (!item.validThrough) continue;
+      const row = rows.nth(rowIndex);
+      const title = await row.locator('.code-deadline').getAttribute('title');
+      assert.ok(title && (await row.ariaSnapshot()).includes(title), `${item.code} exposes the full deadline to screen readers`);
     }
-    const expected = codes.filter(c => active(c) && (game === 'all' || c.game === game)).map(c => c.code);
-    assert.deepEqual(await panel.locator('li:visible code').allTextContents(), expected, game);
-    assert.equal(await panel.locator('summary small').innerText(), expected.length + '개');
+    assert.equal(await summary.locator('small').innerText(), expected.length + '개');
     assert.equal(await panel.locator('[data-empty]').isVisible(), expected.length === 0);
-    assert.ok(await button.evaluate(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= innerWidth + 1));
+    const geometry = await panel.evaluate(measureSingleLines);
+    for (const [i, fits] of geometry.tabs.entries()) assert.ok(fits, `${games[i].id} has an unclipped logo and name on the single filter line`);
+    for (const {code, fits, sameLine} of geometry.rows) {
+      assert.ok(sameLine, `${id}/${code} has the full code, deadline, and copy on one line`);
+      assert.ok(fits, `${id}/${code} is not clipped at the viewport edge`);
+    }
+    const timed = expected.findIndex(item => item.validThrough?.includes('T'));
+    if (timed >= 0) {
+      const row = rows.nth(timed);
+      const disclosure = row.locator('summary.code-deadline');
+      const title = await disclosure.getAttribute('title');
+      const detail = row.getByText(title, { exact: true });
+      assert.ok(await detail.isHidden());
+      await disclosure.press('Enter');
+      assert.ok(await detail.isVisible(), `${expected[timed].code} shows its detailed deadline on demand`);
+      await disclosure.press('Enter');
+      assert.ok(await detail.isHidden());
+    }
   }
   assert.deepEqual(await page.locator('[data-calendar-game]').evaluateAll(buttons => buttons.map(b => b.getAttribute('aria-pressed'))), calendarFilter);
-  const selected = codes.find(active)?.game;
-  if (!selected) return;
+  const firstCode = codes.find(active);
+  if (!firstCode) return;
+  const selected = firstCode.game;
+  const other = games.find(({id}) => id !== selected && codes.some(code => code.game === id && active(code))) || games.find(({id}) => id !== selected);
   const choose = panel.locator(`[data-code-filter="${selected}"]`);
+  const chooseOther = panel.locator(`[data-code-filter="${other.id}"]`);
   if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await choose.tap();
   else await choose.click();
-  await panel.locator('summary').press('Space');
-  await panel.locator('summary').press('Space');
+  await summary.press('Space');
+  await summary.press('Space');
   assert.equal(await choose.getAttribute('aria-pressed'), 'true');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
-    configurable: true, value: { writeText: () => new Promise(resolve => { window.finishRedeemCopy = resolve; }) },
+    configurable: true, value: { writeText: text => { window.lastCopiedRedeemCode = text; return Promise.resolve(); } },
   }));
-  await panel.locator('li:visible button').first().press('Enter');
-  await panel.locator('[data-code-filter="all"]').press('Space');
+  const copy = panel.getByRole('button', { name: firstCode.code + ' 복사', exact: true });
+  await copy.press('Enter');
+  assert.equal(await page.evaluate(() => window.lastCopiedRedeemCode), firstCode.code, 'copy uses only the exact code');
+  assert.equal(await panel.getByRole('status').textContent(), firstCode.code + ' 복사됨');
+  await page.evaluate(() => { navigator.clipboard.writeText = () => new Promise(resolve => { window.finishRedeemCopy = resolve; }); });
+  await copy.press('Enter');
+  await chooseOther.press('Space');
   await page.evaluate(() => window.finishRedeemCopy());
   assert.equal(await panel.getByRole('status').textContent(), '');
   await choose.press('Enter');
   // Expire just this game's records, with keyboard focus on the disappearing row.
-  await panel.locator('li:visible button').first().focus();
+  await copy.focus();
   await panel.locator(`li[data-game="${selected}"]`).evaluateAll(rows => {
     rows.forEach(row => { row.dataset.end = '1'; });
     window.dispatchEvent(new Event('pageshow'));
   });
   assert.equal(await panel.locator('li:visible').count(), 0);
-  assert.ok((await panel.locator('[data-empty]').innerText()).includes(await choose.innerText()));
+  assert.equal(await panel.locator('[data-empty]').innerText(), '현재 안내할 코드가 없습니다.');
+  assert.equal(await summary.locator('small').innerText(), '0개');
   assert.ok(await choose.evaluate(b => b === document.activeElement));
-  await panel.locator('[data-code-filter="all"]').press('Enter');
-  assert.equal(await panel.locator('li:visible').count(), codes.filter(c => c.game !== selected && active(c)).length);
+  await chooseOther.press('Enter');
+  assert.deepEqual(await panel.locator('li:visible code').allTextContents(), codes.filter(code => code.game === other.id && active(code)).map(({code}) => code));
+  assert.deepEqual(await page.locator('[data-calendar-game]').evaluateAll(buttons => buttons.map(b => b.getAttribute('aria-pressed'))), calendarFilter);
 }
 
 module.exports = { verifyRedeemGames };
@@ -76,7 +166,7 @@ if (require.main === module) {
           try {
             const page = await context.newPage();
             await verifyRedeemGames(page, home);
-            console.log(`PASS ${width}px ${colorScheme}: five game filters, expiry, keyboard, and copy`);
+            console.log(`PASS ${width}px ${colorScheme}: five single-line game filters, compact code rows, expiry, keyboard, and copy`);
           } finally { await context.close(); }
         }
       }

@@ -323,13 +323,15 @@ async function verifySubstituteInvestments(page, width) {
 async function verifyExpiredCodeFeedback(page) {
   await page.setContent(`<details class="home-codes" open>
     <summary>리딤코드 <small></small></summary>
-    <ul><li><code>SAMPLE</code><button>복사</button></li></ul>
+    <button type="button" data-code-filter="hsr" aria-pressed="true">스타레일</button>
+    <ul><li data-game="hsr" data-end=""><code>SAMPLE</code><span class="code-deadline">~??/??</span><button>복사</button></li></ul>
     <p data-empty hidden></p><p role="status"></p></details>`);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
     configurable: true, value: { writeText: () => Promise.resolve() },
   }));
   await page.addScriptTag({ path: path.join(__dirname, 'site/redeem-codes.js') });
   const button = page.getByRole('button', {name: '복사'});
+  const selected = page.locator('[data-code-filter="hsr"][aria-pressed="true"]');
   const status = page.getByRole('status');
   await button.press('Enter');
   assert.equal(await status.textContent(), 'SAMPLE 복사됨');
@@ -338,7 +340,7 @@ async function verifyExpiredCodeFeedback(page) {
     window.dispatchEvent(new Event('pageshow'));
   });
   assert.equal(await status.textContent(), '');
-  assert.ok(await page.locator('summary').evaluate(el => el === document.activeElement));
+  assert.ok(await selected.evaluate(el => el === document.activeElement));
   await page.evaluate(() => {
     delete document.querySelector('.home-codes li').dataset.end;
     window.dispatchEvent(new Event('pageshow'));
@@ -355,7 +357,7 @@ async function verifyExpiredCodeFeedback(page) {
   });
   assert.equal(await button.isVisible(), false);
   assert.equal(await status.textContent(), '');
-  assert.ok(await page.locator('summary').evaluate(el => el === document.activeElement));
+  assert.ok(await selected.evaluate(el => el === document.activeElement));
 }
 
 async function verifyDecemberCalendar(page, home) {
