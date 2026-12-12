@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -513,7 +518,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">영사 철기군 · 격파 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">철기군 · 연마궁</small></th></tr></thead>
-    <tbody><tr id="build-break-main-stat-row-1"><th scope="row" id="build-break-main-stat-row-1-label">속도</th><td id="build-break-main-stat-row-1-value" data-tier="권장">160+</td><td id="build-break-main-stat-row-1-final" data-tier="종결"><span class="stat-annotated">151~160+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-break-main-stat-ref-1" href="#build-break-main-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-break-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-break-main-stat-tooltip-1" role="tooltip">151은 최소치입니다. 속도 버프와 행동 당김에 따라 조정합니다.</span></span></span></td></tr><tr id="build-break-main-stat-row-2"><th scope="row" id="build-break-main-stat-row-2-label">격파 특수효과</th><td id="build-break-main-stat-row-2-value" data-tier="권장">전투 200%</td><td id="build-break-main-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="격파 특수효과 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-break-main-stat-row-1"><th scope="row" data-stat-name="속도" id="build-break-main-stat-row-1-label">속도</th><td id="build-break-main-stat-row-1-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-break-main-stat-row-1-final" data-stat-value="151~160+" data-tier="종결"><span class="stat-annotated">151~160+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-break-main-stat-ref-1" href="#build-break-main-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-break-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-break-main-stat-tooltip-1" role="tooltip">151은 최소치입니다. 속도 버프와 행동 당김에 따라 조정합니다.</span></span></span></td></tr><tr id="build-break-main-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-break-main-stat-row-2-label">격파 특수효과</th><td id="build-break-main-stat-row-2-value" data-stat-value="전투 200%" data-tier="권장">전투 200%</td><td id="build-break-main-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="격파 특수효과 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-break-main-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 151은 최소치입니다. 속도 버프와 행동 당김에 따라 조정합니다. <a href="#build-break-main-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-eagle-wave" data-build-panel="eagle-wave"><ul class="build-conditions" aria-label="세팅 조건"><li>다수 적</li><li>관의 울림</li></ul>
@@ -521,7 +526,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">영사 매 · 다수 적 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-eagle-wave-stat-row-1"><th scope="row" id="build-eagle-wave-stat-row-1-label">속도</th><td id="build-eagle-wave-stat-row-1-value" data-tier="권장"><span class="stat-annotated">166.7+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-eagle-wave-stat-ref-1" href="#build-eagle-wave-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-eagle-wave-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-eagle-wave-stat-tooltip-1" role="tooltip">「관의 울림」 1재는 공격마다 서로 다른 적 1기당 에너지 3pt를 최대 3회 회복합니다. 필살기 사용 시 아군 속도가 1턴 동안 12 증가합니다.</span></span></span></td><td id="build-eagle-wave-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-eagle-wave-stat-row-1"><th scope="row" data-stat-name="속도" id="build-eagle-wave-stat-row-1-label">속도</th><td id="build-eagle-wave-stat-row-1-value" data-stat-value="166.7+" data-tier="권장"><span class="stat-annotated">166.7+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-eagle-wave-stat-ref-1" href="#build-eagle-wave-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-eagle-wave-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-eagle-wave-stat-tooltip-1" role="tooltip">「관의 울림」 1재는 공격마다 서로 다른 적 1기당 에너지 3pt를 최대 3회 회복합니다. 필살기 사용 시 아군 속도가 1턴 동안 12 증가합니다.</span></span></span></td><td id="build-eagle-wave-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-eagle-wave-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 「관의 울림」 1재는 공격마다 서로 다른 적 1기당 에너지 3pt를 최대 3회 회복합니다. 필살기 사용 시 아군 속도가 1턴 동안 12 증가합니다. <a href="#build-eagle-wave-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-guide-general" data-build-panel="guide-general">
@@ -529,7 +534,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">영사 범용 격파 · 속도 조율 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-guide-general-stat-row-1"><th scope="row" id="build-guide-general-stat-row-1-label">속도</th><td id="build-guide-general-stat-row-1-value" data-tier="권장">134 / 143 / 158</td><td id="build-guide-general-stat-row-1-final" data-tier="종결">143 / <span class="stat-annotated">158<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-general-stat-ref-1" href="#build-guide-general-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-guide-general-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-guide-general-stat-tooltip-1" role="tooltip">파티에서 「댄스! 댄스! 댄스!」 5재를 사용하면 별도의 속도 167 세팅을 선택합니다.</span></span></span></td></tr><tr id="build-guide-general-stat-row-2"><th scope="row" id="build-guide-general-stat-row-2-label">격파 특수효과</th><td id="build-guide-general-stat-row-2-value" data-tier="권장">200%</td><td id="build-guide-general-stat-row-2-final" data-tier="종결"><span class="stat-annotated">200%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-general-stat-ref-2" href="#build-guide-general-stat-note-2" aria-label="격파 특수효과 · 종결 각주 2" aria-describedby="build-guide-general-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-guide-general-stat-tooltip-2" role="tooltip">전투 진입 후에는 250% 이상을 목표로 합니다.</span></span></span></td></tr></tbody>
+    <tbody><tr id="build-guide-general-stat-row-1"><th scope="row" data-stat-name="속도" id="build-guide-general-stat-row-1-label">속도</th><td id="build-guide-general-stat-row-1-value" data-stat-value="134 / 143 / 158" data-tier="권장">134 / 143 / 158</td><td id="build-guide-general-stat-row-1-final" data-stat-value="143 / 158" data-tier="종결">143 / <span class="stat-annotated">158<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-general-stat-ref-1" href="#build-guide-general-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-guide-general-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-guide-general-stat-tooltip-1" role="tooltip">파티에서 「댄스! 댄스! 댄스!」 5재를 사용하면 별도의 속도 167 세팅을 선택합니다.</span></span></span></td></tr><tr id="build-guide-general-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-guide-general-stat-row-2-label">격파 특수효과</th><td id="build-guide-general-stat-row-2-value" data-stat-value="200%" data-tier="권장">200%</td><td id="build-guide-general-stat-row-2-final" data-stat-value="200%+" data-tier="종결"><span class="stat-annotated">200%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-general-stat-ref-2" href="#build-guide-general-stat-note-2" aria-label="격파 특수효과 · 종결 각주 2" aria-describedby="build-guide-general-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-guide-general-stat-tooltip-2" role="tooltip">전투 진입 후에는 250% 이상을 목표로 합니다.</span></span></span></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-guide-general-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 파티에서 「댄스! 댄스! 댄스!」 5재를 사용하면 별도의 속도 167 세팅을 선택합니다. <a href="#build-guide-general-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-guide-general-stat-note-2" tabindex="-1"><strong>격파 특수효과 · 종결</strong> 전투 진입 후에는 250% 이상을 목표로 합니다. <a href="#build-guide-general-stat-ref-2" aria-label="격파 특수효과 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-guide-ddd" data-build-panel="guide-ddd"><ul class="build-conditions" aria-label="세팅 조건"><li>파티원 댄댄댄 5재</li></ul>
@@ -537,7 +542,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">영사 댄댄댄 5재 · 167 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-guide-ddd-stat-row-1"><th scope="row" id="build-guide-ddd-stat-row-1-label">속도</th><td id="build-guide-ddd-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="속도 권장 수치 미확인">—</td><td id="build-guide-ddd-stat-row-1-final" data-tier="종결"><span class="stat-annotated">167<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-ddd-stat-ref-1" href="#build-guide-ddd-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-guide-ddd-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-guide-ddd-stat-tooltip-1" role="tooltip">공개 가이드가 댄스! 댄스! 댄스! 5중첩을 전제로 제시한 속도입니다.</span></span></span></td></tr><tr id="build-guide-ddd-stat-row-2"><th scope="row" id="build-guide-ddd-stat-row-2-label">격파 특수효과</th><td id="build-guide-ddd-stat-row-2-value" data-tier="권장">200%</td><td id="build-guide-ddd-stat-row-2-final" data-tier="종결"><span class="stat-annotated">200%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-ddd-stat-ref-2" href="#build-guide-ddd-stat-note-2" aria-label="격파 특수효과 · 종결 각주 2" aria-describedby="build-guide-ddd-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-guide-ddd-stat-tooltip-2" role="tooltip">전투 진입 후에는 250% 이상을 목표로 합니다.</span></span></span></td></tr></tbody>
+    <tbody><tr id="build-guide-ddd-stat-row-1"><th scope="row" data-stat-name="속도" id="build-guide-ddd-stat-row-1-label">속도</th><td id="build-guide-ddd-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="속도 권장 수치 미확인">—</td><td id="build-guide-ddd-stat-row-1-final" data-stat-value="167" data-tier="종결"><span class="stat-annotated">167<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-ddd-stat-ref-1" href="#build-guide-ddd-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-guide-ddd-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-guide-ddd-stat-tooltip-1" role="tooltip">공개 가이드가 댄스! 댄스! 댄스! 5중첩을 전제로 제시한 속도입니다.</span></span></span></td></tr><tr id="build-guide-ddd-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-guide-ddd-stat-row-2-label">격파 특수효과</th><td id="build-guide-ddd-stat-row-2-value" data-stat-value="200%" data-tier="권장">200%</td><td id="build-guide-ddd-stat-row-2-final" data-stat-value="200%+" data-tier="종결"><span class="stat-annotated">200%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-guide-ddd-stat-ref-2" href="#build-guide-ddd-stat-note-2" aria-label="격파 특수효과 · 종결 각주 2" aria-describedby="build-guide-ddd-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-guide-ddd-stat-tooltip-2" role="tooltip">전투 진입 후에는 250% 이상을 목표로 합니다.</span></span></span></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-guide-ddd-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 공개 가이드가 댄스! 댄스! 댄스! 5중첩을 전제로 제시한 속도입니다. <a href="#build-guide-ddd-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-guide-ddd-stat-note-2" tabindex="-1"><strong>격파 특수효과 · 종결</strong> 전투 진입 후에는 250% 이상을 목표로 합니다. <a href="#build-guide-ddd-stat-ref-2" aria-label="격파 특수효과 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

@@ -8,6 +8,7 @@ const { games } = require('../site/build.cjs');
 const now = Date.parse(checkedAt + 'T12:00:00+09:00');
 const kstDay = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit' });
 function active(code) {
+  if (code.validFrom && now < Date.parse(code.validFrom)) return false;
   if (!code.validThrough) return true;
   const end = code.validThrough.length === 10 ? Date.parse(code.validThrough + 'T15:00:00Z') : Date.parse(code.validThrough) + 1000;
   return now < end;
@@ -153,12 +154,43 @@ async function verifyRedeemGames(page, home) {
   assert.deepEqual(await page.locator('[data-calendar-game]').evaluateAll(buttons => buttons.map(b => b.getAttribute('aria-pressed'))), calendarFilter);
 }
 
+async function verifyRedemptionWindow(browser, home) {
+  const item = codes.find(code => code.validFrom && code.validThrough?.includes('T'));
+  if (!item) return;
+  const start = Date.parse(item.validFrom);
+  const end = Date.parse(item.validThrough) + 1000;
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 }, offline: home.startsWith('file:') });
+  try {
+    await page.clock.install({ time: new Date(start - 20000) });
+    await page.clock.pauseAt(new Date(start - 1000));
+    await page.goto(new URL('#redeem-codes', home).href);
+    const panel = page.locator('#redeem-codes');
+    const button = panel.locator('[data-code-filter="' + item.game + '"]');
+    await button.press('Enter');
+    const row = panel.locator('li').filter({ has: page.getByText(item.code, { exact: true }) });
+    assert.equal(await row.count(), 1);
+    assert.ok(await row.isHidden());
+    if (await panel.locator('[data-empty]').isVisible()) assert.match(await panel.locator('[data-empty]').innerText(), /KST부터/);
+    await page.clock.fastForward(1000);
+    assert.ok(await row.isVisible(), 'code appears at the announced opening time');
+    assert.equal(await row.locator('.code-deadline').innerText(), compactDeadline(item));
+    assert.ok((await panel.evaluate(measureSingleLines)).rows.every(code => code.sameLine && code.fits));
+    await row.locator('button').focus();
+    await page.clock.fastForward(end - start - 1);
+    assert.ok(await row.isVisible());
+    await page.clock.fastForward(1);
+    assert.ok(await row.isHidden());
+    assert.ok(await button.evaluate(node => node === document.activeElement));
+  } finally { await page.close(); }
+}
+
 module.exports = { verifyRedeemGames };
 if (require.main === module) {
   (async () => {
     const home = process.argv[2] || pathToFileURL(path.join(__dirname, '../index.html')).href;
     const browser = await require('playwright').chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROME_PATH || undefined });
     try {
+      await verifyRedemptionWindow(browser, home);
       for (const width of [320, 390, 1280]) {
         for (const colorScheme of ['light', 'dark']) {
           const context = await browser.newContext({ viewport: { width, height: width === 320 ? 568 : 844 },
@@ -166,7 +198,7 @@ if (require.main === module) {
           try {
             const page = await context.newPage();
             await verifyRedeemGames(page, home);
-            console.log(`PASS ${width}px ${colorScheme}: five single-line game filters, compact code rows, expiry, keyboard, and copy`);
+            console.log(`PASS ${width}px ${colorScheme}: six single-line game filters, compact code rows, expiry, keyboard, and copy`);
           } finally { await context.close(); }
         }
       }

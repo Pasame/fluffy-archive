@@ -18,7 +18,7 @@
   const DEFAULT_TYPES = new Set(['gacha', 'event', 'broadcast', 'update']);
   const FILTER_STORAGE_KEY = 'fluffy-calendar-filters-v1';
   const guidePaths = { hsr: /^guides\/[a-z0-9-]+\/index\.html$/, zzz: /^games\/zzz\/agents\/\d+\/index\.html$/ };
-  for (const game of ['genshin', 'nte', 'wuwa']) {
+  for (const game of ['genshin', 'nte', 'wuwa', 'silverpalace']) {
     guidePaths[game] = new RegExp('^games/' + game + '/characters/[a-z0-9]+(?:-[a-z0-9]+)*/index\\.html$');
   }
   const battlePath = /^games\/zzz\/bosses\/[a-z0-9-]+\/index\.html#(?:sd|da)-[a-z0-9-]+$/;
@@ -65,7 +65,7 @@
       const confirmedVersion = typeof event.version === 'string' && event.version.trim();
       const canGroup = confirmedVersion && Number.isFinite(start) && Number.isFinite(end) && !event.instant && !event.endUnknown && !event.endEstimated && event.type !== 'offline';
       const startKey = start < today ? 'ongoing' : start;
-      const key = canGroup ? 'group:' + JSON.stringify([event.game, confirmedVersion, event.type, startKey, end]) : 'event:' + event.id;
+      const key = canGroup ? 'group:' + JSON.stringify([event.game, confirmedVersion, event.type, startKey, end, ...(event.endPrecision ? [event.endPrecision, event.endDisplay] : [])]) : 'event:' + event.id;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(event);
     }
@@ -166,7 +166,8 @@
     }
     for (const event of events) {
       if (!matchesFilters(event, games, types)) continue;
-      if (event.end && !event.instant && !event.endUnknown) {
+      // A server clock with no published UTC offset is a day marker, not a KST alarm.
+      if (event.end && !event.instant && !event.endUnknown && !event.endPrecision) {
         const { kind, label } = endAction(event);
         add(event, kind, event.end, label, endText(event));
       }
@@ -284,7 +285,7 @@
   }
 
   function dDay(event, window = windowFor()) {
-    if (!event?.end || event.instant || event.endUnknown || event.endEstimated) return '';
+    if (!event?.end || event.instant || event.endUnknown || event.endEstimated || event.endPrecision) return '';
     const endTime = stamp(event.end);
     if (!Number.isFinite(endTime) || endTime <= window.now) return '';
     const lastInstant = endTime - (event.end.length === 10 ? DAY : 60000);
@@ -309,17 +310,24 @@
       if (!Array.isArray(parsed.games) || !Array.isArray(parsed.types)) return null;
       if (!parsed.games.every(id => typeof id === 'string' && validGames.has(id))) return null;
       if (!parsed.types.every(id => typeof id === 'string' && validTypes.has(id))) return null;
-      return { games: new Set(parsed.games), types: new Set(parsed.types) };
+      const games = new Set(parsed.games);
+      // A previously saved all-games selection should include newly added games.
+      if (parsed.allGames === true || (parsed.allGames == null && games.size === 5 &&
+        ['hsr', 'zzz', 'genshin', 'nte', 'wuwa'].every(id => games.has(id)))) {
+        return { games: new Set(validGames), types: new Set(parsed.types) };
+      }
+      return { games, types: new Set(parsed.types) };
     } catch {
       return null;
     }
   }
 
-  function saveFilters(storage, selectedGames, selectedTypes) {
+  function saveFilters(storage, selectedGames, selectedTypes, validGames) {
     if (!storage) return;
     try {
       storage.setItem(FILTER_STORAGE_KEY, JSON.stringify({
         games: [...selectedGames],
+        allGames: validGames ? selectedGames.size === validGames.size : undefined,
         types: [...selectedTypes],
       }));
     } catch { /* Ignore storage quota or privacy restrictions. */ }
@@ -383,7 +391,8 @@
 
   function locationAndRewards(event) {
     const location = event.location ? '<p>' + esc(event.location) + '</p>' : '';
-    const purchase = event.purchaseEnd ? '<p>구매 마감 ' + esc(dateText(event.purchaseEnd, true)) +
+    const purchase = event.purchaseDisplay ? '<p>구매 마감 ' + esc(event.purchaseDisplay) + '</p>'
+      : event.purchaseEnd ? '<p>구매 마감 ' + esc(dateText(event.purchaseEnd, true)) +
       (event.webPurchaseEnd ? ' · 웹 구매 ' + esc(dateText(event.webPurchaseEnd, true)) : '') + '</p>' : '';
     const redemption = event.redemptionEnd ? '<p>코드 입력·보상 수령 마감 ' + esc(redemptionText(event.redemptionEnd)) + '</p>' : '';
     const battles = event.game === 'zzz' && event.type === 'endgame' ? (event.battles || []).filter(battle => battlePath.test(battle.href)) : [];
@@ -694,7 +703,7 @@
     for (const button of [...games, ...types]) {
       button.addEventListener('click', () => {
         button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
-        saveFilters(storage, selected(games, 'calendarGame'), selected(types, 'calendarType'));
+        saveFilters(storage, selected(games, 'calendarGame'), selected(types, 'calendarType'), validGames);
         render();
       });
     }

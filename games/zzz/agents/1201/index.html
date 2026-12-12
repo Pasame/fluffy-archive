@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,7 +229,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=21d01df042b4"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -1000,6 +1003,8 @@ small.zzz-bangboo-inline-condition { display: block; }
 </style>
     <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
     <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1246,7 +1251,7 @@ small.zzz-bangboo-inline-condition { display: block; }
          <table class="stat-tier-table zzz-stat-table">
     <caption class="sr-only">기본 세팅 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 잔심의 청낭</small></th><th scope="col">종결<small class="stat-value-context">60레벨</small></th></tr></thead>
-    <tbody><tr id="zzz-target-default-stat-row-1"><th scope="row" id="zzz-target-default-stat-row-1-name">공격력</th><td id="zzz-target-default-stat-row-1-recommended" data-tier="권장" class="stat-unlisted" aria-label="공격력 권장 수치 미확인">—</td><td id="zzz-target-default-stat-row-1-final" data-tier="종결">2,600–3,400+</td></tr><tr id="zzz-target-default-stat-row-2"><th scope="row" id="zzz-target-default-stat-row-2-name">치명타 확률</th><td id="zzz-target-default-stat-row-2-recommended" data-tier="권장"><span class="stat-annotated">55%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-1" href="#zzz-target-default-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="zzz-target-default-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-1" role="tooltip">대시 공격 보너스 25%p와 잔심의 청낭 최대 20%p를 받기 전입니다.</span></span></span></td><td id="zzz-target-default-stat-row-2-final" data-tier="종결"><span class="stat-annotated">75%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-2" href="#zzz-target-default-stat-note-2" aria-label="치명타 확률 · 종결 각주 2" aria-describedby="zzz-target-default-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-2" role="tooltip">치명타 확률 W-엔진 보너스가 없을 때의 상한입니다. 잔심의 청낭 효과를 모두 받는다면 55%입니다.</span></span></span></td></tr><tr id="zzz-target-default-stat-row-3"><th scope="row" id="zzz-target-default-stat-row-3-name">치명타 피해</th><td id="zzz-target-default-stat-row-3-recommended" data-tier="권장" class="stat-unlisted" aria-label="치명타 피해 권장 수치 미확인">—</td><td id="zzz-target-default-stat-row-3-final" data-tier="종결">150–190%</td></tr></tbody>
+    <tbody><tr id="zzz-target-default-stat-row-1"><th scope="row" data-stat-name="공격력" id="zzz-target-default-stat-row-1-name">공격력</th><td id="zzz-target-default-stat-row-1-recommended" data-tier="권장" class="stat-unlisted" aria-label="공격력 권장 수치 미확인">—</td><td id="zzz-target-default-stat-row-1-final" data-stat-value="2,600–3,400+" data-tier="종결">2,600–3,400+</td></tr><tr id="zzz-target-default-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="zzz-target-default-stat-row-2-name">치명타 확률</th><td id="zzz-target-default-stat-row-2-recommended" data-stat-value="55%" data-tier="권장"><span class="stat-annotated">55%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-1" href="#zzz-target-default-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="zzz-target-default-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-1" role="tooltip">대시 공격 보너스 25%p와 잔심의 청낭 최대 20%p를 받기 전입니다.</span></span></span></td><td id="zzz-target-default-stat-row-2-final" data-stat-value="75%" data-tier="종결"><span class="stat-annotated">75%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-2" href="#zzz-target-default-stat-note-2" aria-label="치명타 확률 · 종결 각주 2" aria-describedby="zzz-target-default-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-2" role="tooltip">치명타 확률 W-엔진 보너스가 없을 때의 상한입니다. 잔심의 청낭 효과를 모두 받는다면 55%입니다.</span></span></span></td></tr><tr id="zzz-target-default-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="zzz-target-default-stat-row-3-name">치명타 피해</th><td id="zzz-target-default-stat-row-3-recommended" data-tier="권장" class="stat-unlisted" aria-label="치명타 피해 권장 수치 미확인">—</td><td id="zzz-target-default-stat-row-3-final" data-stat-value="150–190%" data-tier="종결">150–190%</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="zzz-target-default-stat-note-1" tabindex="-1"><strong>치명타 확률 · 권장</strong> 대시 공격 보너스 25%p와 잔심의 청낭 최대 20%p를 받기 전입니다. <a href="#zzz-target-default-stat-ref-1" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-2" tabindex="-1"><strong>치명타 확률 · 종결</strong> 치명타 확률 W-엔진 보너스가 없을 때의 상한입니다. 잔심의 청낭 효과를 모두 받는다면 55%입니다. <a href="#zzz-target-default-stat-ref-2" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
        </div><div class="zzz-profile-target" id="target-signature" data-profile-stat-panel="signature">
@@ -1254,7 +1259,7 @@ small.zzz-bangboo-inline-condition { display: block; }
          <table class="stat-tier-table zzz-stat-table">
     <caption class="sr-only">전용 · 대시 공격 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th></tr></thead>
-    <tbody><tr id="zzz-target-signature-stat-row-1"><th scope="row" id="zzz-target-signature-stat-row-1-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-signature-stat-ref-1" href="#zzz-target-signature-stat-note-1" aria-label="치명타 확률 각주 1" aria-describedby="zzz-target-signature-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-signature-stat-tooltip-1" role="tooltip">패시브 +25%p, 잔심의 청낭 +20%p를 적용하기 전입니다.</span></span></span></th><td id="zzz-target-signature-stat-row-1-recommended" data-tier="권장">55%</td><td id="zzz-target-signature-stat-row-1-final" data-tier="종결">55%</td></tr><tr id="zzz-target-signature-stat-row-2"><th scope="row" id="zzz-target-signature-stat-row-2-name">치명타 피해</th><td id="zzz-target-signature-stat-row-2-recommended" data-tier="권장">200%</td><td id="zzz-target-signature-stat-row-2-final" data-tier="종결">220%</td></tr><tr id="zzz-target-signature-stat-row-3"><th scope="row" id="zzz-target-signature-stat-row-3-name">공격력</th><td id="zzz-target-signature-stat-row-3-recommended" data-tier="권장">2,800</td><td id="zzz-target-signature-stat-row-3-final" data-tier="종결">3,000</td></tr></tbody>
+    <tbody><tr id="zzz-target-signature-stat-row-1"><th scope="row" data-stat-name="치명타 확률" id="zzz-target-signature-stat-row-1-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-signature-stat-ref-1" href="#zzz-target-signature-stat-note-1" aria-label="치명타 확률 각주 1" aria-describedby="zzz-target-signature-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-signature-stat-tooltip-1" role="tooltip">패시브 +25%p, 잔심의 청낭 +20%p를 적용하기 전입니다.</span></span></span></th><td id="zzz-target-signature-stat-row-1-recommended" data-stat-value="55%" data-tier="권장">55%</td><td id="zzz-target-signature-stat-row-1-final" data-stat-value="55%" data-tier="종결">55%</td></tr><tr id="zzz-target-signature-stat-row-2"><th scope="row" data-stat-name="치명타 피해" id="zzz-target-signature-stat-row-2-name">치명타 피해</th><td id="zzz-target-signature-stat-row-2-recommended" data-stat-value="200%" data-tier="권장">200%</td><td id="zzz-target-signature-stat-row-2-final" data-stat-value="220%" data-tier="종결">220%</td></tr><tr id="zzz-target-signature-stat-row-3"><th scope="row" data-stat-name="공격력" id="zzz-target-signature-stat-row-3-name">공격력</th><td id="zzz-target-signature-stat-row-3-recommended" data-stat-value="2,800" data-tier="권장">2,800</td><td id="zzz-target-signature-stat-row-3-final" data-stat-value="3,000" data-tier="종결">3,000</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="zzz-target-signature-stat-note-1" tabindex="-1"><strong>치명타 확률</strong> 패시브 +25%p, 잔심의 청낭 +20%p를 적용하기 전입니다. <a href="#zzz-target-signature-stat-ref-1" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></details>
        </div>

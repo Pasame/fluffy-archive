@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -422,7 +427,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">반디 달리아 · 즉시 재변신 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-dahlia-reenter-stat-row-1"><th scope="row" id="build-dahlia-reenter-stat-row-1-label">공격력</th><td id="build-dahlia-reenter-stat-row-1-value" data-tier="권장">2200</td><td id="build-dahlia-reenter-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="공격력 종결 수치 미확인">—</td></tr><tr id="build-dahlia-reenter-stat-row-2"><th scope="row" id="build-dahlia-reenter-stat-row-2-label">속도</th><td id="build-dahlia-reenter-stat-row-2-value" data-tier="권장">최대 178 / 최대 <span class="stat-annotated">177.4<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-dahlia-reenter-stat-ref-1" href="#build-dahlia-reenter-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-dahlia-reenter-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-dahlia-reenter-stat-tooltip-1" role="tooltip">달리아 편성 기준 178.0. 파이논 전용 광추 사용 시 177.4. 망귀인 2돌과 댄스! 댄스! 댄스!는 별도 계산.</span></span></span></td><td id="build-dahlia-reenter-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-dahlia-reenter-stat-row-3"><th scope="row" id="build-dahlia-reenter-stat-row-3-label">격파 특수효과</th><td id="build-dahlia-reenter-stat-row-3-value" data-tier="권장"><span class="stat-annotated">200%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-dahlia-reenter-stat-ref-2" href="#build-dahlia-reenter-stat-note-2" aria-label="격파 특수효과 · 권장 각주 2" aria-describedby="build-dahlia-reenter-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-dahlia-reenter-stat-tooltip-2" role="tooltip">전투 중 목표 250%.</span></span></span></td><td id="build-dahlia-reenter-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="격파 특수효과 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-dahlia-reenter-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-dahlia-reenter-stat-row-1-label">공격력</th><td id="build-dahlia-reenter-stat-row-1-value" data-stat-value="2200" data-tier="권장">2200</td><td id="build-dahlia-reenter-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="공격력 종결 수치 미확인">—</td></tr><tr id="build-dahlia-reenter-stat-row-2"><th scope="row" data-stat-name="속도" id="build-dahlia-reenter-stat-row-2-label">속도</th><td id="build-dahlia-reenter-stat-row-2-value" data-stat-value="최대 178 / 최대 177.4" data-tier="권장">최대 178 / 최대 <span class="stat-annotated">177.4<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-dahlia-reenter-stat-ref-1" href="#build-dahlia-reenter-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-dahlia-reenter-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-dahlia-reenter-stat-tooltip-1" role="tooltip">달리아 편성 기준 178.0. 파이논 전용 광추 사용 시 177.4. 망귀인 2돌과 댄스! 댄스! 댄스!는 별도 계산.</span></span></span></td><td id="build-dahlia-reenter-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-dahlia-reenter-stat-row-3"><th scope="row" data-stat-name="격파 특수효과" id="build-dahlia-reenter-stat-row-3-label">격파 특수효과</th><td id="build-dahlia-reenter-stat-row-3-value" data-stat-value="200%" data-tier="권장"><span class="stat-annotated">200%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-dahlia-reenter-stat-ref-2" href="#build-dahlia-reenter-stat-note-2" aria-label="격파 특수효과 · 권장 각주 2" aria-describedby="build-dahlia-reenter-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-dahlia-reenter-stat-tooltip-2" role="tooltip">전투 중 목표 250%.</span></span></span></td><td id="build-dahlia-reenter-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="격파 특수효과 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-dahlia-reenter-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 달리아 편성 기준 178.0. 파이논 전용 광추 사용 시 177.4. 망귀인 2돌과 댄스! 댄스! 댄스!는 별도 계산. <a href="#build-dahlia-reenter-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-dahlia-reenter-stat-note-2" tabindex="-1"><strong>격파 특수효과 · 권장</strong> 전투 중 목표 250%. <a href="#build-dahlia-reenter-stat-ref-2" aria-label="격파 특수효과 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       <p class="profile-stat-condition">망귀인 2돌과 댄스! 댄스! 댄스!의 행동 당김은 별도 계산이 필요합니다.</p></div><div id="build-target-sheet-final" data-build-panel="sheet-final">
@@ -430,7 +435,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">반디 철기군·연마궁 · 종결 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-final-stat-ref-1" href="#build-sheet-final-stat-note-1" aria-label="권장 공통 각주 1" aria-describedby="build-sheet-final-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sheet-final-stat-tooltip-1" role="tooltip">속도 신발과 격파 매듭을 쓰며 즉시 재변신을 전제하지 않습니다.</span></span></span><small class="stat-value-context">강화 후 · 철기군과 연마궁</small></th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-sheet-final-stat-row-1"><th scope="row" id="build-sheet-final-stat-row-1-label">공격력</th><td id="build-sheet-final-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="공격력 권장 수치 미확인">—</td><td id="build-sheet-final-stat-row-1-final" data-tier="종결">2500</td></tr><tr id="build-sheet-final-stat-row-2"><th scope="row" id="build-sheet-final-stat-row-2-label">속도</th><td id="build-sheet-final-stat-row-2-value" data-tier="권장">160+</td><td id="build-sheet-final-stat-row-2-final" data-tier="종결"><span class="stat-annotated">190<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-final-stat-ref-2" href="#build-sheet-final-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-sheet-final-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-sheet-final-stat-tooltip-2" role="tooltip">즉시 재변신 조건은 이 종결 행에 기재되지 않았습니다.</span></span></span></td></tr><tr id="build-sheet-final-stat-row-3"><th scope="row" id="build-sheet-final-stat-row-3-label">격파 특수효과</th><td id="build-sheet-final-stat-row-3-value" data-tier="권장">200%+</td><td id="build-sheet-final-stat-row-3-final" data-tier="종결">300%</td></tr></tbody>
+    <tbody><tr id="build-sheet-final-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-sheet-final-stat-row-1-label">공격력</th><td id="build-sheet-final-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="공격력 권장 수치 미확인">—</td><td id="build-sheet-final-stat-row-1-final" data-stat-value="2500" data-tier="종결">2500</td></tr><tr id="build-sheet-final-stat-row-2"><th scope="row" data-stat-name="속도" id="build-sheet-final-stat-row-2-label">속도</th><td id="build-sheet-final-stat-row-2-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-sheet-final-stat-row-2-final" data-stat-value="190" data-tier="종결"><span class="stat-annotated">190<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-final-stat-ref-2" href="#build-sheet-final-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-sheet-final-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-sheet-final-stat-tooltip-2" role="tooltip">즉시 재변신 조건은 이 종결 행에 기재되지 않았습니다.</span></span></span></td></tr><tr id="build-sheet-final-stat-row-3"><th scope="row" data-stat-name="격파 특수효과" id="build-sheet-final-stat-row-3-label">격파 특수효과</th><td id="build-sheet-final-stat-row-3-value" data-stat-value="200%+" data-tier="권장">200%+</td><td id="build-sheet-final-stat-row-3-final" data-stat-value="300%" data-tier="종결">300%</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-sheet-final-stat-note-1" tabindex="-1"><strong>권장 공통</strong> 속도 신발과 격파 매듭을 쓰며 즉시 재변신을 전제하지 않습니다. <a href="#build-sheet-final-stat-ref-1" aria-label="권장 공통 스탯으로 돌아가기">↑</a></li><li id="build-sheet-final-stat-note-2" tabindex="-1"><strong>속도 · 종결</strong> 즉시 재변신 조건은 이 종결 행에 기재되지 않았습니다. <a href="#build-sheet-final-stat-ref-2" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

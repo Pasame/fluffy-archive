@@ -10,7 +10,7 @@ const filterNames = { gacha: '픽업', event: '인게임', endgame: '엔드', we
 const EVENT_FIELDS = [
   'id', 'version', 'game', 'type', 'title', 'start', 'end', 'endDisplay',
   'instant', 'endUnknown', 'ongoingAsOf', 'endEstimated', 'location',
-  'purchaseEnd', 'webPurchaseEnd', 'redemptionEnd',
+  'purchaseEnd', 'webPurchaseEnd', 'redemptionEnd', 'endPrecision', 'purchaseDisplay',
 ];
 const REWARD_FIELDS = ['name', 'quantity', 'image', 'note', 'maximum'];
 

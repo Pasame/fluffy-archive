@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -473,7 +478,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">달리아 철기군·연마궁 격파 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-iron-cavalry-stat-row-1"><th scope="row" id="build-iron-cavalry-stat-row-1-label">속도</th><td id="build-iron-cavalry-stat-row-1-value" data-tier="권장">160+</td><td id="build-iron-cavalry-stat-row-1-final" data-tier="종결">170</td></tr><tr id="build-iron-cavalry-stat-row-2"><th scope="row" id="build-iron-cavalry-stat-row-2-label"><span class="stat-annotated">격파 특수효과<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-iron-cavalry-stat-ref-1" href="#build-iron-cavalry-stat-note-1" aria-label="격파 특수효과 각주 1" aria-describedby="build-iron-cavalry-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-iron-cavalry-stat-tooltip-1" role="tooltip">210% 기준 · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다.</span></span></span></th><td id="build-iron-cavalry-stat-row-2-value" data-tier="권장">150%</td><td id="build-iron-cavalry-stat-row-2-final" data-tier="종결">220%</td></tr></tbody>
+    <tbody><tr id="build-iron-cavalry-stat-row-1"><th scope="row" data-stat-name="속도" id="build-iron-cavalry-stat-row-1-label">속도</th><td id="build-iron-cavalry-stat-row-1-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-iron-cavalry-stat-row-1-final" data-stat-value="170" data-tier="종결">170</td></tr><tr id="build-iron-cavalry-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-iron-cavalry-stat-row-2-label"><span class="stat-annotated">격파 특수효과<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-iron-cavalry-stat-ref-1" href="#build-iron-cavalry-stat-note-1" aria-label="격파 특수효과 각주 1" aria-describedby="build-iron-cavalry-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-iron-cavalry-stat-tooltip-1" role="tooltip">210% 기준 · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다.</span></span></span></th><td id="build-iron-cavalry-stat-row-2-value" data-stat-value="150%" data-tier="권장">150%</td><td id="build-iron-cavalry-stat-row-2-final" data-stat-value="220%" data-tier="종결">220%</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-iron-cavalry-stat-note-1" tabindex="-1"><strong>격파 특수효과</strong> 210% 기준 · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다. <a href="#build-iron-cavalry-stat-ref-1" aria-label="격파 특수효과 스탯으로 돌아가기">↑</a></li></ol></details>
       <p class="profile-stat-condition">2돌 이상이면 격파 특수효과 매듭도 고려할 수 있습니다.</p></div><div id="build-target-eagle-rotation" data-build-panel="eagle-rotation">
@@ -481,14 +486,14 @@
       <table class="stat-tier-table">
     <caption class="sr-only">달리아 매 고속 순환 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-eagle-rotation-stat-row-1"><th scope="row" id="build-eagle-rotation-stat-row-1-label">속도</th><td id="build-eagle-rotation-stat-row-1-value" data-tier="권장">166.7</td><td id="build-eagle-rotation-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-eagle-rotation-stat-row-1"><th scope="row" data-stat-name="속도" id="build-eagle-rotation-stat-row-1-label">속도</th><td id="build-eagle-rotation-stat-row-1-value" data-stat-value="166.7" data-tier="권장">166.7</td><td id="build-eagle-rotation-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
   </table>
       </div><div id="build-target-pearls-support" data-build-panel="pearls-support"><ul class="build-conditions" aria-label="세팅 조건"><li>땀방울</li></ul>
       <p class="build-summary">땀방울 디버프를 활용하는 격파 지원입니다.</p>
       <table class="stat-tier-table">
     <caption class="sr-only">달리아 땀방울 방어력 감소 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-pearls-support-stat-row-1"><th scope="row" id="build-pearls-support-stat-row-1-label">속도</th><td id="build-pearls-support-stat-row-1-value" data-tier="권장">160+</td><td id="build-pearls-support-stat-row-1-final" data-tier="종결"><span class="stat-annotated">160+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-1" href="#build-pearls-support-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-pearls-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-1" role="tooltip">땀방울의 효과 명중을 확보하고 속도를 맞춥니다. · 철기군 · 수용소</span></span></span></td></tr><tr id="build-pearls-support-stat-row-2"><th scope="row" id="build-pearls-support-stat-row-2-label">격파 특수효과</th><td id="build-pearls-support-stat-row-2-value" data-tier="권장">150%</td><td id="build-pearls-support-stat-row-2-final" data-tier="종결">200~250%+</td></tr><tr id="build-pearls-support-stat-row-3"><th scope="row" id="build-pearls-support-stat-row-3-label">효과 명중</th><td id="build-pearls-support-stat-row-3-value" data-tier="권장"><span class="stat-annotated">66.7%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-2" href="#build-pearls-support-stat-note-2" aria-label="효과 명중 · 권장 각주 2" aria-describedby="build-pearls-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-2" role="tooltip">같은 광추 효과 중복 불가.</span></span></span></td><td id="build-pearls-support-stat-row-3-final" data-tier="종결"><span class="stat-annotated">67%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-3" href="#build-pearls-support-stat-note-3" aria-label="효과 명중 · 종결 각주 3" aria-describedby="build-pearls-support-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-3" role="tooltip">땀방울의 방어력 감소 기준. 권장 66.7%의 정수 표기.</span></span></span></td></tr></tbody>
+    <tbody><tr id="build-pearls-support-stat-row-1"><th scope="row" data-stat-name="속도" id="build-pearls-support-stat-row-1-label">속도</th><td id="build-pearls-support-stat-row-1-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-pearls-support-stat-row-1-final" data-stat-value="160+" data-tier="종결"><span class="stat-annotated">160+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-1" href="#build-pearls-support-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-pearls-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-1" role="tooltip">땀방울의 효과 명중을 확보하고 속도를 맞춥니다. · 철기군 · 수용소</span></span></span></td></tr><tr id="build-pearls-support-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-pearls-support-stat-row-2-label">격파 특수효과</th><td id="build-pearls-support-stat-row-2-value" data-stat-value="150%" data-tier="권장">150%</td><td id="build-pearls-support-stat-row-2-final" data-stat-value="200~250%+" data-tier="종결">200~250%+</td></tr><tr id="build-pearls-support-stat-row-3"><th scope="row" data-stat-name="효과 명중" id="build-pearls-support-stat-row-3-label">효과 명중</th><td id="build-pearls-support-stat-row-3-value" data-stat-value="66.7%" data-tier="권장"><span class="stat-annotated">66.7%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-2" href="#build-pearls-support-stat-note-2" aria-label="효과 명중 · 권장 각주 2" aria-describedby="build-pearls-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-2" role="tooltip">같은 광추 효과 중복 불가.</span></span></span></td><td id="build-pearls-support-stat-row-3-final" data-stat-value="67%" data-tier="종결"><span class="stat-annotated">67%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-3" href="#build-pearls-support-stat-note-3" aria-label="효과 명중 · 종결 각주 3" aria-describedby="build-pearls-support-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-3" role="tooltip">땀방울의 방어력 감소 기준. 권장 66.7%의 정수 표기.</span></span></span></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
     <ol><li id="build-pearls-support-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 땀방울의 효과 명중을 확보하고 속도를 맞춥니다. · 철기군 · 수용소 <a href="#build-pearls-support-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-pearls-support-stat-note-2" tabindex="-1"><strong>효과 명중 · 권장</strong> 같은 광추 효과 중복 불가. <a href="#build-pearls-support-stat-ref-2" aria-label="효과 명중 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-pearls-support-stat-note-3" tabindex="-1"><strong>효과 명중 · 종결</strong> 땀방울의 방어력 감소 기준. 권장 66.7%의 정수 표기. <a href="#build-pearls-support-stat-ref-3" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

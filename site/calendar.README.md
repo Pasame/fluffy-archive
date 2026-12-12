@@ -4,10 +4,12 @@
 
 - `checkedAt`: the actual verification date, not the build date. Dates do not refresh automatically.
 - `start` / `end`: Korean dates (`YYYY-MM-DD`) or offset timestamps. End is exclusive. An announcement ending at 15:59 has an end of 16:00. Use `endDisplay` when the original deadline has special wording.
+- For a server-clock deadline with no published UTC offset, set `endPrecision` to `server` and add `endDisplay` with the source clock. For a date-only rotation, use `rotation` with its display text. Use the exclusive day boundary for chart layout. Both markers suppress D-day and 72-hour alarms. Use `purchaseDisplay` when no verified purchase timestamp exists.
 - `instant`: a confirmed broadcast/update start without an invented duration. Date-only starts stay on their calendar day; timed starts disappear after their time.
 - `endUnknown`: render only a start marker in the visible date window. Never imply that an unknown end means an indefinitely ongoing event.
 - `ongoingAsOf`: for an event with an unknown deadline, show its observed duration through this verified Korean date.
 - `endEstimated`: a projected end boundary. Include “예상” in the deadline label and keep the event on its own bar.
+- Saved filters record whether all games were selected. A new game joins that selection. Legacy selections of the five original games migrate as all games. Preserve custom subsets and empty selections.
 - Window: today in Korea plus 41 following days, with yesterday at the left edge for context. The vertical line marks today. Each week runs Sunday through Saturday. Rows sort by their visible start, then end, then category. The details show the original dates of clipped intervals.
 - Hover, focus or tap a week to see its dates and the versions of the selected games. A version change within a week displays both versions. After the transition week, only an estimated start carries an `예상` label. An estimated end is labeled at the end boundary.
 - The collapsed 72-hour list uses individual event IDs and the same filters as the chart. It includes exclusive cutoffs after now through exactly 72 hours ahead. Date-only ends show the last eligible KST date. Version updates show “버전 종료” without a completion checkbox, including when the update lists event rewards. Each published `purchaseEnd` and `webPurchaseEnd` has its own purchase deadline in the list. A separate `redemptionEnd` keeps code redemption visible after participation ends. A timestamp is the redemption cutoff; a date-only value follows the exclusive `end` convention.

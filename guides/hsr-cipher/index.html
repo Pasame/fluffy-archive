@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -504,7 +509,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">사이퍼 전용 광추 고속 디버퍼 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-signature-debuffer-stat-row-1"><th scope="row" id="build-signature-debuffer-stat-row-1-label">속도</th><td id="build-signature-debuffer-stat-row-1-value" data-tier="권장">170</td><td id="build-signature-debuffer-stat-row-1-final" data-tier="종결">170 또는 200</td></tr><tr id="build-signature-debuffer-stat-row-2"><th scope="row" id="build-signature-debuffer-stat-row-2-label"><span class="stat-annotated">효과 명중<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-debuffer-stat-ref-1" href="#build-signature-debuffer-stat-note-1" aria-label="효과 명중 각주 1" aria-describedby="build-signature-debuffer-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-signature-debuffer-stat-tooltip-1" role="tooltip">전용 광추 기준.</span></span></span></th><td id="build-signature-debuffer-stat-row-2-value" data-tier="권장">39%</td><td id="build-signature-debuffer-stat-row-2-final" data-tier="종결">46%</td></tr></tbody>
+    <tbody><tr id="build-signature-debuffer-stat-row-1"><th scope="row" data-stat-name="속도" id="build-signature-debuffer-stat-row-1-label">속도</th><td id="build-signature-debuffer-stat-row-1-value" data-stat-value="170" data-tier="권장">170</td><td id="build-signature-debuffer-stat-row-1-final" data-stat-value="170 또는 200" data-tier="종결">170 또는 200</td></tr><tr id="build-signature-debuffer-stat-row-2"><th scope="row" data-stat-name="효과 명중" id="build-signature-debuffer-stat-row-2-label"><span class="stat-annotated">효과 명중<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-debuffer-stat-ref-1" href="#build-signature-debuffer-stat-note-1" aria-label="효과 명중 각주 1" aria-describedby="build-signature-debuffer-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-signature-debuffer-stat-tooltip-1" role="tooltip">전용 광추 기준.</span></span></span></th><td id="build-signature-debuffer-stat-row-2-value" data-stat-value="39%" data-tier="권장">39%</td><td id="build-signature-debuffer-stat-row-2-final" data-stat-value="46%" data-tier="종결">46%</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-signature-debuffer-stat-note-1" tabindex="-1"><strong>효과 명중</strong> 전용 광추 기준. <a href="#build-signature-debuffer-stat-ref-1" aria-label="효과 명중 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-pearls-debuffer" data-build-panel="pearls-debuffer"><ul class="build-conditions" aria-label="세팅 조건"><li>땀방울</li><li>속도 전투 중</li></ul>
@@ -512,7 +517,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">사이퍼 땀방울 디버퍼 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-pearls-debuffer-stat-row-1"><th scope="row" id="build-pearls-debuffer-stat-row-1-label">속도</th><td id="build-pearls-debuffer-stat-row-1-value" data-tier="권장">전투 170+</td><td id="build-pearls-debuffer-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-pearls-debuffer-stat-row-2"><th scope="row" id="build-pearls-debuffer-stat-row-2-label">효과 명중</th><td id="build-pearls-debuffer-stat-row-2-value" data-tier="권장"><span class="stat-annotated">67%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-debuffer-stat-ref-1" href="#build-pearls-debuffer-stat-note-1" aria-label="효과 명중 · 권장 각주 1" aria-describedby="build-pearls-debuffer-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pearls-debuffer-stat-tooltip-1" role="tooltip">땀방울처럼 빛나는 결심 기준.</span></span></span></td><td id="build-pearls-debuffer-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="효과 명중 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-pearls-debuffer-stat-row-1"><th scope="row" data-stat-name="속도" id="build-pearls-debuffer-stat-row-1-label">속도</th><td id="build-pearls-debuffer-stat-row-1-value" data-stat-value="전투 170+" data-tier="권장">전투 170+</td><td id="build-pearls-debuffer-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-pearls-debuffer-stat-row-2"><th scope="row" data-stat-name="효과 명중" id="build-pearls-debuffer-stat-row-2-label">효과 명중</th><td id="build-pearls-debuffer-stat-row-2-value" data-stat-value="67%" data-tier="권장"><span class="stat-annotated">67%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-debuffer-stat-ref-1" href="#build-pearls-debuffer-stat-note-1" aria-label="효과 명중 · 권장 각주 1" aria-describedby="build-pearls-debuffer-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pearls-debuffer-stat-tooltip-1" role="tooltip">땀방울처럼 빛나는 결심 기준.</span></span></span></td><td id="build-pearls-debuffer-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="효과 명중 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-pearls-debuffer-stat-note-1" tabindex="-1"><strong>효과 명중 · 권장</strong> 땀방울처럼 빛나는 결심 기준. <a href="#build-pearls-debuffer-stat-ref-1" aria-label="효과 명중 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-quantum-damage" data-build-panel="quantum-damage">
@@ -520,14 +525,14 @@
       <table class="stat-tier-table">
     <caption class="sr-only">사이퍼 천재 치명타 종결 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-quantum-damage-stat-row-1"><th scope="row" id="build-quantum-damage-stat-row-1-label">속도</th><td id="build-quantum-damage-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="속도 권장 수치 미확인">—</td><td id="build-quantum-damage-stat-row-1-final" data-tier="종결">200</td></tr><tr id="build-quantum-damage-stat-row-2"><th scope="row" id="build-quantum-damage-stat-row-2-label">치명타 확률</th><td id="build-quantum-damage-stat-row-2-value" data-tier="권장" class="stat-unlisted" aria-label="치명타 확률 권장 수치 미확인">—</td><td id="build-quantum-damage-stat-row-2-final" data-tier="종결">50%</td></tr><tr id="build-quantum-damage-stat-row-3"><th scope="row" id="build-quantum-damage-stat-row-3-label">치명타 피해</th><td id="build-quantum-damage-stat-row-3-value" data-tier="권장" class="stat-unlisted" aria-label="치명타 피해 권장 수치 미확인">—</td><td id="build-quantum-damage-stat-row-3-final" data-tier="종결">200%</td></tr></tbody>
+    <tbody><tr id="build-quantum-damage-stat-row-1"><th scope="row" data-stat-name="속도" id="build-quantum-damage-stat-row-1-label">속도</th><td id="build-quantum-damage-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="속도 권장 수치 미확인">—</td><td id="build-quantum-damage-stat-row-1-final" data-stat-value="200" data-tier="종결">200</td></tr><tr id="build-quantum-damage-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-quantum-damage-stat-row-2-label">치명타 확률</th><td id="build-quantum-damage-stat-row-2-value" data-tier="권장" class="stat-unlisted" aria-label="치명타 확률 권장 수치 미확인">—</td><td id="build-quantum-damage-stat-row-2-final" data-stat-value="50%" data-tier="종결">50%</td></tr><tr id="build-quantum-damage-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-quantum-damage-stat-row-3-label">치명타 피해</th><td id="build-quantum-damage-stat-row-3-value" data-tier="권장" class="stat-unlisted" aria-label="치명타 피해 권장 수치 미확인">—</td><td id="build-quantum-damage-stat-row-3-final" data-stat-value="200%" data-tier="종결">200%</td></tr></tbody>
   </table>
       <p class="profile-stat-condition">종결 장신구는 자유롭게 선택할 수 있습니다. 살소토는 한 가지 예입니다.</p></div><div id="build-target-defense-down-crit" data-build-panel="defense-down-crit"><ul class="build-conditions" aria-label="세팅 조건"><li>전광 또는 땀방울</li></ul>
       <p class="build-summary">전용 광추나 땀방울로 적의 방어력을 낮추며 추가 공격을 강화합니다.</p>
       <table class="stat-tier-table">
     <caption class="sr-only">사이퍼 명장 · 추가 공격 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-defense-down-crit-stat-row-1"><th scope="row" id="build-defense-down-crit-stat-row-1-label">속도</th><td id="build-defense-down-crit-stat-row-1-value" data-tier="권장">170+</td><td id="build-defense-down-crit-stat-row-1-final" data-tier="종결"><span class="stat-annotated">200+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-defense-down-crit-stat-ref-1" href="#build-defense-down-crit-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-defense-down-crit-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-defense-down-crit-stat-tooltip-1" role="tooltip">속도 200 이상이 목표입니다. 천재 세팅의 치명타 종결 수치는 적용하지 않습니다.</span></span></span></td></tr><tr id="build-defense-down-crit-stat-row-2"><th scope="row" id="build-defense-down-crit-stat-row-2-label">치명타 확률</th><td id="build-defense-down-crit-stat-row-2-value" data-tier="권장">50%</td><td id="build-defense-down-crit-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-defense-down-crit-stat-row-3"><th scope="row" id="build-defense-down-crit-stat-row-3-label">치명타 피해</th><td id="build-defense-down-crit-stat-row-3-value" data-tier="권장">100%</td><td id="build-defense-down-crit-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 피해 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-defense-down-crit-stat-row-1"><th scope="row" data-stat-name="속도" id="build-defense-down-crit-stat-row-1-label">속도</th><td id="build-defense-down-crit-stat-row-1-value" data-stat-value="170+" data-tier="권장">170+</td><td id="build-defense-down-crit-stat-row-1-final" data-stat-value="200+" data-tier="종결"><span class="stat-annotated">200+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-defense-down-crit-stat-ref-1" href="#build-defense-down-crit-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-defense-down-crit-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-defense-down-crit-stat-tooltip-1" role="tooltip">속도 200 이상이 목표입니다. 천재 세팅의 치명타 종결 수치는 적용하지 않습니다.</span></span></span></td></tr><tr id="build-defense-down-crit-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-defense-down-crit-stat-row-2-label">치명타 확률</th><td id="build-defense-down-crit-stat-row-2-value" data-stat-value="50%" data-tier="권장">50%</td><td id="build-defense-down-crit-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-defense-down-crit-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-defense-down-crit-stat-row-3-label">치명타 피해</th><td id="build-defense-down-crit-stat-row-3-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-defense-down-crit-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 피해 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-defense-down-crit-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 속도 200 이상이 목표입니다. 천재 세팅의 치명타 종결 수치는 적용하지 않습니다. <a href="#build-defense-down-crit-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

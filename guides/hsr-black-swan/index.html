@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -451,7 +456,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">블랙 스완 지속 피해 · 추천 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">효과 명중 몸통과 바람 피해 구체에 공격력 매듭을 사용합니다.</span></span></span><small class="stat-value-context">강화 후 · 공격력 신발</small></th></tr></thead>
-    <tbody><tr id="build-main-stat-row-1"><th scope="row" id="build-main-stat-row-1-label">공격력</th><td id="build-main-stat-row-1-value" data-tier="권장"><span class="stat-annotated">2400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-2" href="#build-main-stat-note-2" aria-label="공격력 · 권장 각주 2" aria-describedby="build-main-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-2" role="tooltip">전투 중 공격력 목표 3600+.</span></span></span></td><td id="build-main-stat-row-1-final" data-tier="종결">3100+</td></tr><tr id="build-main-stat-row-2"><th scope="row" id="build-main-stat-row-2-label">속도</th><td id="build-main-stat-row-2-value" data-tier="권장">133.4+</td><td id="build-main-stat-row-2-final" data-tier="종결">134 / 160</td></tr><tr id="build-main-stat-row-3"><th scope="row" id="build-main-stat-row-3-label">효과 명중</th><td id="build-main-stat-row-3-value" data-tier="권장">156.5% (최소 120%)</td><td id="build-main-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="효과 명중 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-main-stat-row-1-label">공격력</th><td id="build-main-stat-row-1-value" data-stat-value="2400" data-tier="권장"><span class="stat-annotated">2400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-2" href="#build-main-stat-note-2" aria-label="공격력 · 권장 각주 2" aria-describedby="build-main-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-2" role="tooltip">전투 중 공격력 목표 3600+.</span></span></span></td><td id="build-main-stat-row-1-final" data-stat-value="3100+" data-tier="종결">3100+</td></tr><tr id="build-main-stat-row-2"><th scope="row" data-stat-name="속도" id="build-main-stat-row-2-label">속도</th><td id="build-main-stat-row-2-value" data-stat-value="133.4+" data-tier="권장">133.4+</td><td id="build-main-stat-row-2-final" data-stat-value="134 / 160" data-tier="종결">134 / 160</td></tr><tr id="build-main-stat-row-3"><th scope="row" data-stat-name="효과 명중" id="build-main-stat-row-3-label">효과 명중</th><td id="build-main-stat-row-3-value" data-stat-value="156.5% (최소 120%)" data-tier="권장">156.5% (최소 120%)</td><td id="build-main-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="효과 명중 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 효과 명중 몸통과 바람 피해 구체에 공격력 매듭을 사용합니다. <a href="#build-main-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li><li id="build-main-stat-note-2" tabindex="-1"><strong>공격력 · 권장</strong> 전투 중 공격력 목표 3600+. <a href="#build-main-stat-ref-2" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-sheet-final" data-build-panel="sheet-final">
@@ -459,7 +464,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">블랙 스완 죄수·일각 · 종결 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 전광 · 강화 후</small></th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-sheet-final-stat-row-1"><th scope="row" id="build-sheet-final-stat-row-1-label">공격력</th><td id="build-sheet-final-stat-row-1-value" data-tier="권장">3300+ / <span class="stat-annotated">3800+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-final-stat-ref-1" href="#build-sheet-final-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-sheet-final-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sheet-final-stat-tooltip-1" role="tooltip">공격력 주옵션이 각각 1부위, 2부위일 때입니다.</span></span></span></td><td id="build-sheet-final-stat-row-1-final" data-tier="종결">4400</td></tr><tr id="build-sheet-final-stat-row-2"><th scope="row" id="build-sheet-final-stat-row-2-label">속도</th><td id="build-sheet-final-stat-row-2-value" data-tier="권장"><span class="stat-annotated">133.34+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-final-stat-ref-2" href="#build-sheet-final-stat-note-2" aria-label="속도 · 권장 각주 2" aria-describedby="build-sheet-final-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-sheet-final-stat-tooltip-2" role="tooltip">속도 신발 기준입니다.</span></span></span></td><td id="build-sheet-final-stat-row-2-final" data-tier="종결">134</td></tr><tr id="build-sheet-final-stat-row-3"><th scope="row" id="build-sheet-final-stat-row-3-label">효과 명중</th><td id="build-sheet-final-stat-row-3-value" data-tier="권장">120%+</td><td id="build-sheet-final-stat-row-3-final" data-tier="종결">120%</td></tr></tbody>
+    <tbody><tr id="build-sheet-final-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-sheet-final-stat-row-1-label">공격력</th><td id="build-sheet-final-stat-row-1-value" data-stat-value="3300+ / 3800+" data-tier="권장">3300+ / <span class="stat-annotated">3800+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-final-stat-ref-1" href="#build-sheet-final-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-sheet-final-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sheet-final-stat-tooltip-1" role="tooltip">공격력 주옵션이 각각 1부위, 2부위일 때입니다.</span></span></span></td><td id="build-sheet-final-stat-row-1-final" data-stat-value="4400" data-tier="종결">4400</td></tr><tr id="build-sheet-final-stat-row-2"><th scope="row" data-stat-name="속도" id="build-sheet-final-stat-row-2-label">속도</th><td id="build-sheet-final-stat-row-2-value" data-stat-value="133.34+" data-tier="권장"><span class="stat-annotated">133.34+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-final-stat-ref-2" href="#build-sheet-final-stat-note-2" aria-label="속도 · 권장 각주 2" aria-describedby="build-sheet-final-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-sheet-final-stat-tooltip-2" role="tooltip">속도 신발 기준입니다.</span></span></span></td><td id="build-sheet-final-stat-row-2-final" data-stat-value="134" data-tier="종결">134</td></tr><tr id="build-sheet-final-stat-row-3"><th scope="row" data-stat-name="효과 명중" id="build-sheet-final-stat-row-3-label">효과 명중</th><td id="build-sheet-final-stat-row-3-value" data-stat-value="120%+" data-tier="권장">120%+</td><td id="build-sheet-final-stat-row-3-final" data-stat-value="120%" data-tier="종결">120%</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-sheet-final-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 공격력 주옵션이 각각 1부위, 2부위일 때입니다. <a href="#build-sheet-final-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-sheet-final-stat-note-2" tabindex="-1"><strong>속도 · 권장</strong> 속도 신발 기준입니다. <a href="#build-sheet-final-stat-ref-2" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

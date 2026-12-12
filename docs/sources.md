@@ -2,7 +2,7 @@
 
 [자료실 홈](https://pasame.github.io/fluffy-archive/) · [변경 이력](../versions.md)
 
-일정과 출시일은 **한국 시간** 기준입니다. 상세 화면 맨 아래 **기준과 출처**에서 해당 캐릭터의 공략을 볼 수 있습니다. 표의 링크는 항목별 원문 주소와 확인 기록입니다.
+일정과 출시일은 **한국 시간** 기준입니다. 시차가 공지되지 않은 마감에는 **서버 시간**을 표시합니다. 상세 화면 맨 아래 **기준과 출처**에서 해당 캐릭터의 공략을 볼 수 있습니다. 표의 링크는 항목별 원문 주소와 확인 기록입니다.
 
 ## 일정과 리딤코드
 
@@ -23,6 +23,7 @@
 | 원신 | [캐릭터·예고·스킬](../site/game-catalogs/genshin.json) · [이미지와 해시](../site/catalog-assets/genshin.json) | [무기·세팅·편성 원문 목록](../site/game-catalogs/genshin.json) · [입문 가이드](https://pasame.github.io/fluffy-archive/games/genshin/?view=guide) |
 | 이환 | [캐릭터·예고·스킬](../site/game-catalogs/nte.json) · [이미지와 해시](../site/catalog-assets/nte.json) | [무기·세팅·편성 원문 목록](../site/game-catalogs/nte.json) · [입문 가이드](https://pasame.github.io/fluffy-archive/games/nte/?view=guide) |
 | 명조 | [캐릭터·예고·스킬](../site/game-catalogs/wuwa.json) · [이미지와 해시](../site/catalog-assets/wuwa.json) | [무기·세팅·편성 원문 목록](../site/game-catalogs/wuwa.json) · [입문 가이드](https://pasame.github.io/fluffy-archive/games/wuwa/?view=guide) |
+| 실버 팰리스 | [출시 FAQ](https://silverpalace.elementagames.com/ko-kr/newsDetail?id=246) · [캐릭터와 공명](../site/game-catalogs/silverpalace.json) · [이미지와 해시](../site/catalog-assets/silverpalace.json) | [개막 계산 기준](../site/silver-palace.json) · [한정 공연](https://www.youtube.com/post/UgkxVZ6bhvHIN2LpTX3ziCSVqPRQpmMuL-h7) · [한정 독백](https://www.youtube.com/post/UgkxJidqh8BYFxCk8GJc7sF_6IF0zky-kpVI) · [리액터 결정 교환](https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230) |
 
 [스타레일·젠레스 세팅별 확인표](stat-gaps.md)에서 권장 또는 종결 수치가 비어 있는 이유와 대조한 자료를 확인할 수 있습니다.
 

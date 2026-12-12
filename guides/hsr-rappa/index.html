@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -409,7 +414,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">라파 전용 광추 격파 딜러 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-signature-break-stat-row-1"><th scope="row" id="build-signature-break-stat-row-1-label"><span class="stat-annotated">공격력<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-break-stat-ref-1" href="#build-signature-break-stat-note-1" aria-label="공격력 각주 1" aria-describedby="build-signature-break-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-signature-break-stat-tooltip-1" role="tooltip">3200 기준 · 자체 계산. 공격력 버프가 없을 때 전투 공격력 3200에 도달하면 적이 약점 격파될 때 받는 격파 피해 증가가 최대 10%가 됩니다. 버프가 있다면 전투 합산 공격력으로 봅니다.</span></span></span></th><td id="build-signature-break-stat-row-1-value" data-tier="권장">2800</td><td id="build-signature-break-stat-row-1-final" data-tier="종결">3400</td></tr><tr id="build-signature-break-stat-row-2"><th scope="row" id="build-signature-break-stat-row-2-label">속도</th><td id="build-signature-break-stat-row-2-value" data-tier="권장">168+</td><td id="build-signature-break-stat-row-2-final" data-tier="종결">170</td></tr><tr id="build-signature-break-stat-row-3"><th scope="row" id="build-signature-break-stat-row-3-label">격파 특수효과</th><td id="build-signature-break-stat-row-3-value" data-tier="권장">최대한</td><td id="build-signature-break-stat-row-3-final" data-tier="종결">280%</td></tr></tbody>
+    <tbody><tr id="build-signature-break-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-signature-break-stat-row-1-label"><span class="stat-annotated">공격력<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-break-stat-ref-1" href="#build-signature-break-stat-note-1" aria-label="공격력 각주 1" aria-describedby="build-signature-break-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-signature-break-stat-tooltip-1" role="tooltip">3200 기준 · 자체 계산. 공격력 버프가 없을 때 전투 공격력 3200에 도달하면 적이 약점 격파될 때 받는 격파 피해 증가가 최대 10%가 됩니다. 버프가 있다면 전투 합산 공격력으로 봅니다.</span></span></span></th><td id="build-signature-break-stat-row-1-value" data-stat-value="2800" data-tier="권장">2800</td><td id="build-signature-break-stat-row-1-final" data-stat-value="3400" data-tier="종결">3400</td></tr><tr id="build-signature-break-stat-row-2"><th scope="row" data-stat-name="속도" id="build-signature-break-stat-row-2-label">속도</th><td id="build-signature-break-stat-row-2-value" data-stat-value="168+" data-tier="권장">168+</td><td id="build-signature-break-stat-row-2-final" data-stat-value="170" data-tier="종결">170</td></tr><tr id="build-signature-break-stat-row-3"><th scope="row" data-stat-name="격파 특수효과" id="build-signature-break-stat-row-3-label">격파 특수효과</th><td id="build-signature-break-stat-row-3-value" data-stat-value="최대한" data-tier="권장">최대한</td><td id="build-signature-break-stat-row-3-final" data-stat-value="280%" data-tier="종결">280%</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-signature-break-stat-note-1" tabindex="-1"><strong>공격력</strong> 3200 기준 · 자체 계산. 공격력 버프가 없을 때 전투 공격력 3200에 도달하면 적이 약점 격파될 때 받는 격파 피해 증가가 최대 10%가 됩니다. 버프가 있다면 전투 합산 공격력으로 봅니다. <a href="#build-signature-break-stat-ref-1" aria-label="공격력 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-energy-rotation" data-build-panel="energy-rotation"><ul class="build-conditions" aria-label="세팅 조건"><li>대체 광추</li><li>공격력 전투 중</li></ul>
@@ -417,7 +422,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">라파 에너지 매듭 순환 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-energy-rotation-stat-row-1"><th scope="row" id="build-energy-rotation-stat-row-1-label">속도</th><td id="build-energy-rotation-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="속도 권장 수치 미확인">—</td><td id="build-energy-rotation-stat-row-1-final" data-tier="종결">145~150+</td></tr><tr id="build-energy-rotation-stat-row-2"><th scope="row" id="build-energy-rotation-stat-row-2-label">공격력</th><td id="build-energy-rotation-stat-row-2-value" data-tier="권장">전투 <span class="stat-annotated">3200<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-energy-rotation-stat-ref-1" href="#build-energy-rotation-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-energy-rotation-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-energy-rotation-stat-tooltip-1" role="tooltip">행적 발동 상한. 속도와 격특을 우선합니다.</span></span></span></td><td id="build-energy-rotation-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="공격력 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-energy-rotation-stat-row-1"><th scope="row" data-stat-name="속도" id="build-energy-rotation-stat-row-1-label">속도</th><td id="build-energy-rotation-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="속도 권장 수치 미확인">—</td><td id="build-energy-rotation-stat-row-1-final" data-stat-value="145~150+" data-tier="종결">145~150+</td></tr><tr id="build-energy-rotation-stat-row-2"><th scope="row" data-stat-name="공격력" id="build-energy-rotation-stat-row-2-label">공격력</th><td id="build-energy-rotation-stat-row-2-value" data-stat-value="전투 3200" data-tier="권장">전투 <span class="stat-annotated">3200<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-energy-rotation-stat-ref-1" href="#build-energy-rotation-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-energy-rotation-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-energy-rotation-stat-tooltip-1" role="tooltip">행적 발동 상한. 속도와 격특을 우선합니다.</span></span></span></td><td id="build-energy-rotation-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="공격력 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-energy-rotation-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 행적 발동 상한. 속도와 격특을 우선합니다. <a href="#build-energy-rotation-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

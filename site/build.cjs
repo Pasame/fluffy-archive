@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const gameImages = require('./game-images.json');
+const { limitedDrawsPage } = require('./limited-draws.cjs');
+const limitedDraws = require('./silver-palace.json');
 const { profileNavigation } = require('./character-guide.cjs');
 const hsrSkillBook = require('./skill-guides/hsr.json');
 const zzzSkillBook = require('./skill-guides/zzz.json');
@@ -61,6 +63,14 @@ const games = [
     subtitle: '파도를 넘어서는 여정',
     color: 'green',
     official: 'https://wutheringwaves.kurogames.com/kr/main',
+  },
+  {
+    id: 'silverpalace',
+    name: '실버 팰리스',
+    short: 'Silver Palace', compact: '실버', catalogLabel: '캐릭터 도감',
+    subtitle: '실버니아의 탐정 수첩',
+    color: 'silver',
+    official: 'https://silverpalace.elementagames.com/ko-kr/',
   },
 ].map(game => ({ ...game, image: gameImages[game.id].local }));
 const SITE_ORIGIN = 'https://pasame.github.io/fluffy-archive/';
@@ -202,6 +212,12 @@ function buildArchive(root, art) {
       tags: ['엔드게임', '두 파티', '세 파티', '2파티', '3파티', '자유 편성', '전반', '후반', '중복', '대체'],
       images: [assets.characters['1204'].path, assets.characters['1213'].path], module: 'team-planner', render: teamPlannerPage,
     },
+    {
+      id: 'silverpalace-draws', game: 'silverpalace', title: '실버 팰리스 한정 개막 계산기', shortTitle: '개막 계산기',
+      summary: '한정 캐릭터와 동기 확정까지 모자란 탄환과 리액터 결정을 계산합니다.',
+      tags: ['실팰', '뽑기', '가챠', '확정', '천장', '판별 탄환', '추리 탄환', '공연', '독백'],
+      images: [limitedDraws.image], module: 'limited-draws', render: limitedDrawsPage,
+    },
   ].map(tool => ({ game: 'hsr', ...tool, kind: 'tool', href: `tools/${tool.id}/index.html` }));
   const entries = [...docs.filter(doc => !groupedParties.has(doc.id)), ...groupDocs, ...archiveTools];
   const hrefFor = doc => doc.href || `guides/${doc.id}/index.html`;
@@ -284,7 +300,7 @@ function buildArchive(root, art) {
     const searchableText = dedupeSearchText([
       doc.title, characterName,
       game.name,
-      game.short,
+      game.short, game.compact,
       kinds[doc.kind],
       ...(doc.tags || []),
       ...equipmentNames,
@@ -335,6 +351,8 @@ function buildArchive(root, art) {
     const squadStyles = squadPage ? `\n    <link rel="stylesheet" href="${prefix}site/zzz-squad-badges.css?v=${assetVersion('zzz-squad-badges.css')}">` : '';
     const squadScripts = squadPage ? ['zzz-additional-abilities.js', zzzSquadDataScript, 'zzz-squad-badges.js']
       .map(name => fieldScript(prefix, name)).join('') : '';
+    const statScripts = body.includes('data-stat-value=')
+      ? ['stat-difference.js', 'stat-compare.js'].map(file => fieldScript(prefix, file)).join('') : '';
 
     return `<!doctype html>
 <html lang="ko">
@@ -362,7 +380,7 @@ ${catalogNavigationScript}
     <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
 ${pageStyles}</style>` : ''}${squadStyles}${legacyScript}${catalogGame === 'hsr' ? `
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>` : ''}
-    <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>
+    <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>${statScripts}
 ${toolAssets}  </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -431,8 +449,10 @@ ${toolAssets}  </head>
     const label = short ? `<span class="code-game-name">${escape(game.name)}</span><span class="code-game-short">${short}</span>` : escape(game.name);
     return `<button type="button" data-code-filter="${game.id}" aria-pressed="${index === 0}" aria-controls="redeem-code-list" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" alt="" width="20" height="20">${label}</button>`;
   }).join('');
-  const codeRows = redeemCodes.codes.map(({ game, code, validThrough, redeemUrl, availability }) => {
+  const codeRows = redeemCodes.codes.map(({ game, code, validFrom, validThrough, redeemUrl, availability }) => {
     const name = games.find(entry => entry.id === game).name;
+    const start = validFrom ? Date.parse(validFrom) : undefined;
+    if (validFrom && !Number.isFinite(start)) throw new Error('리딤 시작일 확인 · ' + code);
     let end = '', date = '??/??';
     let deadline = availability === 'long-running' ? '장기 배포 · 기한 미공개' : '기한 미공개';
     const timed = Boolean(validThrough && validThrough.length > 10);
@@ -451,12 +471,12 @@ ${toolAssets}  </head>
     const expiry = timed
       ? `<details class="code-expiry" name="redeem-expiry" aria-label="교환 기한 ${deadline}"><summary class="code-deadline" title="${deadline}" aria-label="${date} 마감 시각">~${date}</summary><span class="code-expiry-detail">${deadline}</span></details>`
       : `<span class="code-deadline" title="${deadline}" aria-hidden="true">~${date}</span><span class="sr-only">교환 기한 ${deadline}</span>`;
-    return `<li data-game="${escape(game)}" data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button></li>`;
+    return `<li data-game="${escape(game)}"${start == null ? '' : ` data-start="${start}"`} data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button></li>`;
   }).join('');
 
   write('index.html', layout({
     title: '복슬복슬호 자료실',
-    description: '다섯 게임의 육성 가이드, 파티 구성과 아하 속도 계산기를 한곳에서 만나보세요.',
+    description: '여섯 게임의 캐릭터와 장비, 추천 편성, 픽업 일정과 게임 도구를 한곳에서 확인하세요.',
     canonicalPath: '',
     ogImage: 'site/raccoon.png',
     legacy: true,
@@ -535,7 +555,10 @@ ${toolAssets}  </head>
           </div>
         </div>
         <div class="game-page">
-          ${registered ? registered.hub({ prefix: '../../', escape, guideCards: ownDocs.map(doc => card(doc, '../../')).join('') }) : hasAgents
+          ${registered ? registered.hub({ prefix: '../../', escape,
+            guideCards: ownDocs.filter(doc => doc.kind !== 'tool').map(doc => card(doc, '../../')),
+            tools: ownDocs.filter(doc => doc.kind === 'tool'),
+          }) : hasAgents
             ? agentCatalog({ docs: ownDocs.filter(doc => doc.kind !== 'tool'), card, escape, prefix: '../../', catalogAssets: zzzAssets })
             : visual.gameCatalog(ownDocs, '../../', kinds, card)}
           <aside class="info-board">${hasAgents ? ownDocs.filter(doc => doc.kind === 'tool').map(doc =>
@@ -737,7 +760,7 @@ ${toolAssets}  </head>
             <nav aria-label="문서 목차">${contents}</nav>
             <a class="text-link" href="../../games/${doc.game}/index.html">${game.name} 자료 더 보기 →</a>
           </aside>
-        </div>${relatedSection}`,
+        </div>${relatedSection}`.replace(/^[ \t]+$/gm, ''),
     }));
   }
 

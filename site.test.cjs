@@ -10,7 +10,8 @@ const encodeHtml = value => String(value).replace(/[&<>"']/g, character => ({
 })[character]);
 
 const result = buildArchive(root, art);
-assert.equal(result.games, 5);
+assert.equal(result.games, 6);
+assert.deepEqual(games.map(g => g.id), ['hsr', 'zzz', 'genshin', 'nte', 'wuwa', 'silverpalace']);
 assert.ok(result.documents >= 9, 'initial published guides exist');
 const docs = require('./site/content.json');
 const gameImages = require('./site/game-images.json');
@@ -50,13 +51,13 @@ for (const page of [bangbooCatalog, 'games/zzz/index.html', 'games/zzz/agents/16
 console.log('PASS squad rules ship as versioned offline assets only on lineup pages');
 const partyGroups = require('./site/party-groups.json');
 const groupForParty = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group])));
-const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha']);
+const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha', 'silverpalace-draws']);
 for (const doc of docs) {
   for (const related of doc.related || []) assert.ok(known.has(related), `${doc.id} has valid related document ${related}`);
 }
-console.log('PASS archive content has unique IDs, valid related documents and five games');
+console.log('PASS archive content has unique IDs, valid related documents and six games');
 
-const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html', 'tools/zzz-equipment/index.html'];
+const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html', 'tools/zzz-equipment/index.html', 'tools/silverpalace-draws/index.html'];
 const registeredPages = [...registered.values()].flatMap(catalog => catalog.profiles.map(page => page.path));
 const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
@@ -88,7 +89,7 @@ for (const game of games) {
   assert.ok(homeCard?.includes(`<img class="game-cover" src="${local}" alt=""`), `${game.id} home uses the same icon`);
   assert.ok(fs.statSync(path.join(root, local)).size > 0, `${game.id} icon is local and nonempty`);
 }
-console.log('PASS all five game headings use the same local icon as the home cards');
+console.log('PASS all six game headings use the same local icon as the home cards');
 const redeemCodes = require('./site/redeem-codes.json');
 const htmlAttribute = (attributes, name) => attributes.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
 const renderedCodes = [...home.matchAll(/<li\b([^>]*\bdata-game="[^" ]+"[^>]*)>([\s\S]*?)<\/li>/g)];
@@ -105,7 +106,7 @@ const kstDateTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
 const seenCodes = new Set();
-for (const {game, code, sources, validThrough, redeemUrl, availability} of redeemCodes.codes) {
+for (const {game, code, sources, validFrom, validThrough, redeemUrl, availability} of redeemCodes.codes) {
   assert.ok(games.some(entry => entry.id === game));
   assert.ok(code && !seenCodes.has(game + ':' + code));
   seenCodes.add(game + ':' + code);
@@ -131,6 +132,11 @@ for (const {game, code, sources, validThrough, redeemUrl, availability} of redee
   assert.ok(row, `${game}/${code} appears in the home panel`);
   const [, attributes, content] = row;
   assert.equal(htmlAttribute(attributes, 'data-end'), String(end), `${code} has its own exclusive KST cutoff`);
+  if (validFrom) {
+    assert.match(validFrom, /T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/);
+    assert.ok(!end || Date.parse(validFrom) < end);
+    assert.equal(htmlAttribute(attributes, 'data-start'), String(Date.parse(validFrom)));
+  }
   if (redeemUrl) assert.ok(content.includes(`href="${encodeHtml(redeemUrl)}"`), `${code} keeps its official redeem link`);
   const deadline = content.match(/<(\w+)\b([^>]*\bclass="(?:[^" ]+ )*code-deadline(?: [^"]+)?"[^>]*)>([^<]*)<\/\1>/);
   assert.equal(deadline?.[3], '~' + date, `${code} has a compact date (or an unknown-date marker)`);
@@ -144,7 +150,7 @@ for (const {game, code, sources, validThrough, redeemUrl, availability} of redee
   }
   assert.ok(content.includes(`aria-label="${encodeHtml(code)} 복사"`), `${code} has its own copy button`);
 }
-console.log('PASS home redeem codes have five single-game filters, compact dates, sources and correct KST cutoffs');
+console.log('PASS home redeem codes have six single-game filters, compact dates, sources and correct KST cutoffs');
 
 const redirect = home.match(/<script>\s*(function forwardCalculatorShare[\s\S]*?)<\/script>/)[1];
 for (const base of ['https://pasame.github.io/fluffy-archive/', 'https://pasame.github.io/fluffy-archive/index.html']) {
@@ -716,6 +722,7 @@ expectedSearchImages.set('tools/aha/index.html', [assets.characters['1511'].path
 expectedSearchImages.set('tools/hsr-equipment/index.html', [assets.relicSets['308'].pieces.sphere]);
 expectedSearchImages.set('tools/zzz-equipment/index.html', [require('./site/zzz-catalog-assets.json').engines['13004'].path]);
 expectedSearchImages.set('tools/hsr-teams/index.html', ['1204', '1213'].map(id => assets.characters[id].path));
+expectedSearchImages.set('tools/silverpalace-draws/index.html', ['site/assets/silverpalace/items/770002.png']);
 for (const [index, agent] of zzzAgents.entries()) {
   const href = zzzProfilePages[index];
   expectedSearchImages.set(href, [agent.portrait]);

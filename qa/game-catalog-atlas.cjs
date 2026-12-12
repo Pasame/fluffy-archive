@@ -187,12 +187,12 @@ async function verifyGameAtlas(browser, home) {
         await page.goto(home);
         const gameNames = await page.locator('.game-card').evaluateAll(links =>
           Object.fromEntries(links.map(link => [link.href, link.querySelector('.game-full').textContent])));
-        assert.equal(Object.keys(gameNames).length, 5);
+        assert.equal(Object.keys(gameNames).length, 6);
         assert.ok(await page.locator('.game-card').evaluateAll(links => links.every(link =>
           link.getAttribute('aria-label') === link.querySelector('.game-full').textContent
             && link.querySelector('strong').scrollWidth <= link.clientWidth)));
         if (width < 768) assert.equal(await page.locator('.game-card').evaluateAll(links =>
-          new Set(links.map(link => link.offsetTop)).size), 1, '모바일의 다섯 게임을 한 줄로 표시');
+          new Set(links.map(link => link.offsetTop)).size), 1, '모바일의 여섯 게임을 한 줄로 표시');
         let starRailLayout;
         for (const [game, art] of Object.entries(gameImages)) {
           await page.goto(address('games/' + game + '/index.html'));
@@ -391,7 +391,7 @@ async function verifyGameAtlas(browser, home) {
       }
     }
   }
-  console.log('PASS 공통 카드·필터, 두 도감 복귀, 캐릭터 고정·로빈 주력 전환, 다섯 게임 이미지, 미출시 검색, 클라렛·쿠사리쿠 복귀, 시유 전체 회차', report.map(r => r.width + '/' + r.colorScheme + ' ' + r.firstNameBottom + 'px').join(', '));
+  console.log('PASS 공통 카드·필터, 두 도감 복귀, 캐릭터 고정·로빈 주력 전환, 여섯 게임 이미지, 미출시 검색, 클라렛·쿠사리쿠 복귀, 시유 전체 회차', report.map(r => r.width + '/' + r.colorScheme + ' ' + r.firstNameBottom + 'px').join(', '));
   console.log(report.every(item => item.equipmentChecked) ? 'PASS 실제 W-엔진·디스크 교체와 주소 복원' : 'INFO 두 가지 장비 세팅을 비교할 수 있는 육성 원본이 아직 없습니다.');
 }
 

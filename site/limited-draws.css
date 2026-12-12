@@ -1,0 +1,49 @@
+.draw-tool { max-width: 790px; margin: auto; }
+.draw-tool > h1 { font-size: clamp(1.6rem, 4vw, 2rem); line-height: 1.35; }
+.draw-tool :is(h1, h2, p) { margin: 0; }
+.draw-tool p, .draw-tool small, .draw-tool li { line-height: 1.5; color: var(--muted); font-size: .875rem; }
+.draw-tool > p { margin-top: 7px; }
+.draw-tool [hidden] { display: none !important; }
+.draw-controls, .draw-controls > div, .lane-result, .draw-wallet, .draw-entry, .draw-input, .draw-lane header, .draw-totals { display: flex; align-items: center; gap: 9px; }
+.draw-controls { margin-block: 20px 14px; justify-content: space-between; }
+.draw-controls button { background: transparent; min-height: 44px; border-radius: 14px; padding: 7px 14px; font-size: .9375rem; }
+.draw-controls button[data-draw-goal] { border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.draw-controls button[aria-pressed="true"] { background: var(--pink); color: var(--accent); border-color: currentColor; }
+.draw-controls button[type="reset"] { color: var(--muted); }
+.draw-controls button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.draw-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.draw-lane, .draw-totals { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+.draw-lane header { margin-bottom: 14px; }
+.draw-lane h2 { font-size: 1.0625rem; }
+.draw-lane header img { object-fit: contain; border-radius: 12px; }
+.draw-entry { justify-content: space-between; flex-wrap: wrap; font-size: .9375rem; font-weight: 600; }
+.draw-entry + .draw-entry { margin-top: 8px; }
+.draw-input { max-width: 54%; gap: 5px; font-size: .875rem; color: var(--muted); white-space: nowrap; }
+.draw-input input { min-width: 0; max-width: 100%; width: 7.5rem; min-height: 44px; border: 1px solid var(--field-border); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 1rem; font-variant-numeric: tabular-nums; padding: 7px 9px; text-align: right; }
+.draw-entry small { width: 100%; color: var(--accent); text-align: right; }
+.draw-entry input[aria-invalid=true] { border-color: var(--accent); }
+.lane-result { justify-content: space-between; color: var(--muted); border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; font-size: .875rem; }
+.lane-result strong { color: var(--text); font-size: .9375rem; text-align: right; }
+.draw-totals { margin-top: 12px; justify-content: space-between; }
+.draw-wallet { flex: 1; min-width: 0; }
+.draw-wallet label { flex: 1; }
+.draw-needed { flex: 1; text-align: right; font-size: .9375rem; }
+.draw-needed strong { display: block; color: var(--accent); font-size: 1.675rem; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.draw-basis { margin-top: 12px; }
+.draw-basis summary { cursor: pointer; min-height: 44px; padding: 10px 2px; font-size: .9375rem; font-weight: 600; }
+.draw-basis ul { margin: 0; padding-left: 18px; }
+.draw-basis li + li { margin-top: 6px; }
+@media (max-width: 745px) {
+  .draw-controls { margin-block: 12px; }
+  .draw-controls, .draw-controls > div { gap: 4px; }
+  .draw-controls button { padding-inline: 10px; font-size: .875rem; }
+  .draw-lane, .draw-totals { padding: 13px; border-radius: 16px; }
+  .draw-lane header { margin-bottom: 9px; }
+  .draw-lane header img { width: 42px; height: 42px; }
+  .draw-totals { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .draw-wallet { gap: 4px; }
+  .draw-wallet img { width: 28px; height: 28px; }
+  .draw-needed { text-align: center; border-top: 1px solid var(--line); padding-top: 10px; }
+  .draw-entry { gap: 4px; font-size: .875rem; }
+  .draw-input { max-width: 48%; }
+}
