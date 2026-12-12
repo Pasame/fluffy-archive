@@ -18,7 +18,8 @@ async function verifyRosters(browser, { screenshots, origin = pathToFileURL(path
       offline, serviceWorkers: 'block', hasTouch: width < 600, colorScheme,
       viewport: { width, height: width === 320 ? 568 : width === 390 ? 844 : 900 },
     });
-    page.setDefaultTimeout(8500);
+    page.setDefaultTimeout(offline ? 8500 : 35000);
+    if (!offline) page.setDefaultNavigationTimeout(90000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('requestfailed', request => {
@@ -110,3 +111,14 @@ async function verifyRosters(browser, { screenshots, origin = pathToFileURL(path
 }
 
 module.exports = { verifyRosters };
+
+if (require.main === module) {
+  (async () => {
+    const { chromium } = require('playwright');
+    const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROME_PATH });
+    try {
+      const origin = process.argv[2] ? new URL('./', process.argv[2]) : undefined;
+      await verifyRosters(browser, { origin, screenshots: process.env.QA_SCREENSHOTS_DIR });
+    } finally { await browser.close(); }
+  })().catch(error => { console.error(error); process.exitCode = 1; });
+}

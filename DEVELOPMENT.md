@@ -97,7 +97,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 [fixture](qa/fixtures/catalog/fixture.cjs)는 명조 ID로 가상 데이터와 로컬 그림을 임시 루트에만 등록합니다. `node --test site.registered-catalog.test.cjs`는 검색·목록·상세·편성의 정적 출력과 잘못된 등록 거부를 검사합니다. 공개 자료나 운영 도감 데이터에 fixture를 넣지 않습니다.
 
-`node qa/registered-catalog.cjs`는 임시 도감 왕복과 함께 운영 도감의 검색·모바일 장비 선택·편성 동료 이동 및 복귀를 확인합니다. 실제 명단 검사는 `node qa/catalog-rosters.cjs`에서도 320·390·1280px, 밝은 테마와 어두운 테마로 실행할 수 있습니다.
+`node qa/registered-catalog.cjs`는 임시 도감 왕복과 함께 운영 도감의 검색·모바일 장비 선택·편성 동료 이동 및 복귀를 확인합니다. 실제 명단만 검사할 때는 `node qa/catalog-rosters.cjs`를 실행합니다. 공개본 검사는 `node qa/catalog-rosters.cjs https://pasame.github.io/fluffy-archive/`로 실행합니다. 320·390·1280px에서 밝은 테마와 어두운 테마를 나누어 확인합니다.
 
 ## 기능을 연결하는 기준
 
