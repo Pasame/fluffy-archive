@@ -448,6 +448,8 @@
     const partyLinks = new Map(parties.map(party => [party, party.getAttribute('href')]));
     const partyVariants = new Map(parties.filter(party => party.dataset.partyVariants).map(party => [party, JSON.parse(party.dataset.partyVariants)]));
     const partySearch = gameCatalog.querySelector('[data-party-query]');
+    const partyTypes = gameCatalog.querySelector('[data-party-types]');
+    const typeToggle = gameCatalog.querySelector('[data-party-toggle]');
     const squadRoot = gameCatalog.querySelector('[data-squad-explorer]');
     const squad = squadRoot ? createPartyBrowser(squadRoot, normalizeName, matchesQueryText, () => renderCatalog(true)) : null;
     const partyClear = gameCatalog.querySelector('[data-party-clear]');
@@ -502,6 +504,7 @@
       for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view));
       for (const panel of panels) panel.hidden = panel.dataset.viewPanel !== view;
       for (const button of categories) button.setAttribute('aria-pressed', String(button.dataset.category === category));
+      if (view === 'party') revealPartyType();
       const partyWords = (partySearch?.value || '').trim().split(/\s+/).filter(Boolean).map(normalizeName);
       let partyCount = 0;
       for (const party of parties) {
@@ -579,6 +582,32 @@
       else if (chip.right > bounds.right) row.scrollLeft += chip.right - bounds.right;
     }
 
+    function revealPartyType() {
+      if (!partyTypes?.clientWidth) return;
+      if (typeToggle.getAttribute('aria-expanded') === 'true') return;
+      typeToggle.hidden = partyTypes.scrollWidth <= partyTypes.parentElement.clientWidth + 1;
+      revealFilter(partyTypes, partyTypes.querySelector('[aria-pressed=true]'));
+    }
+
+    if (partyTypes && typeToggle) {
+      function expandTypes(open) {
+        typeToggle.hidden = false;
+        typeToggle.setAttribute('aria-expanded', String(open));
+        typeToggle.setAttribute('aria-label', open ? '파티 유형 접기' : '파티 유형 펼치기');
+        partyTypes.classList.toggle('show-options', open);
+        if (open) partyTypes.scrollLeft = 0;
+        else revealPartyType();
+      }
+      if (history.state?.partyTypesOpen) expandTypes(true);
+      typeToggle.addEventListener('click', () => {
+        const open = typeToggle.getAttribute('aria-expanded') !== 'true';
+        expandTypes(open);
+        try { history.replaceState({ ...history.state, partyTypesOpen: open }, ''); } catch { /* Local file. */ }
+      });
+      partyTypes.addEventListener('focusin', event => revealFilter(partyTypes, event.target.closest('button')));
+      if (window.ResizeObserver) new ResizeObserver(revealPartyType).observe(partyTypes.parentElement);
+    }
+
     function revealSelectedFilters() {
       for (const row of filterRows) revealFilter(row, row.querySelector('button[aria-pressed="true"]'));
     }
@@ -626,7 +655,9 @@
       const typedParty = initial === true && partySearch?.value;
       const previous = [view, selectedElement, selectedPath, selectedRarity];
       const params = new URLSearchParams(location.search);
-      view = views.some(button => button.dataset.view === params.get('view')) ? params.get('view') : gameCatalog.dataset.defaultKind;
+      const requested = params.get('view');
+      // Older Zenless links use view=agents for the default character catalog.
+      view = views.some(button => button.dataset.view === requested) ? requested : gameCatalog.dataset.defaultKind;
       category = categories.some(button => button.dataset.category === params.get('category')) ? params.get('category') : categories[0]?.dataset.category;
       if (search) search.value = (typedName || params.get('q') || '').slice(0, 80);
       squad?.read(params);
@@ -687,6 +718,7 @@
     });
     window.addEventListener('popstate', readCatalogLocation);
     readCatalogLocation(true);
+    gameCatalog.dataset.ready = '';
   }
 
   const catalog = document.querySelector('[data-catalog]');

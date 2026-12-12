@@ -31,13 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
+    if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
@@ -99,9 +101,9 @@
         && (!transfer.key || previous?.key === transfer.key)) {
       const { href, key, kind, atlasHref } = transfer;
       source = { href, key, kind, atlasHref };
-      // A fresh finder click should land below the lineup choices. At pageshow
+      // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if (kind === 'finder' && (current === 'agent' || current === 'guide')) {
+      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -134,6 +136,7 @@
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
@@ -146,9 +149,12 @@
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
         const atlas = parseURL(source.atlasHref);
-        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
-        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
-            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+        if (route(atlas)?.game === game && section(atlas) === 'catalog') {
+          const view = atlas.searchParams.get('view');
+          const key = ['party', 'guide', 'tool'].includes(view) ? view : 'agents';
+          const tab = document.querySelector('a[data-zzz-catalog-tab="' + key + '"]');
+          if (tab) tab.href = atlas.href;
+        }
       }
     };
     if (document.readyState === 'loading') {
@@ -192,11 +198,14 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
-    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'calculator'].includes(next)) return;
+    const gameDraws = current === 'catalog' && next === 'draws' && dest.searchParams.get('game') === game;
+    if (!gameDraws && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -264,10 +273,12 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=e28dd4ae4813">
+    <link rel="stylesheet" href="../../site/styles.css?v=f70331db4c3a"><style>
+
+</style>
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=431d94b4b51f" defer></script>
+    <script src="../../site/app.js?v=170361cf8844" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -306,8 +317,12 @@
         </div>
         <div class="game-page">
           <section class="visual-catalog" data-game-catalog data-default-kind="character" aria-label="게임 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">캐릭터 육성</button><button type="button" data-view="party" aria-controls="catalog-party" aria-pressed="false">파티</button><button type="button" data-view="tool" aria-controls="catalog-tool" aria-pressed="false">도구</button></div>
-      <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
+    <nav class="catalog-nav" aria-label="게임 자료">
+    <div class="catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true" aria-label="캐릭터 육성"><span>캐릭터<span class="catalog-suffix"> 육성</span></span></button><button type="button" data-view="party" aria-controls="catalog-party" aria-pressed="false" aria-label="파티"><span>파티</span></button><button type="button" data-view="tool" aria-controls="catalog-tool" aria-pressed="false" aria-label="도구"><span>도구</span></button></div>
+
+  </nav>
+
+    <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
     <div class="character-filters" role="group" aria-label="캐릭터 필터"><fieldset class="character-facet"><legend>속성</legend><div class="facet-options" data-character-filter-row="element">
       <button type="button" data-character-element="physical" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" loading="lazy" width="24" height="24"></span><span>물리</span></button><button type="button" data-character-element="fire" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="24" height="24"></span><span>화염</span></button><button type="button" data-character-element="ice" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-ice.png" alt="" loading="lazy" width="24" height="24"></span><span>얼음</span></button><button type="button" data-character-element="lightning" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-lightning.png" alt="" loading="lazy" width="24" height="24"></span><span>번개</span></button><button type="button" data-character-element="wind" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-wind.png" alt="" loading="lazy" width="24" height="24"></span><span>바람</span></button><button type="button" data-character-element="quantum" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-quantum.png" alt="" loading="lazy" width="24" height="24"></span><span>양자</span></button><button type="button" data-character-element="imaginary" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-imaginary.png" alt="" loading="lazy" width="24" height="24"></span><span>허수</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>운명의 길</legend><div class="facet-options" data-character-filter-row="path">
@@ -615,11 +630,19 @@
 <a class="character-tile" href="../../guides/hsr-march-7th/index.html" data-character data-search="Mar. 7th Mar. 7th 얼음 보존 실드 빙결 추가 공격" data-name="Mar. 7th" data-release-date="2023-04-26" data-element="ice" data-path="preservation" data-rarity="4">
       <img class="character-portrait" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">Mar. 7th</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-ice.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-preservation.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>보존</span></span></span></span>
     </a></div>
-    <p class="empty-state" data-character-empty hidden>이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.</p></div><div id="catalog-party" data-view-panel="party" hidden><div class="search-box party-search"><label class="sr-only" for="party-query">파티·편성 캐릭터 검색</label><span aria-hidden="true">⌕</span><input id="party-query" type="search" placeholder="파티·편성 캐릭터 검색" maxlength="80" data-party-query></div>
-            <div class="filter-chips party-categories" role="group" aria-label="파티 유형"><button type="button" data-category="dot" aria-pressed="true">지속 피해</button><button type="button" data-category="followup" aria-pressed="false">추가 공격</button><button type="button" data-category="elation" aria-pressed="false">환락</button><button type="button" data-category="remembrance" aria-pressed="false">기억</button><button type="button" data-category="hp" aria-pressed="false">HP 소모</button><button type="button" data-category="break" aria-pressed="false">격파</button><button type="button" data-category="hypercarry" aria-pressed="false">하이퍼캐리</button></div>
-            <div class="section-heading"><h2 data-party-heading>메인 딜러 선택</h2><p class="eyebrow">최신 딜러순 · 카드에서 편성 보기</p></div>
-            <div class="party-results"><p class="result-count" role="status" data-party-count></p><button type="button" data-party-clear hidden>검색 지우기</button></div>
-            <div class="party-grid"><a class="party-tile" href="../../guides/hsr-aventurine-waveflair-team/index.html" data-party="followup" data-party-open data-party-search="웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 에이언즈★아하 단항•등황 웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 천야•블레이드 에이언즈★아하 단항•등황 웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 트리비 에이언즈★아하 단항•등황 웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 로빈•서머레토 단항•등황" data-party-variants="[{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 에이언즈★아하 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html&quot;,&quot;members&quot;:[&quot;어벤츄린•웨이브&quot;,&quot;애쉬베일&quot;,&quot;에이언즈★아하&quot;,&quot;단항•등황&quot;],&quot;label&quot;:&quot;&quot;},{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 천야•블레이드 에이언즈★아하 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html?member=1507&amp;slot=1504&quot;,&quot;label&quot;:&quot;애쉬베일 대체 · 천야•블레이드&quot;},{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 트리비 에이언즈★아하 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html?member=1403&amp;slot=1504&quot;,&quot;label&quot;:&quot;애쉬베일 대체 · 트리비&quot;},{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 로빈•서머레토 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html?member=1512&amp;slot=1511&quot;,&quot;label&quot;:&quot;에이언즈★아하 대체 · 로빈•서머레토&quot;}]">
+    <p class="empty-state" data-character-empty hidden>이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.</p></div>
+    <div id="catalog-party" data-view-panel="party" hidden>
+      <div class="search-box party-search">
+      <label class="sr-only" for="party-query">파티·편성 캐릭터 검색</label><span aria-hidden="true">⌕</span>
+      <input id="party-query" type="search" placeholder="파티·편성 캐릭터 검색" maxlength="80" autocomplete="off" data-party-query>
+    </div>
+    <div class="party-filter-bar">
+      <div class="filter-chips party-categories" data-party-types id="party-types" role="group" aria-label="파티 유형"><button type="button" data-category="dot" aria-pressed="true">지속 피해</button><button type="button" data-category="followup" aria-pressed="false">추가 공격</button><button type="button" data-category="elation" aria-pressed="false">환락</button><button type="button" data-category="remembrance" aria-pressed="false">기억</button><button type="button" data-category="hp" aria-pressed="false">HP 소모</button><button type="button" data-category="break" aria-pressed="false">격파</button><button type="button" data-category="hypercarry" aria-pressed="false">하이퍼캐리</button></div>
+      <button type="button" class="party-types-toggle" data-party-toggle aria-controls="party-types" aria-label="파티 유형 펼치기" aria-expanded="false" hidden></button>
+    </div>
+      <div class="section-heading"><h2 data-party-heading>메인 딜러 선택</h2><p class="eyebrow">최신 딜러순 · 카드에서 편성 보기</p></div>
+      <div class="party-results"><p class="result-count" role="status" data-party-count></p><button type="button" data-party-clear hidden>검색 지우기</button></div>
+      <div class="party-grid"><a class="party-tile" href="../../guides/hsr-aventurine-waveflair-team/index.html" data-party="followup" data-party-open data-party-search="웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 에이언즈★아하 단항•등황 웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 천야•블레이드 에이언즈★아하 단항•등황 웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 트리비 에이언즈★아하 단항•등황 웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 로빈•서머레토 단항•등황" data-party-variants="[{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 에이언즈★아하 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html&quot;,&quot;members&quot;:[&quot;어벤츄린•웨이브&quot;,&quot;애쉬베일&quot;,&quot;에이언즈★아하&quot;,&quot;단항•등황&quot;],&quot;label&quot;:&quot;&quot;},{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 천야•블레이드 에이언즈★아하 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html?member=1507&amp;slot=1504&quot;,&quot;label&quot;:&quot;애쉬베일 대체 · 천야•블레이드&quot;},{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 트리비 에이언즈★아하 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html?member=1403&amp;slot=1504&quot;,&quot;label&quot;:&quot;애쉬베일 대체 · 트리비&quot;},{&quot;search&quot;:&quot;웨이브 추가 공격 파티 어벤츄린•웨이브 어벤츄린•웨이브 애쉬베일 로빈•서머레토 단항•등황&quot;,&quot;href&quot;:&quot;../../guides/hsr-aventurine-waveflair-team/index.html?member=1512&amp;slot=1511&quot;,&quot;label&quot;:&quot;에이언즈★아하 대체 · 로빈•서머레토&quot;}]">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1513.png" alt="어벤츄린•웨이브" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="애쉬베일" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1511.png" alt="에이언즈★아하" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256"></div>
       <strong>어벤츄린•웨이브</strong><span>메인 딜러 편성 · 대체 후보 3명</span>
       <span data-party-match aria-live="polite" hidden></span><span>편성 보기 <span aria-hidden="true">→</span></span>
@@ -791,40 +814,19 @@
       <strong>히메코 · 헤르타</strong><span>허구 이야기 · 대체 후보 4명</span>
       <span data-party-match aria-live="polite" hidden></span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div>
-            <p class="empty-state" data-party-empty hidden>이 유형에 맞는 파티가 없습니다. 다른 유형을 고르거나 검색어를 바꿔 주세요.</p></div><div id="catalog-tool" data-view-panel="tool" hidden><div class="doc-grid">
-      <a class="doc-card" href="../../tools/aha/index.html">
-        <div class="doc-top">
-          <span class="eyebrow">붕괴: 스타레일 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/hsr/characters/1511.png" alt="" width="52" height="52" loading="lazy"></span>
-        </div>
-        <h3>아하 속도 계산기</h3>
-        <p>파티의 전투 속도와 아하 타임 행동 순서를 계산합니다.</p>
-        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
-      </a>
-      <a class="doc-card" href="../../tools/hsr-equipment/index.html">
-        <div class="doc-top">
-          <span class="eyebrow">붕괴: 스타레일 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/hsr/relics/308_0.png" alt="" width="52" height="52" loading="lazy"></span>
-        </div>
-        <h3>장비 역검색</h3>
-        <p>광추나 유물을 고르면 추천 캐릭터와 육성 세팅을 볼 수 있습니다.</p>
-        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
-      </a>
-      <a class="doc-card" href="../../tools/hsr-teams/index.html">
-        <div class="doc-top">
-          <span class="eyebrow">붕괴: 스타레일 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/hsr/characters/1204.png" alt="" width="52" height="52" loading="lazy"><img class="doc-avatar" src="../../site/assets/hsr/characters/1213.png" alt="" width="52" height="52" loading="lazy"></span>
-        </div>
-        <h3>엔드게임 파티 편성</h3>
-        <p>2·3파티를 직접 짜거나 추천 편성에서 시작하세요.</p>
-        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
-      </a>
-      <a class="doc-card" href="../../tools/gacha/index.html?game=hsr">
-        <div class="doc-top">
-          <span class="eyebrow">모든 게임 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/items/770002.png" alt="" width="52" height="52" loading="lazy"></span>
-        </div>
-        <h3>통합 가챠 계산기</h3>
-        <p>보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.</p>
-        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
-      </a></div></div>
-    </section>
+      <p class="empty-state" data-party-empty hidden>이 유형에 맞는 파티가 없습니다. 다른 유형을 고르거나 검색어를 바꿔 주세요.</p></div>
+    <div id="catalog-tool" data-view-panel="tool" class="catalog-tool-grid"><a class="catalog-tool" href="../../tools/gacha/index.html?game=hsr" data-hub-tool="gacha">
+      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/calendar/hsr-item-102.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>통합 가챠 계산기</strong><small>픽업 확정까지 필요한 뽑기</small></span>
+      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/hsr-equipment/index.html" data-hub-tool="hsr-equipment" data-gear-tool>
+      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/hsr/relics/308_0.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>장비 역검색</strong><small>광추·유물·장신구</small></span>
+      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/hsr-parties/index.html" data-hub-tool="hsr-parties">
+      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/games/hsr.jpg" alt="" width="52" height="52" loading="lazy"></span><span><strong>내 파티 찾기</strong><small>보유 캐릭터로 조합 찾기</small></span>
+      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/aha/index.html" data-hub-tool="aha">
+      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/hsr/characters/1511.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>아하 속도 계산기</strong><small>전투 속도와 아하 타임 순서</small></span>
+      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/hsr-teams/index.html" data-hub-tool="hsr-teams">
+      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/hsr/characters/1204.png" alt="" width="52" height="52" loading="lazy"><img class="doc-avatar" src="../../site/assets/hsr/characters/1213.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>엔드게임 파티 편성</strong><small>중복 없이 2·3파티 구성</small></span>
+      <span aria-hidden="true">→</span></a></div>
+  </section>
           <aside class="info-board">
             <h2>한국 서버 출시 기준</h2>
             <p>4.7 · <time datetime="2026-11-25">2026-11-25</time></p>

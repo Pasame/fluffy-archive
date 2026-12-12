@@ -11,6 +11,7 @@ const { skillGuide } = require('./skill-guide.cjs');
 const { partyFinderLink, guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, targetTable } = require('./character-guide.cjs');
 const { characterCard, characterCatalogContent, characterRarityStars, characterClassification: classificationMarkup } = require('./character-catalog.cjs');
 const AhaEngine = require('../engine.js');
+const { gameCatalog, partyFilters } = require('./game-catalog.cjs');
 const CALCULATOR_SLOTS = {
   '1217': { id: 'huohuo', speed: 160 },
   '1306': { id: 'sparkle', speed: 160 },
@@ -244,52 +245,40 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     }).join('')}</div>` : '';
   }
 
-  function gameCatalog(ownDocs, prefix, kinds, card) {
-    const available = Object.keys(kinds).filter(kind => ownDocs.some(doc => doc.kind === kind));
-    const defaultKind = available[0];
+  function starRailCatalog({ docs: ownDocs, prefix, guideCards, toolCards }) {
+    const entries = ownDocs.filter(doc => doc.kind === 'character');
     const parties = ownDocs.filter(doc => doc.party).sort(newestPartyFirst);
     const partyCategories = Object.entries(categories).filter(([key]) => parties.some(doc => doc.party.category === key));
-    return `<section class="visual-catalog" data-game-catalog data-default-kind="${defaultKind}" aria-label="게임 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류">${available.map(kind => `<button type="button" data-view="${kind}" aria-controls="catalog-${kind}" aria-pressed="${kind === defaultKind}">${kinds[kind]}</button>`).join('')}</div>
-      ${available.map(kind => {
-        const entries = ownDocs.filter(doc => doc.kind === kind);
-        let content;
-        if (kind === 'character') {
-          entries.sort((left, right) => {
-            if (Boolean(left.upcoming) !== Boolean(right.upcoming)) return left.upcoming ? -1 : 1;
-            const a = left.upcoming || profileById.get(left.id);
-            const b = right.upcoming || profileById.get(right.id);
-            if (left.upcoming) return b.version.localeCompare(a.version, 'ko', { numeric: true }) || byName(a.name, b.name);
-            return (releaseDates[b.characterId] || '').localeCompare(releaseDates[a.characterId] || '') || byName(a.name, b.name);
-          });
-          const filters = characterFilters[entries[0].game];
-          const facets = filters ? [
-            ...characterFacets.map(({ key, legend, labels }) => ({ key, legend,
-              choices: Object.entries(filters[labels]).map(([value, label]) => ({
-                value, label, icon: characterFacetIcon(prefix, key, value, 24),
-              })),
-            })),
-            { key: 'rarity', legend: '성급', choices: [5, 4].map(value => ({
-              value, label: `${value}성`, icon: characterRarityStars(value), iconOnly: true,
-            })) },
-          ] : [];
-          content = characterCatalogContent({
-            queryId: 'character-query', facets, count: entries.length,
-            hasUpcoming: entries.some(doc => doc.upcoming), tiles: entries.map(doc => characterTile(doc, prefix)),
-          }, escape);
-        } else if (kind === 'party') {
-          content = `<div class="search-box party-search"><label class="sr-only" for="party-query">파티·편성 캐릭터 검색</label><span aria-hidden="true">⌕</span><input id="party-query" type="search" placeholder="파티·편성 캐릭터 검색" maxlength="80" data-party-query></div>
-            <div class="filter-chips party-categories" role="group" aria-label="파티 유형">${partyCategories.map(([key, name], index) => `<button type="button" data-category="${key}" aria-pressed="${index === 0}">${name}</button>`).join('')}</div>
-            <div class="section-heading"><h2 data-party-heading>메인 딜러 선택</h2><p class="eyebrow">최신 딜러순 · 카드에서 편성 보기</p></div>
-            <div class="party-results"><p class="result-count" role="status" data-party-count></p><button type="button" data-party-clear hidden>검색 지우기</button></div>
-            <div class="party-grid">${parties.map(doc => partyTile(doc, prefix)).join('')}</div>
-            <p class="empty-state" data-party-empty hidden>이 유형에 맞는 파티가 없습니다. 다른 유형을 고르거나 검색어를 바꿔 주세요.</p>`;
-        } else {
-          content = `<div class="doc-grid">${entries.map(doc => card(doc, prefix)).join('')}</div>`;
-        }
-        return `<div id="catalog-${kind}" data-view-panel="${kind}"${kind === defaultKind ? '' : ' hidden'}>${content}</div>`;
-      }).join('')}
-    </section>`;
+    entries.sort((left, right) => {
+      if (Boolean(left.upcoming) !== Boolean(right.upcoming)) return left.upcoming ? -1 : 1;
+      const a = left.upcoming || profileById.get(left.id);
+      const b = right.upcoming || profileById.get(right.id);
+      if (left.upcoming) return b.version.localeCompare(a.version, 'ko', { numeric: true }) || byName(a.name, b.name);
+      return (releaseDates[b.characterId] || '').localeCompare(releaseDates[a.characterId] || '') || byName(a.name, b.name);
+    });
+    const filters = characterFilters[entries[0]?.game];
+    const facets = filters ? [
+      ...characterFacets.map(({ key, legend, labels }) => ({ key, legend,
+        choices: Object.entries(filters[labels]).map(([value, label]) => ({
+          value, label, icon: characterFacetIcon(prefix, key, value, 24),
+        })),
+      })),
+      { key: 'rarity', legend: '성급', choices: [5, 4].map(value => ({
+        value, label: `${value}성`, icon: characterRarityStars(value), iconOnly: true,
+      })) },
+    ] : [];
+    const characters = characterCatalogContent({
+      queryId: 'character-query', facets, count: entries.length,
+      hasUpcoming: entries.some(doc => doc.upcoming), tiles: entries.map(doc => characterTile(doc, prefix)),
+    }, escape);
+    const partyPanel = `<div id="catalog-party" data-view-panel="party" hidden>
+      ${partyFilters(partyCategories.map(([key, name], index) =>
+        `<button type="button" data-category="${key}" aria-pressed="${index === 0}">${name}</button>`).join(''), 'data-party-query')}
+      <div class="section-heading"><h2 data-party-heading>메인 딜러 선택</h2><p class="eyebrow">최신 딜러순 · 카드에서 편성 보기</p></div>
+      <div class="party-results"><p class="result-count" role="status" data-party-count></p><button type="button" data-party-clear hidden>검색 지우기</button></div>
+      <div class="party-grid">${parties.map(doc => partyTile(doc, prefix)).join('')}</div>
+      <p class="empty-state" data-party-empty hidden>이 유형에 맞는 파티가 없습니다. 다른 유형을 고르거나 검색어를 바꿔 주세요.</p></div>`;
+    return gameCatalog({ game: 'hsr', prefix, characters, parties: partyPanel, toolCards, guideCards });
   }
 
   function isPublicProfileSource(source) {
@@ -647,7 +636,7 @@ ${targetPanels}
         <div class="party-lead-choices" role="group" aria-label="메인 딜러 선택">${buttons}</div>${panels}
       </section>`;
   }
-  return { characterTile, partyTile, gameCatalog, characterDetail, characterPreviewHeading, partyDetail, partyGroupDetail };
+  return { characterTile, partyTile, starRailCatalog, characterDetail, characterPreviewHeading, partyDetail, partyGroupDetail };
 }
 
 module.exports = { characterRarityStars, createVisuals, categories, slots, substatsForSlot };

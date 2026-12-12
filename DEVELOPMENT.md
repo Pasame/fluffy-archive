@@ -11,6 +11,13 @@
 
 Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 정적 HTML을 생성합니다. 브라우저에서는 순수 JavaScript를 실행합니다. 프로젝트 경로 아래의 상대 링크와 오프라인 실행을 모두 지원합니다.
 
+## 자료실 메뉴
+
+- [공통 메뉴](site/game-catalog.cjs)에서 `character`, `party`, `tool` 순서와 보조 메뉴를 렌더링합니다. 스타레일은 `site/visual.cjs`, 젠레스는 `site/zzz-agents.cjs`, 그 외에는 `site/registered-catalog.cjs`가 목록과 편성을 공급합니다. 젠레스의 기존 `?view=agents`와 `#catalog-agents`, 각 입문 가이드의 `?view=guide`를 유지합니다.
+- [빌드](site/build.cjs)의 도구 목록에서 게임별 카드와 공통 도구 모음을 만듭니다. 게임별 짧은 설명은 `hubHint`를 사용합니다. 신규 도구는 [목록 복귀](site/catalog-navigation.js)의 경로와 `data-catalog-return`을 확인합니다. 아하 단일 파일에는 빌드 시 같은 이동 코드를 포함합니다.
+- 젠레스는 [guideLineups](site/zzz-formation-catalog.cjs)를 파티와 내 파티 찾기에서 공유합니다. 같은 세 명이라도 자리 순서가 다르면 다른 편성입니다. 첫 자리 에이전트의 운용 분류를 사용하고 실제 세 명의 상세에서 같은 `formation`을 열 수 있는지 검사합니다. 파티 탭은 로컬 편성 색인에서 현재 표시할 묶음만 그립니다.
+- `node --test site.game-extras.test.cjs site.personal.test.cjs`로 여섯 게임의 탭 구성과 편성별 멤버·순서를 대조합니다. `node qa/game-extras.cjs`로 키보드·터치, 게임별 도구 진입·복귀, 편성 선택과 검색 조건 복원을 검사합니다.
+
 ## 도구·편성·회차 갱신
 
 - 도구 모음은 `tools/index.html`, 가챠는 `tools/gacha/index.html?game=<게임 ID>` 한 곳입니다. `#tools`와 예전 `tools/silverpalace-draws/`는 호환 경로입니다. `실팰`은 짧은 게임 이름에만 씁니다.
@@ -53,7 +60,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 내 파티 · 개인 설정 | [편성 색인](site/my-parties.cjs), [보유 목록](site/party-collection.js), [파티 화면](site/my-parties.js), [저장한 스탯](site/stat-saves.js) | `node --test site.personal.test.cjs`, `node qa/personal-tools.cjs`, `node qa/personal-tools.cjs https://pasame.github.io/fluffy-archive/` |
 | 도구 모음 · 통합 가챠 | [게임별 규칙](site/draw-rules.json), [실팰 개막](site/silver-palace.json), [입력](site/limited-draws.cjs), [계산](site/limited-draws.js) | `node --test site.draw-plan.test.cjs site.silver-palace.test.cjs`, `node qa/guide-tools.cjs` |
 | 엔드 콘텐츠 | [모드·회차](site/endgame.json), [전투 이미지](site/endgame-images.json), [화면](site/endgame.cjs), [회차·점수](site/endgame.js) | `node --test site.game-extras.test.cjs site.calendar.test.cjs` |
-| 등록형 파티·장비 | [편성 유형](site/party-categories.json), [파티 묶음](site/party-browser.cjs), [필터·주소](site/party-browser.js), [장비 역검색](site/registered-equipment.cjs) | `node --test site.game-extras.test.cjs site.registered-catalog.test.cjs`, `node qa/game-extras.cjs` |
+| 젠레스·등록형 파티와 등록형 장비 | [편성 유형](site/party-categories.json), [파티 묶음](site/party-browser.cjs), [필터·주소](site/party-browser.js), [장비 역검색](site/registered-equipment.cjs) | `node --test site.game-extras.test.cjs site.registered-catalog.test.cjs`, `node qa/game-extras.cjs` |
 | 원신·이환·명조·실버 팰리스 도감 | [게임별 원본](site/game-catalogs), [이미지 목록](site/catalog-assets), [등록 스키마](site/registered-catalog.cjs) | `node --test site.registered-catalog.test.cjs`로 운영 도감과 임시 예제를 모두 확인합니다. |
 | 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
 | 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [공용 편성 카드](site/zzz-recommendation-views.cjs), [개인 추천 분류](site/zzz-formation-catalog.cjs) | [편성 분류 검증](site.zzz-formation-catalog.test.cjs) · `node qa/formation-journeys.cjs [홈 URL]` |
@@ -89,7 +96,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 3. `site/zzz-agents.json`의 `agents`에 게임 ID, 한국어 프로필, 첫 획득일, 로컬 초상과 출처 URL을 추가합니다. `aliases`에는 인게임 약칭이나 공식 풀네임을, `guide`에는 해당 버전을 실제로 다루는 가이드 ID를 적습니다. 목록과 상세는 `site/assets/zzz/agents/<ID>.webp`의 같은 초상을 사용합니다. 피로이스는 공식 전용 기호(∞ 형태)를 등급으로 표시하고, 게임 데이터의 내부 S 분류는 `internalRank`와 상세 설명에 기록합니다. 기본 속성이나 특성이 새로 생기면 `site/zzz-agents.cjs`의 필터 목록도 갱신합니다. [피로이스 공식 소개 카드](https://zenless.hoyoverse.com/en-us/news/164674)
 4. `npm run build && npm test`로 공지 명단·등급별 인원·ID·생성 카드·초상·가이드 경로를 대조합니다. 아래 브라우저 검증으로 세 너비에서 카드 전체를 열어 상세·이미지 디코딩·초점 복귀를 검사합니다. 320×568에서는 상단이 두 줄로 배치되는 조건의 첫 카드와 스크립트 없이 열리는 기존 입문 가이드 링크도 확인합니다. 별도 편성 버전은 게임의 편성 초상과 도감 얼굴을 나란히 놓고 대조합니다.
 
-개별 페이지 주소는 `games/zzz/agents/<게임 ID>/index.html`입니다. `?w-engine=`와 `?disc=`에 선택한 장비 ID를 담을 수 있습니다. 도감 링크는 프로젝트 하위 경로와 로컬 파일에서 열리는 상대 경로를 씁니다. [도감 이동 코드](site/catalog-navigation.js)는 각 게임의 목록·상세 머리글에 인라인으로 포함됩니다. 내 파티 찾기 결과에서 같은 탭으로 처음 이동할 때만 공략의 선택된 편성에 초점을 둡니다. 지연 스크립트가 기본 팀을 교체한 뒤와 첫 스크롤이 끝난 뒤의 제목 위치를 검사하고, 공유 주소·새 탭·방문 기록 복귀의 위치를 유지하세요. 링크를 누른 방문 기록에 카드의 화면 위치, 필터 줄의 스크롤과 초점을 기록합니다. [복귀 검사](qa/zzz-recommendations.cjs)는 외부 스크립트를 잠시 보류한 상태에서도 에이전트와 보스 사이를 왕복합니다.
+개별 페이지 주소는 `games/zzz/agents/<게임 ID>/index.html`입니다. `?w-engine=`와 `?disc=`에 선택한 장비 ID를 담을 수 있습니다. 도감 링크는 프로젝트 하위 경로와 로컬 파일에서 열리는 상대 경로를 씁니다. [도감 이동 코드](site/catalog-navigation.js)는 각 게임의 목록·상세 머리글에 인라인으로 포함됩니다. 내 파티 찾기 결과나 파티 목록의 멤버 링크에서 같은 탭으로 처음 이동할 때만 공략의 선택된 편성에 초점을 둡니다. 지연 스크립트가 기본 팀을 교체한 뒤와 첫 스크롤이 끝난 뒤의 제목 위치를 검사하고, 공유 주소·새 탭·방문 기록 복귀의 위치를 유지하세요. 링크를 누른 방문 기록에 카드의 화면 위치, 필터 줄의 스크롤과 초점을 기록합니다. [복귀 검사](qa/zzz-recommendations.cjs)는 외부 스크립트를 잠시 보류한 상태에서도 에이전트와 보스 사이를 왕복합니다.
 
 스타레일 4인 파티의 기본·대체 멤버는 파티 목록 색인과 개인 상세의 가능한 편성에 모두 연결합니다. 링크의 `member`는 현재 캐릭터 ID, 대체의 `slot`은 원래 멤버 ID이며, 환락 통합은 `party` 선택도 유지합니다. 초기화와 투자 순서 선택은 고정 슬롯을 보존합니다. 젠레스는 확인된 3인 전체를 운용별로 분류하고 `?formation=<편성ID>#recommended-teams`로 복원합니다. 로빈의 주력 선택과 레미엘의 풍화·혼돈·하이퍼캐리는 [편성 자료 계약](site/zzz-boss-teams.README.md)에 있습니다.
 

@@ -129,6 +129,33 @@ test('다섯 게임의 모든 내 파티 링크가 실제 공략의 멤버 및 �
   assert.equal(registered.size, guides.size);
 });
 
+test('젠레스 파티와 내 파티 찾기에서 세 멤버 각각의 실제 편성으로 연결한다', () => {
+  const hub = read('games/zzz/index.html');
+  const data = JSON.parse(hub.match(/data-squad-rows>(.+?)<\/script>/)[1]);
+  const finder = JSON.parse(read('tools/zzz-parties/index.html').match(/data-party-index>(.+?)<\/script>/)[1]);
+  const orderById = new Map(finder.map(team => [new URL(team.href, 'https://archive.test/').searchParams.get('formation'), team.members]));
+  const guides = new Map();
+  assert.equal(data.section, 'recommended-teams');
+  const teams = data.rows.flatMap(row => row.variants);
+  assert.equal(teams.length, finder.length);
+  assert.equal(new Set(teams.map(t => t.id)).size, finder.length);
+  for (const group of data.rows) {
+    assert.ok(group.tag);
+    assert.equal(new Set(group.variants.map(t => t.members[0])).size, 1);
+    const html = require('./site/party-browser.js').squadRows(group, data.people, data.section);
+    for (const {id, members, roles} of group.variants) {
+      assert.deepEqual(members, orderById.get(id), id);
+      assert.ok(roles.length === 3 && roles.every(Boolean));
+      for (const agent of members) {
+        const file = 'games/zzz/agents/' + agent + '/index.html';
+        assert.ok(html.includes(`href="../../${file}?formation=${id}#recommended-teams"`), id + ' ' + agent);
+        if (!guides.has(agent)) guides.set(agent, JSON.parse(read(file).match(/data-zzz-formation-data>(.+?)<\/script>/)[1]).teams);
+        assert.deepEqual(guides.get(agent)[id]?.members, members, id + ' ' + agent);
+      }
+    }
+  }
+});
+
 test('내 파티 보유 목록과 실제 캐릭터 상세가 양방향으로 연결된다', () => {
   const index = read('tools/index.html').match(/<details data-stat-library[^>]*>[\s\S]*?<script type="application\/json">(.+?)<\/script>/);
   const seen = new Set();

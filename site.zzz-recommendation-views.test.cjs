@@ -573,7 +573,7 @@ test('보스 이름 카드와 시유 지점은 전용 상세·해시로 접근�
   const catalogAssets = fs.existsSync(iconFile) ? JSON.parse(fs.readFileSync(iconFile, 'utf8')) : {};
   const options = { recommendations, agents: roster.agents, prefix: '../../../', escape, catalogAssets };
   const html = bossAtlasPage(options);
-  assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'bangboo', 'guide']);
+  assert.deepEqual([...html.matchAll(/<(?:button|a) [^>]*data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'party', 'tool', 'bosses', 'bangboo', 'guide']);
   assert.equal([...html.matchAll(/data-zzz-catalog-return/g)].length, 1);
   assert.match(html, /data-zzz-boss-search/);
   const cards = [...html.matchAll(/<li data-zzz-boss-card[^>]*>[\s\S]*?<\/li>/g)].map(match => match[0]);

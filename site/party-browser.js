@@ -1,3 +1,32 @@
+// One renderer for the static guides and for a large index with deferred rows.
+// All labels, IDs and URLs are built from the local guide data, never the query string.
+function squadRows({ tag, variants }, people, section) {
+  const escape = value => String(value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[ch]);
+  const portrait = (m, size) => `<img src="${escape(m.portrait)}" alt="" loading="lazy" width="${size}" height="${size}">`;
+  const shared = variants[0].members.filter((id, index) => variants.every(t => t.members[index] === id));
+  const controls = variants.length === 1 ? '' : `<div class="squad-choices" role="group" aria-label="${escape(tag)} 조합 선택">
+    ${variants.map((team, i) => {
+      const swaps = team.members.filter(id => !shared.includes(id)).map(id => people[id]);
+      const label = swaps.map(m => m.name).join(' · ') || team.name;
+      return `<button type="button" data-squad-choice="${escape(team.id)}" aria-controls="squad-${escape(team.id)}" aria-pressed="${i === 0}" title="${escape(label)}" aria-label="${escape(label)} 편성">
+        ${swaps.map(m => portrait(m, 28)).join('')}</button>`;
+    }).join('')}</div>`;
+  const rows = variants.map(team => `<article id="squad-${escape(team.id)}" data-squad-id="${escape(team.id)}" data-members="${escape(team.members.join(' '))}" data-title="${escape(team.name)}">
+    <h3>${escape(team.name)}</h3>
+    <ol style="--squad-size:${team.members.length}">${team.members.map((id, i) => {
+      const m = people[id];
+      return `<li><a href="${escape(m.href)}?formation=${escape(team.id)}#${escape(section)}" data-squad-link="${escape(id)}">
+        ${portrait(m,54)}<strong>${escape(m.name)}</strong>
+      </a><small>${escape(team.roles[i])}</small></li>`;
+    }).join('')}</ol>
+    ${team.reason ? `<p>${escape(team.reason)}</p>` : ''}${team.condition ? `<small>${escape(team.condition)}</small>` : ''}
+    </article>`).join('');
+  return rows + controls;
+}
+if (typeof module !== 'undefined') module.exports = { squadRows };
+
 function createPartyBrowser(root, normalizeName, matches, update) {
   'use strict';
   const get = selector => root.querySelector(selector);
@@ -10,14 +39,35 @@ function createPartyBrowser(root, normalizeName, matches, update) {
   const size = Number(root.dataset.squadExplorer);
   const people = new Map([...root.querySelectorAll('[data-squad-person]')].map(el =>
     [el.dataset.squadPerson, { el, names: normalizeName(el.dataset.names) }]));
-  const groups = [...root.querySelectorAll('[data-squad-tag]')].map(el => ({
-    el, tag: el.dataset.squadTag, chooser: el.querySelector('.squad-choices'),
-    variants: [...el.querySelectorAll('[data-squad-id]')].map(panel => ({
-      panel, id: panel.dataset.squadId, members: panel.dataset.members.split(' '),
-      title: normalizeName(el.dataset.squadTag + '|' + panel.dataset.title),
-      button: el.querySelector('[data-squad-choice="' + panel.dataset.squadId + '"]'),
-    })),
-  }));
+  const index = get('[data-squad-rows]');
+  const deferred = index && JSON.parse(index.textContent);
+  const groups = [...root.querySelectorAll('[data-squad-tag]')].map((el, i) => {
+    const row = deferred?.rows[i];
+    const tag = el.dataset.squadTag;
+    const records = row ? row.variants : [...el.querySelectorAll('[data-squad-id]')].map(panel => ({
+      id: panel.dataset.squadId, members: panel.dataset.members.split(' '), name: panel.dataset.title,
+    }));
+    return { el, tag, row, variants: records.map(({ id, members, name }) => ({
+      id, members, title: normalizeName(tag + '|' + name),
+    })) };
+  });
+
+  function mount(group) {
+    if (group.mounted) return;
+    if (group.row) group.el.innerHTML = squadRows(group.row, deferred.people, deferred.section);
+    group.chooser = group.el.querySelector('.squad-choices');
+    const panels = group.el.querySelectorAll('[data-squad-id]');
+    const buttons = group.el.querySelectorAll('[data-squad-choice]');
+    group.variants.forEach((variant, i) => {
+      variant.panel = panels[i];
+      variant.button = buttons[i];
+      variant.button?.addEventListener('click', () => {
+        group.choice = variant.id;
+        update();
+      });
+    });
+    group.mounted = true;
+  }
   const step = 8;
   const selected = new Set();
   let tag = '', expanded = false, limit = step;
@@ -36,6 +86,8 @@ function createPartyBrowser(root, normalizeName, matches, update) {
         for (const v of variants) v.members.forEach(id => possible.add(id));
       }
       group.el.hidden = !included || shown++ >= limit;
+      if (group.el.hidden) continue;
+      mount(group);
       const active = variants.find(v => v.id === group.choice) || variants[0];
       for (const v of group.variants) {
         v.panel.hidden = v !== active;
@@ -48,7 +100,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
         group.chooser.hidden = variants.length < 2;
         group.chooser.dataset.variantCount = '조합 ' + variants.length + '개';
       }
-      if (active && !group.el.hidden) {
+      if (active) {
         for (const a of active.panel.querySelectorAll('[data-squad-link]')) {
           a.classList.toggle('squad-fixed', selected.has(a.dataset.squadLink));
         }
@@ -81,12 +133,6 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     expanded = false;
     limit = step;
     update();
-  }
-  for (const group of groups) for (const v of group.variants) {
-    v.button?.addEventListener('click', () => {
-      group.choice = v.id;
-      update();
-    });
   }
   for (const [id, { el, names }] of people) el.addEventListener('click', () => {
     if (selected.has(id)) selected.delete(id);

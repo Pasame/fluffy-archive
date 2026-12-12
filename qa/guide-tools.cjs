@@ -23,7 +23,7 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
       const overflow = await page.evaluate(() => {
         const errors = [];
         if (document.documentElement.scrollWidth > innerWidth) errors.push('page');
-        const q = '.stat-actions button, .stat-personal label, .stat-personal output, .draw-controls button, .lane-result, .draw-needed, .registered-catalog .catalog-tabs';
+        const q = '.stat-actions button, .stat-personal label, .stat-personal output, .draw-controls button, .lane-result, .draw-needed, .registered-catalog .catalog-nav';
         for (const node of document.querySelectorAll(q)) {
           const rect = node.getBoundingClientRect();
           if (!rect.width) continue;
@@ -55,7 +55,8 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
       await page.waitForURL(url => url.pathname.endsWith('silverpalace/index.html'));
       await page.waitForFunction(() => document.activeElement?.dataset.registeredCharacter === 'cinderella');
       assert.equal(await search.inputValue(), 'ㅅㄷㄹㄹ');
-      await activate(page.locator('.catalog-tabs a[href*="gacha/index.html?game=silverpalace"]'));
+      await activate(page.locator('[data-view=tool]'));
+      await activate(page.locator('#catalog-tool a[href*="gacha/index.html?game=silverpalace"]'));
       await page.waitForURL('**/tools/gacha/**');
       const tool = page.locator('[data-draw-planner]');
       const total = tool.locator('[data-shortfall]');

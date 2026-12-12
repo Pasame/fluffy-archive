@@ -128,10 +128,10 @@ test('스타레일 목록 검색과 상세에서 실제 기본 멤버와 교체 
   const visual = createVisuals({ docs, profiles, partyGroups, assets: hsrAssets, escape: encode, skillBook: hsr });
   const [group] = partyGroups;
   const firstVariant = docs.find(doc => doc.id === group.variants[0]);
-  const catalog = visual.gameCatalog([
+  const catalog = visual.starRailCatalog({ prefix: '../../', docs: [
     { id: group.id, title: group.title, kind: 'party', party: { category: group.category }, partyGroup: group },
     ...docs.filter(doc => doc.party && doc.party.category !== group.category).slice(0, 1),
-  ], '../../', { party: '파티 편성' });
+  ] });
   const rows = [...catalog.matchAll(/data-party-variants="([^"]+)"/g)].map(([, json]) =>
     JSON.parse(json.replaceAll('&quot;', '"').replaceAll('&amp;', '&')));
   assert.equal(rows.length, 2);

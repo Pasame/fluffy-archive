@@ -16,6 +16,41 @@ const { events } = require('./site/calendar.json');
 const read = file => fs.readFileSync(file, 'utf8');
 const catalogs = loadRegisteredCatalogs(__dirname, games);
 
+test('여섯 자료실은 같은 세 탭과 도구 순서를 쓰고 게임별 바로가기를 보존한다', () => {
+  const rules = require('./site/draw-rules.json');
+  for (const { id } of games) {
+    const html = read(`games/${id}/index.html`);
+    const nav = html.match(/<nav class="catalog-nav"[^>]*>([\s\S]+?)<\/nav>/)[1];
+    const primary = nav.match(/<div class="catalog-tabs"[^>]*>(.+?)<\/div>/)[1];
+    const buttons = [...primary.matchAll(/<button[^>]*data-view="([^"]+)" aria-controls="([^"]+)" aria-pressed="(true|false)"/g)];
+    assert.deepEqual(buttons.map(m => m[1]), ['character', 'party', 'tool'], id);
+    for (const [, view, panel, pressed] of buttons) {
+      assert.equal(pressed, String(view === 'character'));
+      assert.equal(html.split(`id="${panel}" data-view-panel="${view}"`).length, 2, id + ' ' + view);
+    }
+    assert.equal(nav.includes('data-view="guide"'), id !== 'hsr');
+    assert.ok(!nav.includes('tools/'), '도구는 한 탭에서 선택');
+    const cards = [...html.matchAll(/<a class="catalog-tool" href="\.\.\/\.\.\/([^"]+)" data-hub-tool="([^"]+)"[^>]*>([\s\S]+?)<\/a>/g)];
+    assert.deepEqual(cards.map(m => m[2]), ['gacha',
+      ...(id === 'silverpalace' ? [] : [id + '-equipment', id + '-parties']),
+      ...(id === 'hsr' ? ['aha', 'hsr-teams'] : [])], id);
+    assert.equal(cards[0][1], 'tools/gacha/index.html?game=' + id);
+    assert.ok(cards[0][3].includes(rules[id].ticketIcon || require('./site/silver-palace.json').image));
+    for (const [, href, name, body] of cards) {
+      assert.ok(fs.existsSync(href.split('?')[0]), name);
+      assert.ok(body.includes('<img') && body.includes('<strong>') && !body.includes('undefined'));
+      for (const [, image] of body.matchAll(/src="\.\.\/\.\.\/([^"]+)"/g)) assert.ok(fs.existsSync(image), image);
+    }
+    if (id === 'silverpalace') {
+      assert.doesNotMatch(html, /data-squad-explorer=|data-squad-id=|data-gear-tool/);
+      const data = require('./site/game-catalogs/silverpalace.json');
+      for (const el of data.facets.element.values) assert.ok(html.includes(el.tip));
+      assert.deepEqual(new Set([...html.matchAll(/data-squad-link="([^"]+)"/g)].map(m => m[1])),
+        new Set(data.characters.filter(c => c.element).map(c => c.id)));
+    }
+  }
+});
+
 test('세 게임 장비 역검색에서 정확한 캐릭터·세팅으로 이동하고 중복 추천을 만들지 않는다', () => {
   for (const game of ['genshin', 'wuwa', 'nte']) {
     const page = read(`tools/${game}-equipment/index.html`);

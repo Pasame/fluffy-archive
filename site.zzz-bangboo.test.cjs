@@ -199,7 +199,9 @@ test('catalog layout links to shareable details and explains conditional alterna
   const prefix = '../../../';
   const list = renderBangbooCatalog({ prefix });
   assert.equal((list.match(/data-zzz-bangboo-id=/g) || []).length, 43);
-  assert.equal((list.match(/data-zzz-catalog-tab=/g) || []).length, 4);
+  const tabs = html => [...html.matchAll(/<(?:button|a) [^>]*data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]);
+  const expected = ['agents', 'party', 'tool', 'bosses', 'bangboo', 'guide'];
+  assert.deepEqual(tabs(list), expected);
   assert.match(list, /data-zzz-catalog-return href="\.\.\/\.\.\/\.\.\/games\/zzz\/index.html"/);
   assert.match(list, /data-zzz-bangboo-filters/);
   for (const item of bangbooEntries) {
@@ -207,7 +209,7 @@ test('catalog layout links to shareable details and explains conditional alterna
     assert.ok(list.includes(prefix + bangbooPath(item.id)));
     assert.ok(detail.includes(prefix + bangbooCatalogPath));
     assert.ok(detail.includes(conditionText(item)));
-    assert.equal((detail.match(/data-zzz-catalog-tab=/g) || []).length, 4);
+    assert.deepEqual(tabs(detail), expected);
     for (const alt of item.alternatives) assert.ok(detail.includes(prefix + bangbooPath(alt)));
   }
   assert.match(renderBangbooDetail('54010'), /3★부터.*AOD 소속 1명 이상/);

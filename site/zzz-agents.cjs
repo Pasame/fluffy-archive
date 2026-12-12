@@ -1,6 +1,11 @@
 const roster = require('./zzz-agents.json');
-const { agentClassification, rankLabels, zzzCatalogTabs, zzzIcon } = require('./zzz-catalog-icons.cjs');
+const { agentClassification, rankLabels, zzzIcon } = require('./zzz-catalog-icons.cjs');
 const { characterCard, characterCatalogContent } = require('./character-catalog.cjs');
+const { gameCatalog } = require('./game-catalog.cjs');
+const { partyBrowser } = require('./party-browser.cjs');
+const { guideSections } = require('./character-guide.cjs');
+const { agentProfilePath } = require('./zzz-agent-profile.cjs');
+const { splitTeamReason } = require('./zzz-recommendation-views.cjs');
 
 const catalogAgents = [...roster.agents, ...(roster.announced || [])];
 
@@ -12,7 +17,7 @@ const rankFacet = { key: 'rarity', legend: '등급', values: ['S', 'A'], iconKin
 const sortName = name => name.replace(/[「」]/g, '');
 const byName = new Intl.Collator('ko').compare;
 
-function agentCatalog({ docs, card, escape, prefix, catalogAssets }) {
+function agentCatalog({ escape, prefix, catalogAssets, lineups, toolCards, guideCards }) {
   const iconOptions = { catalogAssets, prefix, escape };
   const agents = [...catalogAgents].sort((a, b) =>
     Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
@@ -45,16 +50,17 @@ function agentCatalog({ docs, card, escape, prefix, catalogAssets }) {
     })),
   }));
 
-  return `<section class="visual-catalog zzz-catalog" data-game-catalog data-default-kind="agents" aria-label="젠레스 존 제로 자료">
-    ${zzzCatalogTabs({ active: 'agents', prefix, interactive: true })}
-    <div id="catalog-guide" data-view-panel="guide"><div class="doc-grid">${docs.map(doc => card(doc, prefix)).join('')}</div></div>
-    <div id="catalog-agents" data-view-panel="agents">
-      ${characterCatalogContent({
-        queryId: 'zzz-character-query', facets, count: agents.length,
-        hasUpcoming: agents.some(agent => agent.releaseStatus === 'upcoming'), tiles: agents.map(tile),
-      }, escape)}
-    </div>
-  </section>`;
+  const characters = characterCatalogContent({
+    queryId: 'zzz-character-query', facets, count: agents.length,
+    hasUpcoming: agents.some(agent => agent.releaseStatus === 'upcoming'), tiles: agents.map(tile),
+  }, escape);
+  const rosterById = new Map(agents.map(agent => [agent.id, agent]));
+  const teams = lineups.map(({ id, name, tag, members, reason }) => ({
+    id, name, tag, reason: reason && splitTeamReason(reason)[0], members: members.map(({ agentId, role }) => ({ character: rosterById.get(agentId), role })),
+  }));
+  const parties = partyBrowser('zzz', teams, prefix, escape, (_, id) => agentProfilePath(id), guideSections.zzz.teams.id)
+    || '<div id="catalog-party" data-view-panel="party"><p>아직 확인된 추천 파티가 없습니다.</p></div>';
+  return gameCatalog({ game: 'zzz', prefix, variant: 'zzz-catalog', characters, parties, toolCards, guideCards });
 }
 
 function agentSourceBoard() {
