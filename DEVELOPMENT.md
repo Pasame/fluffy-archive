@@ -11,6 +11,16 @@
 
 Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 정적 HTML을 생성합니다. 브라우저에서는 순수 JavaScript를 실행합니다. 프로젝트 경로 아래의 상대 링크와 오프라인 실행을 모두 지원합니다.
 
+## 도구·편성·회차 갱신
+
+- 도구 모음은 `tools/index.html`, 가챠는 `tools/gacha/index.html?game=<게임 ID>` 한 곳입니다. `#tools`와 예전 `tools/silverpalace-draws/`는 호환 경로입니다. `실팰`은 짧은 게임 이름에만 씁니다.
+- `site/draw-rules.json`에서 한정 종류·천장·재화·교환 상한·중복 획득량과 출처를 함께 갱신합니다. 실팰의 가격·탄환·상한은 `site/silver-palace.json`에 있습니다. 미확인 유료 교환 비율과 환급은 추정하지 않습니다. 게임별 입력은 브라우저의 `fluffy.draws.v1.<게임 ID>`로 분리합니다.
+- 확정 예산에서는 보유분만 사용합니다. 예상 환급은 캐릭터 → 장비 순서로, 마지막 결제에 필요한 1회 또는 10연을 제외합니다. 낮은 등급은 대상 전체 수와 풀돌·미보유 수의 비율을 고정합니다. 지정 픽뚫 후보는 같은 캐릭터를 다시 얻을 때 돌파가 오릅니다. 픽업 표기 필터로 환급 후보를 줄이지 않습니다.
+- `?view=party`에서 `strategy`는 운용, `with`는 동시 편성할 ID들, `pq`는 검색어, `squad`는 선택한 조합입니다. 분류 원본은 실제 `teams[].id`를 한 번씩 참조합니다. 장비 색인과 편성은 같은 도감 원본에서 만듭니다. 새 에코는 이미지 목록의 코스트·화음과 모든 세팅을 대조합니다.
+- `games/<게임 ID>/endgame/index.html#<모드 ID>`에서 회차가 연결된 경우 일정의 ID를 그대로 씁니다. 진행 여부는 한국 시간 시작 포함·종료 제외로 판정합니다. 젠레스는 기존 보스 도감의 회차별 전투로 연결합니다. 예고·예상 회차에 미공개 정보나 확정 상태를 보충하지 않습니다.
+- 일정 픽업은 [일정 규칙](site/calendar.README.md)에 따라 5성·S급만 등록합니다. 스타레일 예고는 `site/content.json`과 `site/skill-guides/hsr.json`, `site/assets-manifest.json`을 함께 확인합니다. 새 운명의 길은 `site/character-filters.json`에도 등록하세요.
+- `node qa/registered-catalog.cjs`가 통합 도구·엔드 콘텐츠·에코·장비 검색 왕복 검사까지 호출합니다. 공개본은 `node qa/game-extras.cjs https://pasame.github.io/fluffy-archive/`로 확인합니다. 고정 회차와 예고 캐릭터가 교체되면 경계일·공개명·링크 검사도 갱신합니다.
+
 ## 작업 시작
 
 1. `git fetch origin`과 `gh pr list --repo Pasame/fluffy-archive --state open`을 실행합니다. 관련 PR은 `gh pr diff <번호> --name-only`와 실제 변경 내용을 확인합니다.
@@ -35,7 +45,9 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
 | 공통 도감 구성요소 | [카드·필터](site/character-catalog.cjs), [상세 머리글·섹션·장비 슬롯](site/character-guide.cjs), [목록·검색 복귀](site/catalog-navigation.js) | `node qa/game-catalog-atlas.cjs`로 [카드 정렬·목록 복귀·고정 편성 검사](qa/character-guides.cjs)를 실행합니다. |
 | 내 스탯 비교 | [수치 판독](site/stat-difference.js), [표 UI](site/stat-compare.js) | `node --test site.stat-difference.test.cjs`, `node qa/guide-tools.cjs` |
-| 실버 팰리스 한정 개막 | [유형·교환·근거](site/silver-palace.json), [화면](site/limited-draws.cjs), [계산](site/limited-draws.js) | `node --test site.silver-palace.test.cjs`, `node qa/guide-tools.cjs` |
+| 도구 모음 · 통합 가챠 | [게임별 규칙](site/draw-rules.json), [실팰 개막](site/silver-palace.json), [입력](site/limited-draws.cjs), [계산](site/limited-draws.js) | `node --test site.draw-plan.test.cjs site.silver-palace.test.cjs`, `node qa/guide-tools.cjs` |
+| 엔드 콘텐츠 | [모드·회차](site/endgame.json), [전투 이미지](site/endgame-images.json), [화면](site/endgame.cjs), [회차·점수](site/endgame.js) | `node --test site.game-extras.test.cjs site.calendar.test.cjs` |
+| 등록형 파티·장비 | [편성 유형](site/party-categories.json), [파티 묶음](site/party-browser.cjs), [필터·주소](site/party-browser.js), [장비 역검색](site/registered-equipment.cjs) | `node --test site.game-extras.test.cjs site.registered-catalog.test.cjs`, `node qa/game-extras.cjs` |
 | 원신·이환·명조·실버 팰리스 도감 | [게임별 원본](site/game-catalogs), [이미지 목록](site/catalog-assets), [등록 스키마](site/registered-catalog.cjs) | `node --test site.registered-catalog.test.cjs`로 운영 도감과 임시 예제를 모두 확인합니다. |
 | 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
 | 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [공용 편성 카드](site/zzz-recommendation-views.cjs), [개인 추천 분류](site/zzz-formation-catalog.cjs) | [편성 분류 검증](site.zzz-formation-catalog.test.cjs) · `node qa/formation-journeys.cjs [홈 URL]` |
@@ -117,7 +129,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 ## 빌드·검증·머지
 
-[build.js](build.js)가 계산기 원본을 `tools/aha/index.html` 하나에 묶고 Canvas 사본을 만듭니다. [site/build.cjs](site/build.cjs)는 루트 `index.html`, `games/`, `guides/`, `search/`, 자료실의 `tools/*/index.html`, `sitemap.xml`을 생성합니다. 추적 중인 생성물과 새 도구 페이지는 원본 변경과 같은 PR에 포함합니다. Canvas 사본은 로컬 생성물로 Git에서 제외합니다.
+[build.js](build.js)가 계산기 원본을 `tools/aha/index.html` 하나에 묶고 Canvas 사본을 만듭니다. [site/build.cjs](site/build.cjs)는 루트 `index.html`, `games/`, `guides/`, `search/`, 도구 모음 `tools/index.html`과 `tools/*/index.html`, `sitemap.xml`을 생성합니다. 추적 중인 생성물과 새 도구 페이지는 원본 변경과 같은 PR에 포함합니다. Canvas 사본은 로컬 생성물로 Git에서 제외합니다.
 
 - PR 직전에 다시 원격을 fetch하고 열린 PR을 조회합니다. 최신 `origin/main`을 작업 브랜치에 반영한 뒤 `npm run build && npm test`를 실행합니다. 생성 HTML에서 충돌이 생기면 양쪽 원본 변경을 보존하고 재빌드합니다.
 - 화면 변경은 320·390·1280px에서 직접 조작합니다. 키보드, 좁은 화면 넘침, 선택 복원, 실제 이미지와 링크를 확인합니다. 자료실 도구는 프로젝트 접두 경로와 로컬 파일에서도 열어 봅니다.

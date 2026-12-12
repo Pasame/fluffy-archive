@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>이환 장비 역검색 · Fluffy Archive</title>
+    <meta name="description" content="아크·카트리지 → 추천 캐릭터">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="이환 장비 역검색 · Fluffy Archive">
+    <meta property="og:description" content="아크·카트리지 → 추천 캐릭터">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/tools/nte-equipment/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/nte.jpg">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="이환 장비 역검색 · Fluffy Archive">
+    <meta name="twitter:description" content="아크·카트리지 → 추천 캐릭터">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/nte.jpg">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../" data-catalog-game="nte">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../site/app.js?v=d9f496476435" defer></script>
+    <link rel="stylesheet" href="../../site/equipment.css?v=b92deb494a2c">
+    <script src="../../site/equipment.js?v=8e88520b591a" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games">게임</a>
+          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="equipment-page" data-equipment-tool>
+    <header class="page-heading">
+      <a class="back-link" data-catalog-return href="../../games/nte/index.html">← 이환 자료실</a>
+      <h1>장비 역검색</h1>
+      <p>아크·카트리지 → 추천 캐릭터</p>
+    </header>
+    <div class="equipment-layout">
+      <section class="equipment-picker" aria-labelledby="equipment-picker-title">
+        <h2 id="equipment-picker-title">장비 선택</h2>
+        <form class="search-box" role="search" data-equipment-search>
+          <label class="sr-only" for="equipment-query">장비 이름 또는 별칭</label>
+          <input type="search" id="equipment-query" data-equipment-query placeholder="장비 이름 또는 별칭" maxlength="80" autocomplete="off">
+          <button type="submit">검색</button>
+        </form>
+        <div class="filter-chips" role="group" aria-label="장비 분류"><button type="button" data-equipment-filter="weapon" aria-pressed="false">아크</button><button type="button" data-equipment-filter="cartridge" aria-pressed="false">카트리지</button></div>
+        <div class="equipment-picker-meta">
+          <p role="status" data-equipment-count>장비 49개</p>
+          <button type="button" data-equipment-reset hidden>조건 지우기</button>
+        </div>
+        <p class="equipment-empty" data-equipment-empty hidden>장비를 찾지 못했어요. 이름을 짧게 입력하거나 분류를 바꿔 보세요.</p>
+        <ul class="equipment-options" data-equipment-options>
+    <li><button type="button" data-equipment-item="weapon-arc-15" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/15.webp" width="44" height="44" alt="" loading="lazy">
+      <span>고래의 노래<small>아크 · S급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-6" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/6.webp" width="44" height="44" alt="" loading="lazy">
+      <span>광속의 솜뭉치<small>아크 · S급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-24" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/24.webp" width="44" height="44" alt="" loading="lazy">
+      <span>광폭의 솜뭉치<small>아크 · S급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-47" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/47.webp" width="44" height="44" alt="" loading="lazy">
+      <span>금기의 문<small>아크 · S급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-41" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/41.webp" width="44" height="44" alt="" loading="lazy">
+      <span>기민의 솜뭉치<small>아크 · S급 · 기체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-51" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/51.webp" width="44" height="44" alt="" loading="lazy">
+      <span>달의 대척점<small>아크 · S급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-17" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/17.webp" width="44" height="44" alt="" loading="lazy">
+      <span>동백꽃 모임<small>아크 · S급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-7" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/7.webp" width="44" height="44" alt="" loading="lazy">
+      <span>뒤틀린 도시의 부름<small>아크 · A급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-22" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/22.webp" width="44" height="44" alt="" loading="lazy">
+      <span>때는 온다<small>아크 · A급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-8" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/8.webp" width="44" height="44" alt="" loading="lazy">
+      <span>마지막 장미<small>아크 · S급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-45" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/45.webp" width="44" height="44" alt="" loading="lazy">
+      <span>만인의 갈망<small>아크 · S급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-40" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/40.webp" width="44" height="44" alt="" loading="lazy">
+      <span>말하기 어려운 마음<small>아크 · A급 · 기체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-21" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/21.webp" width="44" height="44" alt="" loading="lazy">
+      <span>망할 인연<small>아크 · A급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-39" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/39.webp" width="44" height="44" alt="" loading="lazy">
+      <span>머리 조심<small>아크 · A급 · 기체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-16" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/16.webp" width="44" height="44" alt="" loading="lazy">
+      <span>물망산<small>아크 · A급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-14" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/14.webp" width="44" height="44" alt="" loading="lazy">
+      <span>불굴의 솜뭉치<small>아크 · S급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-1" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/1.webp" width="44" height="44" alt="" loading="lazy">
+      <span>빛나는 나날<small>아크 · A급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-38" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/38.webp" width="44" height="44" alt="" loading="lazy">
+      <span>생각하는 고양이<small>아크 · S급 · 기체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-44" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/44.webp" width="44" height="44" alt="" loading="lazy">
+      <span>세상을 뒤흔든 비<small>아크 · S급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-32" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/32.webp" width="44" height="44" alt="" loading="lazy">
+      <span>시간 도둑<small>아크 · A급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-34" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/34.webp" width="44" height="44" alt="" loading="lazy">
+      <span>시간 밖으로의 행진<small>아크 · S급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-48" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/48.webp" width="44" height="44" alt="" loading="lazy">
+      <span>심장을 좀먹는 칼<small>아크 · S급 · 기체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-4" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/4.webp" width="44" height="44" alt="" loading="lazy">
+      <span>암흑 청춘의 망상<small>아크 · S급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-52" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/52.webp" width="44" height="44" alt="" loading="lazy">
+      <span>연결음이 흐르는 동안<small>아크 · S급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-12" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/12.webp" width="44" height="44" alt="" loading="lazy">
+      <span>염혼의 질주<small>아크 · S급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-2" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/2.webp" width="44" height="44" alt="" loading="lazy">
+      <span>영감 배틀로얄<small>아크 · A급 · 액체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-20" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/20.webp" width="44" height="44" alt="" loading="lazy">
+      <span>영원한 왈츠<small>아크 · S급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-9" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/9.webp" width="44" height="44" alt="" loading="lazy">
+      <span>오라오라!<small>아크 · A급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-31" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/31.webp" width="44" height="44" alt="" loading="lazy">
+      <span>용맹의 솜뭉치<small>아크 · S급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-49" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/49.webp" width="44" height="44" alt="" loading="lazy">
+      <span>원행자의 목소리<small>아크 · S급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-43" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/43.webp" width="44" height="44" alt="" loading="lazy">
+      <span>은하의 찰나<small>아크 · S급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-53" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/53.webp" width="44" height="44" alt="" loading="lazy">
+      <span>점선 너머<small>아크 · S급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-50" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/50.webp" width="44" height="44" alt="" loading="lazy">
+      <span>죄와 벌<small>아크 · S급 · 기체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-11" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/11.webp" width="44" height="44" alt="" loading="lazy">
+      <span>준비, 준비<small>아크 · S급 · 플라스마 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-36" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/36.webp" width="44" height="44" alt="" loading="lazy">
+      <span>착한 강아지의 여행<small>아크 · S급 · 기체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-28" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/28.webp" width="44" height="44" alt="" loading="lazy">
+      <span>폭발 현장<small>아크 · S급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-33" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/33.webp" width="44" height="44" alt="" loading="lazy">
+      <span>현실 도피처<small>아크 · S급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-46" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/46.webp" width="44" height="44" alt="" loading="lazy">
+      <span>홍염의 신기루<small>아크 · S급 · 결합 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-arc-26" aria-pressed="false">
+      <img src="../../site/assets/nte/arcs/26.webp" width="44" height="44" alt="" loading="lazy">
+      <span>휴일<small>아크 · S급 · 고체 아크</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-3" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/3.webp" width="44" height="44" alt="" loading="lazy">
+      <span>디아볼로스<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-4" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/4.webp" width="44" height="44" alt="" loading="lazy">
+      <span>숲속 반딧불의 마음<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-10" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/10.webp" width="44" height="44" alt="" loading="lazy">
+      <span>스트리트 복서<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-2" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/2.webp" width="44" height="44" alt="" loading="lazy">
+      <span>악마의 피: 저주<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-5" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/5.webp" width="44" height="44" alt="" loading="lazy">
+      <span>왕국 수호자<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-9" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/9.webp" width="44" height="44" alt="" loading="lazy">
+      <span>음속 블루 고슴도치<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-6" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/6.webp" width="44" height="44" alt="" loading="lazy">
+      <span>잃어버린 빛<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-12" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/12.webp" width="44" height="44" alt="" loading="lazy">
+      <span>작은 대모험<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-1" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/1.webp" width="44" height="44" alt="" loading="lazy">
+      <span>진홍: 쌍둥이 나비<small>카트리지</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="cartridge-11" aria-pressed="false">
+      <img src="../../site/assets/nte/cartridges/11.webp" width="44" height="44" alt="" loading="lazy">
+      <span>티아의 심야 선술집<small>카트리지</small></span>
+    </button></li></ul>
+      </section>
+      <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
+        <div class="equipment-results-header">
+          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
+        </div>
+        <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>
+        <ul class="equipment-matches" data-equipment-matches></ul>
+      </section>
+    </div>
+    <script type="application/json" data-equipment-data>{"categories":{"weapon":"아크","cartridge":"카트리지"},"characters":{"exe":{"id":"exe","name":"Exe","image":"../../site/assets/nte/characters/exe.webp","href":"../../games/nte/characters/exe/index.html"},"elyms":{"id":"elyms","name":"엘림","image":"../../site/assets/nte/characters/elyms.webp","href":"../../games/nte/characters/elyms/index.html"},"akane-rin":{"id":"akane-rin","name":"아카네 린","image":"../../site/assets/nte/characters/akane-rin.webp","href":"../../games/nte/characters/akane-rin/index.html"},"raven":{"id":"raven","name":"레이븐","image":"../../site/assets/nte/characters/raven.webp","href":"../../games/nte/characters/raven/index.html"},"zankou":{"id":"zankou","name":"잔홍","image":"../../site/assets/nte/characters/zankou.webp","href":"../../games/nte/characters/zankou/index.html"},"linko":{"id":"linko","name":"링코","image":"../../site/assets/nte/characters/linko.webp","href":"../../games/nte/characters/linko/index.html"},"shinku":{"id":"shinku","name":"신쿠","image":"../../site/assets/nte/characters/shinku.webp","href":"../../games/nte/characters/shinku/index.html"},"iroi":{"id":"iroi","name":"일로이","image":"../../site/assets/nte/characters/iroi.webp","href":"../../games/nte/characters/iroi/index.html"},"chaos":{"id":"chaos","name":"카오스","image":"../../site/assets/nte/characters/chaos.webp","href":"../../games/nte/characters/chaos/index.html"},"aurelia":{"id":"aurelia","name":"우미츠키","image":"../../site/assets/nte/characters/aurelia.webp","href":"../../games/nte/characters/aurelia/index.html"},"adler":{"id":"adler","name":"아들러","image":"../../site/assets/nte/characters/adler.webp","href":"../../games/nte/characters/adler/index.html"},"baicang":{"id":"baicang","name":"백장","image":"../../site/assets/nte/characters/baicang.webp","href":"../../games/nte/characters/baicang/index.html"},"chiz":{"id":"chiz","name":"치즈","image":"../../site/assets/nte/characters/chiz.webp","href":"../../games/nte/characters/chiz/index.html"},"daffodill":{"id":"daffodill","name":"다포딜","image":"../../site/assets/nte/characters/daffodill.webp","href":"../../games/nte/characters/daffodill/index.html"},"edgar":{"id":"edgar","name":"에드가","image":"../../site/assets/nte/characters/edgar.webp","href":"../../games/nte/characters/edgar/index.html"},"fadia":{"id":"fadia","name":"파디아","image":"../../site/assets/nte/characters/fadia.webp","href":"../../games/nte/characters/fadia/index.html"},"zero":{"id":"zero","name":"제로","image":"../../site/assets/nte/characters/zero.webp","href":"../../games/nte/characters/zero/index.html"},"haniel":{"id":"haniel","name":"하니엘","image":"../../site/assets/nte/characters/haniel.webp","href":"../../games/nte/characters/haniel/index.html"},"hathor":{"id":"hathor","name":"하토르","image":"../../site/assets/nte/characters/hathor.webp","href":"../../games/nte/characters/hathor/index.html"},"hotori":{"id":"hotori","name":"호토리","image":"../../site/assets/nte/characters/hotori.webp","href":"../../games/nte/characters/hotori/index.html"},"jiuyuan":{"id":"jiuyuan","name":"구원","image":"../../site/assets/nte/characters/jiuyuan.webp","href":"../../games/nte/characters/jiuyuan/index.html"},"lacrimosa":{"id":"lacrimosa","name":"라크리모사","image":"../../site/assets/nte/characters/lacrimosa.webp","href":"../../games/nte/characters/lacrimosa/index.html"},"mint":{"id":"mint","name":"민트","image":"../../site/assets/nte/characters/mint.webp","href":"../../games/nte/characters/mint/index.html"},"nanally":{"id":"nanally","name":"나나리","image":"../../site/assets/nte/characters/nanally.webp","href":"../../games/nte/characters/nanally/index.html"},"sakiri":{"id":"sakiri","name":"사키리","image":"../../site/assets/nte/characters/sakiri.webp","href":"../../games/nte/characters/sakiri/index.html"},"skia":{"id":"skia","name":"스키아","image":"../../site/assets/nte/characters/skia.webp","href":"../../games/nte/characters/skia/index.html"}},"items":[{"id":"weapon-arc-15","kind":"weapon","name":"고래의 노래","image":"../../site/assets/nte/arcs/15.webp","detail":"S급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"hathor","recommendations":[{"name":"고래의 노래","detail":"","suffix":"?weapon=arc-15#weapons"}]}]},{"id":"weapon-arc-6","kind":"weapon","name":"광속의 솜뭉치","image":"../../site/assets/nte/arcs/6.webp","detail":"S급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"daffodill","recommendations":[{"name":"광속의 솜뭉치","detail":"","suffix":"?weapon=arc-6#weapons"}]},{"character":"lacrimosa","recommendations":[{"name":"광속의 솜뭉치","detail":"","suffix":"?weapon=arc-6#weapons"}]},{"character":"mint","recommendations":[{"name":"광속의 솜뭉치","detail":"","suffix":"?weapon=arc-6#weapons"}]},{"character":"akane-rin","recommendations":[{"name":"광속의 솜뭉치","detail":"","suffix":"?weapon=arc-6#weapons"}]},{"character":"iroi","recommendations":[{"name":"광속의 솜뭉치","detail":"","suffix":"?weapon=arc-6#weapons"}]}]},{"id":"weapon-arc-24","kind":"weapon","name":"광폭의 솜뭉치","image":"../../site/assets/nte/arcs/24.webp","detail":"S급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"shinku","recommendations":[{"name":"광폭의 솜뭉치","detail":"","suffix":"?weapon=arc-24#weapons"}]},{"character":"chaos","recommendations":[{"name":"광폭의 솜뭉치","detail":"","suffix":"?weapon=arc-24#weapons"}]}]},{"id":"weapon-arc-47","kind":"weapon","name":"금기의 문","image":"../../site/assets/nte/arcs/47.webp","detail":"S급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"iroi","recommendations":[{"name":"금기의 문","detail":"","suffix":"?weapon=arc-47#weapons"}]}]},{"id":"weapon-arc-41","kind":"weapon","name":"기민의 솜뭉치","image":"../../site/assets/nte/arcs/41.webp","detail":"S급 · 기체 아크","aliases":["기체 아크"],"matches":[{"character":"raven","recommendations":[{"name":"기민의 솜뭉치","detail":"","suffix":"?weapon=arc-41#weapons"}]},{"character":"zankou","recommendations":[{"name":"기민의 솜뭉치","detail":"","suffix":"?weapon=arc-41#weapons"}]}]},{"id":"weapon-arc-51","kind":"weapon","name":"달의 대척점","image":"../../site/assets/nte/arcs/51.webp","detail":"S급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"akane-rin","recommendations":[{"name":"달의 대척점","detail":"","suffix":"?weapon=arc-51#weapons"}]}]},{"id":"weapon-arc-17","kind":"weapon","name":"동백꽃 모임","image":"../../site/assets/nte/arcs/17.webp","detail":"S급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"baicang","recommendations":[{"name":"동백꽃 모임","detail":"","suffix":"?weapon=arc-17#weapons"}]}]},{"id":"weapon-arc-7","kind":"weapon","name":"뒤틀린 도시의 부름","image":"../../site/assets/nte/arcs/7.webp","detail":"A급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"edgar","recommendations":[{"name":"뒤틀린 도시의 부름","detail":"","suffix":"?weapon=arc-7#weapons"}]}]},{"id":"weapon-arc-22","kind":"weapon","name":"때는 온다","image":"../../site/assets/nte/arcs/22.webp","detail":"A급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"baicang","recommendations":[{"name":"때는 온다","detail":"","suffix":"?weapon=arc-22#weapons"}]},{"character":"shinku","recommendations":[{"name":"때는 온다","detail":"","suffix":"?weapon=arc-22#weapons"}]},{"character":"chaos","recommendations":[{"name":"때는 온다","detail":"","suffix":"?weapon=arc-22#weapons"}]}]},{"id":"weapon-arc-8","kind":"weapon","name":"마지막 장미","image":"../../site/assets/nte/arcs/8.webp","detail":"S급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"lacrimosa","recommendations":[{"name":"마지막 장미","detail":"","suffix":"?weapon=arc-8#weapons"}]},{"character":"akane-rin","recommendations":[{"name":"마지막 장미","detail":"","suffix":"?weapon=arc-8#weapons"}]}]},{"id":"weapon-arc-45","kind":"weapon","name":"만인의 갈망","image":"../../site/assets/nte/arcs/45.webp","detail":"S급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"chaos","recommendations":[{"name":"만인의 갈망","detail":"","suffix":"?weapon=arc-45#weapons"}]}]},{"id":"weapon-arc-40","kind":"weapon","name":"말하기 어려운 마음","image":"../../site/assets/nte/arcs/40.webp","detail":"A급 · 기체 아크","aliases":["기체 아크"],"matches":[{"character":"sakiri","recommendations":[{"name":"말하기 어려운 마음","detail":"","suffix":"?weapon=arc-40#weapons"}]}]},{"id":"weapon-arc-21","kind":"weapon","name":"망할 인연","image":"../../site/assets/nte/arcs/21.webp","detail":"A급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"adler","recommendations":[{"name":"망할 인연","detail":"","suffix":"?weapon=arc-21#weapons"}]},{"character":"fadia","recommendations":[{"name":"망할 인연","detail":"","suffix":"?weapon=arc-21#weapons"}]}]},{"id":"weapon-arc-39","kind":"weapon","name":"머리 조심","image":"../../site/assets/nte/arcs/39.webp","detail":"A급 · 기체 아크","aliases":["기체 아크"],"matches":[{"character":"raven","recommendations":[{"name":"머리 조심","detail":"","suffix":"?weapon=arc-39#weapons"}]},{"character":"skia","recommendations":[{"name":"머리 조심","detail":"","suffix":"?weapon=arc-39#weapons"}]},{"character":"zankou","recommendations":[{"name":"머리 조심","detail":"","suffix":"?weapon=arc-39#weapons"}]}]},{"id":"weapon-arc-16","kind":"weapon","name":"물망산","image":"../../site/assets/nte/arcs/16.webp","detail":"A급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"adler","recommendations":[{"name":"물망산","detail":"","suffix":"?weapon=arc-16#weapons"}]}]},{"id":"weapon-arc-14","kind":"weapon","name":"불굴의 솜뭉치","image":"../../site/assets/nte/arcs/14.webp","detail":"S급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"nanally","recommendations":[{"name":"불굴의 솜뭉치","detail":"","suffix":"?weapon=arc-14#weapons"}]},{"character":"linko","recommendations":[{"name":"불굴의 솜뭉치","detail":"","suffix":"?weapon=arc-14#weapons"}]},{"character":"aurelia","recommendations":[{"name":"불굴의 솜뭉치","detail":"","suffix":"?weapon=arc-14#weapons"}]},{"character":"hathor","recommendations":[{"name":"불굴의 솜뭉치","detail":"","suffix":"?weapon=arc-14#weapons"}]},{"character":"exe","recommendations":[{"name":"불굴의 솜뭉치","detail":"","suffix":"?weapon=arc-14#weapons"}]}]},{"id":"weapon-arc-1","kind":"weapon","name":"빛나는 나날","image":"../../site/assets/nte/arcs/1.webp","detail":"A급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"daffodill","recommendations":[{"name":"빛나는 나날","detail":"","suffix":"?weapon=arc-1#weapons"}]},{"character":"lacrimosa","recommendations":[{"name":"빛나는 나날","detail":"","suffix":"?weapon=arc-1#weapons"}]},{"character":"mint","recommendations":[{"name":"빛나는 나날","detail":"","suffix":"?weapon=arc-1#weapons"}]},{"character":"akane-rin","recommendations":[{"name":"빛나는 나날","detail":"","suffix":"?weapon=arc-1#weapons"}]}]},{"id":"weapon-arc-38","kind":"weapon","name":"생각하는 고양이","image":"../../site/assets/nte/arcs/38.webp","detail":"S급 · 기체 아크","aliases":["기체 아크"],"matches":[{"character":"chiz","recommendations":[{"name":"생각하는 고양이","detail":"","suffix":"?weapon=arc-38#weapons"}]}]},{"id":"weapon-arc-44","kind":"weapon","name":"세상을 뒤흔든 비","image":"../../site/assets/nte/arcs/44.webp","detail":"S급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"elyms","recommendations":[{"name":"세상을 뒤흔든 비","detail":"","suffix":"?weapon=arc-44#weapons"}]},{"character":"zero","recommendations":[{"name":"세상을 뒤흔든 비","detail":"","suffix":"?weapon=arc-44#weapons"}]},{"character":"hotori","recommendations":[{"name":"세상을 뒤흔든 비","detail":"","suffix":"?weapon=arc-44#weapons"}]}]},{"id":"weapon-arc-32","kind":"weapon","name":"시간 도둑","image":"../../site/assets/nte/arcs/32.webp","detail":"A급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"haniel","recommendations":[{"name":"시간 도둑","detail":"","suffix":"?weapon=arc-32#weapons"}]}]},{"id":"weapon-arc-34","kind":"weapon","name":"시간 밖으로의 행진","image":"../../site/assets/nte/arcs/34.webp","detail":"S급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"hotori","recommendations":[{"name":"시간 밖으로의 행진","detail":"","suffix":"?weapon=arc-34#weapons"}]}]},{"id":"weapon-arc-48","kind":"weapon","name":"심장을 좀먹는 칼","image":"../../site/assets/nte/arcs/48.webp","detail":"S급 · 기체 아크","aliases":["기체 아크"],"matches":[{"character":"zankou","recommendations":[{"name":"심장을 좀먹는 칼","detail":"","suffix":"?weapon=arc-48#weapons"}]}]},{"id":"weapon-arc-4","kind":"weapon","name":"암흑 청춘의 망상","image":"../../site/assets/nte/arcs/4.webp","detail":"S급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"daffodill","recommendations":[{"name":"암흑 청춘의 망상","detail":"","suffix":"?weapon=arc-4#weapons"}]},{"character":"lacrimosa","recommendations":[{"name":"암흑 청춘의 망상","detail":"","suffix":"?weapon=arc-4#weapons"}]}]},{"id":"weapon-arc-52","kind":"weapon","name":"연결음이 흐르는 동안","image":"../../site/assets/nte/arcs/52.webp","detail":"S급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"elyms","recommendations":[{"name":"연결음이 흐르는 동안","detail":"","suffix":"?weapon=arc-52#weapons"}]}]},{"id":"weapon-arc-12","kind":"weapon","name":"염혼의 질주","image":"../../site/assets/nte/arcs/12.webp","detail":"S급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"hathor","recommendations":[{"name":"염혼의 질주","detail":"","suffix":"?weapon=arc-12#weapons"}]}]},{"id":"weapon-arc-2","kind":"weapon","name":"영감 배틀로얄","image":"../../site/assets/nte/arcs/2.webp","detail":"A급 · 액체 아크","aliases":["액체 아크"],"matches":[{"character":"mint","recommendations":[{"name":"영감 배틀로얄","detail":"","suffix":"?weapon=arc-2#weapons"}]},{"character":"edgar","recommendations":[{"name":"영감 배틀로얄","detail":"","suffix":"?weapon=arc-2#weapons"}]}]},{"id":"weapon-arc-20","kind":"weapon","name":"영원한 왈츠","image":"../../site/assets/nte/arcs/20.webp","detail":"S급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"fadia","recommendations":[{"name":"영원한 왈츠","detail":"","suffix":"?weapon=arc-20#weapons"}]}]},{"id":"weapon-arc-9","kind":"weapon","name":"오라오라!","image":"../../site/assets/nte/arcs/9.webp","detail":"A급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"nanally","recommendations":[{"name":"오라오라!","detail":"","suffix":"?weapon=arc-9#weapons"}]},{"character":"exe","recommendations":[{"name":"오라오라!","detail":"","suffix":"?weapon=arc-9#weapons"}]}]},{"id":"weapon-arc-31","kind":"weapon","name":"용맹의 솜뭉치","image":"../../site/assets/nte/arcs/31.webp","detail":"S급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"jiuyuan","recommendations":[{"name":"용맹의 솜뭉치","detail":"","suffix":"?weapon=arc-31#weapons"}]},{"character":"zero","recommendations":[{"name":"용맹의 솜뭉치","detail":"","suffix":"?weapon=arc-31#weapons"}]},{"character":"hotori","recommendations":[{"name":"용맹의 솜뭉치","detail":"","suffix":"?weapon=arc-31#weapons"}]}]},{"id":"weapon-arc-49","kind":"weapon","name":"원행자의 목소리","image":"../../site/assets/nte/arcs/49.webp","detail":"S급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"linko","recommendations":[{"name":"원행자의 목소리","detail":"","suffix":"?weapon=arc-49#weapons"}]}]},{"id":"weapon-arc-43","kind":"weapon","name":"은하의 찰나","image":"../../site/assets/nte/arcs/43.webp","detail":"S급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"aurelia","recommendations":[{"name":"은하의 찰나","detail":"","suffix":"?weapon=arc-43#weapons"}]}]},{"id":"weapon-arc-53","kind":"weapon","name":"점선 너머","image":"../../site/assets/nte/arcs/53.webp","detail":"S급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"exe","recommendations":[{"name":"점선 너머","detail":"","suffix":"?weapon=arc-53#weapons"}]}]},{"id":"weapon-arc-50","kind":"weapon","name":"죄와 벌","image":"../../site/assets/nte/arcs/50.webp","detail":"S급 · 기체 아크","aliases":["기체 아크"],"matches":[{"character":"raven","recommendations":[{"name":"죄와 벌","detail":"","suffix":"?weapon=arc-50#weapons"}]}]},{"id":"weapon-arc-11","kind":"weapon","name":"준비, 준비","image":"../../site/assets/nte/arcs/11.webp","detail":"S급 · 플라스마 아크","aliases":["플라스마 아크"],"matches":[{"character":"nanally","recommendations":[{"name":"준비, 준비","detail":"","suffix":"?weapon=arc-11#weapons"}]},{"character":"linko","recommendations":[{"name":"준비, 준비","detail":"","suffix":"?weapon=arc-11#weapons"}]},{"character":"aurelia","recommendations":[{"name":"준비, 준비","detail":"","suffix":"?weapon=arc-11#weapons"}]},{"character":"exe","recommendations":[{"name":"준비, 준비","detail":"","suffix":"?weapon=arc-11#weapons"}]}]},{"id":"weapon-arc-36","kind":"weapon","name":"착한 강아지의 여행","image":"../../site/assets/nte/arcs/36.webp","detail":"S급 · 기체 아크","aliases":["기체 아크"],"matches":[{"character":"sakiri","recommendations":[{"name":"착한 강아지의 여행","detail":"","suffix":"?weapon=arc-36#weapons"}]}]},{"id":"weapon-arc-28","kind":"weapon","name":"폭발 현장","image":"../../site/assets/nte/arcs/28.webp","detail":"S급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"elyms","recommendations":[{"name":"폭발 현장","detail":"","suffix":"?weapon=arc-28#weapons"}]},{"character":"haniel","recommendations":[{"name":"폭발 현장","detail":"","suffix":"?weapon=arc-28#weapons"}]}]},{"id":"weapon-arc-33","kind":"weapon","name":"현실 도피처","image":"../../site/assets/nte/arcs/33.webp","detail":"S급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"jiuyuan","recommendations":[{"name":"현실 도피처","detail":"","suffix":"?weapon=arc-33#weapons"}]}]},{"id":"weapon-arc-46","kind":"weapon","name":"홍염의 신기루","image":"../../site/assets/nte/arcs/46.webp","detail":"S급 · 결합 아크","aliases":["결합 아크"],"matches":[{"character":"shinku","recommendations":[{"name":"홍염의 신기루","detail":"","suffix":"?weapon=arc-46#weapons"}]}]},{"id":"weapon-arc-26","kind":"weapon","name":"휴일","image":"../../site/assets/nte/arcs/26.webp","detail":"S급 · 고체 아크","aliases":["고체 아크"],"matches":[{"character":"zero","recommendations":[{"name":"휴일","detail":"","suffix":"?weapon=arc-26#weapons"}]}]},{"id":"cartridge-3","kind":"cartridge","name":"디아볼로스","image":"../../site/assets/nte/cartridges/3.webp","detail":"","aliases":[],"matches":[{"character":"daffodill","recommendations":[{"name":"무각성 · 치명 중심","detail":"치명 확률 → 치명 피해 → 붕괴 강도 → 암속성 피해 증강","suffix":"?build=critical#equipment"},{"name":"각성 2회 이상 · 붕괴 중심","detail":"붕괴 강도 → 치명 확률 → 치명 피해 → 암속성 피해 증강","suffix":"?build=break#equipment"}]},{"character":"lacrimosa","recommendations":[{"name":"디아볼로스 · 지속 피해 딜러","detail":"치명 확률 → 암속성 피해 증강 → 치명 피해 → 공격력%","suffix":"?build=console#equipment"}]},{"character":"exe","recommendations":[{"name":"디아볼로스 · 메인 딜러","detail":"암속성 피해 증강 → 치명 확률 → 치명 피해 → 공격력%","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-4","kind":"cartridge","name":"숲속 반딧불의 마음","image":"../../site/assets/nte/cartridges/4.webp","detail":"","aliases":[],"matches":[{"character":"jiuyuan","recommendations":[{"name":"숲속 반딧불의 마음 · 추가 공격 딜러","detail":"치명 확률 → 치명 피해 → 공격력% → 령속성 피해 증강","suffix":"?build=console#equipment"}]},{"character":"nanally","recommendations":[{"name":"숲속 반딧불의 마음 · 추가 공격 딜러","detail":"령속성 피해 증강 → 치명 피해 → 공격력% → 치명 확률","suffix":"?build=console#equipment"}]},{"character":"linko","recommendations":[{"name":"숲속 반딧불의 마음 · 교대 딜러","detail":"령속성 피해 증강 → 치명 피해 → 공격력% → 사이클 강도","suffix":"?build=console#equipment"}]},{"character":"mint","recommendations":[{"name":"숲속 반딧불의 마음 · 교대 딜러","detail":"령속성 피해 증강 → 치명 확률 → 치명 피해 → 공격력%","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-10","kind":"cartridge","name":"스트리트 복서","image":"../../site/assets/nte/cartridges/10.webp","detail":"","aliases":[],"matches":[{"character":"skia","recommendations":[{"name":"스트리트 복서 · 메인 딜러","detail":"상속성 피해 증강 → 치명 피해 → 치명 확률 → 공격력%","suffix":"?build=console#equipment"}]},{"character":"akane-rin","recommendations":[{"name":"스트리트 복서 · 메인 딜러","detail":"치명 피해 → 상속성 피해 증강 → 공격력% → 치명 확률","suffix":"?build=console#equipment"}]},{"character":"chaos","recommendations":[{"name":"스트리트 복서 · 메인 딜러","detail":"상속성 피해 증강 → 치명 피해 → 공격력% → 치명 확률","suffix":"?build=console#equipment"}]},{"character":"hathor","recommendations":[{"name":"스트리트 복서 · 교대 딜러","detail":"상속성 피해 증강 → 치명 피해 → 치명 확률 → 공격력%","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-2","kind":"cartridge","name":"악마의 피: 저주","image":"../../site/assets/nte/cartridges/2.webp","detail":"","aliases":[],"matches":[{"character":"raven","recommendations":[{"name":"악마의 피: 저주 · 메인 딜러","detail":"치명 피해 → 혼속성 피해 증강 → 공격력% → 사이클 강도","suffix":"?build=console#equipment"}]},{"character":"aurelia","recommendations":[{"name":"악마의 피: 저주 · 지속 공격 딜러","detail":"치명 확률 → 공격력% → 혼속성 피해 증강 → 치명 피해","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-5","kind":"cartridge","name":"왕국 수호자","image":"../../site/assets/nte/cartridges/5.webp","detail":"","aliases":[],"matches":[{"character":"adler","recommendations":[{"name":"왕국 수호자 · 보호막","detail":"방어력% → 붕괴 강도 → 사이클 강도","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-9","kind":"cartridge","name":"음속 블루 고슴도치","image":"../../site/assets/nte/cartridges/9.webp","detail":"","aliases":[],"matches":[{"character":"sakiri","recommendations":[{"name":"음속 블루 고슴도치 · 적 제어","detail":"치명 확률 = 치명 피해 → 공격력% → 주속성 피해 증강 → 사이클 강도 = 붕괴 강도","suffix":"?build=console#equipment"}]},{"character":"iroi","recommendations":[{"name":"음속 블루 고슴도치 · 회복","detail":"사이클 강도 → 령속성 피해 증강 → 치명 피해 → 치명 확률 → 공격력%","suffix":"?build=console#equipment"}]},{"character":"haniel","recommendations":[{"name":"음속 블루 고슴도치 · 공격 지원","detail":"치명 확률 → 혼속성 피해 증강 → 치명 피해 → 붕괴 강도","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-6","kind":"cartridge","name":"잃어버린 빛","image":"../../site/assets/nte/cartridges/6.webp","detail":"","aliases":[],"matches":[{"character":"shinku","recommendations":[{"name":"잃어버린 빛 · 메인 딜러","detail":"치명 확률 → 치명 피해 → 공격력% → 빛속성 피해 증강","suffix":"?build=console#equipment"}]},{"character":"elyms","recommendations":[{"name":"잃어버린 빛 · 공격 지원","detail":"치명 피해 → 빛속성 피해 증강 → 공격력%","suffix":"?build=console#equipment"}]},{"character":"zero","recommendations":[{"name":"세상을 뒤흔든 비 · 사이클","detail":"사이클 강도 → 치명 확률 → 치명 피해 → 공격력%","suffix":"?build=cycle#equipment"},{"name":"휴일 · 치명","detail":"치명 확률 → 치명 피해 → 공격력%","suffix":"?build=critical#equipment"}]},{"character":"chiz","recommendations":[{"name":"잃어버린 빛 · 메인 딜러","detail":"빛속성 피해 증강 → 치명 피해 → 공격력%","suffix":"?build=console#equipment"}]},{"character":"hotori","recommendations":[{"name":"잃어버린 빛 · 폭발 피해","detail":"치명 확률 → 빛속성 피해 증강 → 치명 피해 → 공격력%","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-12","kind":"cartridge","name":"작은 대모험","image":"../../site/assets/nte/cartridges/12.webp","detail":"","aliases":[],"matches":[{"character":"fadia","recommendations":[{"name":"작은 대모험 · 피해 분담","detail":"HP% → 정신 피해 증강 → 혼속성 피해 증강","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-1","kind":"cartridge","name":"진홍: 쌍둥이 나비","image":"../../site/assets/nte/cartridges/1.webp","detail":"","aliases":[],"matches":[{"character":"baicang","recommendations":[{"name":"진홍: 쌍둥이 나비 · 지속 피해 딜러","detail":"주속성 피해 증강 → 치명 확률 → 치명 피해 = 공격력% = 붕괴 강도","suffix":"?build=console#equipment"}]},{"character":"zankou","recommendations":[{"name":"진홍: 쌍둥이 나비 · 메인 딜러","detail":"치명 피해 → 사이클 강도 → 주속성 피해 증강 → 치명 확률 → 공격력%","suffix":"?build=console#equipment"}]}]},{"id":"cartridge-11","kind":"cartridge","name":"티아의 심야 선술집","image":"../../site/assets/nte/cartridges/11.webp","detail":"","aliases":[],"matches":[{"character":"edgar","recommendations":[{"name":"티아의 심야 선술집 · 회복 지원","detail":"치료 보너스 → HP% → 사이클 강도 → 붕괴 강도","suffix":"?build=console#equipment"}]}]}]}</script>
+  </div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

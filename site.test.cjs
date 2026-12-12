@@ -51,15 +51,16 @@ for (const page of [bangbooCatalog, 'games/zzz/index.html', 'games/zzz/agents/16
 console.log('PASS squad rules ship as versioned offline assets only on lineup pages');
 const partyGroups = require('./site/party-groups.json');
 const groupForParty = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group])));
-const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha', 'silverpalace-draws']);
+const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha', 'gacha']);
 for (const doc of docs) {
   for (const related of doc.related || []) assert.ok(known.has(related), `${doc.id} has valid related document ${related}`);
 }
 console.log('PASS archive content has unique IDs, valid related documents and six games');
 
-const archiveToolPages = ['tools/hsr-equipment/index.html', 'tools/hsr-teams/index.html', 'tools/zzz-equipment/index.html', 'tools/silverpalace-draws/index.html'];
+const equipmentGames = ['hsr', 'zzz', 'genshin', 'wuwa', 'nte'];
+const archiveToolPages = ['tools/hsr-teams/index.html', ...equipmentGames.map(id => `tools/${id}-equipment/index.html`)];
 const registeredPages = [...registered.values()].flatMap(catalog => catalog.profiles.map(page => page.path));
-const pages = ['index.html', 'search/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
+const pages = ['index.html', 'search/index.html', 'tools/index.html', 'tools/gacha/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(html.includes('lang="ko"'));
@@ -375,7 +376,7 @@ for (const rarity of [4, 5]) {
   assert.match(filter, new RegExp(`aria-label="${rarity}성"[^>]*>`));
   assertCharacterStars(filter, rarity, `${rarity}-star filter`);
 }
-assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌']);
+assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌', '반디•끝빛', '실향객'].sort());
 for (const doc of previews) {
   const tile = characterTiles.get(doc.id);
   const portrait = assets.characters[doc.upcoming.characterId];
@@ -388,9 +389,25 @@ for (const doc of previews) {
   assert.ok(page.includes('class="character-guide"') && page.includes('aria-label="육성 상세 바로가기"'));
   assert.ok(page.includes(`<h1>${doc.upcoming.name}</h1>`));
   assert.ok(!page.includes('<dt>성급</dt>'), `${doc.id} shows the named rating once, in the shared header`);
+  assert.equal(portrait.name, doc.upcoming.name);
+  if (doc.upcoming.version === '5.0') {
+    const afterflare = doc.id === 'hsr-firefly-afterflare';
+    assert.equal(doc.upcoming.name, afterflare ? '반디•끝빛' : '실향객');
+    assert.equal(doc.upcoming.element, afterflare ? 'fire' : 'physical');
+    assert.equal(doc.upcoming.path, afterflare ? 'finality' : 'harmony');
+    assert.equal(doc.upcoming.rarity, 5);
+    assert.equal(doc.upcoming.released, undefined);
+    assert.equal(doc.upcoming.coneId, undefined);
+    assert.ok(tile.includes('data-preview-version="5.0"') && tile.includes(afterflare ? '반디 이격' : '미샤 이격'));
+    assert.doesNotMatch(page, /id="preview-cone"|<time datetime=|undefined/);
+    for (const source of [portrait, assets.filters['path-finality']]) {
+      assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, source.path))).digest('hex'), source.sha256);
+    }
+    continue;
+  }
+  assert.equal(doc.upcoming.version, '4.8');
   assert.equal(doc.upcoming.released, '2026-12-23');
   assert.ok(page.includes(`<time datetime="${doc.upcoming.released}">`));
-  assert.equal(portrait.name, doc.upcoming.name);
   const cone = require('./site/hsr-upcoming-assets.json').cones[doc.upcoming.coneId];
   assert.equal(cone.characterId, doc.upcoming.characterId);
   assert.equal(assets.cones[doc.upcoming.coneId], undefined);
@@ -706,6 +723,9 @@ const searchByPath = new Map(searchCards.map(([markup, href]) => [href, markup])
 assert.equal(searchByPath.size, searchCards.length, 'search does not duplicate a canonical result');
 const hsrCharacterIds = new Map(profiles.map(profile => [profile.id, profile.characterId]));
 const expectedSearchImages = new Map();
+for (const id of Object.keys(require('./site/endgame.json'))) {
+  expectedSearchImages.set(`games/${id}/endgame/index.html`, [gameImages[id].local]);
+}
 const queryKey = token => token.normalize('NFKC').toLocaleLowerCase('ko');
 for (const doc of docs.filter(item => !groupForParty.has(item.id))) {
   const characterId = doc.upcoming?.characterId || hsrCharacterIds.get(doc.id);
@@ -721,8 +741,9 @@ for (const group of partyGroups) {
 expectedSearchImages.set('tools/aha/index.html', [assets.characters['1511'].path]);
 expectedSearchImages.set('tools/hsr-equipment/index.html', [assets.relicSets['308'].pieces.sphere]);
 expectedSearchImages.set('tools/zzz-equipment/index.html', [require('./site/zzz-catalog-assets.json').engines['13004'].path]);
+for (const game of ['genshin', 'wuwa', 'nte']) expectedSearchImages.set(`tools/${game}-equipment/index.html`, [gameImages[game].local]);
 expectedSearchImages.set('tools/hsr-teams/index.html', ['1204', '1213'].map(id => assets.characters[id].path));
-expectedSearchImages.set('tools/silverpalace-draws/index.html', ['site/assets/silverpalace/items/770002.png']);
+expectedSearchImages.set('tools/gacha/index.html', ['site/assets/silverpalace/items/770002.png']);
 for (const [index, agent] of zzzAgents.entries()) {
   const href = zzzProfilePages[index];
   expectedSearchImages.set(href, [agent.portrait]);
@@ -851,10 +872,21 @@ for (const [index, page] of zzzProfilePages.entries()) {
   assert.doesNotMatch(html, /id="zzz-team-template-|data-zzz-team-ref=/, `${page} recommendations are readable without JS`);
   assert.doesNotMatch(html, /http-equiv="refresh"/, `${page} is a real detail page`);
 }
+const directory = fs.readFileSync('tools/index.html', 'utf8');
+assert.ok(homeOg.includes('href="tools/index.html"') && !homeOg.includes('href="index.html#tools"'));
+assert.equal(games.find(g => g.id === 'silverpalace').compact, '실팰');
+assert.ok(directory.includes('href="../tools/aha/index.html"'));
+assert.equal(searchCards.filter(([markup]) => markup.includes('data-game="all"')).length, 1);
+for (const { id } of games) {
+  const url = 'tools/gacha/index.html?game=' + id;
+  assert.ok(directory.includes('href="../' + url + '"'));
+  assert.ok(fs.readFileSync('games/' + id + '/index.html', 'utf8').includes('href="../../' + url + '"'));
+}
+assert.ok(fs.readFileSync('tools/silverpalace-draws/index.html', 'utf8').includes('tools/gacha/index.html?game=silverpalace'));
 for (const page of archiveToolPages) {
   const game = page.split('/')[1].split('-')[0];
   const gameHub = fs.readFileSync(`games/${game}/index.html`, 'utf8');
-  assert.ok(homeOg.includes(`href="${page}"`), `home links to ${page}`);
+  assert.ok(directory.includes(`href="../${page}"`), `directory links to ${page}`);
   assert.ok(gameHub.includes(`href="../../${page}"`), `${game} catalog links to ${page}`);
   assert.ok(searchPageHtml.includes(`href="../${page}" data-entry data-game="${game}" data-kind="tool"`), `search indexes ${page}`);
   assert.ok(sitemap.includes(`<loc>https://pasame.github.io/fluffy-archive/${page}</loc>`));

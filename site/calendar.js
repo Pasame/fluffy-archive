@@ -399,7 +399,12 @@
     const battleLinks = battles.length ? '<div class="calendar-tooltip-pickups"><strong>이번 회차 보스</strong><div>' +
       battles.map(battle => '<a class="calendar-battle-link" href="' + esc(battle.href) + '">' +
         esc(battle.label) + ' · ' + esc(battle.boss) + '</a>').join('') + '</div></div>' : '';
-    return location + purchase + redemption + battleLinks + (event.rewards?.length
+    const mode = event.endgameMode;
+    const guide = event.type === 'endgame' && ['hsr', 'genshin', 'wuwa', 'nte'].includes(event.game) &&
+      typeof mode === 'string' && /^[a-z]+$/.test(mode) && /^[a-z0-9-]+$/.test(event.id)
+      ? '<a class="calendar-battle-link" href="games/' + event.game + '/endgame/index.html?round=' +
+        event.id + '#' + mode + '">회차 공략 ↗</a>' : '';
+    return location + purchase + redemption + battleLinks + guide + (event.rewards?.length
       ? '<div class="calendar-tooltip-rewards"><strong>보상</strong><div class="calendar-rewards">' + rewardItems(event) + '</div></div>'
       : event.type === 'endgame' ? '<p class="calendar-tooltip-period">보상 미확인</p>' : '');
   }

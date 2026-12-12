@@ -1,5 +1,7 @@
 const { TYPES, DEFAULT_TYPES } = require('./calendar.js');
 const pickups = require('./calendar-pickups.json');
+const modeByEvent = new Map(Object.entries(require('./endgame.json')).flatMap(([game, modes]) =>
+  modes.flatMap(mode => (mode.cycles || []).map(cycle => [game + '/' + cycle.event, mode.id]))));
 const profiles = require('./profiles.json');
 const assets = require('./assets-manifest.json');
 const docs = require('./content.json');
@@ -32,10 +34,14 @@ function pickFields(source, fields) {
 
 function compactEvent(event, featured, catalogs) {
   const entry = pickFields(event, EVENT_FIELDS);
+  const mode = event.type === 'endgame' && modeByEvent.get(event.game + '/' + event.id);
+  if (mode) entry.endgameMode = mode;
   if (event.rewards?.length) {
     entry.rewards = event.rewards.map(reward => pickFields(reward, REWARD_FIELDS));
   }
-  const items = featured || event.pickups;
+  // Only premium rate-ups enter the timeline. Other rewards and roster counts are independent.
+  const items = (featured || event.pickups || []).filter(pickup =>
+    event.type !== 'gacha' || pickup.rarity === 5 || pickup.rarity === 'S');
   if (items?.length) {
     entry.pickups = items.map(pickup => {
       const characterKey = pickup.characterId && `${event.game}-character-${pickup.characterId}`;

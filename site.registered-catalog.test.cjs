@@ -38,6 +38,54 @@ test('원신·이환·명조는 분류별 원본과 대조한 아이콘을 카�
   }
 });
 
+test('명조는 메인 에코 순서와 코스트 조합을 구분하고 모든 화음 이펙트를 실제로 충족한다', () => {
+  const { characters } = require('./site/game-catalogs/wuwa.json');
+  const echoes = new Map(require('./site/catalog-assets/wuwa.json').assets.filter(row => row.path.includes('/echoes/')).map(item => [item.path, item]));
+  const totals = new Map();
+  for (const person of characters.filter(c => c.releaseStatus !== 'upcoming')) {
+    const html = fs.readFileSync(path.join(__dirname, 'games/wuwa/characters', person.id, 'index.html'), 'utf8');
+    const choices = new Set();
+    for (const build of person.builds) {
+      const key = `${person.id}/${build.id}`;
+      const slots = build.slots;
+      assert.equal(slots.length, 5, key);
+      assert.equal(new Set(slots.map(s => s.name)).size, 5, key);
+      const wanted = build.name.split(' + ').flatMap(text => {
+        const [, name, count] = text.match(/^(.+) (\d)세트$/);
+        return Array(Number(count)).fill(name);
+      });
+      const selected = slots.map(slot => {
+        const asset = echoes.get(slot.image);
+        assert.equal(asset.name, slot.name, key);
+        assert.equal(asset.cost, slot.cost, key);
+        assert.ok([1, 3, 4].includes(asset.cost), key);
+        const harmony = slot.harmony || wanted[0];
+        assert.ok(asset.harmonies.includes(harmony), key + ' ' + harmony);
+        return harmony;
+      });
+      assert.deepEqual(selected.sort(), wanted.sort(), key);
+      const pattern = slots.map(s => s.cost).sort((a, b) => b - a).join('');
+      totals.set(pattern, (totals.get(pattern) || 0) + 1);
+      const panel = html.split(`id="build-equipment-${build.id}"`)[1].split('</ul>')[0];
+      assert.ok(panel.includes(`data-echo-pattern="${pattern}"`), key);
+      assert.ok(panel.includes(`메인 · ${slots[0].cost}코`), key);
+      assert.deepEqual([...panel.matchAll(/src="[^"]*\/echoes\/(\d+\.webp)"/g)].map(m => m[1]), slots.map(s => path.basename(s.image)), key);
+      if (person.builds.length > 1) {
+        assert.ok(build.usage && !choices.has(pattern + build.usage), key);
+        choices.add(pattern + build.usage);
+        assert.ok(html.includes(`data-build-choice="${build.id}"`) && html.includes(build.usage), key);
+        if (!build.targetStats?.length) assert.ok(build.targetStatsNote && html.includes(build.targetStatsNote), key);
+      }
+    }
+  }
+  assert.deepEqual([...totals.keys()].sort(), ['33111', '43311', '44111']);
+  for (const id of ['lily', 'suisui']) {
+    const builds = characters.find(row => row.id === id).builds;
+    assert.deepEqual(builds[0].slots.map(s => s.cost), [3, 4, 3, 1, 1]);
+    assert.ok(builds.some(b => b.slots.map(s => s.cost).join('') === '33111'));
+  }
+});
+
 test('출시 캐릭터별 초상·장비·스킬 원본과 해시가 일치하고 모든 기본 편성을 열 수 있다', () => {
   for (const game of ['genshin', 'wuwa', 'nte']) {
     const data = require(`./site/game-catalogs/${game}.json`);

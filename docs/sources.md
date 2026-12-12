@@ -9,10 +9,18 @@
 | 확인할 내용 | 자료 |
 | --- | --- |
 | 지급 기간·보상 수량·공식 행사 | [게임별 공지와 보상](../site/calendar.json) |
-| 픽업 대상·이미지 | [캐릭터와 무기](../site/calendar-pickups.json) |
+| 픽업 대상·이미지 | [5성·S급 캐릭터와 장비](../site/calendar-pickups.json) |
 | 리딤코드·사용 기한 | [배포처와 만료 시각](../site/redeem-codes.json) |
 
 기한이 공개되지 않은 코드는 `~??/??`로 표시합니다. 코드 배포처를 대조해도 계정별 사용 이력과 서버 제한에 따라 교환이 달라질 수 있습니다.
+
+## 게임 도구와 엔드 콘텐츠
+
+- [한정 뽑기·교환 한도·중복 환급과 게임별 근거](../site/draw-rules.json) · [실팰 한정 개막 기준](../site/silver-palace.json)
+- [회차별 전투·보상·공식 공지와 공략](../site/endgame.json) · [보스 이미지 원본과 해시](../site/endgame-images.json)
+- [원신·명조·이환 파티 분류](../site/party-categories.json)와 [캐릭터별 세팅·편성 원본](../site/game-catalogs)
+- 스타레일 [5.0 예고](https://www.hoyolab.com/article/47710157) · [반디•끝빛](https://www.hoyolab.com/article/47766117?lang=ko-kr) · [실향객](https://www.hoyolab.com/article/47766653?lang=ko-kr). 별칭은 검색에만 사용합니다.
+- 명조 [에코별 코스트와 화음](https://wuwabase.com/database/echoes/) · [릴리](https://wuwabase.com/build/lily/) · [수수](https://gamepclog.tistory.com/48) · [경연](https://gamepclog.tistory.com/46) · [금희](https://www.prydwen.gg/wuthering-waves/characters/jinhsi). 기본·대안별 전체 자료는 [명조 원본](../site/game-catalogs/wuwa.json)의 `builds[].sources`와 각 목표 스탯에서 확인합니다.
 
 ## 캐릭터와 편성
 

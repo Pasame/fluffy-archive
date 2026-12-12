@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,7 +232,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=d7c7c5dfa3b5"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=9b662b100d29"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -1260,7 +1263,8 @@ small.zzz-bangboo-inline-condition { display: block; }
 .zzz-room-planner__team [data-zzz-squad-count]:empty { display: none; }
 </style>
     <link rel="stylesheet" href="../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
-    <script src="../../../site/app.js?v=5270421f591e" defer></script>
+
+    <script src="../../../site/app.js?v=d9f496476435" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1271,7 +1275,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../index.html#tools">도구</a>
+          <a href="../../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -2830,7 +2834,7 @@ small.zzz-bangboo-inline-condition { display: block; }
   </div><a class="text-link zzz-boss-list-link" href="#zzz-boss-list">보스 목록으로 ↑</a></section><script type="application/json" data-zzz-boss-routes>{"infernal-revenant":"../../../games/zzz/bosses/infernal-revenant/index.html","kusarikku":"../../../games/zzz/bosses/kusarikku/index.html","scorched-phaethon":"../../../games/zzz/bosses/scorched-phaethon/index.html","integrated-girtablullu":"../../../games/zzz/bosses/integrated-girtablullu/index.html","haytor":"../../../games/zzz/bosses/haytor/index.html","airspace-sentinel":"../../../games/zzz/bosses/airspace-sentinel/index.html","conqueror":"../../../games/zzz/bosses/conqueror/index.html","miasmic-terror-raptor":"../../../games/zzz/bosses/miasmic-terror-raptor/index.html","miasmic-thracian":"../../../games/zzz/bosses/miasmic-thracian/index.html","enemy-30003":"../../../games/zzz/bosses/enemy-30003/index.html","enemy-30004":"../../../games/zzz/bosses/enemy-30004/index.html","enemy-30005":"../../../games/zzz/bosses/enemy-30005/index.html","enemy-30006":"../../../games/zzz/bosses/enemy-30006/index.html","enemy-30007":"../../../games/zzz/bosses/enemy-30007/index.html","enemy-30008":"../../../games/zzz/bosses/enemy-30008/index.html","enemy-30009":"../../../games/zzz/bosses/enemy-30009/index.html","enemy-30010":"../../../games/zzz/bosses/enemy-30010/index.html","enemy-30011":"../../../games/zzz/bosses/enemy-30011/index.html","enemy-30012":"../../../games/zzz/bosses/enemy-30012/index.html","enemy-30013":"../../../games/zzz/bosses/enemy-30013/index.html","enemy-30014":"../../../games/zzz/bosses/enemy-30014/index.html","enemy-30015":"../../../games/zzz/bosses/enemy-30015/index.html","enemy-30019":"../../../games/zzz/bosses/enemy-30019/index.html","enemy-30020":"../../../games/zzz/bosses/enemy-30020/index.html","enemy-30021":"../../../games/zzz/bosses/enemy-30021/index.html","enemy-30022":"../../../games/zzz/bosses/enemy-30022/index.html","enemy-30023":"../../../games/zzz/bosses/enemy-30023/index.html","enemy-30024":"../../../games/zzz/bosses/enemy-30024/index.html","enemy-30026":"../../../games/zzz/bosses/enemy-30026/index.html","enemy-30027":"../../../games/zzz/bosses/enemy-30027/index.html","enemy-30030":"../../../games/zzz/bosses/enemy-30030/index.html","enemy-30031":"../../../games/zzz/bosses/enemy-30031/index.html","enemy-30032":"../../../games/zzz/bosses/enemy-30032/index.html","enemy-30033":"../../../games/zzz/bosses/enemy-30033/index.html","enemy-30034":"../../../games/zzz/bosses/enemy-30034/index.html","enemy-30035":"../../../games/zzz/bosses/enemy-30035/index.html","enemy-30037":"../../../games/zzz/bosses/enemy-30037/index.html","enemy-30038":"../../../games/zzz/bosses/enemy-30038/index.html","enemy-30040":"../../../games/zzz/bosses/enemy-30040/index.html","enemy-30041":"../../../games/zzz/bosses/enemy-30041/index.html","enemy-30042":"../../../games/zzz/bosses/enemy-30042/index.html","enemy-30044":"../../../games/zzz/bosses/enemy-30044/index.html","enemy-30045":"../../../games/zzz/bosses/enemy-30045/index.html","enemy-30046":"../../../games/zzz/bosses/enemy-30046/index.html","enemy-30047":"../../../games/zzz/bosses/enemy-30047/index.html","enemy-30049":"../../../games/zzz/bosses/enemy-30049/index.html","enemy-30050":"../../../games/zzz/bosses/enemy-30050/index.html","enemy-30051":"../../../games/zzz/bosses/enemy-30051/index.html","enemy-30053":"../../../games/zzz/bosses/enemy-30053/index.html","enemy-30054":"../../../games/zzz/bosses/enemy-30054/index.html","enemy-30056":"../../../games/zzz/bosses/enemy-30056/index.html","enemy-35001":"../../../games/zzz/bosses/enemy-35001/index.html","enemy-40000":"../../../games/zzz/bosses/enemy-40000/index.html","enemy-40001":"../../../games/zzz/bosses/enemy-40001/index.html","enemy-40002":"../../../games/zzz/bosses/enemy-40002/index.html","enemy-40003":"../../../games/zzz/bosses/enemy-40003/index.html","enemy-40006":"../../../games/zzz/bosses/enemy-40006/index.html","enemy-40007":"../../../games/zzz/bosses/enemy-40007/index.html","enemy-40008":"../../../games/zzz/bosses/enemy-40008/index.html","enemy-40011":"../../../games/zzz/bosses/enemy-40011/index.html","enemy-40012":"../../../games/zzz/bosses/enemy-40012/index.html","enemy-40014":"../../../games/zzz/bosses/enemy-40014/index.html","enemy-40015":"../../../games/zzz/bosses/enemy-40015/index.html","enemy-200014":"../../../games/zzz/bosses/enemy-200014/index.html","enemy-200015":"../../../games/zzz/bosses/enemy-200015/index.html","enemy-200034":"../../../games/zzz/bosses/enemy-200034/index.html","enemy-200072":"../../../games/zzz/bosses/enemy-200072/index.html","enemy-200073":"../../../games/zzz/bosses/enemy-200073/index.html","enemy-200092":"../../../games/zzz/bosses/enemy-200092/index.html","enemy-200093":"../../../games/zzz/bosses/enemy-200093/index.html","enemy-200172":"../../../games/zzz/bosses/enemy-200172/index.html","enemy-300005":"../../../games/zzz/bosses/enemy-300005/index.html","enemy-300015":"../../../games/zzz/bosses/enemy-300015/index.html","enemy-300022":"../../../games/zzz/bosses/enemy-300022/index.html","enemy-300041":"../../../games/zzz/bosses/enemy-300041/index.html","enemy-300042":"../../../games/zzz/bosses/enemy-300042/index.html","enemy-300051":"../../../games/zzz/bosses/enemy-300051/index.html","enemy-300052":"../../../games/zzz/bosses/enemy-300052/index.html","enemy-300061":"../../../games/zzz/bosses/enemy-300061/index.html","enemy-300062":"../../../games/zzz/bosses/enemy-300062/index.html","enemy-300071":"../../../games/zzz/bosses/enemy-300071/index.html","enemy-300072":"../../../games/zzz/bosses/enemy-300072/index.html","enemy-300081":"../../../games/zzz/bosses/enemy-300081/index.html","enemy-300082":"../../../games/zzz/bosses/enemy-300082/index.html","enemy-300083":"../../../games/zzz/bosses/enemy-300083/index.html","enemy-300121":"../../../games/zzz/bosses/enemy-300121/index.html","enemy-300191":"../../../games/zzz/bosses/enemy-300191/index.html","enemy-300211":"../../../games/zzz/bosses/enemy-300211/index.html","enemy-300301":"../../../games/zzz/bosses/enemy-300301/index.html","enemy-300371":"../../../games/zzz/bosses/enemy-300371/index.html","enemy-300372":"../../../games/zzz/bosses/enemy-300372/index.html","enemy-300391":"../../../games/zzz/bosses/enemy-300391/index.html","enemy-300401":"../../../games/zzz/bosses/enemy-300401/index.html","enemy-300402":"../../../games/zzz/bosses/enemy-300402/index.html","enemy-930166":"../../../games/zzz/bosses/enemy-930166/index.html","enemy-930169":"../../../games/zzz/bosses/enemy-930169/index.html","enemy-930170":"../../../games/zzz/bosses/enemy-930170/index.html","enemy-930175":"../../../games/zzz/bosses/enemy-930175/index.html","enemy-930176":"../../../games/zzz/bosses/enemy-930176/index.html","enemy-40016":"../../../games/zzz/bosses/enemy-40016/index.html","enemy-40017":"../../../games/zzz/bosses/enemy-40017/index.html","newborn-chain":"../../../games/zzz/bosses/newborn-chain/index.html","integrated-kusarikku":"../../../games/zzz/bosses/integrated-kusarikku/index.html","rewritten-truvia":"../../../games/zzz/bosses/rewritten-truvia/index.html","prophet":"../../../games/zzz/bosses/prophet/index.html","doppelganger-kafka":"../../../games/zzz/bosses/doppelganger-kafka/index.html","da-20261120-trial-1":"../../../games/zzz/bosses/infernal-revenant/index.html#da-20261120-trial-1","da-20261120-trial-2":"../../../games/zzz/bosses/kusarikku/index.html#da-20261120-trial-2","da-20261120-trial-3":"../../../games/zzz/bosses/scorched-phaethon/index.html#da-20261120-trial-3","da-20261120-despair-1":"../../../games/zzz/bosses/integrated-girtablullu/index.html#da-20261120-despair-1","sd-20261127-4-front":"../../../games/zzz/bosses/haytor/index.html#sd-20261127-4-front","sd-20261127-4-back":"../../../games/zzz/bosses/airspace-sentinel/index.html#sd-20261127-4-back","sd-20261127-5-1":"../../../games/zzz/bosses/conqueror/index.html#sd-20261127-5-1","sd-20261127-5-2":"../../../games/zzz/bosses/miasmic-terror-raptor/index.html#sd-20261127-5-2","sd-20261127-5-3":"../../../games/zzz/bosses/miasmic-thracian/index.html#sd-20261127-5-3","da-20261202-trial-1":"../../../games/zzz/bosses/newborn-chain/index.html#da-20261202-trial-1","da-20261202-trial-2":"../../../games/zzz/bosses/scorched-phaethon/index.html#da-20261202-trial-2","da-20261202-trial-3":"../../../games/zzz/bosses/enemy-40012/index.html#da-20261202-trial-3","da-20261202-despair-1":"../../../games/zzz/bosses/integrated-kusarikku/index.html#da-20261202-despair-1","sd-20261211-4-front":"../../../games/zzz/bosses/haytor/index.html#sd-20261211-4-front","sd-20261211-4-back":"../../../games/zzz/bosses/enemy-30027/index.html#sd-20261211-4-back","sd-20261211-5-1":"../../../games/zzz/bosses/enemy-30056/index.html#sd-20261211-5-1","sd-20261211-5-2":"../../../games/zzz/bosses/enemy-930169/index.html#sd-20261211-5-2","sd-20261211-5-3":"../../../games/zzz/bosses/airspace-sentinel/index.html#sd-20261211-5-3"}</script></div>
 <script src="../../../site/zzz-bosses.js?v=630c52cdd681" defer></script>
 <script src="../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
-<script src="../../../site/zzz-room-planner.js?v=ba405f150288" defer></script>
+<script src="../../../site/zzz-room-planner.js?v=fb08eddcb2a5" defer></script>
 <script src="../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
 <script src="../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
 <script src="../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>

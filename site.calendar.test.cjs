@@ -273,7 +273,9 @@ const tuning = actualWarps.filter(event => event.id.startsWith('wuwa-38-p2-'));
 assert.equal(tuning.length, 6);
 const [tuningRow] = groupEvents(tuning, stamp('2026-12-03'));
 assert.equal(tuningRow.members.length, 6);
-assert.equal(tuningRow.pickups.length, 12);
+assert.deepEqual(tuningRow.pickups.map(p => p.name).sort(),
+  ['양양·현령', '아득히 푸른 하늘', '수수', '노을에 깃든 이슬', '히유키', '서린 불꽃'].sort(),
+  '명조 여섯 배너를 묶어도 5성 공명자와 무기만 노출한다');
 assert.ok(tuningRow.pickups.every(pickup => pickup.image && fs.existsSync(pickup.image)));
 assert.equal(stamp(tuningRow.end), Date.parse('2026-12-21T04:00:00Z'));
 assert.deepEqual(new Set(data.events.filter(e => e.type === 'pass').map(e => e.game)), new Set(games.map(g => g.id)));
@@ -356,6 +358,8 @@ for (const [id, featured] of Object.entries(pickups)) {
   assert.equal(data.events.find(event => event.id === id)?.type, 'gacha', id);
   for (const pickup of featured) {
     assert.ok(pickup.name, id);
+    const game = data.events.find(e => e.id === id).game;
+    assert.equal(pickup.rarity, ['zzz', 'nte'].includes(game) ? 'S' : 5, id + ' ' + pickup.name);
     if (pickup.image) {
       assert.match(pickup.image, /^site\/assets\//);
       assert.doesNotMatch(pickup.image, /\/games\//, 'a game logo cannot identify a featured item');
@@ -588,6 +592,23 @@ assert.ok(embeddedCalendar.events.every(event => (event.rewards || []).every(rew
 // P1-2: Verified HSR pickup character links in individual and grouped details, while external/non-guide links remain forbidden.
 const embeddedAha = embeddedCalendar.events.find(event => event.id === 'hsr-47-aha');
 const ahaDetails = renderDetails(embeddedAha, games, window);
+assert.deepEqual(embeddedAha.pickups.map(p => p.name), ['에이언즈★아하', '『아하』가 처음 울리는 순간']);
+for (const [id, excluded] of Object.entries({
+  'hsr-47-aha': /아스타|어공|링스|우주 시장 동향/,
+  'hsr-48-ellen': /나타샤|한아|페라|두 사람의 콘서트/,
+  'nte-15-exe': /하니엘|우미츠키|스키아/,
+  'genshin-72-p2-linnea': /일루가|아이노|응광/,
+  'wuwa-38-p2-hiyuki': /단근|설지|연무/,
+  'silverpalace-cinderella': /벤담|퍼소|아르고스/,
+})) {
+  const item = embeddedCalendar.events.find(e => e.id === id);
+  assert.doesNotMatch(renderRow(item, window, games), excluded);
+  assert.doesNotMatch(renderDetails(item, games, window), excluded);
+}
+assert.deepEqual(compactEvent({ type: 'gacha' }, [
+  { name: '등급 미공개' }, { name: '4성', rarity: 4 }, { name: 'A급', rarity: 'A' },
+  { name: '5성', rarity: 5 }, { name: 'S급', rarity: 'S' },
+]).pickups.map(p => p.name), ['5성', 'S급']);
 assert.match(ahaDetails, /href="guides\/hsr-aha\/index\.html"[^>]*>(?:(?!<\/a>).)*에이언즈★아하<\/span><\/a>/, 'individual HSR pickup links verified character guide');
 assert.match(ahaDetails, /<span class="calendar-pickup"><img src="site\/assets\/hsr\/cones\/23065\.png"[^>]*><span>『아하』가 처음 울리는 순간<\/span><\/span>/, 'light cone pickup stays a plain span without a character guide link');
 assert.doesNotMatch(ahaDetails, /href="https?:/, 'external source links remain excluded from details');

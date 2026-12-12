@@ -118,6 +118,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
       data: {
         character: true, search: [profile.name, ...(doc.tags || [])].join(' '), name: profile.name,
         'release-date': releaseDate || '', element: profile.element, path: profile.path, rarity,
+        ...(doc.upcoming ? { 'preview-version': profile.version } : {}),
       },
       portrait: image('characters', profile.characterId, prefix, 'character-portrait', '', 100),
       name: profile.name,
@@ -258,6 +259,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
             if (Boolean(left.upcoming) !== Boolean(right.upcoming)) return left.upcoming ? -1 : 1;
             const a = left.upcoming || profileById.get(left.id);
             const b = right.upcoming || profileById.get(right.id);
+            if (left.upcoming) return b.version.localeCompare(a.version, 'ko', { numeric: true }) || byName(a.name, b.name);
             return (releaseDates[b.characterId] || '').localeCompare(releaseDates[a.characterId] || '') || byName(a.name, b.name);
           });
           const filters = characterFilters[entries[0].game];

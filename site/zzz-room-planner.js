@@ -129,7 +129,8 @@
   const state = { shiyu: saved?.shiyu, trial: saved?.trial };
   const now = Date.now();
   const defaultMode = !activeRotation(rotations, 'shiyu', now) && activeRotation(rotations, 'trial', now) ? 'trial' : 'shiyu';
-  let mode = Object.hasOwn(modes, saved?.mode) ? saved.mode : defaultMode;
+  const linkedMode = new URLSearchParams(location.search).get('mode');
+  let mode = Object.hasOwn(modes, linkedMode) ? linkedMode : Object.hasOwn(modes, saved?.mode) ? saved.mode : defaultMode;
   let timer, round, currentKey;
   const persist = () => {
     try { sessionStorage.setItem(storageKey, JSON.stringify({ mode, ...state })); } catch { /* In-memory fallback. */ }
@@ -366,6 +367,11 @@
 
   for (const button of buttons) button.addEventListener('click', () => {
     mode = button.dataset.zzzRoomMode;
+    if (Object.hasOwn(modes, linkedMode)) {
+      const url = new URL(location.href);
+      url.searchParams.set('mode', mode);
+      try { history.replaceState(history.state, '', url); } catch { /* file URL */ }
+    }
     persist();
     refresh();
   });

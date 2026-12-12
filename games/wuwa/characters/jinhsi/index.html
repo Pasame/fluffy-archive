@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,8 +232,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5">
-    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
 <script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
@@ -243,7 +247,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../index.html#tools">도구</a>
+          <a href="../../../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -296,31 +300,33 @@
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>대검</small></span>
 
   </span></span></h3><p>변주와 공명 해방을 차례로 쓰면 강공격 피해 보너스가 두 번 쌓입니다.</p>
-        <details class="equipment-reason"><summary>효과 자세히</summary><p>Lv.90 부가 능력치 · 크리티컬 피해 +48.60%</p></details></div></div></section><section class="visual-section" id="equipment"><h2>추천 에코</h2><div id="build-equipment-sonata-5" data-build-panel="sonata-5"><h3>빛나는 별 5세트</h3>
-      <p>메인 에코는 용의 별자리. 나머지 네 자리는 같은 화음 이펙트와 코스트를 갖춘 서로 다른 에코로 바꿀 수 있습니다. <small>코스트 합계 12</small></p>
-      <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 에코 주옵션"><li data-registered-slot="echo-1">
-    <span class="profile-gear-slot-label">메인 에코</span>
-    <img src="../../../../site/assets/wuwa/echoes/6000059.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">용의 별자리 · 코스트 4</small>
+        <details class="equipment-reason"><summary>효과 자세히</summary><p>Lv.90 부가 능력치 · 크리티컬 피해 +48.60%</p></details></div></div></section><section class="visual-section" id="equipment"><h2>추천 에코</h2><div class="filter-chips build-choices" role="group" aria-label="추천 에코 세팅"><button type="button" data-build-choice="sonata-5" aria-controls="build-equipment-sonata-5 build-target-sonata-5" aria-pressed="true"><b class="echo-pattern">43311</b> <span>일반</span></button><button type="button" data-build-choice="sonata-5-44111" aria-controls="build-equipment-sonata-5-44111 build-target-sonata-5-44111" aria-pressed="false"><b class="echo-pattern">44111</b> <span>고돌파</span></button></div><div id="build-equipment-sonata-5" data-build-panel="sonata-5"><h3>빛나는 별 5세트</h3>
+      <div class="echo-summary" data-echo-pattern="43311">
+
+        <small>코스트 합계 12/12</small><span>태평성대 사용 시 3코스트는 회절 피해와 공격력%를 하나씩 써 보세요. 피해 보너스가 부족하면 회절 피해 두 개도 좋습니다.</span></div>
+      <ul class="profile-gear-slots echo-slots" style="--gear-columns:5" role="list" aria-label="추천 에코 주옵션"><li data-registered-slot="echo-1">
+    <span class="profile-gear-slot-label">메인 · 4코<span class="sr-only"> 메인 에코</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000059.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">용의 별자리</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>크리티컬 피해</strong>
   </li><li data-registered-slot="echo-2">
-    <span class="profile-gear-slot-label">에코 2</span>
-    <img src="../../../../site/assets/wuwa/echoes/6000058.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">흑월의 야수 · 코스트 3</small>
+    <span class="profile-gear-slot-label">3코<span class="sr-only"> 에코 2</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000058.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">흑월의 야수</small>
     <span class="profile-gear-stat-label">주옵션</span>
-    <strong>공격력% / 회절 피해 보너스</strong>
+    <strong>회절 피해 보너스</strong>
   </li><li data-registered-slot="echo-3">
-    <span class="profile-gear-slot-label">에코 3</span>
-    <img src="../../../../site/assets/wuwa/echoes/6000049.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">경전차 로봇 · 코스트 3</small>
+    <span class="profile-gear-slot-label">3코<span class="sr-only"> 에코 3</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000049.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">경전차 로봇</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>공격력% / 회절 피해 보너스</strong>
   </li><li data-registered-slot="echo-4">
-    <span class="profile-gear-slot-label">에코 4</span>
-    <img src="../../../../site/assets/wuwa/echoes/6000051.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">딩동동 · 코스트 1</small>
+    <span class="profile-gear-slot-label">1코<span class="sr-only"> 에코 4</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000051.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">딩동동</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>공격력%</strong>
   </li><li data-registered-slot="echo-5">
-    <span class="profile-gear-slot-label">에코 5</span>
-    <img src="../../../../site/assets/wuwa/echoes/390070076.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">꾹꾹복어 · 코스트 1</small>
+    <span class="profile-gear-slot-label">1코<span class="sr-only"> 에코 5</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/390070076.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">꾹꾹복어</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>공격력%</strong>
   </li></ul>
@@ -328,14 +334,50 @@
     <h3>공통 부옵션</h3>
     <p data-registered-substat-priority>크리티컬 = 크리티컬 피해 → 공격력% → 공명 스킬 피해 보너스</p>
 
-  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div id="build-target-sonata-5" data-build-panel="sonata-5">
+  </div></div><div id="build-equipment-sonata-5-44111" data-build-panel="sonata-5-44111"><h3>빛나는 별 5세트</h3>
+      <div class="echo-summary" data-echo-pattern="44111">
+
+        <small>코스트 합계 11/12</small><span>3체인 이상이거나 파티 피해 보너스가 많을 때 비교하세요. 크리티컬이 충분하면 두 4코스트 모두 크리티컬 피해를 씁니다.</span></div>
+      <ul class="profile-gear-slots echo-slots" style="--gear-columns:5" role="list" aria-label="추천 에코 주옵션"><li data-registered-slot="echo-1">
+    <span class="profile-gear-slot-label">메인 · 4코<span class="sr-only"> 메인 에코</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000059.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">용의 별자리</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>크리티컬 피해</strong>
+  </li><li data-registered-slot="echo-2">
+    <span class="profile-gear-slot-label">4코<span class="sr-only"> 에코 2</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000045.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">애곡하는 아익스</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>크리티컬 / 크리티컬 피해</strong>
+  </li><li data-registered-slot="echo-3">
+    <span class="profile-gear-slot-label">1코<span class="sr-only"> 에코 3</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000051.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">딩동동</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력%</strong>
+  </li><li data-registered-slot="echo-4">
+    <span class="profile-gear-slot-label">1코<span class="sr-only"> 에코 4</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/390070076.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">꾹꾹복어</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력%</strong>
+  </li><li data-registered-slot="echo-5">
+    <span class="profile-gear-slot-label">1코<span class="sr-only"> 에코 5</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/390070065.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">심판하는 전사</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력%</strong>
+  </li></ul>
+      <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-registered-substat-priority>공명 효율 → 크리티컬 = 크리티컬 피해 → 공격력% → 공명 스킬 피해 보너스 → 공격력 → 공명 해방 피해 보너스</p>
+
+  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="sonata-5" aria-controls="build-equipment-sonata-5 build-target-sonata-5" aria-pressed="true"><b class="echo-pattern">43311</b> <span>일반</span></button><button type="button" data-build-choice="sonata-5-44111" aria-controls="build-equipment-sonata-5-44111 build-target-sonata-5-44111" aria-pressed="false"><b class="echo-pattern">44111</b> <span>고돌파</span></button></div><div id="build-target-sonata-5" data-build-panel="sonata-5">
         <h3 class="sr-only">빛나는 별 5세트 목표 스탯</h3>
         <table class="stat-tier-table">
     <caption class="sr-only">빛나는 별 5세트 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sonata-5-stat-ref-1" href="#build-sonata-5-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-sonata-5-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sonata-5-stat-tooltip-1" role="tooltip">Lv.90 · 0체인 · 파티 편성 후 비전투 상태의 상세 화면 기준.</span></span></span></th></tr></thead>
     <tbody><tr id="build-sonata-5-stat-1"><th scope="row" data-stat-name="크리티컬" id="build-sonata-5-stat-1-name">크리티컬</th><td id="build-sonata-5-stat-1-recommended" data-stat-value="≥ 70%" data-tier="권장">≥ 70%</td><td id="build-sonata-5-stat-1-final" data-stat-value="65~80%+" data-tier="종결">65~80%+</td></tr><tr id="build-sonata-5-stat-2"><th scope="row" data-stat-name="크리티컬 피해" id="build-sonata-5-stat-2-name">크리티컬 피해</th><td id="build-sonata-5-stat-2-recommended" data-stat-value="≥ 275%" data-tier="권장">≥ 275%</td><td id="build-sonata-5-stat-2-final" data-stat-value="210~280%+" data-tier="종결">210~280%+</td></tr><tr id="build-sonata-5-stat-3"><th scope="row" data-stat-name="공명 스킬 피해 보너스" id="build-sonata-5-stat-3-name">공명 스킬 피해 보너스</th><td id="build-sonata-5-stat-3-recommended" data-stat-value="≥ 20%" data-tier="권장">≥ 20%</td><td id="build-sonata-5-stat-3-final" data-tier="종결" class="stat-unlisted" aria-label="공명 스킬 피해 보너스 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-sonata-5-stat-note-1" tabindex="-1"><strong>종결 공통</strong> Lv.90 · 0체인 · 파티 편성 후 비전투 상태의 상세 화면 기준. <a href="#build-sonata-5-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li></ol></details></div></section><details open class="profile-operations" id="operations">
+    <ol><li id="build-sonata-5-stat-note-1" tabindex="-1"><strong>종결 공통</strong> Lv.90 · 0체인 · 파티 편성 후 비전투 상태의 상세 화면 기준. <a href="#build-sonata-5-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li></ol></details></div><div id="build-target-sonata-5-44111" data-build-panel="sonata-5-44111">
+        <h3 class="sr-only">빛나는 별 5세트 목표 스탯</h3>
+        <p class="profile-guide-empty">공개 목표치는 43311 또는 0체인 기준입니다.</p></div></section><details open class="profile-operations" id="operations">
     <summary>스킬 우선순위</summary>
     <div class="skill-guide"><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/wuwa/skills/jinhsi-forte-circuit.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">공명 회로
       </span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/wuwa/skills/jinhsi-resonance-liberation.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">공명 해방
@@ -358,7 +400,7 @@
       </article><article class="registered-team" data-registered-team="team-yuanwu" data-formation-scope="general" id="team-2" data-choice-panel>
       <h3>금희 / 연무 / 파수인</h3>
       <ol class="registered-team-members" style="--registered-team-size:3"><li data-registered-member="jinhsi" data-formation-current><span><img src="../../../../site/assets/wuwa/characters/jinhsi.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>금희</strong><small>현재 캐릭터</small></span><p>공명 스킬 딜러</p></li><li data-registered-member="yuanwu"><a class="text-link" href="../../../../games/wuwa/characters/yuanwu/index.html?formation=team-yuanwu" data-party-member="team-yuanwu:2:yuanwu"><img src="../../../../site/assets/wuwa/characters/yuanwu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>연무</strong><span class="sr-only"> 육성 보기</span></a><p>협동 공격 지원</p></li><li data-registered-member="shorekeeper"><a class="text-link" href="../../../../games/wuwa/characters/shorekeeper/index.html?formation=team-yuanwu" data-party-member="team-yuanwu:3:shorekeeper"><img src="../../../../site/assets/wuwa/characters/shorekeeper.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>파수인</strong><span class="sr-only"> 육성 보기</span></a><p>회복·크리티컬 지원</p></li></ol><p>연무가 설치한 쐐기의 협동 공격으로 금희의 자원 충전을 도우며 파수인이 크리티컬을 높입니다.</p>
-      </article></div></section>
+      </article></div><a class="text-link party-browse-link" href="../../../../games/wuwa/index.html?view=party&amp;with=jinhsi">금희 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://wutheringwaves.kurogames.com/kr/main/news/detail/998" target="_blank" rel="noopener noreferrer">명조 공식 · 1.1 버전 안내 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://wuwabase.com/database/characters/jinhsi/" target="_blank" rel="noopener noreferrer">WUWABASE · 금희 출시일과 분류 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://wuwawiki.com/ko/characters/jinhsi/#playstyle" target="_blank" rel="noopener noreferrer">WuWa Wiki · 금희 전투 방식 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://bannerhistory.app/ko/wuwa-pickup-history" target="_blank" rel="noopener noreferrer">BannerHistory · 첫 튜닝 일정 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://wuwawiki.com/ko/characters/jinhsi/#stats" target="_blank" rel="noopener noreferrer">WuWa Wiki · 금희 Lv.90 목표 스탯 ↗</a><small>목표 스탯</small></li><li id="profile-source-6"><a href="https://www.prydwen.gg/wuthering-waves/characters/jinhsi" target="_blank" rel="noopener noreferrer">Prydwen · Lv.90 종결 범위와 추천 무기 (태평성대 R1) ↗</a><small>목표 스탯</small></li><li id="profile-source-7"><a href="https://wuwawiki.com/ko/characters/jinhsi/#skills" target="_blank" rel="noopener noreferrer">WuWa Wiki · 금희 스킬 투자 순서 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-8"><a href="https://wuwawiki.com/assets/game/skill/jinhsi-forte-circuit.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 공명 회로 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-9"><a href="https://wuwawiki.com/assets/game/skill/jinhsi-resonance-liberation.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 공명 해방 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-10"><a href="https://wuwawiki.com/assets/game/skill/jinhsi-resonance-skill.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 공명 스킬 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-11"><a href="https://wuwawiki.com/assets/game/skill/normal-broadblade.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 기본 공격 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-12"><a href="https://wuwawiki.com/assets/game/skill/jinhsi-intro.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 변주 스킬 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-13"><a href="https://wuwawiki.com/ko/characters/jinhsi/#chain" target="_blank" rel="noopener noreferrer">WuWa Wiki · 금희 공명 체인 ↗</a><small>공명 체인</small></li><li id="profile-source-14"><a href="https://wuwawiki.com/ko/characters/jinhsi/#teams" target="_blank" rel="noopener noreferrer">WuWa Wiki · 금희 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-15"><a href="https://wuwawiki.com/ko/characters/verina/#teams" target="_blank" rel="noopener noreferrer">WuWa Wiki · 벨리나 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-16"><a href="https://wuwawiki.com/ko/characters/yuanwu/#teams" target="_blank" rel="noopener noreferrer">WuWa Wiki · 연무 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div></main>
     <footer class="site-footer">

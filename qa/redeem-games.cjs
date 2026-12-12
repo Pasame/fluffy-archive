@@ -121,7 +121,8 @@ async function verifyRedeemGames(page, home) {
   const other = games.find(({id}) => id !== selected && codes.some(code => code.game === id && active(code))) || games.find(({id}) => id !== selected);
   const choose = panel.locator(`[data-code-filter="${selected}"]`);
   const chooseOther = panel.locator(`[data-code-filter="${other.id}"]`);
-  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await choose.tap();
+  // A touch-capable Windows host can report touch points even in a mouse-only desktop context.
+  if (page.viewportSize().width < 768) await choose.tap();
   else await choose.click();
   await summary.press('Space');
   await summary.press('Space');

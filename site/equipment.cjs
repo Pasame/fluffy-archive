@@ -78,7 +78,7 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
 
   return `<div class="equipment-page" data-equipment-tool>
     <header class="page-heading">
-      <a class="back-link" href="${escape(gameHref)}">← ${escape(gameLabel)}</a>
+      <a class="back-link" data-catalog-return href="${escape(gameHref)}">← ${escape(gameLabel)}</a>
       <h1>장비 역검색</h1>
       <p>${escape(description)}</p>
     </header>

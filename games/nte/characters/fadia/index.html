@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,8 +232,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5">
-    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
 <script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
@@ -243,7 +247,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../index.html#tools">도구</a>
+          <a href="../../../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -335,7 +339,7 @@
       </article><article class="registered-team" data-registered-team="team-aurelia-haniel-daffodill-fadia" data-formation-scope="general" id="team-1" data-choice-panel>
       <h3>우미츠키 · 노바와 피해 분담</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="aurelia"><a class="text-link" href="../../../../games/nte/characters/aurelia/index.html?formation=team-aurelia-haniel-daffodill-fadia" data-party-member="team-aurelia-haniel-daffodill-fadia:1:aurelia"><img src="../../../../site/assets/nte/characters/aurelia.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>우미츠키</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="haniel"><a class="text-link" href="../../../../games/nte/characters/haniel/index.html?formation=team-aurelia-haniel-daffodill-fadia" data-party-member="team-aurelia-haniel-daffodill-fadia:2:haniel"><img src="../../../../site/assets/nte/characters/haniel.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>하니엘</strong><span class="sr-only"> 육성 보기</span></a><p>공격 지원</p></li><li data-registered-member="daffodill"><a class="text-link" href="../../../../games/nte/characters/daffodill/index.html?formation=team-aurelia-haniel-daffodill-fadia" data-party-member="team-aurelia-haniel-daffodill-fadia:3:daffodill"><img src="../../../../site/assets/nte/characters/daffodill.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>다포딜</strong><span class="sr-only"> 육성 보기</span></a><p>붕괴</p></li><li data-registered-member="fadia" data-formation-current><span><img src="../../../../site/assets/nte/characters/fadia.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>파디아</strong><small>현재 캐릭터</small></span><p>피해 분담</p></li></ol><p>하니엘이 공격을 지원하고 다포딜이 노바와 붕괴를 유도합니다. 파디아가 우미츠키의 피해를 분담합니다.</p>
-      </article></div></section>
+      </article></div><a class="text-link party-browse-link" href="../../../../games/nte/index.html?view=party&amp;with=fadia">파디아 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://nte.perfectworld.com/kr/article/news/gamenews/20260428/261954.html" target="_blank" rel="noopener noreferrer">이환 공식 · 한국 서비스 시작 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://sung-tec.github.io/program-hub/game-info/nte-character-tier-builds.html" target="_blank" rel="noopener noreferrer">글로벌 1.0 · 출시 직후 15인 명단과 편성 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://nte.inven.co.kr/db/esper/6" target="_blank" rel="noopener noreferrer">이환 인벤 · 파디아 아크와 콘솔 ↗</a><small>프로필 · 기본 운영 · 각성 효과</small></li><li id="profile-source-4"><a href="https://alkapa.gg/neverness-to-everness/characters/fadia" target="_blank" rel="noopener noreferrer">ALKAPA · 파디아 한국어 스킬 및 각성 ↗</a><small>프로필 · 기본 운영 · 각성 효과</small></li><li id="profile-source-5"><a href="https://www.prydwen.gg/neverness-to-everness/characters/fadia" target="_blank" rel="noopener noreferrer">Prydwen · 파디아 육성 및 편성 ↗</a><small>프로필 · 목표 스탯 · 기본 운영</small></li><li id="profile-source-6"><a href="https://nte-db.pages.dev/ko/characters/1039/" target="_blank" rel="noopener noreferrer">NTE DB · 파디아 이능력 상세 ↗</a><small>기본 운영</small></li><li id="profile-source-7"><a href="https://nte.inven.co.kr/db/esper/19" target="_blank" rel="noopener noreferrer">이환 인벤 · 카오스 아크와 콘솔 ↗</a><small>추천 편성</small></li><li id="profile-source-8"><a href="https://nte.inven.co.kr/db/esper/18" target="_blank" rel="noopener noreferrer">이환 인벤 · 우미츠키 아크와 콘솔 ↗</a><small>추천 편성</small></li></ul></details></article></div></main>
     <footer class="site-footer">

@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,8 +232,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5">
-    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
 <script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
@@ -243,7 +247,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../index.html#tools">도구</a>
+          <a href="../../../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -287,7 +291,7 @@
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
 
   </span></span></h3><p>치명타를 내면 일정 확률로 원소 입자를 생성해 파티의 에너지 충전을 돕습니다.</p>
-        </div></div></section><section class="visual-section" id="equipment"><h2>추천 성유물</h2><div class="filter-chips build-choices" role="group" aria-label="추천 성유물 세팅"><button type="button" data-build-choice="emblemofseveredfate" aria-controls="build-equipment-emblemofseveredfate build-target-emblemofseveredfate" aria-pressed="true">절연의 기치 4세트</button><button type="button" data-build-choice="noblesseoblige" aria-controls="build-equipment-noblesseoblige build-target-noblesseoblige" aria-pressed="false">옛 왕실의 의식 4세트</button></div><div id="build-equipment-emblemofseveredfate" data-build-panel="emblemofseveredfate"><h3 class="sr-only">절연의 기치 4세트</h3>
+        </div></div></section><section class="visual-section" id="equipment"><h2>추천 성유물</h2><div class="filter-chips build-choices" role="group" aria-label="추천 성유물 세팅"><button type="button" data-build-choice="emblemofseveredfate" aria-controls="build-equipment-emblemofseveredfate build-target-emblemofseveredfate" aria-pressed="true"><span>절연의 기치 4세트</span></button><button type="button" data-build-choice="noblesseoblige" aria-controls="build-equipment-noblesseoblige build-target-noblesseoblige" aria-pressed="false"><span>옛 왕실의 의식 4세트</span></button></div><div id="build-equipment-emblemofseveredfate" data-build-panel="emblemofseveredfate"><h3 class="sr-only">절연의 기치 4세트</h3>
       <p>원소 충전 효율의 25%만큼 원소폭발 피해가 증가합니다. 피해 보너스 상한은 75%입니다. 다섯 부위 중 한 곳은 다른 세트로 바꿔도 됩니다.</p>
       <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 성유물 주옵션"><li data-registered-slot="flower">
     <span class="profile-gear-slot-label">생명의 꽃</span>
@@ -351,7 +355,7 @@
     <h3>공통 부옵션</h3>
     <p data-registered-substat-priority>원소 충전 효율 → 치명타 확률 → 치명타 피해 → 공격력%</p>
 
-  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="emblemofseveredfate" aria-controls="build-equipment-emblemofseveredfate build-target-emblemofseveredfate" aria-pressed="true">절연의 기치 4세트</button><button type="button" data-build-choice="noblesseoblige" aria-controls="build-equipment-noblesseoblige build-target-noblesseoblige" aria-pressed="false">옛 왕실의 의식 4세트</button></div><div id="build-target-emblemofseveredfate" data-build-panel="emblemofseveredfate">
+  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="emblemofseveredfate" aria-controls="build-equipment-emblemofseveredfate build-target-emblemofseveredfate" aria-pressed="true"><span>절연의 기치 4세트</span></button><button type="button" data-build-choice="noblesseoblige" aria-controls="build-equipment-noblesseoblige build-target-noblesseoblige" aria-pressed="false"><span>옛 왕실의 의식 4세트</span></button></div><div id="build-target-emblemofseveredfate" data-build-panel="emblemofseveredfate">
         <h3 class="sr-only">절연의 기치 4세트 목표 스탯</h3>
         <table class="stat-tier-table">
     <caption class="sr-only">절연의 기치 4세트 권장·종결 비교</caption>
@@ -380,7 +384,7 @@
       </article><article class="registered-team" data-registered-team="party-jahoda" data-formation-scope="general" id="team-1" data-choice-panel>
       <h3>플린스 · 모나 달 감전</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="flins"><a class="text-link" href="../../../../games/genshin/characters/flins/index.html?formation=party-jahoda" data-party-member="party-jahoda:1:flins"><img src="../../../../site/assets/genshin/portraits/flins.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>플린스</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="fischl"><a class="text-link" href="../../../../games/genshin/characters/fischl/index.html?formation=party-jahoda" data-party-member="party-jahoda:2:fischl"><img src="../../../../site/assets/genshin/portraits/fischl.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>피슬</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="mona" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/mona.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>모나</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="jahoda"><a class="text-link" href="../../../../games/genshin/characters/jahoda/index.html?formation=party-jahoda" data-party-member="party-jahoda:4:jahoda"><img src="../../../../site/assets/genshin/portraits/jahoda.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>야호다</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>피슬의 오즈를 소환하고 모나의 성이 효과가 유지되는 동안 플린스의 원소폭발을 사용합니다.</p>
-      </article></div></section>
+      </article></div><a class="text-link party-browse-link" href="../../../../games/genshin/index.html?view=party&amp;with=mona">모나 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/mona.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/mona/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://genshin.build/ko/characters/diona/#teams" target="_blank" rel="noopener noreferrer">디오나 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/jahoda/#teams" target="_blank" rel="noopener noreferrer">야호다 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div></main>
     <footer class="site-footer">

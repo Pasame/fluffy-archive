@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,8 +232,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5">
-    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
 <script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
@@ -243,7 +247,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../index.html#tools">도구</a>
+          <a href="../../../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -297,30 +301,32 @@
 
   </span></span></h3><p>공격으로 빛나는 깃털을 쌓아 공명 스킬 피해를 높입니다. 스킬 사용 시 다섯 개를 추가로 얻습니다.</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>Lv.90 부가 능력치 · 크리티컬 피해 +48.60%</p></details></div></div></section><section class="visual-section" id="equipment"><h2>추천 에코</h2><div id="build-equipment-sonata-6" data-build-panel="sonata-6"><h3>빛을 삼키는 해 5세트</h3>
-      <p>메인 에코는 악몽 · 크라운리스. 나머지 네 자리는 같은 화음 이펙트와 코스트를 갖춘 서로 다른 에코로 바꿀 수 있습니다. <small>코스트 합계 12</small></p>
-      <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 에코 주옵션"><li data-registered-slot="echo-1">
-    <span class="profile-gear-slot-label">메인 에코</span>
-    <img src="../../../../site/assets/wuwa/echoes/6000090.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">악몽 · 크라운리스 · 코스트 4</small>
+      <div class="echo-summary" data-echo-pattern="43311">
+        <b class="echo-pattern">43311</b>
+        <small>코스트 합계 12/12</small><span>나머지 4칸은 같은 세트·코스트의 다른 에코도 가능</span></div>
+      <ul class="profile-gear-slots echo-slots" style="--gear-columns:5" role="list" aria-label="추천 에코 주옵션"><li data-registered-slot="echo-1">
+    <span class="profile-gear-slot-label">메인 · 4코<span class="sr-only"> 메인 에코</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/6000090.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">악몽 · 크라운리스</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>크리티컬 피해</strong>
   </li><li data-registered-slot="echo-2">
-    <span class="profile-gear-slot-label">에코 2</span>
-    <img src="../../../../site/assets/wuwa/echoes/390077029.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">가시장미버섯 · 코스트 3</small>
+    <span class="profile-gear-slot-label">3코<span class="sr-only"> 에코 2</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/390077029.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">가시장미버섯</small>
     <span class="profile-gear-stat-label">주옵션</span>
-    <strong>인멸 피해 보너스 / 공격력%</strong>
+    <strong>인멸 피해 보너스</strong>
   </li><li data-registered-slot="echo-3">
-    <span class="profile-gear-slot-label">에코 3</span>
-    <img src="../../../../site/assets/wuwa/echoes/390077033.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">갈기늑대 · 암흑 · 코스트 3</small>
+    <span class="profile-gear-slot-label">3코<span class="sr-only"> 에코 3</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/390077033.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">갈기늑대 · 암흑</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>인멸 피해 보너스 / 공격력%</strong>
   </li><li data-registered-slot="echo-4">
-    <span class="profile-gear-slot-label">에코 4</span>
-    <img src="../../../../site/assets/wuwa/echoes/390070079.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">가시장미버섯(유체) · 코스트 1</small>
+    <span class="profile-gear-slot-label">1코<span class="sr-only"> 에코 4</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/390070079.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">가시장미버섯(유체)</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>공격력%</strong>
   </li><li data-registered-slot="echo-5">
-    <span class="profile-gear-slot-label">에코 5</span>
-    <img src="../../../../site/assets/wuwa/echoes/390070077.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">두더지 · 코스트 1</small>
+    <span class="profile-gear-slot-label">1코<span class="sr-only"> 에코 5</span></span>
+    <img src="../../../../site/assets/wuwa/echoes/390070077.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">두더지</small>
     <span class="profile-gear-stat-label">주옵션</span>
     <strong>공격력%</strong>
   </li></ul>
@@ -348,7 +354,7 @@
       <p><strong>침묵의 꽃 향기를 부르며</strong></p></details></div></section><section class="visual-section" id="parties"><h2>추천 파티</h2><article class="registered-team" data-registered-team="team-camellya" data-formation-scope="general">
       <h3>카멜리아 / 린네 / 모니에</h3>
       <ol class="registered-team-members" style="--registered-team-size:3"><li data-registered-member="camellya" data-formation-current><span><img src="../../../../site/assets/wuwa/characters/camellya.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>카멜리아</strong><small>현재 캐릭터</small></span><p>일반 공격 딜러</p></li><li data-registered-member="lynae"><a class="text-link" href="../../../../games/wuwa/characters/lynae/index.html?formation=team-camellya" data-party-member="team-camellya:2:lynae"><img src="../../../../site/assets/wuwa/characters/lynae.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>린네</strong><span class="sr-only"> 육성 보기</span></a><p>공명 해방 지원</p></li><li data-registered-member="mornye"><a class="text-link" href="../../../../games/wuwa/characters/mornye/index.html?formation=team-camellya" data-party-member="team-camellya:3:mornye"><img src="../../../../site/assets/wuwa/characters/mornye.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>모니에</strong><span class="sr-only"> 육성 보기</span></a><p>회복·조화 지원</p></li></ol><p>린네와 모니에의 피해 버프를 카멜리아의 일반 공격과 일순의 꽃에 맞춥니다.</p>
-      </article></section>
+      </article><a class="text-link party-browse-link" href="../../../../games/wuwa/index.html?view=party&amp;with=camellya">카멜리아 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://wutheringwaves.kurogames.com/kr/main/news/detail/1668" target="_blank" rel="noopener noreferrer">명조 공식 · 1.4 버전 안내 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://wuwabase.com/database/characters/camellya/" target="_blank" rel="noopener noreferrer">WUWABASE · 카멜리아 출시일과 분류 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://wuwawiki.com/ko/characters/camellya/#playstyle" target="_blank" rel="noopener noreferrer">WuWa Wiki · 카멜리아 전투 방식 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://bannerhistory.app/ko/wuwa-pickup-history" target="_blank" rel="noopener noreferrer">BannerHistory · 첫 튜닝 일정 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://wuwawiki.com/ko/characters/camellya/#stats" target="_blank" rel="noopener noreferrer">WuWa Wiki · 카멜리아 Lv.90 목표 스탯 ↗</a><small>목표 스탯</small></li><li id="profile-source-6"><a href="https://www.prydwen.gg/wuthering-waves/characters/camellya" target="_blank" rel="noopener noreferrer">Prydwen · Lv.90 종결 범위와 추천 무기 (날카로운 봄 R1) ↗</a><small>목표 스탯</small></li><li id="profile-source-7"><a href="https://wuwawiki.com/ko/characters/camellya/#skills" target="_blank" rel="noopener noreferrer">WuWa Wiki · 카멜리아 스킬 투자 순서 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-8"><a href="https://wuwawiki.com/assets/game/skill/camellya-forte-circuit.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 공명 회로 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-9"><a href="https://wuwawiki.com/assets/game/skill/camellya-resonance-skill.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 공명 스킬 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-10"><a href="https://wuwawiki.com/assets/game/skill/camellya-resonance-liberation.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 공명 해방 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-11"><a href="https://wuwawiki.com/assets/game/skill/normal-sword.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 기본 공격 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-12"><a href="https://wuwawiki.com/assets/game/skill/camellya-intro.webp" target="_blank" rel="noopener noreferrer">WuWa Wiki · 변주 스킬 아이콘 ↗</a><small>스킬 우선순위</small></li><li id="profile-source-13"><a href="https://wuwawiki.com/ko/characters/camellya/#chain" target="_blank" rel="noopener noreferrer">WuWa Wiki · 카멜리아 공명 체인 ↗</a><small>공명 체인</small></li><li id="profile-source-14"><a href="https://wuwawiki.com/ko/characters/camellya/#teams" target="_blank" rel="noopener noreferrer">WuWa Wiki · 카멜리아 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div></main>
     <footer class="site-footer">

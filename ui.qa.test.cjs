@@ -464,7 +464,8 @@ async function verifyArchiveTools(browser) {
       await disclosure.press('Space');
 
       await page.goto(home + '#tools');
-      await page.locator('#tools a[href="tools/hsr-equipment/index.html"]').click();
+      await page.waitForURL('**/tools/index.html');
+      await page.locator('.tool-directory a[href="../tools/hsr-equipment/index.html"]').click();
       const query = page.locator('[data-equipment-query]');
       await query.fill('바커공');
       await query.press('Enter');

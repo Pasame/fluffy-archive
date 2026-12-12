@@ -229,6 +229,7 @@ if (require.main === module) {
       await require('./guide-tools.cjs').verifyGuideTools(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
       const { verifyRosters } = require('./catalog-rosters.cjs');
       await verifyRosters(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
+      await require('./game-extras.cjs').verifyGameExtras(browser);
       const widths = await verifyRegisteredCatalog(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
       console.log(`PASS 등록형 가상 도감 · 필터/초성, 두 장비·스탯 세팅, 편성/무기 공유, 동료·목록 복귀, 통합 검색 · ${widths.join('/')}px 오프라인`);
     } finally {

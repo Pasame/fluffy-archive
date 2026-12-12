@@ -443,6 +443,8 @@
     const partyLinks = new Map(parties.map(party => [party, party.getAttribute('href')]));
     const partyVariants = new Map(parties.filter(party => party.dataset.partyVariants).map(party => [party, JSON.parse(party.dataset.partyVariants)]));
     const partySearch = gameCatalog.querySelector('[data-party-query]');
+    const squadRoot = gameCatalog.querySelector('[data-squad-explorer]');
+    const squad = squadRoot ? createPartyBrowser(squadRoot, normalizeName, matchesQueryText, () => renderCatalog(true)) : null;
     const partyClear = gameCatalog.querySelector('[data-party-clear]');
     const characters = [...gameCatalog.querySelectorAll('[data-character]')];
     const characterSearch = new Map(characters.map(card => [card, normalizeName(card.dataset.search)]));
@@ -470,6 +472,7 @@
     const nameOrder = (left, right) => byName(left.dataset.name, right.dataset.name);
     const releaseOrder = (left, right, direction) => (
       direction * (Number(left.dataset.upcoming !== undefined) - Number(right.dataset.upcoming !== undefined))
+      || direction * (left.dataset.previewVersion || '').localeCompare(right.dataset.previewVersion || '', 'ko', { numeric: true })
       || Number(Boolean(right.dataset.releaseDate)) - Number(Boolean(left.dataset.releaseDate))
       || direction * left.dataset.releaseDate.localeCompare(right.dataset.releaseDate) || nameOrder(left, right)
     );
@@ -490,6 +493,7 @@
     let renderedSort = defaultSort;
 
     function renderCatalog(writeLocation = false) {
+      if (view === 'party') squad?.render();
       for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view));
       for (const panel of panels) panel.hidden = panel.dataset.viewPanel !== view;
       for (const button of categories) button.setAttribute('aria-pressed', String(button.dataset.category === category));
@@ -551,6 +555,7 @@
         params.set('view', view);
         if (category && (view === 'party' || category !== categories[0]?.dataset.category)) params.set('category', category);
         if (search?.value.trim()) params.set('q', search.value.trim());
+        squad?.write(params);
         if (partySearch?.value.trim()) params.set('pq', partySearch.value.trim());
         if (selectedElement) params.set('element', selectedElement);
         if (selectedRarity) params.set('rarity', selectedRarity);
@@ -582,6 +587,7 @@
       view = views.some(button => button.dataset.view === params.get('view')) ? params.get('view') : gameCatalog.dataset.defaultKind;
       category = categories.some(button => button.dataset.category === params.get('category')) ? params.get('category') : categories[0]?.dataset.category;
       if (search) search.value = (params.get('q') || '').slice(0, 80);
+      squad?.read(params);
       if (partySearch) partySearch.value = (params.get('pq') || '').slice(0, 80);
       selectedElement = elementGroups.get(params.get('element')) || '';
       selectedPath = pathButtons.some(button => button.dataset.characterPath === params.get('path')) ? params.get('path') : '';
@@ -655,7 +661,7 @@
     name: normalizeName(entry.dataset.searchName || ''),
     aliases: (entry.dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName),
     gear: entry.dataset.searchGear && JSON.parse(entry.dataset.searchGear).map(([name, suffix]) => [normalizeName(name), suffix]),
-    originalHref: entry.dataset.searchGear && entry.getAttribute('href'),
+    originalHref: (entry.dataset.searchGear || entry.dataset.game === 'all') && entry.getAttribute('href'),
     gearMatch: '',
     compact: null,
     chosung: null,
@@ -686,7 +692,12 @@
         entry.setAttribute('href', item.originalHref + item.gearMatch);
         entry.querySelector('.doc-more').firstChild.textContent = gear ? '추천 장비 보기 ' : '읽어보기 ';
       }
-      const matches = (!selectedGame || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && (gear || words.every(({ word, namePart }) => {
+      const sharedTool = entry.dataset.game === 'all';
+      if (sharedTool) {
+        const suffix = selectedGame ? '?game=' + encodeURIComponent(selectedGame) : '';
+        entry.setAttribute('href', item.originalHref + suffix);
+      }
+      const matches = (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && (gear || words.every(({ word, namePart }) => {
         if (text.includes(word)) return true;
         if (item.name && namePart && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, namePart))) return true;
         if (item.compact === null) item.compact = text.replace(/\s+/g, '');

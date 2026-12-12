@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>원신 장비 역검색 · Fluffy Archive</title>
+    <meta name="description" content="무기·성유물 → 추천 캐릭터">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="원신 장비 역검색 · Fluffy Archive">
+    <meta property="og:description" content="무기·성유물 → 추천 캐릭터">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/tools/genshin-equipment/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/genshin.jpg">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="원신 장비 역검색 · Fluffy Archive">
+    <meta name="twitter:description" content="무기·성유물 → 추천 캐릭터">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/genshin.jpg">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../" data-catalog-game="genshin">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../site/app.js?v=d9f496476435" defer></script>
+    <link rel="stylesheet" href="../../site/equipment.css?v=b92deb494a2c">
+    <script src="../../site/equipment.js?v=8e88520b591a" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games">게임</a>
+          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="equipment-page" data-equipment-tool>
+    <header class="page-heading">
+      <a class="back-link" data-catalog-return href="../../games/genshin/index.html">← 원신 자료실</a>
+      <h1>장비 역검색</h1>
+      <p>무기·성유물 → 추천 캐릭터</p>
+    </header>
+    <div class="equipment-layout">
+      <section class="equipment-picker" aria-labelledby="equipment-picker-title">
+        <h2 id="equipment-picker-title">장비 선택</h2>
+        <form class="search-box" role="search" data-equipment-search>
+          <label class="sr-only" for="equipment-query">장비 이름 또는 별칭</label>
+          <input type="search" id="equipment-query" data-equipment-query placeholder="장비 이름 또는 별칭" maxlength="80" autocomplete="off">
+          <button type="submit">검색</button>
+        </form>
+        <div class="filter-chips" role="group" aria-label="장비 분류"><button type="button" data-equipment-filter="weapon" aria-pressed="false">무기</button><button type="button" data-equipment-filter="set" aria-pressed="false">성유물</button></div>
+        <div class="equipment-picker-meta">
+          <p role="status" data-equipment-count>장비 154개</p>
+          <button type="button" data-equipment-reset hidden>조건 지우기</button>
+        </div>
+        <p class="equipment-empty" data-equipment-empty hidden>장비를 찾지 못했어요. 이름을 짧게 입력하거나 분류를 바꿔 보세요.</p>
+        <ul class="equipment-options" data-equipment-options>
+    <li><button type="button" data-equipment-item="weapon-thecatch" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13415.webp" width="44" height="44" alt="" loading="lazy">
+      <span>「어획」<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-beaconofthereedsea" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12511.webp" width="44" height="44" alt="" loading="lazy">
+      <span>갈대 바다의 등대<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-athameartis" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11518.webp" width="44" height="44" alt="" loading="lazy">
+      <span>검은 침식<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-deathmatch" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13405.webp" width="44" height="44" alt="" loading="lazy">
+      <span>결투의 창<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-songofstillness" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15425.webp" width="44" height="44" alt="" loading="lazy">
+      <span>고요한 노래<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-splendoroftranquilwaters" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11513.webp" width="44" height="44" alt="" loading="lazy">
+      <span>고요히 샘솟는 빛<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-rightfulreward" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13425.webp" width="44" height="44" alt="" loading="lazy">
+      <span>공의의 보상<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-polarstar" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15507.webp" width="44" height="44" alt="" loading="lazy">
+      <span>극지의 별<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-etherlightspindlelute" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14432.webp" width="44" height="44" alt="" loading="lazy">
+      <span>금빛 류트<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-mailedflower" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12418.webp" width="44" height="44" alt="" loading="lazy">
+      <span>꽃 장식 대검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sunnymorningsleepin" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14518.webp" width="44" height="44" alt="" loading="lazy">
+      <span>나른한 새해<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-beyondthechrysalis" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11522.webp" width="44" height="44" alt="" loading="lazy">
+      <span>나비의 우화<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-wolfsgravestone" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12502.webp" width="44" height="44" alt="" loading="lazy">
+      <span>늑대의 말로<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-gestofthemightywolf" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12515.webp" width="44" height="44" alt="" loading="lazy">
+      <span>늑대의 무용담<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-thrillingtalesofdragonslayers" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14302.webp" width="44" height="44" alt="" loading="lazy">
+      <span>드래곤 슬레이어 영웅담<small>무기 · 3성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-lumidouceelegy" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13513.webp" width="44" height="44" alt="" loading="lazy">
+      <span>등방울꽃의 애가<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-athousandfloatingdreams" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14511.webp" width="44" height="44" alt="" loading="lazy">
+      <span>떠오르는 천일 밤의 꿈<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-nocturnescurtaincall" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14522.webp" width="44" height="44" alt="" loading="lazy">
+      <span>막간의 야상곡<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-symphonistofscents" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13514.webp" width="44" height="44" alt="" loading="lazy">
+      <span>맛의 지휘자<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-oathsworneye" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14415.webp" width="44" height="44" alt="" loading="lazy">
+      <span>맹세의 눈동자<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-rainbowserpentsrainbow" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15434.webp" width="44" height="44" alt="" loading="lazy">
+      <span>무지개뱀의 현<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-footprintoftherainbow" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13431.webp" width="44" height="44" alt="" loading="lazy">
+      <span>무지개의 행적<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-makhairaaquamarine" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12415.webp" width="44" height="44" alt="" loading="lazy">
+      <span>물빛 마카이라<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-peakpatrolsong" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11516.webp" width="44" height="44" alt="" loading="lazy">
+      <span>바위산을 맴도는 노래<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-primordialjadecutter" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11505.webp" width="44" height="44" alt="" loading="lazy">
+      <span>반암결록<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-nightweaverslookingglass" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14520.webp" width="44" height="44" alt="" loading="lazy">
+      <span>밤을 엮는 거울<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-whitelakefrostfeather" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11520.webp" width="44" height="44" alt="" loading="lazy">
+      <span>백조의 호수<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-thedockhandsassistant" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11427.webp" width="44" height="44" alt="" loading="lazy">
+      <span>뱃도랑 장검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-jadefallssplendor" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14505.webp" width="44" height="44" alt="" loading="lazy">
+      <span>벽락의 옥<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-starsealededict" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14525.webp" width="44" height="44" alt="" loading="lazy">
+      <span>별빛 계시<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-exaiphanesblade" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11521.webp" width="44" height="44" alt="" loading="lazy">
+      <span>별빛검<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-starcallerswatch" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14517.webp" width="44" height="44" alt="" loading="lazy">
+      <span>별지기의 시선<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-festeringdesire" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11413.webp" width="44" height="44" alt="" loading="lazy">
+      <span>부식의 검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-everlastingmoonglow" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14506.webp" width="44" height="44" alt="" loading="lazy">
+      <span>불멸의 달빛<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-astralvulturescrimsonplumage" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15514.webp" width="44" height="44" alt="" loading="lazy">
+      <span>붉은 깃 별독수리<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-crimsonmoonssemblance" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13512.webp" width="44" height="44" alt="" loading="lazy">
+      <span>붉은 달의 형상<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-thunderingpulse" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15509.webp" width="44" height="44" alt="" loading="lazy">
+      <span>비뢰의 고동<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-vividnotions" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14519.webp" width="44" height="44" alt="" loading="lazy">
+      <span>빛나는 마음<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-hunterspath" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15511.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사냥꾼의 길<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-absolution" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11515.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사면<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-lostprayertothesacredwinds" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14502.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사풍 원서<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-fangofthemountainking" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12513.webp" width="44" height="44" alt="" loading="lazy">
+      <span>산왕의 엄니<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-goldenfrostboundoath" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15516.webp" width="44" height="44" alt="" loading="lazy">
+      <span>서리 맺힌 금빛 가지<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-surfsup" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14516.webp" width="44" height="44" alt="" loading="lazy">
+      <span>서핑 타임<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-keyofkhajnisut" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11511.webp" width="44" height="44" alt="" loading="lazy">
+      <span>성현의 열쇠<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-memoryofdust" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14504.webp" width="44" height="44" alt="" loading="lazy">
+      <span>속세의 자물쇠<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-songofbrokenpines" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12503.webp" width="44" height="44" alt="" loading="lazy">
+      <span>송뢰가 울릴 무렵<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-redhornstonethresher" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12510.webp" width="44" height="44" alt="" loading="lazy">
+      <span>쇄석의 붉은 뿔<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-tamayurateinoohanashi" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13432.webp" width="44" height="44" alt="" loading="lazy">
+      <span>쉼터의 이야기꾼<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-calamityqueller" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13507.webp" width="44" height="44" alt="" loading="lazy">
+      <span>식재<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-lightbearingmoonshard" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11519.webp" width="44" height="44" alt="" loading="lazy">
+      <span>신월의 달빛<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-silvershowerheartstrings" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15513.webp" width="44" height="44" alt="" loading="lazy">
+      <span>심금을 울리는 하얀 비<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-amenomakageuchi" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11414.webp" width="44" height="44" alt="" loading="lazy">
+      <span>아메노마 카게우치가타나<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-amosbow" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15502.webp" width="44" height="44" alt="" loading="lazy">
+      <span>아모스의 활<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-mistsplitterreforged" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11509.webp" width="44" height="44" alt="" loading="lazy">
+      <span>안개를 가르는 회광<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-aquasimulacra" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15508.webp" width="44" height="44" alt="" loading="lazy">
+      <span>약수<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-wintersheavyheart" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14437.webp" width="44" height="44" alt="" loading="lazy">
+      <span>얼어붙은 심장<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-calamityofeshu" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11432.webp" width="44" height="44" alt="" loading="lazy">
+      <span>에슈의 재앙<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-harbingerofdawn" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11302.webp" width="44" height="44" alt="" loading="lazy">
+      <span>여명신검<small>무기 · 3성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-tomeoftheeternalflow" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14514.webp" width="44" height="44" alt="" loading="lazy">
+      <span>영원히 샘솟는 법전<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-engulfinglightning" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13509.webp" width="44" height="44" alt="" loading="lazy">
+      <span>예초의 번개<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-freedomsworn" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11503.webp" width="44" height="44" alt="" loading="lazy">
+      <span>오래된 자유의 서약<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-dragonsbane" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13401.webp" width="44" height="44" alt="" loading="lazy">
+      <span>용학살창<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-urakumisugiri" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11514.webp" width="44" height="44" alt="" loading="lazy">
+      <span>우라쿠의 미스기리<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sapwoodblade" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11417.webp" width="44" height="44" alt="" loading="lazy">
+      <span>원목 검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-thewidsith" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14402.webp" width="44" height="44" alt="" loading="lazy">
+      <span>음유시인의 악장<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-serpentspine" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12409.webp" width="44" height="44" alt="" loading="lazy">
+      <span>이무기 검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-angelosheptades" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14523.webp" width="44" height="44" alt="" loading="lazy">
+      <span>일곱빛 계시<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-lightoffoliarincision" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11512.webp" width="44" height="44" alt="" loading="lazy">
+      <span>잎을 가르는 빛<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-disasterandremorse" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13517.webp" width="44" height="44" alt="" loading="lazy">
+      <span>재앙<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-staffofthescarletsands" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13511.webp" width="44" height="44" alt="" loading="lazy">
+      <span>적색 사막의 지팡이<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-thestringless" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15402.webp" width="44" height="44" alt="" loading="lazy">
+      <span>절현<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sacrificialgreatsword" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12403.webp" width="44" height="44" alt="" loading="lazy">
+      <span>제례 대검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sacrificialsword" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11403.webp" width="44" height="44" alt="" loading="lazy">
+      <span>제례검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sacrificialfragments" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14403.webp" width="44" height="44" alt="" loading="lazy">
+      <span>제례의 악장<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sacrificialbow" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15403.webp" width="44" height="44" alt="" loading="lazy">
+      <span>제례활<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sacrificialjade" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14424.webp" width="44" height="44" alt="" loading="lazy">
+      <span>제사의 옥<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-elegyfortheend" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15503.webp" width="44" height="44" alt="" loading="lazy">
+      <span>종말 탄식의 노래<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-cinnabarspindle" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11415.webp" width="44" height="44" alt="" loading="lazy">
+      <span>진사의 방추<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-reliquaryoftruth" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14521.webp" width="44" height="44" alt="" loading="lazy">
+      <span>진실의 함<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-summitshaper" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11504.webp" width="44" height="44" alt="" loading="lazy">
+      <span>참봉의 칼날<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-azurelight" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11517.webp" width="44" height="44" alt="" loading="lazy">
+      <span>창백한 섬광<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-skywardblade" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11502.webp" width="44" height="44" alt="" loading="lazy">
+      <span>천공의 검<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-skywardharp" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15501.webp" width="44" height="44" alt="" loading="lazy">
+      <span>천공의 날개<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-ateaspoonoftranscendence" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12516.webp" width="44" height="44" alt="" loading="lazy">
+      <span>초월의 열쇠<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-thefirstgreatmagic" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15512.webp" width="44" height="44" alt="" loading="lazy">
+      <span>최초의 대마술<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-kagurasverity" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14509.webp" width="44" height="44" alt="" loading="lazy">
+      <span>카구라의 진의<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-xiphosmoonlight" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11418.webp" width="44" height="44" alt="" loading="lazy">
+      <span>크시포스의 달빛<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-kitaincrossspear" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13414.webp" width="44" height="44" alt="" loading="lazy">
+      <span>키타인 십자창<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-athousandblazingsuns" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12514.webp" width="44" height="44" alt="" loading="lazy">
+      <span>타오르는 천 개의 태양<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-tulaytullahsremembrance" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14512.webp" width="44" height="44" alt="" loading="lazy">
+      <span>툴레이툴라의 기억<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-hymnofthemaelstrom" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14524.webp" width="44" height="44" alt="" loading="lazy">
+      <span>파도의 찬송가<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-fracturedhalo" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13515.webp" width="44" height="44" alt="" loading="lazy">
+      <span>파멸의 빛고리<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-verdict" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12512.webp" width="44" height="44" alt="" loading="lazy">
+      <span>판정<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-favoniussword" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11401.webp" width="44" height="44" alt="" loading="lazy">
+      <span>페보니우스 검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-favoniusgreatsword" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/12401.webp" width="44" height="44" alt="" loading="lazy">
+      <span>페보니우스 대검<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-favoniuscodex" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14401.webp" width="44" height="44" alt="" loading="lazy">
+      <span>페보니우스 비전<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-favoniuslance" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13407.webp" width="44" height="44" alt="" loading="lazy">
+      <span>페보니우스 장창<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-favoniuswarbow" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15401.webp" width="44" height="44" alt="" loading="lazy">
+      <span>페보니우스 활<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-predator" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/15415.webp" width="44" height="44" alt="" loading="lazy">
+      <span>포식자<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-bloodsoakedruins" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13516.webp" width="44" height="44" alt="" loading="lazy">
+      <span>피로 물든 성<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-harangeppakufutsu" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/11510.webp" width="44" height="44" alt="" loading="lazy">
+      <span>하란 월백의 후츠<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-hakushinring" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14414.webp" width="44" height="44" alt="" loading="lazy">
+      <span>하쿠신의 고리<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-cranesechoingcall" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14515.webp" width="44" height="44" alt="" loading="lazy">
+      <span>학의 여음<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-cashflowsupervision" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14513.webp" width="44" height="44" alt="" loading="lazy">
+      <span>현금 흐름 감독<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-balladofthefjords" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13424.webp" width="44" height="44" alt="" loading="lazy">
+      <span>협만의 노래<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-staffofhoma" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13501.webp" width="44" height="44" alt="" loading="lazy">
+      <span>호마의 지팡이<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-primordialjadewingedspear" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13505.webp" width="44" height="44" alt="" loading="lazy">
+      <span>화박연<small>무기 · 5성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-prototypeamber" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/14406.webp" width="44" height="44" alt="" loading="lazy">
+      <span>황금 호박 프로토타입<small>무기 · 4성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-blacktassel" aria-pressed="false">
+      <img src="../../site/assets/genshin/weapons/13303.webp" width="44" height="44" alt="" loading="lazy">
+      <span>흑술창<small>무기 · 3성</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15030" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15030-sands.webp" width="44" height="44" alt="" loading="lazy">
+      <span>감로빛 꽃바다<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15001" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15001-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>검투사의 피날레<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15017" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15017-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>견고한 천암<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-10007" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/10007-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>교관<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15031" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15031-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>그림자 사냥꾼<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15046" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15046-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>그림자 속 산산조각 난 꿈<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15039" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15039-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>긴 밤의 맹세<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15040" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15040-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>깊은 회랑의 피날레<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15029" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15029-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>님프의 꿈<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15042" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15042-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>달을 엮는 밤노래<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15003" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15003-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>대지를 유랑하는 악단<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15026" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15026-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>도금된 꿈<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15034" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15034-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>메아리숲의 야화<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15027" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15027-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>모래 위 누각의 역사<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15016" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15016-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>몰락한 마음<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15036" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15036-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>미완의 몽상<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15022" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15022-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>바다에 물든 거대 조개<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15044" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15044-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>바람이 시작되는 날<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15005" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15005-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>번개 같은 분노<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15006" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15006-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>불타오르는 화염의 마녀<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-14004" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/14004-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사랑받는 소녀<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15043" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15043-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>샛별과 달의 여명<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15025" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15025-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>숲의 기억<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-14001" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/14001-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>얼음바람 속에서 길잃은 용사<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15007" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15007-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>옛 왕실의 의식<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15048" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15048-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>용광로가 빚은 심장<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15014" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15014-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>유구한 반암<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15028" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15028-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>잃어버린 낙원의 꽃<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15037" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15037-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>잿더미성 용사의 두루마리<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15020" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15020-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>절연의 기치<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15024" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15024-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>제사의 여운<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15035" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15035-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>조화로운 공상의 단편<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15033" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15033-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>지난날의 노래<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15023" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15023-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>진사 왕생록<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15018" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15018-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>창백의 화염<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15002" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15002-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>청록색 그림자<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15019" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15019-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>추억의 시메나와<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15021" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15021-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>풍요로운 꿈의 껍데기<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15008" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15008-sands.webp" width="44" height="44" alt="" loading="lazy">
+      <span>피에 물든 기사도<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15047" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15047-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>핏빛 증표<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15041" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15041-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>하늘 경계가 드러난 밤<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15045" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15045-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>하늘의 은총<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15032" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15032-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>황금 극단<small>성유물</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-15038" aria-pressed="false">
+      <img src="../../site/assets/genshin/artifacts/15038-flower.webp" width="44" height="44" alt="" loading="lazy">
+      <span>흑요석 비전<small>성유물</small></span>
+    </button></li></ul>
+      </section>
+      <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
+        <div class="equipment-results-header">
+          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
+        </div>
+        <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>
+        <ul class="equipment-matches" data-equipment-matches></ul>
+      </section>
+    </div>
+    <script type="application/json" data-equipment-data>{"categories":{"weapon":"무기","set":"성유물"},"characters":{"aino":{"id":"aino","name":"아이노","image":"../../site/assets/genshin/portraits/aino.webp","href":"../../games/genshin/characters/aino/index.html"},"albedo":{"id":"albedo","name":"알베도","image":"../../site/assets/genshin/portraits/albedo.webp","href":"../../games/genshin/characters/albedo/index.html"},"alhaitham":{"id":"alhaitham","name":"알하이탐","image":"../../site/assets/genshin/portraits/alhaitham.webp","href":"../../games/genshin/characters/alhaitham/index.html"},"aloy":{"id":"aloy","name":"에일로이","image":"../../site/assets/genshin/portraits/aloy.webp","href":"../../games/genshin/characters/aloy/index.html"},"alyosha":{"id":"alyosha","name":"알료샤","image":"../../site/assets/genshin/portraits/alyosha.webp","href":"../../games/genshin/characters/alyosha/index.html"},"amber":{"id":"amber","name":"엠버","image":"../../site/assets/genshin/portraits/amber.webp","href":"../../games/genshin/characters/amber/index.html"},"arataki-itto":{"id":"arataki-itto","name":"아라타키 이토","image":"../../site/assets/genshin/portraits/arataki-itto.webp","href":"../../games/genshin/characters/arataki-itto/index.html"},"arlecchino":{"id":"arlecchino","name":"아를레키노","image":"../../site/assets/genshin/portraits/arlecchino.webp","href":"../../games/genshin/characters/arlecchino/index.html"},"baizhu":{"id":"baizhu","name":"백출","image":"../../site/assets/genshin/portraits/baizhu.webp","href":"../../games/genshin/characters/baizhu/index.html"},"barbara":{"id":"barbara","name":"바바라","image":"../../site/assets/genshin/portraits/barbara.webp","href":"../../games/genshin/characters/barbara/index.html"},"beidou":{"id":"beidou","name":"북두","image":"../../site/assets/genshin/portraits/beidou.webp","href":"../../games/genshin/characters/beidou/index.html"},"bennett":{"id":"bennett","name":"베넷","image":"../../site/assets/genshin/portraits/bennett.webp","href":"../../games/genshin/characters/bennett/index.html"},"candace":{"id":"candace","name":"캔디스","image":"../../site/assets/genshin/portraits/candace.webp","href":"../../games/genshin/characters/candace/index.html"},"charlotte":{"id":"charlotte","name":"샤를로트","image":"../../site/assets/genshin/portraits/charlotte.webp","href":"../../games/genshin/characters/charlotte/index.html"},"chasca":{"id":"chasca","name":"차스카","image":"../../site/assets/genshin/portraits/chasca.webp","href":"../../games/genshin/characters/chasca/index.html"},"chevreuse":{"id":"chevreuse","name":"슈브르즈","image":"../../site/assets/genshin/portraits/chevreuse.webp","href":"../../games/genshin/characters/chevreuse/index.html"},"chiori":{"id":"chiori","name":"치오리","image":"../../site/assets/genshin/portraits/chiori.webp","href":"../../games/genshin/characters/chiori/index.html"},"chongyun":{"id":"chongyun","name":"중운","image":"../../site/assets/genshin/portraits/chongyun.webp","href":"../../games/genshin/characters/chongyun/index.html"},"citlali":{"id":"citlali","name":"시틀라리","image":"../../site/assets/genshin/portraits/citlali.webp","href":"../../games/genshin/characters/citlali/index.html"},"clorinde":{"id":"clorinde","name":"클로린드","image":"../../site/assets/genshin/portraits/clorinde.webp","href":"../../games/genshin/characters/clorinde/index.html"},"collei":{"id":"collei","name":"콜레이","image":"../../site/assets/genshin/portraits/collei.webp","href":"../../games/genshin/characters/collei/index.html"},"columbina":{"id":"columbina","name":"콜롬비나","image":"../../site/assets/genshin/portraits/columbina.webp","href":"../../games/genshin/characters/columbina/index.html"},"cyno":{"id":"cyno","name":"사이노","image":"../../site/assets/genshin/portraits/cyno.webp","href":"../../games/genshin/characters/cyno/index.html"},"dahlia":{"id":"dahlia","name":"달리아","image":"../../site/assets/genshin/portraits/dahlia.webp","href":"../../games/genshin/characters/dahlia/index.html"},"dehya":{"id":"dehya","name":"데히야","image":"../../site/assets/genshin/portraits/dehya.webp","href":"../../games/genshin/characters/dehya/index.html"},"diluc":{"id":"diluc","name":"다이루크","image":"../../site/assets/genshin/portraits/diluc.webp","href":"../../games/genshin/characters/diluc/index.html"},"diona":{"id":"diona","name":"디오나","image":"../../site/assets/genshin/portraits/diona.webp","href":"../../games/genshin/characters/diona/index.html"},"dori":{"id":"dori","name":"도리","image":"../../site/assets/genshin/portraits/dori.webp","href":"../../games/genshin/characters/dori/index.html"},"durin":{"id":"durin","name":"두린","image":"../../site/assets/genshin/portraits/durin.webp","href":"../../games/genshin/characters/durin/index.html"},"emilie":{"id":"emilie","name":"에밀리","image":"../../site/assets/genshin/portraits/emilie.webp","href":"../../games/genshin/characters/emilie/index.html"},"escoffier":{"id":"escoffier","name":"에스코피에","image":"../../site/assets/genshin/portraits/escoffier.webp","href":"../../games/genshin/characters/escoffier/index.html"},"eula":{"id":"eula","name":"유라","image":"../../site/assets/genshin/portraits/eula.webp","href":"../../games/genshin/characters/eula/index.html"},"faruzan":{"id":"faruzan","name":"파루잔","image":"../../site/assets/genshin/portraits/faruzan.webp","href":"../../games/genshin/characters/faruzan/index.html"},"fischl":{"id":"fischl","name":"피슬","image":"../../site/assets/genshin/portraits/fischl.webp","href":"../../games/genshin/characters/fischl/index.html"},"flins":{"id":"flins","name":"플린스","image":"../../site/assets/genshin/portraits/flins.webp","href":"../../games/genshin/characters/flins/index.html"},"freminet":{"id":"freminet","name":"프레미네","image":"../../site/assets/genshin/portraits/freminet.webp","href":"../../games/genshin/characters/freminet/index.html"},"furina":{"id":"furina","name":"푸리나","image":"../../site/assets/genshin/portraits/furina.webp","href":"../../games/genshin/characters/furina/index.html"},"gaming":{"id":"gaming","name":"가명","image":"../../site/assets/genshin/portraits/gaming.webp","href":"../../games/genshin/characters/gaming/index.html"},"ganyu":{"id":"ganyu","name":"감우","image":"../../site/assets/genshin/portraits/ganyu.webp","href":"../../games/genshin/characters/ganyu/index.html"},"gorou":{"id":"gorou","name":"고로","image":"../../site/assets/genshin/portraits/gorou.webp","href":"../../games/genshin/characters/gorou/index.html"},"hu-tao":{"id":"hu-tao","name":"호두","image":"../../site/assets/genshin/portraits/hu-tao.webp","href":"../../games/genshin/characters/hu-tao/index.html"},"iansan":{"id":"iansan","name":"얀사","image":"../../site/assets/genshin/portraits/iansan.webp","href":"../../games/genshin/characters/iansan/index.html"},"ifa":{"id":"ifa","name":"이파","image":"../../site/assets/genshin/portraits/ifa.webp","href":"../../games/genshin/characters/ifa/index.html"},"illuga":{"id":"illuga","name":"일루가","image":"../../site/assets/genshin/portraits/illuga.webp","href":"../../games/genshin/characters/illuga/index.html"},"ineffa":{"id":"ineffa","name":"이네파","image":"../../site/assets/genshin/portraits/ineffa.webp","href":"../../games/genshin/characters/ineffa/index.html"},"jahoda":{"id":"jahoda","name":"야호다","image":"../../site/assets/genshin/portraits/jahoda.webp","href":"../../games/genshin/characters/jahoda/index.html"},"jean":{"id":"jean","name":"진","image":"../../site/assets/genshin/portraits/jean.webp","href":"../../games/genshin/characters/jean/index.html"},"kachina":{"id":"kachina","name":"카치나","image":"../../site/assets/genshin/portraits/kachina.webp","href":"../../games/genshin/characters/kachina/index.html"},"kaedehara-kazuha":{"id":"kaedehara-kazuha","name":"카에데하라 카즈하","image":"../../site/assets/genshin/portraits/kaedehara-kazuha.webp","href":"../../games/genshin/characters/kaedehara-kazuha/index.html"},"kaeya":{"id":"kaeya","name":"케이아","image":"../../site/assets/genshin/portraits/kaeya.webp","href":"../../games/genshin/characters/kaeya/index.html"},"kamisato-ayaka":{"id":"kamisato-ayaka","name":"카미사토 아야카","image":"../../site/assets/genshin/portraits/kamisato-ayaka.webp","href":"../../games/genshin/characters/kamisato-ayaka/index.html"},"kamisato-ayato":{"id":"kamisato-ayato","name":"카미사토 아야토","image":"../../site/assets/genshin/portraits/kamisato-ayato.webp","href":"../../games/genshin/characters/kamisato-ayato/index.html"},"kaveh":{"id":"kaveh","name":"카베","image":"../../site/assets/genshin/portraits/kaveh.webp","href":"../../games/genshin/characters/kaveh/index.html"},"keqing":{"id":"keqing","name":"각청","image":"../../site/assets/genshin/portraits/keqing.webp","href":"../../games/genshin/characters/keqing/index.html"},"kinich":{"id":"kinich","name":"키니치","image":"../../site/assets/genshin/portraits/kinich.webp","href":"../../games/genshin/characters/kinich/index.html"},"kirara":{"id":"kirara","name":"키라라","image":"../../site/assets/genshin/portraits/kirara.webp","href":"../../games/genshin/characters/kirara/index.html"},"klee":{"id":"klee","name":"클레","image":"../../site/assets/genshin/portraits/klee.webp","href":"../../games/genshin/characters/klee/index.html"},"kujou-sara":{"id":"kujou-sara","name":"쿠죠 사라","image":"../../site/assets/genshin/portraits/kujou-sara.webp","href":"../../games/genshin/characters/kujou-sara/index.html"},"kuki-shinobu":{"id":"kuki-shinobu","name":"쿠키 시노부","image":"../../site/assets/genshin/portraits/kuki-shinobu.webp","href":"../../games/genshin/characters/kuki-shinobu/index.html"},"lan-yan":{"id":"lan-yan","name":"남연","image":"../../site/assets/genshin/portraits/lan-yan.webp","href":"../../games/genshin/characters/lan-yan/index.html"},"lauma":{"id":"lauma","name":"라우마","image":"../../site/assets/genshin/portraits/lauma.webp","href":"../../games/genshin/characters/lauma/index.html"},"layla":{"id":"layla","name":"레일라","image":"../../site/assets/genshin/portraits/layla.webp","href":"../../games/genshin/characters/layla/index.html"},"linnea":{"id":"linnea","name":"린네아","image":"../../site/assets/genshin/portraits/linnea.webp","href":"../../games/genshin/characters/linnea/index.html"},"lisa":{"id":"lisa","name":"리사","image":"../../site/assets/genshin/portraits/lisa.webp","href":"../../games/genshin/characters/lisa/index.html"},"lohen":{"id":"lohen","name":"로엔","image":"../../site/assets/genshin/portraits/lohen.webp","href":"../../games/genshin/characters/lohen/index.html"},"lynette":{"id":"lynette","name":"리넷","image":"../../site/assets/genshin/portraits/lynette.webp","href":"../../games/genshin/characters/lynette/index.html"},"lyney":{"id":"lyney","name":"리니","image":"../../site/assets/genshin/portraits/lyney.webp","href":"../../games/genshin/characters/lyney/index.html"},"mavuika":{"id":"mavuika","name":"마비카","image":"../../site/assets/genshin/portraits/mavuika.webp","href":"../../games/genshin/characters/mavuika/index.html"},"mika":{"id":"mika","name":"미카","image":"../../site/assets/genshin/portraits/mika.webp","href":"../../games/genshin/characters/mika/index.html"},"mitya":{"id":"mitya","name":"미탸","image":"../../site/assets/genshin/portraits/mitya.webp","href":"../../games/genshin/characters/mitya/index.html"},"mona":{"id":"mona","name":"모나","image":"../../site/assets/genshin/portraits/mona.webp","href":"../../games/genshin/characters/mona/index.html"},"mualani":{"id":"mualani","name":"말라니","image":"../../site/assets/genshin/portraits/mualani.webp","href":"../../games/genshin/characters/mualani/index.html"},"nahida":{"id":"nahida","name":"나히다","image":"../../site/assets/genshin/portraits/nahida.webp","href":"../../games/genshin/characters/nahida/index.html"},"navia":{"id":"navia","name":"나비아","image":"../../site/assets/genshin/portraits/navia.webp","href":"../../games/genshin/characters/navia/index.html"},"nefer":{"id":"nefer","name":"네페르","image":"../../site/assets/genshin/portraits/nefer.webp","href":"../../games/genshin/characters/nefer/index.html"},"neuvillette":{"id":"neuvillette","name":"느비예트","image":"../../site/assets/genshin/portraits/neuvillette.webp","href":"../../games/genshin/characters/neuvillette/index.html"},"nicole":{"id":"nicole","name":"니콜","image":"../../site/assets/genshin/portraits/nicole.webp","href":"../../games/genshin/characters/nicole/index.html"},"nilou":{"id":"nilou","name":"닐루","image":"../../site/assets/genshin/portraits/nilou.webp","href":"../../games/genshin/characters/nilou/index.html"},"ningguang":{"id":"ningguang","name":"응광","image":"../../site/assets/genshin/portraits/ningguang.webp","href":"../../games/genshin/characters/ningguang/index.html"},"noelle":{"id":"noelle","name":"노엘","image":"../../site/assets/genshin/portraits/noelle.webp","href":"../../games/genshin/characters/noelle/index.html"},"odette":{"id":"odette","name":"오데트","image":"../../site/assets/genshin/portraits/odette.webp","href":"../../games/genshin/characters/odette/index.html"},"ororon":{"id":"ororon","name":"올로룬","image":"../../site/assets/genshin/portraits/ororon.webp","href":"../../games/genshin/characters/ororon/index.html"},"prune":{"id":"prune","name":"프루네","image":"../../site/assets/genshin/portraits/prune.webp","href":"../../games/genshin/characters/prune/index.html"},"qiqi":{"id":"qiqi","name":"치치","image":"../../site/assets/genshin/portraits/qiqi.webp","href":"../../games/genshin/characters/qiqi/index.html"},"raiden-shogun":{"id":"raiden-shogun","name":"라이덴 쇼군","image":"../../site/assets/genshin/portraits/raiden-shogun.webp","href":"../../games/genshin/characters/raiden-shogun/index.html"},"razor":{"id":"razor","name":"레이저","image":"../../site/assets/genshin/portraits/razor.webp","href":"../../games/genshin/characters/razor/index.html"},"rosaria":{"id":"rosaria","name":"로자리아","image":"../../site/assets/genshin/portraits/rosaria.webp","href":"../../games/genshin/characters/rosaria/index.html"},"sandrone":{"id":"sandrone","name":"산드로네","image":"../../site/assets/genshin/portraits/sandrone.webp","href":"../../games/genshin/characters/sandrone/index.html"},"sangonomiya-kokomi":{"id":"sangonomiya-kokomi","name":"산고노미야 코코미","image":"../../site/assets/genshin/portraits/sangonomiya-kokomi.webp","href":"../../games/genshin/characters/sangonomiya-kokomi/index.html"},"sayu":{"id":"sayu","name":"사유","image":"../../site/assets/genshin/portraits/sayu.webp","href":"../../games/genshin/characters/sayu/index.html"},"sethos":{"id":"sethos","name":"세토스","image":"../../site/assets/genshin/portraits/sethos.webp","href":"../../games/genshin/characters/sethos/index.html"},"shenhe":{"id":"shenhe","name":"신학","image":"../../site/assets/genshin/portraits/shenhe.webp","href":"../../games/genshin/characters/shenhe/index.html"},"shikanoin-heizou":{"id":"shikanoin-heizou","name":"시카노인 헤이조","image":"../../site/assets/genshin/portraits/shikanoin-heizou.webp","href":"../../games/genshin/characters/shikanoin-heizou/index.html"},"sigewinne":{"id":"sigewinne","name":"시그윈","image":"../../site/assets/genshin/portraits/sigewinne.webp","href":"../../games/genshin/characters/sigewinne/index.html"},"skirk":{"id":"skirk","name":"스커크","image":"../../site/assets/genshin/portraits/skirk.webp","href":"../../games/genshin/characters/skirk/index.html"},"sucrose":{"id":"sucrose","name":"설탕","image":"../../site/assets/genshin/portraits/sucrose.webp","href":"../../games/genshin/characters/sucrose/index.html"},"tartaglia":{"id":"tartaglia","name":"타르탈리아","image":"../../site/assets/genshin/portraits/tartaglia.webp","href":"../../games/genshin/characters/tartaglia/index.html"},"thoma":{"id":"thoma","name":"토마","image":"../../site/assets/genshin/portraits/thoma.webp","href":"../../games/genshin/characters/thoma/index.html"},"tighnari":{"id":"tighnari","name":"타이나리","image":"../../site/assets/genshin/portraits/tighnari.webp","href":"../../games/genshin/characters/tighnari/index.html"},"valeriy":{"id":"valeriy","name":"발레리","image":"../../site/assets/genshin/portraits/valeriy.webp","href":"../../games/genshin/characters/valeriy/index.html"},"varesa":{"id":"varesa","name":"바레사","image":"../../site/assets/genshin/portraits/varesa.webp","href":"../../games/genshin/characters/varesa/index.html"},"varka":{"id":"varka","name":"바르카","image":"../../site/assets/genshin/portraits/varka.webp","href":"../../games/genshin/characters/varka/index.html"},"venti":{"id":"venti","name":"벤티","image":"../../site/assets/genshin/portraits/venti.webp","href":"../../games/genshin/characters/venti/index.html"},"vesna":{"id":"vesna","name":"베스나","image":"../../site/assets/genshin/portraits/vesna.webp","href":"../../games/genshin/characters/vesna/index.html"},"vodyanitsa":{"id":"vodyanitsa","name":"보댜니차","image":"../../site/assets/genshin/portraits/vodyanitsa.webp","href":"../../games/genshin/characters/vodyanitsa/index.html"},"wanderer":{"id":"wanderer","name":"방랑자","image":"../../site/assets/genshin/portraits/wanderer.webp","href":"../../games/genshin/characters/wanderer/index.html"},"wriothesley":{"id":"wriothesley","name":"라이오슬리","image":"../../site/assets/genshin/portraits/wriothesley.webp","href":"../../games/genshin/characters/wriothesley/index.html"},"xiangling":{"id":"xiangling","name":"향릉","image":"../../site/assets/genshin/portraits/xiangling.webp","href":"../../games/genshin/characters/xiangling/index.html"},"xianyun":{"id":"xianyun","name":"한운","image":"../../site/assets/genshin/portraits/xianyun.webp","href":"../../games/genshin/characters/xianyun/index.html"},"xiao":{"id":"xiao","name":"소","image":"../../site/assets/genshin/portraits/xiao.webp","href":"../../games/genshin/characters/xiao/index.html"},"xilonen":{"id":"xilonen","name":"실로닌","image":"../../site/assets/genshin/portraits/xilonen.webp","href":"../../games/genshin/characters/xilonen/index.html"},"xingqiu":{"id":"xingqiu","name":"행추","image":"../../site/assets/genshin/portraits/xingqiu.webp","href":"../../games/genshin/characters/xingqiu/index.html"},"xinyan":{"id":"xinyan","name":"신염","image":"../../site/assets/genshin/portraits/xinyan.webp","href":"../../games/genshin/characters/xinyan/index.html"},"yae-miko":{"id":"yae-miko","name":"야에 미코","image":"../../site/assets/genshin/portraits/yae-miko.webp","href":"../../games/genshin/characters/yae-miko/index.html"},"yanfei":{"id":"yanfei","name":"연비","image":"../../site/assets/genshin/portraits/yanfei.webp","href":"../../games/genshin/characters/yanfei/index.html"},"yaoyao":{"id":"yaoyao","name":"요요","image":"../../site/assets/genshin/portraits/yaoyao.webp","href":"../../games/genshin/characters/yaoyao/index.html"},"yelan":{"id":"yelan","name":"야란","image":"../../site/assets/genshin/portraits/yelan.webp","href":"../../games/genshin/characters/yelan/index.html"},"yoimiya":{"id":"yoimiya","name":"요이미야","image":"../../site/assets/genshin/portraits/yoimiya.webp","href":"../../games/genshin/characters/yoimiya/index.html"},"yumemizuki-mizuki":{"id":"yumemizuki-mizuki","name":"유메미즈키 미즈키","image":"../../site/assets/genshin/portraits/yumemizuki-mizuki.webp","href":"../../games/genshin/characters/yumemizuki-mizuki/index.html"},"yun-jin":{"id":"yun-jin","name":"운근","image":"../../site/assets/genshin/portraits/yun-jin.webp","href":"../../games/genshin/characters/yun-jin/index.html"},"zhongli":{"id":"zhongli","name":"종려","image":"../../site/assets/genshin/portraits/zhongli.webp","href":"../../games/genshin/characters/zhongli/index.html"},"zibai":{"id":"zibai","name":"자백","image":"../../site/assets/genshin/portraits/zibai.webp","href":"../../games/genshin/characters/zibai/index.html"},"traveler-anemo":{"id":"traveler-anemo","name":"여행자(바람)","image":"../../site/assets/genshin/portraits/traveler.webp","href":"../../games/genshin/characters/traveler-anemo/index.html"},"traveler-cryo":{"id":"traveler-cryo","name":"여행자(얼음)","image":"../../site/assets/genshin/portraits/traveler.webp","href":"../../games/genshin/characters/traveler-cryo/index.html"},"traveler-dendro":{"id":"traveler-dendro","name":"여행자(풀)","image":"../../site/assets/genshin/portraits/traveler.webp","href":"../../games/genshin/characters/traveler-dendro/index.html"},"traveler-electro":{"id":"traveler-electro","name":"여행자(번개)","image":"../../site/assets/genshin/portraits/traveler.webp","href":"../../games/genshin/characters/traveler-electro/index.html"},"traveler-geo":{"id":"traveler-geo","name":"여행자(바위)","image":"../../site/assets/genshin/portraits/traveler.webp","href":"../../games/genshin/characters/traveler-geo/index.html"},"traveler-hydro":{"id":"traveler-hydro","name":"여행자(물)","image":"../../site/assets/genshin/portraits/traveler.webp","href":"../../games/genshin/characters/traveler-hydro/index.html"},"traveler-pyro":{"id":"traveler-pyro","name":"여행자(불)","image":"../../site/assets/genshin/portraits/traveler.webp","href":"../../games/genshin/characters/traveler-pyro/index.html"}},"items":[{"id":"weapon-thecatch","kind":"weapon","name":"「어획」","image":"../../site/assets/genshin/weapons/13415.webp","detail":"4성","aliases":[],"matches":[{"character":"raiden-shogun","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thecatch#weapons"}]},{"character":"xiangling","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=thecatch#weapons"}]}]},{"id":"weapon-beaconofthereedsea","kind":"weapon","name":"갈대 바다의 등대","image":"../../site/assets/genshin/weapons/12511.webp","detail":"5성","aliases":[],"matches":[{"character":"navia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=beaconofthereedsea#weapons"}]},{"character":"dehya","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=beaconofthereedsea#weapons"}]},{"character":"varka","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=beaconofthereedsea#weapons"}]}]},{"id":"weapon-athameartis","kind":"weapon","name":"검은 침식","image":"../../site/assets/genshin/weapons/11518.webp","detail":"5성","aliases":[],"matches":[{"character":"durin","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=athameartis#weapons"}]}]},{"id":"weapon-deathmatch","kind":"weapon","name":"결투의 창","image":"../../site/assets/genshin/weapons/13405.webp","detail":"4성","aliases":[],"matches":[{"character":"rosaria","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=deathmatch#weapons"}]},{"character":"escoffier","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=deathmatch#weapons"}]},{"character":"ineffa","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=deathmatch#weapons"}]}]},{"id":"weapon-songofstillness","kind":"weapon","name":"고요한 노래","image":"../../site/assets/genshin/weapons/15425.webp","detail":"4성","aliases":[],"matches":[{"character":"sethos","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=songofstillness#weapons"}]}]},{"id":"weapon-splendoroftranquilwaters","kind":"weapon","name":"고요히 샘솟는 빛","image":"../../site/assets/genshin/weapons/11513.webp","detail":"5성","aliases":[],"matches":[{"character":"furina","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=splendoroftranquilwaters#weapons"}]}]},{"id":"weapon-rightfulreward","kind":"weapon","name":"공의의 보상","image":"../../site/assets/genshin/weapons/13425.webp","detail":"4성","aliases":[],"matches":[{"character":"mika","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=rightfulreward#weapons"}]},{"character":"chevreuse","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=rightfulreward#weapons"}]}]},{"id":"weapon-polarstar","kind":"weapon","name":"극지의 별","image":"../../site/assets/genshin/weapons/15507.webp","detail":"5성","aliases":[],"matches":[{"character":"tartaglia","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=polarstar#weapons"}]},{"character":"fischl","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=polarstar#weapons"}]}]},{"id":"weapon-etherlightspindlelute","kind":"weapon","name":"금빛 류트","image":"../../site/assets/genshin/weapons/14432.webp","detail":"4성","aliases":[],"matches":[{"character":"lauma","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=etherlightspindlelute#weapons"}]}]},{"id":"weapon-mailedflower","kind":"weapon","name":"꽃 장식 대검","image":"../../site/assets/genshin/weapons/12418.webp","detail":"4성","aliases":[],"matches":[{"character":"kaveh","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=mailedflower#weapons"}]}]},{"id":"weapon-sunnymorningsleepin","kind":"weapon","name":"나른한 새해","image":"../../site/assets/genshin/weapons/14518.webp","detail":"5성","aliases":[],"matches":[{"character":"yumemizuki-mizuki","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=sunnymorningsleepin#weapons"}]},{"character":"ifa","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=sunnymorningsleepin#weapons"}]}]},{"id":"weapon-beyondthechrysalis","kind":"weapon","name":"나비의 우화","image":"../../site/assets/genshin/weapons/11522.webp","detail":"5성","aliases":[],"matches":[{"character":"vesna","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=beyondthechrysalis#weapons"}]}]},{"id":"weapon-wolfsgravestone","kind":"weapon","name":"늑대의 말로","image":"../../site/assets/genshin/weapons/12502.webp","detail":"5성","aliases":[],"matches":[{"character":"diluc","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=wolfsgravestone#weapons"}]},{"character":"beidou","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=wolfsgravestone#weapons"}]},{"character":"eula","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=wolfsgravestone#weapons"}]},{"character":"chongyun","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=wolfsgravestone#weapons"}]}]},{"id":"weapon-gestofthemightywolf","kind":"weapon","name":"늑대의 무용담","image":"../../site/assets/genshin/weapons/12515.webp","detail":"5성","aliases":[],"matches":[{"character":"mavuika","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=gestofthemightywolf#weapons"}]},{"character":"varka","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=gestofthemightywolf#weapons"}]}]},{"id":"weapon-thrillingtalesofdragonslayers","kind":"weapon","name":"드래곤 슬레이어 영웅담","image":"../../site/assets/genshin/weapons/14302.webp","detail":"3성","aliases":[],"matches":[{"character":"lan-yan","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=thrillingtalesofdragonslayers#weapons"}]},{"character":"mona","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=thrillingtalesofdragonslayers#weapons"}]},{"character":"barbara","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=thrillingtalesofdragonslayers#weapons"}]},{"character":"vodyanitsa","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thrillingtalesofdragonslayers#weapons"}]},{"character":"citlali","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thrillingtalesofdragonslayers#weapons"}]}]},{"id":"weapon-lumidouceelegy","kind":"weapon","name":"등방울꽃의 애가","image":"../../site/assets/genshin/weapons/13513.webp","detail":"5성","aliases":[],"matches":[{"character":"emilie","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=lumidouceelegy#weapons"}]}]},{"id":"weapon-athousandfloatingdreams","kind":"weapon","name":"떠오르는 천일 밤의 꿈","image":"../../site/assets/genshin/weapons/14511.webp","detail":"5성","aliases":[],"matches":[{"character":"nahida","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=athousandfloatingdreams#weapons"}]},{"character":"lisa","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=athousandfloatingdreams#weapons"}]},{"character":"yae-miko","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=athousandfloatingdreams#weapons"}]}]},{"id":"weapon-nocturnescurtaincall","kind":"weapon","name":"막간의 야상곡","image":"../../site/assets/genshin/weapons/14522.webp","detail":"5성","aliases":[],"matches":[{"character":"columbina","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=nocturnescurtaincall#weapons"}]}]},{"id":"weapon-symphonistofscents","kind":"weapon","name":"맛의 지휘자","image":"../../site/assets/genshin/weapons/13514.webp","detail":"5성","aliases":[],"matches":[{"character":"alyosha","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=symphonistofscents#weapons"}]},{"character":"escoffier","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=symphonistofscents#weapons"}]}]},{"id":"weapon-oathsworneye","kind":"weapon","name":"맹세의 눈동자","image":"../../site/assets/genshin/weapons/14415.webp","detail":"4성","aliases":[],"matches":[{"character":"prune","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=oathsworneye#weapons"}]},{"character":"xianyun","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=oathsworneye#weapons"}]}]},{"id":"weapon-rainbowserpentsrainbow","kind":"weapon","name":"무지개뱀의 현","image":"../../site/assets/genshin/weapons/15434.webp","detail":"4성","aliases":[],"matches":[{"character":"jahoda","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=rainbowserpentsrainbow#weapons"}]}]},{"id":"weapon-footprintoftherainbow","kind":"weapon","name":"무지개의 행적","image":"../../site/assets/genshin/weapons/13431.webp","detail":"4성","aliases":[],"matches":[{"character":"yun-jin","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=footprintoftherainbow#weapons"}]},{"character":"kachina","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=footprintoftherainbow#weapons"}]}]},{"id":"weapon-makhairaaquamarine","kind":"weapon","name":"물빛 마카이라","image":"../../site/assets/genshin/weapons/12415.webp","detail":"4성","aliases":[],"matches":[{"character":"aino","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=makhairaaquamarine#weapons"}]},{"character":"kaveh","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=makhairaaquamarine#weapons"}]}]},{"id":"weapon-peakpatrolsong","kind":"weapon","name":"바위산을 맴도는 노래","image":"../../site/assets/genshin/weapons/11516.webp","detail":"5성","aliases":[],"matches":[{"character":"xilonen","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=peakpatrolsong#weapons"}]}]},{"id":"weapon-primordialjadecutter","kind":"weapon","name":"반암결록","image":"../../site/assets/genshin/weapons/11505.webp","detail":"5성","aliases":[],"matches":[{"character":"keqing","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=primordialjadecutter#weapons"}]},{"character":"durin","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=primordialjadecutter#weapons"}]},{"character":"alhaitham","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=primordialjadecutter#weapons"}]},{"character":"traveler-cryo","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=primordialjadecutter#weapons"}]}]},{"id":"weapon-nightweaverslookingglass","kind":"weapon","name":"밤을 엮는 거울","image":"../../site/assets/genshin/weapons/14520.webp","detail":"5성","aliases":[],"matches":[{"character":"nefer","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=nightweaverslookingglass#weapons"}]},{"character":"lauma","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=nightweaverslookingglass#weapons"}]}]},{"id":"weapon-whitelakefrostfeather","kind":"weapon","name":"백조의 호수","image":"../../site/assets/genshin/weapons/11520.webp","detail":"5성","aliases":[],"matches":[{"character":"vesna","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=whitelakefrostfeather#weapons"}]},{"character":"odette","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=whitelakefrostfeather#weapons"}]}]},{"id":"weapon-thedockhandsassistant","kind":"weapon","name":"뱃도랑 장검","image":"../../site/assets/genshin/weapons/11427.webp","detail":"4성","aliases":[],"matches":[{"character":"nilou","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thedockhandsassistant#weapons"}]}]},{"id":"weapon-jadefallssplendor","kind":"weapon","name":"벽락의 옥","image":"../../site/assets/genshin/weapons/14505.webp","detail":"5성","aliases":[],"matches":[{"character":"baizhu","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=jadefallssplendor#weapons"}]}]},{"id":"weapon-starsealededict","kind":"weapon","name":"별빛 계시","image":"../../site/assets/genshin/weapons/14525.webp","detail":"5성","aliases":[],"matches":[{"character":"mitya","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=starsealededict#weapons"}]}]},{"id":"weapon-exaiphanesblade","kind":"weapon","name":"별빛검","image":"../../site/assets/genshin/weapons/11521.webp","detail":"5성","aliases":[],"matches":[{"character":"traveler-cryo","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=exaiphanesblade#weapons"}]}]},{"id":"weapon-starcallerswatch","kind":"weapon","name":"별지기의 시선","image":"../../site/assets/genshin/weapons/14517.webp","detail":"5성","aliases":[],"matches":[{"character":"citlali","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=starcallerswatch#weapons"}]}]},{"id":"weapon-festeringdesire","kind":"weapon","name":"부식의 검","image":"../../site/assets/genshin/weapons/11413.webp","detail":"4성","aliases":[],"matches":[{"character":"traveler-geo","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=festeringdesire#weapons"}]},{"character":"furina","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=festeringdesire#weapons"}]}]},{"id":"weapon-everlastingmoonglow","kind":"weapon","name":"불멸의 달빛","image":"../../site/assets/genshin/weapons/14506.webp","detail":"5성","aliases":[],"matches":[{"character":"sangonomiya-kokomi","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=everlastingmoonglow#weapons"}]}]},{"id":"weapon-astralvulturescrimsonplumage","kind":"weapon","name":"붉은 깃 별독수리","image":"../../site/assets/genshin/weapons/15514.webp","detail":"5성","aliases":[],"matches":[{"character":"chasca","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=astralvulturescrimsonplumage#weapons"}]}]},{"id":"weapon-crimsonmoonssemblance","kind":"weapon","name":"붉은 달의 형상","image":"../../site/assets/genshin/weapons/13512.webp","detail":"5성","aliases":[],"matches":[{"character":"arlecchino","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=crimsonmoonssemblance#weapons"}]},{"character":"hu-tao","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=crimsonmoonssemblance#weapons"}]}]},{"id":"weapon-thunderingpulse","kind":"weapon","name":"비뢰의 고동","image":"../../site/assets/genshin/weapons/15509.webp","detail":"5성","aliases":[],"matches":[{"character":"yoimiya","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=thunderingpulse#weapons"}]}]},{"id":"weapon-vividnotions","kind":"weapon","name":"빛나는 마음","image":"../../site/assets/genshin/weapons/14519.webp","detail":"5성","aliases":[],"matches":[{"character":"varesa","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=vividnotions#weapons"}]}]},{"id":"weapon-hunterspath","kind":"weapon","name":"사냥꾼의 길","image":"../../site/assets/genshin/weapons/15511.webp","detail":"5성","aliases":[],"matches":[{"character":"sethos","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=hunterspath#weapons"}]},{"character":"tighnari","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=hunterspath#weapons"}]}]},{"id":"weapon-absolution","kind":"weapon","name":"사면","image":"../../site/assets/genshin/weapons/11515.webp","detail":"5성","aliases":[],"matches":[{"character":"clorinde","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=absolution#weapons"}]}]},{"id":"weapon-lostprayertothesacredwinds","kind":"weapon","name":"사풍 원서","image":"../../site/assets/genshin/weapons/14502.webp","detail":"5성","aliases":[],"matches":[{"character":"varesa","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=lostprayertothesacredwinds#weapons"}]},{"character":"wanderer","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=lostprayertothesacredwinds#weapons"}]},{"character":"shikanoin-heizou","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=lostprayertothesacredwinds#weapons"}]},{"character":"yanfei","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=lostprayertothesacredwinds#weapons"}]},{"character":"ningguang","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=lostprayertothesacredwinds#weapons"}]},{"character":"klee","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=lostprayertothesacredwinds#weapons"}]}]},{"id":"weapon-fangofthemountainking","kind":"weapon","name":"산왕의 엄니","image":"../../site/assets/genshin/weapons/12513.webp","detail":"5성","aliases":[],"matches":[{"character":"kinich","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=fangofthemountainking#weapons"}]}]},{"id":"weapon-goldenfrostboundoath","kind":"weapon","name":"서리 맺힌 금빛 가지","image":"../../site/assets/genshin/weapons/15516.webp","detail":"5성","aliases":[],"matches":[{"character":"linnea","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=goldenfrostboundoath#weapons"}]}]},{"id":"weapon-surfsup","kind":"weapon","name":"서핑 타임","image":"../../site/assets/genshin/weapons/14516.webp","detail":"5성","aliases":[],"matches":[{"character":"mualani","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=surfsup#weapons"}]}]},{"id":"weapon-keyofkhajnisut","kind":"weapon","name":"성현의 열쇠","image":"../../site/assets/genshin/weapons/11511.webp","detail":"5성","aliases":[],"matches":[{"character":"nilou","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=keyofkhajnisut#weapons"}]},{"character":"layla","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=keyofkhajnisut#weapons"}]}]},{"id":"weapon-memoryofdust","kind":"weapon","name":"속세의 자물쇠","image":"../../site/assets/genshin/weapons/14504.webp","detail":"5성","aliases":[],"matches":[{"character":"ningguang","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=memoryofdust#weapons"}]}]},{"id":"weapon-songofbrokenpines","kind":"weapon","name":"송뢰가 울릴 무렵","image":"../../site/assets/genshin/weapons/12503.webp","detail":"5성","aliases":[],"matches":[{"character":"razor","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=songofbrokenpines#weapons"}]},{"character":"xinyan","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=songofbrokenpines#weapons"}]},{"character":"eula","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=songofbrokenpines#weapons"}]},{"character":"freminet","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=songofbrokenpines#weapons"}]}]},{"id":"weapon-redhornstonethresher","kind":"weapon","name":"쇄석의 붉은 뿔","image":"../../site/assets/genshin/weapons/12510.webp","detail":"5성","aliases":[],"matches":[{"character":"noelle","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=redhornstonethresher#weapons"}]},{"character":"arataki-itto","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=redhornstonethresher#weapons"}]}]},{"id":"weapon-tamayurateinoohanashi","kind":"weapon","name":"쉼터의 이야기꾼","image":"../../site/assets/genshin/weapons/13432.webp","detail":"4성","aliases":[],"matches":[{"character":"iansan","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=tamayurateinoohanashi#weapons"}]}]},{"id":"weapon-calamityqueller","kind":"weapon","name":"식재","image":"../../site/assets/genshin/weapons/13507.webp","detail":"5성","aliases":[],"matches":[{"character":"shenhe","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=calamityqueller#weapons"}]},{"character":"iansan","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=calamityqueller#weapons"}]}]},{"id":"weapon-lightbearingmoonshard","kind":"weapon","name":"신월의 달빛","image":"../../site/assets/genshin/weapons/11519.webp","detail":"5성","aliases":[],"matches":[{"character":"zibai","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=lightbearingmoonshard#weapons"}]}]},{"id":"weapon-silvershowerheartstrings","kind":"weapon","name":"심금을 울리는 하얀 비","image":"../../site/assets/genshin/weapons/15513.webp","detail":"5성","aliases":[],"matches":[{"character":"sigewinne","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=silvershowerheartstrings#weapons"}]}]},{"id":"weapon-amenomakageuchi","kind":"weapon","name":"아메노마 카게우치가타나","image":"../../site/assets/genshin/weapons/11414.webp","detail":"4성","aliases":[],"matches":[{"character":"kaeya","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=amenomakageuchi#weapons"}]}]},{"id":"weapon-amosbow","kind":"weapon","name":"아모스의 활","image":"../../site/assets/genshin/weapons/15502.webp","detail":"5성","aliases":[],"matches":[{"character":"ganyu","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=amosbow#weapons"}]}]},{"id":"weapon-mistsplitterreforged","kind":"weapon","name":"안개를 가르는 회광","image":"../../site/assets/genshin/weapons/11509.webp","detail":"5성","aliases":[],"matches":[{"character":"keqing","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=mistsplitterreforged#weapons"}]},{"character":"kamisato-ayaka","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=mistsplitterreforged#weapons"}]},{"character":"kamisato-ayato","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=mistsplitterreforged#weapons"}]},{"character":"kaeya","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=mistsplitterreforged#weapons"}]},{"character":"clorinde","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=mistsplitterreforged#weapons"}]}]},{"id":"weapon-aquasimulacra","kind":"weapon","name":"약수","image":"../../site/assets/genshin/weapons/15508.webp","detail":"5성","aliases":[],"matches":[{"character":"ganyu","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=aquasimulacra#weapons"}]},{"character":"lyney","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=aquasimulacra#weapons"}]},{"character":"linnea","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=aquasimulacra#weapons"}]},{"character":"yelan","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=aquasimulacra#weapons"}]},{"character":"yoimiya","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=aquasimulacra#weapons"}]},{"character":"tartaglia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=aquasimulacra#weapons"}]}]},{"id":"weapon-wintersheavyheart","kind":"weapon","name":"얼어붙은 심장","image":"../../site/assets/genshin/weapons/14437.webp","detail":"4성","aliases":[],"matches":[{"character":"mitya","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=wintersheavyheart#weapons"}]}]},{"id":"weapon-calamityofeshu","kind":"weapon","name":"에슈의 재앙","image":"../../site/assets/genshin/weapons/11432.webp","detail":"4성","aliases":[],"matches":[{"character":"valeriy","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=calamityofeshu#weapons"}]}]},{"id":"weapon-harbingerofdawn","kind":"weapon","name":"여명신검","image":"../../site/assets/genshin/weapons/11302.webp","detail":"3성","aliases":[],"matches":[{"character":"albedo","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=harbingerofdawn#weapons"}]},{"character":"zibai","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=harbingerofdawn#weapons"}]}]},{"id":"weapon-tomeoftheeternalflow","kind":"weapon","name":"영원히 샘솟는 법전","image":"../../site/assets/genshin/weapons/14514.webp","detail":"5성","aliases":[],"matches":[{"character":"neuvillette","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=tomeoftheeternalflow#weapons"}]}]},{"id":"weapon-engulfinglightning","kind":"weapon","name":"예초의 번개","image":"../../site/assets/genshin/weapons/13509.webp","detail":"5성","aliases":[],"matches":[{"character":"raiden-shogun","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=engulfinglightning#weapons"}]}]},{"id":"weapon-freedomsworn","kind":"weapon","name":"오래된 자유의 서약","image":"../../site/assets/genshin/weapons/11503.webp","detail":"5성","aliases":[],"matches":[{"character":"jean","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=freedomsworn#weapons"}]},{"character":"kaedehara-kazuha","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=freedomsworn#weapons"}]},{"character":"kuki-shinobu","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=freedomsworn#weapons"}]}]},{"id":"weapon-dragonsbane","kind":"weapon","name":"용학살창","image":"../../site/assets/genshin/weapons/13401.webp","detail":"4성","aliases":[],"matches":[{"character":"illuga","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=dragonsbane#weapons"}]},{"character":"xiangling","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=dragonsbane#weapons"}]}]},{"id":"weapon-urakumisugiri","kind":"weapon","name":"우라쿠의 미스기리","image":"../../site/assets/genshin/weapons/11514.webp","detail":"5성","aliases":[],"matches":[{"character":"chiori","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=urakumisugiri#weapons"}]}]},{"id":"weapon-sapwoodblade","kind":"weapon","name":"원목 검","image":"../../site/assets/genshin/weapons/11417.webp","detail":"4성","aliases":[],"matches":[{"character":"bennett","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sapwoodblade#weapons"}]},{"character":"kirara","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sapwoodblade#weapons"}]}]},{"id":"weapon-thewidsith","kind":"weapon","name":"음유시인의 악장","image":"../../site/assets/genshin/weapons/14402.webp","detail":"4성","aliases":[],"matches":[{"character":"lisa","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thewidsith#weapons"}]},{"character":"shikanoin-heizou","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thewidsith#weapons"}]},{"character":"yanfei","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thewidsith#weapons"}]},{"character":"klee","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thewidsith#weapons"}]}]},{"id":"weapon-serpentspine","kind":"weapon","name":"이무기 검","image":"../../site/assets/genshin/weapons/12409.webp","detail":"4성","aliases":[],"matches":[{"character":"gaming","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"noelle","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"diluc","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"razor","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"beidou","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"xinyan","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"arataki-itto","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"chongyun","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]},{"character":"freminet","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=serpentspine#weapons"}]}]},{"id":"weapon-angelosheptades","kind":"weapon","name":"일곱빛 계시","image":"../../site/assets/genshin/weapons/14523.webp","detail":"5성","aliases":[],"matches":[{"character":"nicole","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=angelosheptades#weapons"}]},{"character":"prune","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=angelosheptades#weapons"}]}]},{"id":"weapon-lightoffoliarincision","kind":"weapon","name":"잎을 가르는 빛","image":"../../site/assets/genshin/weapons/11512.webp","detail":"5성","aliases":[],"matches":[{"character":"alhaitham","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=lightoffoliarincision#weapons"}]}]},{"id":"weapon-disasterandremorse","kind":"weapon","name":"재앙","image":"../../site/assets/genshin/weapons/13517.webp","detail":"5성","aliases":[],"matches":[{"character":"lohen","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=disasterandremorse#weapons"}]}]},{"id":"weapon-staffofthescarletsands","kind":"weapon","name":"적색 사막의 지팡이","image":"../../site/assets/genshin/weapons/13511.webp","detail":"5성","aliases":[],"matches":[{"character":"cyno","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=staffofthescarletsands#weapons"}]},{"character":"flins","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=staffofthescarletsands#weapons"}]}]},{"id":"weapon-thestringless","kind":"weapon","name":"절현","image":"../../site/assets/genshin/weapons/15402.webp","detail":"4성","aliases":[],"matches":[{"character":"venti","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thestringless#weapons"}]},{"character":"fischl","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thestringless#weapons"}]}]},{"id":"weapon-sacrificialgreatsword","kind":"weapon","name":"제례 대검","image":"../../site/assets/genshin/weapons/12403.webp","detail":"4성","aliases":[],"matches":[{"character":"dori","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialgreatsword#weapons"}]},{"character":"sayu","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialgreatsword#weapons"}]}]},{"id":"weapon-sacrificialsword","kind":"weapon","name":"제례검","image":"../../site/assets/genshin/weapons/11403.webp","detail":"4성","aliases":[],"matches":[{"character":"dahlia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"lynette","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"traveler-hydro","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"traveler-anemo","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"traveler-electro","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"traveler-pyro","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"traveler-dendro","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"qiqi","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]},{"character":"xingqiu","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=sacrificialsword#weapons"}]}]},{"id":"weapon-sacrificialfragments","kind":"weapon","name":"제례의 악장","image":"../../site/assets/genshin/weapons/14403.webp","detail":"4성","aliases":[],"matches":[{"character":"nahida","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialfragments#weapons"}]},{"character":"sucrose","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=sacrificialfragments#weapons"}]},{"character":"yumemizuki-mizuki","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialfragments#weapons"}]},{"character":"ifa","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialfragments#weapons"}]}]},{"id":"weapon-sacrificialbow","kind":"weapon","name":"제례활","image":"../../site/assets/genshin/weapons/15403.webp","detail":"4성","aliases":[],"matches":[{"character":"gorou","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialbow#weapons"}]},{"character":"diona","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialbow#weapons"}]},{"character":"collei","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialbow#weapons"}]}]},{"id":"weapon-sacrificialjade","kind":"weapon","name":"제사의 옥","image":"../../site/assets/genshin/weapons/14424.webp","detail":"4성","aliases":[],"matches":[{"character":"neuvillette","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialjade#weapons"}]},{"character":"mualani","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialjade#weapons"}]},{"character":"columbina","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sacrificialjade#weapons"}]}]},{"id":"weapon-elegyfortheend","kind":"weapon","name":"종말 탄식의 노래","image":"../../site/assets/genshin/weapons/15503.webp","detail":"5성","aliases":[],"matches":[{"character":"venti","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=elegyfortheend#weapons"}]},{"character":"amber","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=elegyfortheend#weapons"}]},{"character":"ororon","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=elegyfortheend#weapons"}]},{"character":"kujou-sara","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=elegyfortheend#weapons"}]},{"character":"faruzan","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=elegyfortheend#weapons"}]}]},{"id":"weapon-cinnabarspindle","kind":"weapon","name":"진사의 방추","image":"../../site/assets/genshin/weapons/11415.webp","detail":"4성","aliases":[],"matches":[{"character":"albedo","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=cinnabarspindle#weapons"}]},{"character":"chiori","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=cinnabarspindle#weapons"}]}]},{"id":"weapon-reliquaryoftruth","kind":"weapon","name":"진실의 함","image":"../../site/assets/genshin/weapons/14521.webp","detail":"5성","aliases":[],"matches":[{"character":"nefer","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=reliquaryoftruth#weapons"}]}]},{"id":"weapon-summitshaper","kind":"weapon","name":"참봉의 칼날","image":"../../site/assets/genshin/weapons/11504.webp","detail":"5성","aliases":[],"matches":[{"character":"valeriy","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=summitshaper#weapons"}]}]},{"id":"weapon-azurelight","kind":"weapon","name":"창백한 섬광","image":"../../site/assets/genshin/weapons/11517.webp","detail":"5성","aliases":[],"matches":[{"character":"skirk","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=azurelight#weapons"}]},{"character":"odette","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=azurelight#weapons"}]}]},{"id":"weapon-skywardblade","kind":"weapon","name":"천공의 검","image":"../../site/assets/genshin/weapons/11502.webp","detail":"5성","aliases":[],"matches":[{"character":"bennett","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=skywardblade#weapons"}]}]},{"id":"weapon-skywardharp","kind":"weapon","name":"천공의 날개","image":"../../site/assets/genshin/weapons/15501.webp","detail":"5성","aliases":[],"matches":[{"character":"aloy","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=skywardharp#weapons"}]}]},{"id":"weapon-ateaspoonoftranscendence","kind":"weapon","name":"초월의 열쇠","image":"../../site/assets/genshin/weapons/12516.webp","detail":"5성","aliases":[],"matches":[{"character":"sandrone","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=ateaspoonoftranscendence#weapons"}]}]},{"id":"weapon-thefirstgreatmagic","kind":"weapon","name":"최초의 대마술","image":"../../site/assets/genshin/weapons/15512.webp","detail":"5성","aliases":[],"matches":[{"character":"lyney","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=thefirstgreatmagic#weapons"}]},{"character":"chasca","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thefirstgreatmagic#weapons"}]},{"character":"tighnari","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=thefirstgreatmagic#weapons"}]}]},{"id":"weapon-kagurasverity","kind":"weapon","name":"카구라의 진의","image":"../../site/assets/genshin/weapons/14509.webp","detail":"5성","aliases":[],"matches":[{"character":"yae-miko","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=kagurasverity#weapons"}]}]},{"id":"weapon-xiphosmoonlight","kind":"weapon","name":"크시포스의 달빛","image":"../../site/assets/genshin/weapons/11418.webp","detail":"4성","aliases":[],"matches":[{"character":"kaedehara-kazuha","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=xiphosmoonlight#weapons"}]},{"character":"kuki-shinobu","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=xiphosmoonlight#weapons"}]}]},{"id":"weapon-kitaincrossspear","kind":"weapon","name":"키타인 십자창","image":"../../site/assets/genshin/weapons/13414.webp","detail":"4성","aliases":[],"matches":[{"character":"thoma","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=kitaincrossspear#weapons"}]}]},{"id":"weapon-athousandblazingsuns","kind":"weapon","name":"타오르는 천 개의 태양","image":"../../site/assets/genshin/weapons/12514.webp","detail":"5성","aliases":[],"matches":[{"character":"gaming","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=athousandblazingsuns#weapons"}]},{"character":"mavuika","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=athousandblazingsuns#weapons"}]},{"character":"sandrone","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=athousandblazingsuns#weapons"}]},{"character":"kinich","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=athousandblazingsuns#weapons"}]}]},{"id":"weapon-tulaytullahsremembrance","kind":"weapon","name":"툴레이툴라의 기억","image":"../../site/assets/genshin/weapons/14512.webp","detail":"5성","aliases":[],"matches":[{"character":"wriothesley","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=tulaytullahsremembrance#weapons"}]},{"character":"wanderer","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=tulaytullahsremembrance#weapons"}]}]},{"id":"weapon-hymnofthemaelstrom","kind":"weapon","name":"파도의 찬송가","image":"../../site/assets/genshin/weapons/14524.webp","detail":"5성","aliases":[],"matches":[{"character":"vodyanitsa","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=hymnofthemaelstrom#weapons"}]}]},{"id":"weapon-fracturedhalo","kind":"weapon","name":"파멸의 빛고리","image":"../../site/assets/genshin/weapons/13515.webp","detail":"5성","aliases":[],"matches":[{"character":"ineffa","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=fracturedhalo#weapons"}]}]},{"id":"weapon-verdict","kind":"weapon","name":"판정","image":"../../site/assets/genshin/weapons/12512.webp","detail":"5성","aliases":[],"matches":[{"character":"navia","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=verdict#weapons"}]}]},{"id":"weapon-favoniussword","kind":"weapon","name":"페보니우스 검","image":"../../site/assets/genshin/weapons/11401.webp","detail":"4성","aliases":[],"matches":[{"character":"dahlia","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"layla","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"lynette","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"xilonen","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"traveler-hydro","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"traveler-anemo","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"traveler-geo","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"traveler-electro","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"traveler-pyro","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"traveler-dendro","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"jean","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"qiqi","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"kirara","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniussword#weapons"}]},{"character":"xingqiu","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniussword#weapons"}]}]},{"id":"weapon-favoniusgreatsword","kind":"weapon","name":"페보니우스 대검","image":"../../site/assets/genshin/weapons/12401.webp","detail":"4성","aliases":[],"matches":[{"character":"dehya","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniusgreatsword#weapons"}]},{"character":"dori","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniusgreatsword#weapons"}]},{"character":"sayu","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniusgreatsword#weapons"}]},{"character":"aino","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniusgreatsword#weapons"}]}]},{"id":"weapon-favoniuscodex","kind":"weapon","name":"페보니우스 비전","image":"../../site/assets/genshin/weapons/14401.webp","detail":"4성","aliases":[],"matches":[{"character":"lan-yan","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuscodex#weapons"}]},{"character":"mona","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuscodex#weapons"}]},{"character":"charlotte","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuscodex#weapons"}]}]},{"id":"weapon-favoniuslance","kind":"weapon","name":"페보니우스 장창","image":"../../site/assets/genshin/weapons/13407.webp","detail":"4성","aliases":[],"matches":[{"character":"rosaria","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"mika","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"alyosha","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"yaoyao","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"yun-jin","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"illuga","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"zhongli","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"kachina","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"candace","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]},{"character":"thoma","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuslance#weapons"}]}]},{"id":"weapon-favoniuswarbow","kind":"weapon","name":"페보니우스 활","image":"../../site/assets/genshin/weapons/15401.webp","detail":"4성","aliases":[],"matches":[{"character":"gorou","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"diona","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"sigewinne","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"yelan","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"jahoda","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"amber","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"ororon","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"collei","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"kujou-sara","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]},{"character":"faruzan","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=favoniuswarbow#weapons"}]}]},{"id":"weapon-predator","kind":"weapon","name":"포식자","image":"../../site/assets/genshin/weapons/15415.webp","detail":"4성","aliases":[],"matches":[{"character":"aloy","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=predator#weapons"}]}]},{"id":"weapon-bloodsoakedruins","kind":"weapon","name":"피로 물든 성","image":"../../site/assets/genshin/weapons/13516.webp","detail":"5성","aliases":[],"matches":[{"character":"flins","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=bloodsoakedruins#weapons"}]}]},{"id":"weapon-harangeppakufutsu","kind":"weapon","name":"하란 월백의 후츠","image":"../../site/assets/genshin/weapons/11510.webp","detail":"5성","aliases":[],"matches":[{"character":"skirk","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=harangeppakufutsu#weapons"}]},{"character":"kamisato-ayaka","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=harangeppakufutsu#weapons"}]},{"character":"kamisato-ayato","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=harangeppakufutsu#weapons"}]}]},{"id":"weapon-hakushinring","kind":"weapon","name":"하쿠신의 고리","image":"../../site/assets/genshin/weapons/14414.webp","detail":"4성","aliases":[],"matches":[{"character":"sucrose","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=hakushinring#weapons"}]}]},{"id":"weapon-cranesechoingcall","kind":"weapon","name":"학의 여음","image":"../../site/assets/genshin/weapons/14515.webp","detail":"5성","aliases":[],"matches":[{"character":"nicole","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=cranesechoingcall#weapons"}]},{"character":"xianyun","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=cranesechoingcall#weapons"}]}]},{"id":"weapon-cashflowsupervision","kind":"weapon","name":"현금 흐름 감독","image":"../../site/assets/genshin/weapons/14513.webp","detail":"5성","aliases":[],"matches":[{"character":"wriothesley","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=cashflowsupervision#weapons"}]}]},{"id":"weapon-balladofthefjords","kind":"weapon","name":"협만의 노래","image":"../../site/assets/genshin/weapons/13424.webp","detail":"4성","aliases":[],"matches":[{"character":"cyno","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=balladofthefjords#weapons"}]}]},{"id":"weapon-staffofhoma","kind":"weapon","name":"호마의 지팡이","image":"../../site/assets/genshin/weapons/13501.webp","detail":"5성","aliases":[],"matches":[{"character":"xiao","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=staffofhoma#weapons"}]},{"character":"shenhe","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=staffofhoma#weapons"}]},{"character":"arlecchino","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=staffofhoma#weapons"}]},{"character":"emilie","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=staffofhoma#weapons"}]},{"character":"hu-tao","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=staffofhoma#weapons"}]}]},{"id":"weapon-primordialjadewingedspear","kind":"weapon","name":"화박연","image":"../../site/assets/genshin/weapons/13505.webp","detail":"5성","aliases":[],"matches":[{"character":"lohen","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=primordialjadewingedspear#weapons"}]},{"character":"xiao","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=primordialjadewingedspear#weapons"}]}]},{"id":"weapon-prototypeamber","kind":"weapon","name":"황금 호박 프로토타입","image":"../../site/assets/genshin/weapons/14406.webp","detail":"4성","aliases":[],"matches":[{"character":"barbara","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=prototypeamber#weapons"}]},{"character":"baizhu","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=prototypeamber#weapons"}]},{"character":"sangonomiya-kokomi","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=prototypeamber#weapons"}]},{"character":"charlotte","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=prototypeamber#weapons"}]}]},{"id":"weapon-blacktassel","kind":"weapon","name":"흑술창","image":"../../site/assets/genshin/weapons/13303.webp","detail":"3성","aliases":[],"matches":[{"character":"chevreuse","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=blacktassel#weapons"}]},{"character":"yaoyao","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=blacktassel#weapons"}]},{"character":"zhongli","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=blacktassel#weapons"}]},{"character":"candace","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=blacktassel#weapons"}]}]},{"id":"set-15030","kind":"set","name":"감로빛 꽃바다","image":"../../site/assets/genshin/artifacts/15030-sands.webp","detail":"","aliases":["감로빛 꽃바다 2세트","먼 옛날 꽃이 질 무렵","끝없는 향락의 연회"],"matches":[{"character":"nilou","recommendations":[{"name":"견고한 천암 2세트 + 감로빛 꽃바다 2세트","detail":"","suffix":"?build=tenacityofthemillelith-vourukashasglow#equipment"}]},{"character":"vodyanitsa","recommendations":[{"name":"견고한 천암 2세트 + 감로빛 꽃바다 2세트","detail":"","suffix":"?build=tenacityofthemillelith-vourukashasglow#equipment"}]}]},{"id":"set-15001","kind":"set","name":"검투사의 피날레","image":"../../site/assets/genshin/artifacts/15001-flower.webp","detail":"","aliases":["검투사의 피날레 4세트","검투사의 미련","검투사의 귀결","검투사의 희망","검투사의 취기","검투사의 피날레 2세트"],"matches":[{"character":"razor","recommendations":[{"name":"검투사의 피날레 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=gladiatorsfinale-bloodstainedchivalry#equipment"}]},{"character":"shenhe","recommendations":[{"name":"검투사의 피날레 2세트 + 추억의 시메나와 2세트","detail":"","suffix":"?build=gladiatorsfinale-shimenawasreminiscence#equipment"}]},{"character":"arlecchino","recommendations":[{"name":"검투사의 피날레 4세트","detail":"","suffix":"?build=gladiatorsfinale#equipment"}]},{"character":"ningguang","recommendations":[{"name":"유구한 반암 2세트 + 검투사의 피날레 2세트","detail":"","suffix":"?build=archaicpetra-gladiatorsfinale#equipment"}]},{"character":"kamisato-ayaka","recommendations":[{"name":"검투사의 피날레 2세트 + 얼음바람 속에서 길잃은 용사 2세트","detail":"","suffix":"?build=gladiatorsfinale-blizzardstrayer#equipment"}]},{"character":"klee","recommendations":[{"name":"검투사의 피날레 2세트 + 불타오르는 화염의 마녀 2세트","detail":"","suffix":"?build=gladiatorsfinale-crimsonwitchofflames#equipment"}]},{"character":"fischl","recommendations":[{"name":"검투사의 피날레 2세트 + 번개 같은 분노 2세트","detail":"","suffix":"?build=gladiatorsfinale-thunderingfury#equipment"}]}]},{"id":"set-15017","kind":"set","name":"견고한 천암","image":"../../site/assets/genshin/artifacts/15017-flower.webp","detail":"","aliases":["견고한 천암 4세트","공로의 꽃","소무의 깃털","금동의 해시계","맹세의 금잔","견고한 천암 2세트"],"matches":[{"character":"nilou","recommendations":[{"name":"견고한 천암 2세트 + 감로빛 꽃바다 2세트","detail":"","suffix":"?build=tenacityofthemillelith-vourukashasglow#equipment"}]},{"character":"dahlia","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"dehya","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"dori","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"diona","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"layla","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"mika","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"vodyanitsa","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"},{"name":"견고한 천암 2세트 + 감로빛 꽃바다 2세트","detail":"","suffix":"?build=tenacityofthemillelith-vourukashasglow#equipment"}]},{"character":"sangonomiya-kokomi","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"charlotte","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"citlali","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"traveler-cryo","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"yaoyao","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"zhongli","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"qiqi","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"kirara","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"thoma","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"faruzan","recommendations":[{"name":"견고한 천암 4세트","detail":"","suffix":"?build=tenacityofthemillelith#equipment"}]},{"character":"furina","recommendations":[{"name":"견고한 천암 2세트 + 황금 극단 2세트","detail":"","suffix":"?build=tenacityofthemillelith-goldentroupe#equipment"}]}]},{"id":"set-10007","kind":"set","name":"교관","image":"../../site/assets/genshin/artifacts/10007-flower.webp","detail":"","aliases":["교관 4세트","교관의 브로치","교관의 깃털장식","교관의 회중시계","교관의 찻잔"],"matches":[{"character":"illuga","recommendations":[{"name":"교관 4세트","detail":"","suffix":"?build=instructor#equipment"}]}]},{"id":"set-15031","kind":"set","name":"그림자 사냥꾼","image":"../../site/assets/genshin/artifacts/15031-flower.webp","detail":"","aliases":["그림자 사냥꾼 4세트","사냥꾼의 브로치","걸작의 서곡","심판의 시간","잊힌 술병"],"matches":[{"character":"gaming","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"noelle","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"neuvillette","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"diluc","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"wriothesley","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"lyney","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"xiao","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"skirk","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]},{"character":"hu-tao","recommendations":[{"name":"그림자 사냥꾼 4세트","detail":"","suffix":"?build=marechausseehunter#equipment"}]}]},{"id":"set-15046","kind":"set","name":"그림자 속 산산조각 난 꿈","image":"../../site/assets/genshin/artifacts/15046-flower.webp","detail":"","aliases":["그림자 속 산산조각 난 꿈 4세트","멈춘 명예의 꽃","멈춘 상상의 펜","멈춘 깨어난 순간","멈춘 축제의 잔"],"matches":[{"character":"sandrone","recommendations":[{"name":"그림자 속 산산조각 난 꿈 4세트","detail":"","suffix":"?build=disenchantmentindeepshadow#equipment"}]},{"character":"traveler-cryo","recommendations":[{"name":"그림자 속 산산조각 난 꿈 4세트","detail":"","suffix":"?build=disenchantmentindeepshadow#equipment"}]},{"character":"odette","recommendations":[{"name":"그림자 속 산산조각 난 꿈 4세트","detail":"","suffix":"?build=disenchantmentindeepshadow#equipment"}]}]},{"id":"set-15039","kind":"set","name":"긴 밤의 맹세","image":"../../site/assets/genshin/artifacts/15039-flower.webp","detail":"","aliases":["긴 밤의 맹세 4세트","등지기의 맹세","밤꾀꼬리의 꽁지깃","죽지 않는 자의 종소리","울리지 않는 나팔"],"matches":[{"character":"varesa","recommendations":[{"name":"긴 밤의 맹세 4세트","detail":"","suffix":"?build=longnightsoath#equipment"}]}]},{"id":"set-15040","kind":"set","name":"깊은 회랑의 피날레","image":"../../site/assets/genshin/artifacts/15040-flower.webp","detail":"","aliases":["깊은 회랑의 피날레 4세트","깊은 회랑의 메아리치는 노래","깊은 회랑의 요원한 약속","깊은 회랑의 소멸된 순간","깊은 회랑의 연회"],"matches":[{"character":"skirk","recommendations":[{"name":"깊은 회랑의 피날레 4세트","detail":"","suffix":"?build=finaleofthedeepgalleries#equipment"}]}]},{"id":"set-15029","kind":"set","name":"님프의 꿈","image":"../../site/assets/genshin/artifacts/15029-flower.webp","detail":"","aliases":["님프의 꿈 4세트","여정 중의 꽃","나쁜 마법사의 깃털 지팡이","님프의 시시각각","용자들의 티타임"],"matches":[{"character":"tartaglia","recommendations":[{"name":"님프의 꿈 4세트","detail":"","suffix":"?build=nymphsdream#equipment"}]}]},{"id":"set-15042","kind":"set","name":"달을 엮는 밤노래","image":"../../site/assets/genshin/artifacts/15042-flower.webp","detail":"","aliases":["달을 엮는 밤노래 4세트","유랑자의 눈물 결정","축복받은 자의 깃털","서리 사제의 광기","순수한 자의 영광"],"matches":[{"character":"lauma","recommendations":[{"name":"달을 엮는 밤노래 4세트","detail":"","suffix":"?build=silkenmoonsserenade#equipment"}]},{"character":"aino","recommendations":[{"name":"달을 엮는 밤노래 4세트","detail":"","suffix":"?build=silkenmoonsserenade#equipment"}]},{"character":"jahoda","recommendations":[{"name":"달을 엮는 밤노래 4세트","detail":"","suffix":"?build=silkenmoonsserenade#equipment"}]},{"character":"ineffa","recommendations":[{"name":"달을 엮는 밤노래 4세트","detail":"","suffix":"?build=silkenmoonsserenade#equipment"}]},{"character":"illuga","recommendations":[{"name":"달을 엮는 밤노래 4세트","detail":"","suffix":"?build=silkenmoonsserenade#equipment"}]},{"character":"columbina","recommendations":[{"name":"달을 엮는 밤노래 4세트","detail":"","suffix":"?build=silkenmoonsserenade#equipment"}]}]},{"id":"set-15003","kind":"set","name":"대지를 유랑하는 악단","image":"../../site/assets/genshin/artifacts/15003-flower.webp","detail":"","aliases":["대지를 유랑하는 악단 4세트","악단의 서광","연주자의 화살깃","피날레의 시계","음유시인의 주전자","대지를 유랑하는 악단 2세트"],"matches":[{"character":"ganyu","recommendations":[{"name":"대지를 유랑하는 악단 4세트","detail":"","suffix":"?build=wandererstroupe#equipment"}]},{"character":"mitya","recommendations":[{"name":"도금된 꿈 2세트 + 대지를 유랑하는 악단 2세트","detail":"","suffix":"?build=gildeddreams-wandererstroupe#equipment"}]},{"character":"sethos","recommendations":[{"name":"대지를 유랑하는 악단 4세트","detail":"","suffix":"?build=wandererstroupe#equipment"}]},{"character":"amber","recommendations":[{"name":"대지를 유랑하는 악단 4세트","detail":"","suffix":"?build=wandererstroupe#equipment"}]},{"character":"yanfei","recommendations":[{"name":"대지를 유랑하는 악단 4세트","detail":"","suffix":"?build=wandererstroupe#equipment"}]},{"character":"tighnari","recommendations":[{"name":"대지를 유랑하는 악단 4세트","detail":"","suffix":"?build=wandererstroupe#equipment"}]}]},{"id":"set-15026","kind":"set","name":"도금된 꿈","image":"../../site/assets/genshin/artifacts/15026-flower.webp","detail":"","aliases":["도금된 꿈 4세트","꿈속에 피어난 철의 꽃","심판의 날개","가라앉은 세월","달콤한 마지막 연회","도금된 꿈 2세트"],"matches":[{"character":"keqing","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"nahida","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"nefer","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"lisa","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"mitya","recommendations":[{"name":"도금된 꿈 2세트 + 대지를 유랑하는 악단 2세트","detail":"","suffix":"?build=gildeddreams-wandererstroupe#equipment"},{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"cyno","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"sandrone","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"sethos","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"alhaitham","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"yae-miko","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"kuki-shinobu","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"tighnari","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]},{"character":"flins","recommendations":[{"name":"도금된 꿈 4세트","detail":"","suffix":"?build=gildeddreams#equipment"}]}]},{"id":"set-15034","kind":"set","name":"메아리숲의 야화","image":"../../site/assets/genshin/artifacts/15034-flower.webp","detail":"","aliases":["메아리숲의 야화 4세트","이타적인 꽃 장식","성실한 잉크펜","충실한 모래시계","아낌없는 잉크병"],"matches":[{"character":"navia","recommendations":[{"name":"메아리숲의 야화 4세트","detail":"","suffix":"?build=nighttimewhispersintheechoingwoods#equipment"}]},{"character":"ningguang","recommendations":[{"name":"메아리숲의 야화 4세트","detail":"","suffix":"?build=nighttimewhispersintheechoingwoods#equipment"}]}]},{"id":"set-15027","kind":"set","name":"모래 위 누각의 역사","image":"../../site/assets/genshin/artifacts/15027-flower.webp","detail":"","aliases":["모래 위 누각의 역사 4세트","왕의 도시의 탄생","황금빛 국가의 결말","길을 잃어버린 시계","기나긴 꿈의 수호"],"matches":[{"character":"wanderer","recommendations":[{"name":"모래 위 누각의 역사 4세트","detail":"","suffix":"?build=desertpavilionchronicle#equipment"}]}]},{"id":"set-15016","kind":"set","name":"몰락한 마음","image":"../../site/assets/genshin/artifacts/15016-flower.webp","detail":"","aliases":["몰락한 마음 4세트","도금 브로치","추억의 바람","단단한 구리 나침반","해연의 잔","몰락한 마음 2세트"],"matches":[{"character":"neuvillette","recommendations":[{"name":"몰락한 마음 4세트","detail":"","suffix":"?build=heartofdepth#equipment"}]},{"character":"kamisato-ayato","recommendations":[{"name":"몰락한 마음 4세트","detail":"","suffix":"?build=heartofdepth#equipment"}]},{"character":"tartaglia","recommendations":[{"name":"몰락한 마음 4세트","detail":"","suffix":"?build=heartofdepth#equipment"}]},{"character":"xingqiu","recommendations":[{"name":"옛 왕실의 의식 2세트 + 몰락한 마음 2세트","detail":"","suffix":"?build=noblesseoblige-heartofdepth#equipment"}]}]},{"id":"set-15036","kind":"set","name":"미완의 몽상","image":"../../site/assets/genshin/artifacts/15036-flower.webp","detail":"","aliases":["미완의 몽상 4세트","어둠 속의 밝은 꽃","빛바랜 푸른 꽁지","대업의 시간","공모의 술잔"],"matches":[{"character":"emilie","recommendations":[{"name":"미완의 몽상 4세트","detail":"","suffix":"?build=unfinishedreverie#equipment"}]},{"character":"kinich","recommendations":[{"name":"미완의 몽상 4세트","detail":"","suffix":"?build=unfinishedreverie#equipment"}]}]},{"id":"set-15022","kind":"set","name":"바다에 물든 거대 조개","image":"../../site/assets/genshin/artifacts/15022-flower.webp","detail":"","aliases":["바다에 물든 거대 조개 4세트","바다에 물든 꽃","연궁의 깃털","이별의 조개","진주의 요람"],"matches":[{"character":"barbara","recommendations":[{"name":"바다에 물든 거대 조개 4세트","detail":"","suffix":"?build=oceanhuedclam#equipment"}]},{"character":"baizhu","recommendations":[{"name":"바다에 물든 거대 조개 4세트","detail":"","suffix":"?build=oceanhuedclam#equipment"}]},{"character":"sangonomiya-kokomi","recommendations":[{"name":"바다에 물든 거대 조개 4세트","detail":"","suffix":"?build=oceanhuedclam#equipment"}]},{"character":"sigewinne","recommendations":[{"name":"바다에 물든 거대 조개 4세트","detail":"","suffix":"?build=oceanhuedclam#equipment"}]},{"character":"qiqi","recommendations":[{"name":"바다에 물든 거대 조개 4세트","detail":"","suffix":"?build=oceanhuedclam#equipment"}]}]},{"id":"set-15044","kind":"set","name":"바람이 시작되는 날","image":"../../site/assets/genshin/artifacts/15044-flower.webp","detail":"","aliases":["바람이 시작되는 날 4세트","바람꽃의 기록","서광의 서약","봄의 순간","연회의 비밀"],"matches":[{"character":"durin","recommendations":[{"name":"바람이 시작되는 날 4세트","detail":"","suffix":"?build=adaycarvedfromrisingwinds#equipment"}]},{"character":"lohen","recommendations":[{"name":"바람이 시작되는 날 4세트","detail":"","suffix":"?build=adaycarvedfromrisingwinds#equipment"}]},{"character":"varka","recommendations":[{"name":"바람이 시작되는 날 4세트","detail":"","suffix":"?build=adaycarvedfromrisingwinds#equipment"}]},{"character":"valeriy","recommendations":[{"name":"바람이 시작되는 날 4세트","detail":"","suffix":"?build=adaycarvedfromrisingwinds#equipment"}]},{"character":"vesna","recommendations":[{"name":"바람이 시작되는 날 4세트","detail":"","suffix":"?build=adaycarvedfromrisingwinds#equipment"}]}]},{"id":"set-15005","kind":"set","name":"번개 같은 분노","image":"../../site/assets/genshin/artifacts/15005-flower.webp","detail":"","aliases":["번개 같은 분노 4세트","뇌조의 연민","번개 재앙의 생존자","뇌정의 시계","낙뢰의 흉조","번개 같은 분노 2세트"],"matches":[{"character":"keqing","recommendations":[{"name":"번개 같은 분노 4세트","detail":"","suffix":"?build=thunderingfury#equipment"}]},{"character":"cyno","recommendations":[{"name":"번개 같은 분노 4세트","detail":"","suffix":"?build=thunderingfury#equipment"}]},{"character":"clorinde","recommendations":[{"name":"번개 같은 분노 4세트","detail":"","suffix":"?build=thunderingfury#equipment"}]},{"character":"fischl","recommendations":[{"name":"검투사의 피날레 2세트 + 번개 같은 분노 2세트","detail":"","suffix":"?build=gladiatorsfinale-thunderingfury#equipment"}]}]},{"id":"set-15006","kind":"set","name":"불타오르는 화염의 마녀","image":"../../site/assets/genshin/artifacts/15006-flower.webp","detail":"","aliases":["불타오르는 화염의 마녀 4세트","마녀의 염화 꽃","마녀의 불타는 깃털","마녀의 파멸의 시간","마녀 마음속의 불꽃","불타오르는 화염의 마녀 2세트"],"matches":[{"character":"gaming","recommendations":[{"name":"불타오르는 화염의 마녀 4세트","detail":"","suffix":"?build=crimsonwitchofflames#equipment"}]},{"character":"diluc","recommendations":[{"name":"불타오르는 화염의 마녀 4세트","detail":"","suffix":"?build=crimsonwitchofflames#equipment"}]},{"character":"lyney","recommendations":[{"name":"불타오르는 화염의 마녀 4세트","detail":"","suffix":"?build=crimsonwitchofflames#equipment"}]},{"character":"yanfei","recommendations":[{"name":"불타오르는 화염의 마녀 4세트","detail":"","suffix":"?build=crimsonwitchofflames#equipment"}]},{"character":"yoimiya","recommendations":[{"name":"불타오르는 화염의 마녀 4세트","detail":"","suffix":"?build=crimsonwitchofflames#equipment"}]},{"character":"klee","recommendations":[{"name":"불타오르는 화염의 마녀 4세트","detail":"","suffix":"?build=crimsonwitchofflames#equipment"},{"name":"검투사의 피날레 2세트 + 불타오르는 화염의 마녀 2세트","detail":"","suffix":"?build=gladiatorsfinale-crimsonwitchofflames#equipment"}]},{"character":"hu-tao","recommendations":[{"name":"불타오르는 화염의 마녀 4세트","detail":"","suffix":"?build=crimsonwitchofflames#equipment"}]}]},{"id":"set-14004","kind":"set","name":"사랑받는 소녀","image":"../../site/assets/genshin/artifacts/14004-flower.webp","detail":"","aliases":["사랑받는 소녀 4세트","먼 곳에 있는 소녀의 마음","소녀의 흔들리는 그리움","소녀의 짧은 행복","소녀의 짧은 여가"],"matches":[{"character":"barbara","recommendations":[{"name":"사랑받는 소녀 4세트","detail":"","suffix":"?build=maidenbeloved#equipment"}]}]},{"id":"set-15043","kind":"set","name":"샛별과 달의 여명","image":"../../site/assets/genshin/artifacts/15043-flower.webp","detail":"","aliases":["샛별과 달의 여명 4세트","달에 바치는 꿈","달에 바치는 일광","달에 바치는 최후","달에 바치는 술"],"matches":[{"character":"linnea","recommendations":[{"name":"샛별과 달의 여명 4세트","detail":"","suffix":"?build=aubadeofmorningstarandmoon#equipment"}]},{"character":"columbina","recommendations":[{"name":"샛별과 달의 여명 4세트","detail":"","suffix":"?build=aubadeofmorningstarandmoon#equipment"}]}]},{"id":"set-15025","kind":"set","name":"숲의 기억","image":"../../site/assets/genshin/artifacts/15025-flower.webp","detail":"","aliases":["숲의 기억 4세트","미궁의 유객","푸른 덩굴의 현자","현명의 주기","방황하는 자의 등잔"],"matches":[{"character":"nahida","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"lauma","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"baizhu","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"alhaitham","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"traveler-dendro","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"yaoyao","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"kaveh","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"collei","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]},{"character":"kirara","recommendations":[{"name":"숲의 기억 4세트","detail":"","suffix":"?build=deepwoodmemories#equipment"}]}]},{"id":"set-14001","kind":"set","name":"얼음바람 속에서 길잃은 용사","image":"../../site/assets/genshin/artifacts/14001-flower.webp","detail":"","aliases":["얼음바람 속에서 길잃은 용사 4세트","눈보라를 견딘 그리움","얼음을 깨며 나아가는 집념","눈 덮인 고향의 최후","서리를 감싼 기골","얼음바람 속에서 길잃은 용사 2세트"],"matches":[{"character":"ganyu","recommendations":[{"name":"얼음바람 속에서 길잃은 용사 4세트","detail":"","suffix":"?build=blizzardstrayer#equipment"}]},{"character":"wriothesley","recommendations":[{"name":"얼음바람 속에서 길잃은 용사 4세트","detail":"","suffix":"?build=blizzardstrayer#equipment"}]},{"character":"aloy","recommendations":[{"name":"얼음바람 속에서 길잃은 용사 4세트","detail":"","suffix":"?build=blizzardstrayer#equipment"}]},{"character":"chongyun","recommendations":[{"name":"얼음바람 속에서 길잃은 용사 4세트","detail":"","suffix":"?build=blizzardstrayer#equipment"}]},{"character":"kamisato-ayaka","recommendations":[{"name":"얼음바람 속에서 길잃은 용사 4세트","detail":"","suffix":"?build=blizzardstrayer#equipment"},{"name":"검투사의 피날레 2세트 + 얼음바람 속에서 길잃은 용사 2세트","detail":"","suffix":"?build=gladiatorsfinale-blizzardstrayer#equipment"}]}]},{"id":"set-15007","kind":"set","name":"옛 왕실의 의식","image":"../../site/assets/genshin/artifacts/15007-flower.webp","detail":"","aliases":["옛 왕실의 의식 4세트","왕실의 꽃","왕실의 깃털","왕실의 시계","왕실의 은항아리","옛 왕실의 의식 2세트"],"matches":[{"character":"gorou","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"dahlia","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"dori","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"diona","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"rosaria","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"mona","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"mika","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"bennett","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"charlotte","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"chevreuse","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"shenhe","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"aino","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"alyosha","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"iansan","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"escoffier","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"aloy","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"amber","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"traveler-hydro","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"traveler-geo","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"traveler-electro","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"traveler-pyro","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"traveler-dendro","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"ororon","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"yun-jin","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"chongyun","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"candace","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"kaeya","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"collei","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"kujou-sara","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"faruzan","recommendations":[{"name":"옛 왕실의 의식 4세트","detail":"","suffix":"?build=noblesseoblige#equipment"}]},{"character":"xingqiu","recommendations":[{"name":"옛 왕실의 의식 2세트 + 몰락한 마음 2세트","detail":"","suffix":"?build=noblesseoblige-heartofdepth#equipment"}]}]},{"id":"set-15048","kind":"set","name":"용광로가 빚은 심장","image":"../../site/assets/genshin/artifacts/15048-flower.webp","detail":"","aliases":["용광로가 빚은 심장 4세트","주조자의 추정","주조자의 관측","주조자의 계산","주조자의 아량"],"matches":[{"character":"valeriy","recommendations":[{"name":"용광로가 빚은 심장 4세트","detail":"","suffix":"?build=heartofthefurnace#equipment"}]},{"character":"alyosha","recommendations":[{"name":"용광로가 빚은 심장 4세트","detail":"","suffix":"?build=heartofthefurnace#equipment"}]},{"character":"odette","recommendations":[{"name":"용광로가 빚은 심장 4세트","detail":"","suffix":"?build=heartofthefurnace#equipment"}]}]},{"id":"set-15014","kind":"set","name":"유구한 반암","image":"../../site/assets/genshin/artifacts/15014-flower.webp","detail":"","aliases":["유구한 반암 2세트","바위 틈에서 자라난 꽃","험한 산봉우리의 날개","유구한 반암 4세트","성라규벽의 시계","위암 반석의 술잔"],"matches":[{"character":"xilonen","recommendations":[{"name":"유구한 반암 4세트","detail":"","suffix":"?build=archaicpetra#equipment"}]},{"character":"traveler-geo","recommendations":[{"name":"유구한 반암 4세트","detail":"","suffix":"?build=archaicpetra#equipment"}]},{"character":"ningguang","recommendations":[{"name":"유구한 반암 2세트 + 검투사의 피날레 2세트","detail":"","suffix":"?build=archaicpetra-gladiatorsfinale#equipment"}]},{"character":"zhongli","recommendations":[{"name":"유구한 반암 4세트","detail":"","suffix":"?build=archaicpetra#equipment"}]}]},{"id":"set-15028","kind":"set","name":"잃어버린 낙원의 꽃","image":"../../site/assets/genshin/artifacts/15028-flower.webp","detail":"","aliases":["잃어버린 낙원의 꽃 4세트","월녀의 색채","시들어버린 연회","엉겨 붙은 찰나","비밀을 지키는 요술병"],"matches":[{"character":"nilou","recommendations":[{"name":"잃어버린 낙원의 꽃 4세트","detail":"","suffix":"?build=flowerofparadiselost#equipment"}]},{"character":"kaveh","recommendations":[{"name":"잃어버린 낙원의 꽃 4세트","detail":"","suffix":"?build=flowerofparadiselost#equipment"}]},{"character":"kuki-shinobu","recommendations":[{"name":"잃어버린 낙원의 꽃 4세트","detail":"","suffix":"?build=flowerofparadiselost#equipment"}]}]},{"id":"set-15037","kind":"set","name":"잿더미성 용사의 두루마리","image":"../../site/assets/genshin/artifacts/15037-flower.webp","detail":"","aliases":["잿더미성 용사의 두루마리 4세트","훈련사의 부적","산 순찰자의 표지","비술사의 금 원반","떠돌이 학자의 용 술잔"],"matches":[{"character":"nicole","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"mavuika","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"citlali","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"xilonen","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"iansan","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"traveler-pyro","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"ororon","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"ifa","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]},{"character":"kachina","recommendations":[{"name":"잿더미성 용사의 두루마리 4세트","detail":"","suffix":"?build=scrolloftheheroofcindercity#equipment"}]}]},{"id":"set-15020","kind":"set","name":"절연의 기치","image":"../../site/assets/genshin/artifacts/15020-flower.webp","detail":"","aliases":["절연의 기치 4세트","위엄의 날밑","떨어진 깃털","뇌운의 함","진홍의 주전자"],"matches":[{"character":"dehya","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"raiden-shogun","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"rosaria","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"lisa","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"mona","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"beidou","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"yelan","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"traveler-hydro","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"traveler-electro","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"candace","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"kaeya","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"kujou-sara","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"thoma","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"xingqiu","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]},{"character":"xiangling","recommendations":[{"name":"절연의 기치 4세트","detail":"","suffix":"?build=emblemofseveredfate#equipment"}]}]},{"id":"set-15024","kind":"set","name":"제사의 여운","image":"../../site/assets/genshin/artifacts/15024-flower.webp","detail":"","aliases":["제사의 여운 4세트","혼향의 꽃","옥의 잎","축사의 증명","샘물의 찻잔"],"matches":[{"character":"kamisato-ayato","recommendations":[{"name":"제사의 여운 4세트","detail":"","suffix":"?build=echoesofanoffering#equipment"}]}]},{"id":"set-15035","kind":"set","name":"조화로운 공상의 단편","image":"../../site/assets/genshin/artifacts/15035-flower.webp","detail":"","aliases":["조화로운 공상의 단편 4세트","조화로운 전주곡","고대 바다의 야상곡","구르는 운명의 해학곡","영혼 이슬의 광시곡"],"matches":[{"character":"arlecchino","recommendations":[{"name":"조화로운 공상의 단편 4세트","detail":"","suffix":"?build=fragmentofharmonicwhimsy#equipment"}]},{"character":"clorinde","recommendations":[{"name":"조화로운 공상의 단편 4세트","detail":"","suffix":"?build=fragmentofharmonicwhimsy#equipment"}]}]},{"id":"set-15033","kind":"set","name":"지난날의 노래","image":"../../site/assets/genshin/artifacts/15033-flower.webp","detail":"","aliases":["지난날의 노래 4세트","지난날 사라진 맹세","지난날 떠오른 생각","지난날 에돌던 소리","지난날 약속했던 꿈"],"matches":[{"character":"chevreuse","recommendations":[{"name":"지난날의 노래 4세트","detail":"","suffix":"?build=songofdayspast#equipment"}]},{"character":"sigewinne","recommendations":[{"name":"지난날의 노래 4세트","detail":"","suffix":"?build=songofdayspast#equipment"}]},{"character":"xianyun","recommendations":[{"name":"지난날의 노래 4세트","detail":"","suffix":"?build=songofdayspast#equipment"}]}]},{"id":"set-15023","kind":"set","name":"진사 왕생록","image":"../../site/assets/genshin/artifacts/15023-flower.webp","detail":"","aliases":["진사 왕생록 4세트","생령의 꽃","숨겨진 빛의 깃털","태양의 유물","계약의 순간"],"matches":[{"character":"xiao","recommendations":[{"name":"진사 왕생록 4세트","detail":"","suffix":"?build=vermillionhereafter#equipment"}]}]},{"id":"set-15018","kind":"set","name":"창백의 화염","image":"../../site/assets/genshin/artifacts/15018-flower.webp","detail":"","aliases":["창백의 화염 4세트","무구의 꽃","명의의 깃털","정지된 시간","초월의 잔","창백의 화염 2세트"],"matches":[{"character":"razor","recommendations":[{"name":"창백의 화염 4세트","detail":"","suffix":"?build=paleflame#equipment"}]},{"character":"xinyan","recommendations":[{"name":"창백의 화염 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=paleflame-bloodstainedchivalry#equipment"},{"name":"창백의 화염 4세트","detail":"","suffix":"?build=paleflame#equipment"}]},{"character":"eula","recommendations":[{"name":"창백의 화염 4세트","detail":"","suffix":"?build=paleflame#equipment"},{"name":"창백의 화염 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=paleflame-bloodstainedchivalry#equipment"}]},{"character":"freminet","recommendations":[{"name":"창백의 화염 4세트","detail":"","suffix":"?build=paleflame#equipment"},{"name":"창백의 화염 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=paleflame-bloodstainedchivalry#equipment"}]}]},{"id":"set-15002","kind":"set","name":"청록색 그림자","image":"../../site/assets/genshin/artifacts/15002-flower.webp","detail":"","aliases":["청록색 그림자 4세트","야생화 기억 속의 푸른 들판","사냥꾼의 푸른 화살깃","청록색 사냥꾼의 확신","청록색 사냥꾼의 그릇"],"matches":[{"character":"lan-yan","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"lynette","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"venti","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"sayu","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"sucrose","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"shikanoin-heizou","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"jahoda","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"traveler-anemo","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"yumemizuki-mizuki","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"ifa","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"jean","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"kaedehara-kazuha","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"prune","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]},{"character":"xianyun","recommendations":[{"name":"청록색 그림자 4세트","detail":"","suffix":"?build=viridescentvenerer#equipment"}]}]},{"id":"set-15019","kind":"set","name":"추억의 시메나와","image":"../../site/assets/genshin/artifacts/15019-flower.webp","detail":"","aliases":["추억의 시메나와 4세트","속박의 꽃","회상의 화살","아침 이슬의 시간","기도하는 마음","추억의 시메나와 2세트"],"matches":[{"character":"lohen","recommendations":[{"name":"추억의 시메나와 4세트","detail":"","suffix":"?build=shimenawasreminiscence#equipment"}]},{"character":"varka","recommendations":[{"name":"추억의 시메나와 4세트","detail":"","suffix":"?build=shimenawasreminiscence#equipment"}]},{"character":"wanderer","recommendations":[{"name":"추억의 시메나와 4세트","detail":"","suffix":"?build=shimenawasreminiscence#equipment"}]},{"character":"shenhe","recommendations":[{"name":"검투사의 피날레 2세트 + 추억의 시메나와 2세트","detail":"","suffix":"?build=gladiatorsfinale-shimenawasreminiscence#equipment"}]},{"character":"yoimiya","recommendations":[{"name":"추억의 시메나와 4세트","detail":"","suffix":"?build=shimenawasreminiscence#equipment"}]}]},{"id":"set-15021","kind":"set","name":"풍요로운 꿈의 껍데기","image":"../../site/assets/genshin/artifacts/15021-flower.webp","detail":"","aliases":["풍요로운 꿈의 껍데기 4세트","영광의 꽃의 시간","화관(華館)의 깃털","중생의 노래","꿈에서 깬 조롱박"],"matches":[{"character":"gorou","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"noelle","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"linnea","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"arataki-itto","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"albedo","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"yun-jin","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"zibai","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"chiori","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]},{"character":"kachina","recommendations":[{"name":"풍요로운 꿈의 껍데기 4세트","detail":"","suffix":"?build=huskofopulentdreams#equipment"}]}]},{"id":"set-15008","kind":"set","name":"피에 물든 기사도","image":"../../site/assets/genshin/artifacts/15008-sands.webp","detail":"","aliases":["피에 물든 기사도 2세트","피에 물든 기사의 시계","피에 물든 기사의 술잔"],"matches":[{"character":"razor","recommendations":[{"name":"검투사의 피날레 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=gladiatorsfinale-bloodstainedchivalry#equipment"}]},{"character":"xinyan","recommendations":[{"name":"창백의 화염 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=paleflame-bloodstainedchivalry#equipment"}]},{"character":"eula","recommendations":[{"name":"창백의 화염 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=paleflame-bloodstainedchivalry#equipment"}]},{"character":"freminet","recommendations":[{"name":"창백의 화염 2세트 + 피에 물든 기사도 2세트","detail":"","suffix":"?build=paleflame-bloodstainedchivalry#equipment"}]}]},{"id":"set-15047","kind":"set","name":"핏빛 증표","image":"../../site/assets/genshin/artifacts/15047-flower.webp","detail":"","aliases":["핏빛 증표 4세트","그대의 공헌에 감사하며","그대의 공훈을 새기고","그대의 세월을 헤아리며","그대의 피눈물을 마시고"],"matches":[{"character":"vesna","recommendations":[{"name":"핏빛 증표 4세트","detail":"","suffix":"?build=scarletproof#equipment"}]}]},{"id":"set-15041","kind":"set","name":"하늘 경계가 드러난 밤","image":"../../site/assets/genshin/artifacts/15041-flower.webp","detail":"","aliases":["하늘 경계가 드러난 밤 4세트","진실 갈망의 꽃","깊은 죄의 깃털","계시의 종","넘치는 술잔"],"matches":[{"character":"nefer","recommendations":[{"name":"하늘 경계가 드러난 밤 4세트","detail":"","suffix":"?build=nightoftheskysunveiling#equipment"}]},{"character":"zibai","recommendations":[{"name":"하늘 경계가 드러난 밤 4세트","detail":"","suffix":"?build=nightoftheskysunveiling#equipment"}]},{"character":"flins","recommendations":[{"name":"하늘 경계가 드러난 밤 4세트","detail":"","suffix":"?build=nightoftheskysunveiling#equipment"}]}]},{"id":"set-15045","kind":"set","name":"하늘의 은총","image":"../../site/assets/genshin/artifacts/15045-flower.webp","detail":"","aliases":["하늘의 은총 4세트","하늘이 내린 향기","하늘이 내린 죽음","하늘이 내린 칙령","하늘이 내린 술잔"],"matches":[{"character":"nicole","recommendations":[{"name":"하늘의 은총 4세트","detail":"","suffix":"?build=celestialgift#equipment"}]},{"character":"durin","recommendations":[{"name":"하늘의 은총 4세트","detail":"","suffix":"?build=celestialgift#equipment"}]},{"character":"prune","recommendations":[{"name":"하늘의 은총 4세트","detail":"","suffix":"?build=celestialgift#equipment"}]}]},{"id":"set-15032","kind":"set","name":"황금 극단","image":"../../site/assets/genshin/artifacts/15032-flower.webp","detail":"","aliases":["황금 극단 4세트","황금 음악의 변주","황금 새의 깃털","황금 시대의 서곡","황금 밤의 소란","황금 극단 2세트"],"matches":[{"character":"navia","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]},{"character":"albedo","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]},{"character":"yae-miko","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]},{"character":"emilie","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]},{"character":"escoffier","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]},{"character":"ineffa","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]},{"character":"chiori","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]},{"character":"furina","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"},{"name":"견고한 천암 2세트 + 황금 극단 2세트","detail":"","suffix":"?build=tenacityofthemillelith-goldentroupe#equipment"}]},{"character":"fischl","recommendations":[{"name":"황금 극단 4세트","detail":"","suffix":"?build=goldentroupe#equipment"}]}]},{"id":"set-15038","kind":"set","name":"흑요석 비전","image":"../../site/assets/genshin/artifacts/15038-flower.webp","detail":"","aliases":["흑요석 비전 4세트","이종의 기대","영혼의 뿌리","밤 영역의 신화","분쟁 전의 연회"],"matches":[{"character":"mavuika","recommendations":[{"name":"흑요석 비전 4세트","detail":"","suffix":"?build=obsidiancodex#equipment"}]},{"character":"mualani","recommendations":[{"name":"흑요석 비전 4세트","detail":"","suffix":"?build=obsidiancodex#equipment"}]},{"character":"varesa","recommendations":[{"name":"흑요석 비전 4세트","detail":"","suffix":"?build=obsidiancodex#equipment"}]},{"character":"chasca","recommendations":[{"name":"흑요석 비전 4세트","detail":"","suffix":"?build=obsidiancodex#equipment"}]},{"character":"kinich","recommendations":[{"name":"흑요석 비전 4세트","detail":"","suffix":"?build=obsidiancodex#equipment"}]}]}]}</script>
+  </div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>
