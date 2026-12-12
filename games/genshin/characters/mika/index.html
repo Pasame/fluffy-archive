@@ -102,7 +102,13 @@
       // A fresh finder click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
       if (kind === 'finder' && (current === 'agent' || current === 'guide')) {
+        // The initial #section scroll may still be animating when images
+        // finish loading. A queued frame can move the new heading offscreen.
+        const style = document.documentElement.style;
+        const previousScroll = style.scrollBehavior;
+        if (here.hash) style.scrollBehavior = 'auto';
         window.addEventListener('pageshow', () => {
+          if (here.hash) style.scrollBehavior = previousScroll;
           if (document.activeElement !== document.body && !document.activeElement?.matches(':target')) return;
           const team = [...document.querySelectorAll(teamScopeSelector)].find(visible);
           const title = team?.querySelector('h1, h2, h3, h4');
