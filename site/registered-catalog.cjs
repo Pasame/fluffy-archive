@@ -5,6 +5,7 @@ const { partyFinderLink, profileHeading, profileNavigation, profileOperations, p
 const { weaponIdentity } = require('./weapon-card.cjs');
 const { skillGuide } = require('./skill-guide.cjs');
 const { partyBrowser } = require('./party-browser.cjs');
+const { gameCatalog } = require('./game-catalog.cjs');
 
 const facetsInOrder = ['element', 'path', 'rarity'];
 const sections = {
@@ -322,17 +323,23 @@ function createCatalog(file, game, root) {
 
   for (const entry of entries) entry.equipmentNames = [...new Set(entry.equipmentLinks.map(([name]) => name))];
 
-  function hub({ prefix, escape, guideCards = [], tools = [] }) {
-    const parties = partyBrowser(game.id, teams, prefix, escape, profilePath);
-    const partyTab = parties ? '<button type="button" data-view="party" aria-controls="catalog-party" aria-pressed="false">파티</button>' : '';
-    const gearTab = tools.some(tool => tool.module === 'equipment');
-    const tabTitle = label => {
-      const [first, ...suffix] = label.split(' ');
-      return gearTab && suffix.length ? `${escape(first)}<span class="guide-suffix"> ${escape(suffix.join(' '))}</span>` : escape(label);
-    };
-    const toolLinks = tools.map(tool => `<a href="${escape(prefix + tool.href)}"${tool.module === 'equipment' ? ' data-gear-tool' : ''}
-      aria-label="${escape(tool.title)}">${tabTitle(tool.shortTitle || tool.title)}</a>`).join('');
-    const guides = Array.isArray(guideCards) ? guideCards.join('') : guideCards;
+  function previewParties(prefix, escape) {
+    const element = facets.find(facet => facet.key === 'element');
+    const groups = element.values.filter(value => value.tip && roster.some(row => row.classification.element?.id === value.id));
+    return `<section id="catalog-party" data-view-panel="party" class="preview-parties">
+      <p>아직 확인된 추천 파티가 없습니다.</p>
+      ${groups.length ? `<h2>${escape(element.label)}별 ${escape(element.tipLabel || '효과')}</h2>
+        <div class="preview-groups">${groups.map(value => `<article>
+          <h3>${value.icon ? iconTag(value.icon, prefix, escape, 24) : ''}${escape(value.label)}</h3>
+          <p>${escape(value.tip)}</p>
+          <div>${roster.filter(row => row.classification.element?.id === value.id).map(row =>
+            `<a href="${escape(prefix + profilePath(game.id, row.id))}" data-squad-link="${row.id}">${iconTag(row.portrait, prefix, escape, 40)}${escape(row.name)}</a>`
+          ).join('')}</div></article>`).join('')}</div>` : ''}
+    </section>`;
+  }
+
+  function hub({ prefix, escape, guideCards, toolCards }) {
+    const parties = partyBrowser(game.id, teams, prefix, escape, profilePath) || previewParties(prefix, escape);
     const tiles = [...roster].sort((a, b) => Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
       Number(Boolean(b.released)) - Number(Boolean(a.released)) ||
       (previewsOnly ? a.released.localeCompare(b.released) : b.released.localeCompare(a.released)) ||
@@ -346,19 +353,18 @@ function createCatalog(file, game, root) {
       classification: classification(character, prefix, escape),
       upcomingVersion: character.releaseStatus === 'upcoming' ? character.releaseVersion : undefined,
     }, escape));
-    return `<section class="visual-catalog registered-catalog" data-game-catalog data-default-kind="character" aria-label="${escape(game.name)} 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true" aria-label="${escape(catalogLabel)}">${tabTitle(catalogLabel)}</button>${partyTab}${toolLinks}${guides ? '<button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false" aria-label="입문 가이드">입문<span class="guide-suffix"> 가이드</span></button>' : ''}</div>
-      <div id="catalog-character" data-view-panel="character">${characterCatalogContent({
-        queryId: `${game.id}-character-query`, count: roster.length, tiles,
-        previewsOnly, hasUpcoming: roster.some(character => character.releaseStatus === 'upcoming'),
-        releaseSort: !previewsOnly || new Set(roster.map(character => character.released)).size > 1,
-        facets: facets.filter(facet => facet.values.length).map(({ key, label, values }) => ({ key, legend: label,
-          choices: values.map(item => {
-            const rank = key === 'rarity' && stars(item);
-            return { value: item.id, label: item.label, icon: rank || (item.icon && iconTag(item.icon, prefix, escape, 16)), iconOnly: Boolean(rank) };
-          }) })),
-      }, escape)}</div>${parties}${guides ? `<div id="catalog-guide" data-view-panel="guide" class="doc-grid">${guides}</div>` : ''}
-    </section>`;
+    const characters = characterCatalogContent({
+      queryId: `${game.id}-character-query`, count: roster.length, tiles,
+      previewsOnly, hasUpcoming: roster.some(character => character.releaseStatus === 'upcoming'),
+      releaseSort: !previewsOnly || new Set(roster.map(character => character.released)).size > 1,
+      facets: facets.filter(facet => facet.values.length).map(({ key, label, values }) => ({ key, legend: label,
+        choices: values.map(item => {
+          const rank = key === 'rarity' && stars(item);
+          return { value: item.id, label: item.label, icon: rank || (item.icon && iconTag(item.icon, prefix, escape, 16)), iconOnly: Boolean(rank) };
+        }) })),
+    }, escape);
+    return gameCatalog({ game: game.id, prefix, variant: 'registered-catalog', characterLabel: escape(catalogLabel),
+      characters, parties, guideCards, toolCards });
   }
 
   function profile(character, { prefix, escape }) {

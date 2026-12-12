@@ -3,8 +3,10 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const gameImages = require('./game-images.json');
 const { partyFinderTools } = require('./my-parties.cjs');
+const { guideLineups } = require('./zzz-formation-catalog.cjs');
 const { limitedDrawsPage } = require('./limited-draws.cjs');
 const limitedDraws = require('./silver-palace.json');
+const drawRules = require('./draw-rules.json');
 const { profileNavigation } = require('./character-guide.cjs');
 const hsrSkillBook = require('./skill-guides/hsr.json');
 const zzzSkillBook = require('./skill-guides/zzz.json');
@@ -190,36 +192,37 @@ function buildArchive(root, art) {
     };
   });
 
+  const lineups = guideLineups(zzzRoster.agents, recommendations);
   const archiveTools = [
     {
-      id: 'aha', title: '아하 속도 계산기',
+      id: 'aha', title: '아하 속도 계산기', hubHint: '전투 속도와 아하 타임 순서',
       summary: '파티의 전투 속도와 아하 타임 행동 순서를 계산합니다.',
       tags: ['아하', '속도', 'SPD', '행동 순서', '계산기'],
       images: [assets.characters['1511'].path],
     },
     {
-      id: 'hsr-equipment', title: '장비 역검색',
+      id: 'hsr-equipment', title: '장비 역검색', hubHint: '광추·유물·장신구',
       summary: '광추나 유물을 고르면 추천 캐릭터와 육성 세팅을 볼 수 있습니다.',
       tags: ['광추', '유물', '장신구', '세트', '장비 검색', '장비 역검색'],
       images: [assets.relicSets['308'].pieces.sphere], module: 'equipment', render: equipmentPage,
     },
     ...(agentProfiles.size && zzzAssets.engines ? [{
-      id: 'zzz-equipment', game: 'zzz', title: '젠레스 장비 역검색',
+      id: 'zzz-equipment', game: 'zzz', title: '젠레스 장비 역검색', hubHint: 'W-엔진·디스크',
       summary: 'W-엔진과 디스크를 쓰는 에이전트와 추천 세팅을 찾습니다.',
       tags: ['W-엔진', '엔진', '디스크', '세트', '장비 역검색'],
       images: [catalogAssetPath(zzzAssets, 'engines', '13004') || zzzRoster.agents[0].portrait],
       module: 'equipment', render: options => zzzEquipmentPage({ ...options, roster: zzzRoster, agentProfiles, catalogAssets: zzzAssets }),
     }] : []),
     {
-      id: 'hsr-teams', title: '엔드게임 파티 편성',
+      id: 'hsr-teams', title: '엔드게임 파티 편성', hubHint: '중복 없이 2·3파티 구성',
       summary: '2·3파티를 직접 짜거나 추천 편성에서 시작하세요.',
       tags: ['엔드게임', '두 파티', '세 파티', '2파티', '3파티', '자유 편성', '전반', '후반', '중복', '대체'],
       images: [assets.characters['1204'].path, assets.characters['1213'].path], module: 'team-planner', render: teamPlannerPage,
     },
     ...registeredEquipmentTools(games, catalogs),
-    ...partyFinderTools({ games, catalogs, profiles, assets, hsrRoster, docs, partyGroups, zzzRoster, recommendations }),
+    ...partyFinderTools({ games, catalogs, profiles, assets, hsrRoster, docs, partyGroups, zzzRoster, lineups }),
     {
-      id: 'gacha', game: 'all', title: '통합 가챠 계산기', shortTitle: '뽑기 계산',
+      id: 'gacha', game: 'all', title: '통합 가챠 계산기', hubHint: '픽업 확정까지 필요한 뽑기',
       summary: '보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.',
       tags: ['뽑기', '워프', '기원', '튜닝', '천장', '반천', '확천', '픽뚫', '개막', '페이백', '판별 탄환', '추리 탄환',
         ...games.flatMap(item => [item.name, item.short, item.compact].filter(Boolean))],
@@ -584,11 +587,31 @@ ${toolAssets}  </head>
     <meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=../../${formerDrawPath}">
     <title>통합 가챠 계산기 · 실팰</title></head><body><a href="../../${formerDrawPath}">실팰 뽑기 계산 →</a></body></html>`);
 
+  function toolCard(game, tool) {
+    const equipment = tool.module === 'equipment';
+    const name = equipment ? '장비 역검색' : tool.module === 'my-parties' ? '내 파티 찾기' : tool.title;
+    const hint = tool.hubHint || tool.summary;
+    const ticket = drawRules[game.id]?.ticketIcon;
+    const image = tool.module === 'limited-draws' && ticket ? ticket
+      : equipment && catalogs.get(game.id)?.roster.find(member => member.weapons.length)?.weapons[0].image;
+    const icon = image ? { ...tool, images: [image] } : tool;
+    return `<a class="catalog-tool" href="../../${escape(tool.href)}" data-hub-tool="${tool.id}"${equipment ? ' data-gear-tool' : ''}>
+      ${imageFor(icon, '../../')}<span><strong>${escape(name)}</strong><small>${escape(hint)}</small></span>
+      <span aria-hidden="true">→</span></a>`;
+  }
+
   const endgameEntries = games.map(endgameEntry);
   for (const game of games) {
     const finder = archiveTools.find(tool => tool.game === game.id && tool.module === 'my-parties');
-    const ownDocs = entries.filter(doc => doc !== finder && (doc.game === game.id || doc.game === 'all'))
-      .map(doc => toolForGame(doc, game.id));
+    const ownDocs = entries.filter(doc => doc.game === game.id && doc.kind !== 'tool');
+    const ownTools = archiveTools.filter(tool => tool.game === game.id);
+    const equipment = ownTools.find(tool => tool.module === 'equipment');
+    const catalogOptions = {
+      prefix: '../../', escape, docs: ownDocs,
+      guideCards: ownDocs.filter(doc => doc.kind === 'guide').map(doc => card(doc, '../../')),
+      toolCards: [toolForGame(sharedTool, game.id), equipment, finder,
+        ...ownTools.filter(tool => tool !== equipment && tool !== finder)].filter(Boolean).map(tool => toolCard(game, tool)).join(''),
+    };
     const hasAgents = game.id === 'zzz';
     const isStarRail = game.id === 'hsr';
     const registered = catalogs.get(game.id);
@@ -603,10 +626,10 @@ ${toolAssets}  </head>
 
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
-      description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드' : isStarRail
+      description: hasAgents ? '젠레스 존 제로 에이전트 육성, 추천 파티, 도구와 보스·방부 도감' : isStarRail
         ? '붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기' : registered && !registered.previewsOnly
           ? `${game.name} 캐릭터 도감, 추천 장비와 파티, 입문 가이드` : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
-      pageStyles: hasAgents ? zzzCatalogStyles : registered?.teams.length ? styles('party-browser.css') : '',
+      pageStyles: [hasAgents ? zzzCatalogStyles : '', hasAgents || registered?.teams.length ? styles('party-browser.css') : ''].join('\n'),
       catalogGame: game.id,
       canonicalPath: `games/${game.id}/index.html`,
       ogImage: game.image,
@@ -628,14 +651,10 @@ ${toolAssets}  </head>
           </div>
         </div>
         <div class="game-page">
-          ${registered ? registered.hub({ prefix: '../../', escape,
-            guideCards: ownDocs.filter(doc => doc.kind !== 'tool').map(doc => card(doc, '../../')),
-            tools: ownDocs.filter(doc => doc.kind === 'tool'),
-          }) : hasAgents
-            ? agentCatalog({ docs: ownDocs.filter(doc => doc.kind !== 'tool'), card, escape, prefix: '../../', catalogAssets: zzzAssets })
-            : visual.gameCatalog(ownDocs, '../../', kinds, card)}
-          <aside class="info-board">${hasAgents ? ownDocs.filter(doc => doc.kind === 'tool').map(doc =>
-            `<a class="text-link" href="../../${escape(hrefFor(doc))}">${escape(doc.title)} →</a>`).join('') + agentSourceBoard() : `
+          ${registered ? registered.hub(catalogOptions) : hasAgents
+            ? agentCatalog({ ...catalogOptions, catalogAssets: zzzAssets, lineups })
+            : visual.starRailCatalog(catalogOptions)}
+          <aside class="info-board">${hasAgents ? agentSourceBoard() : `
             <h2>${isStarRail ? '한국 서버 출시 기준' : '공식 소식'}</h2>${isStarRail ? `
             <p>${escape(hsrRoster.version)} · <time datetime="${escape(hsrRoster.checked)}">${escape(hsrRoster.checked)}</time></p>` : ''}
             <a class="text-link" href="${game.official}" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>`}
@@ -933,7 +952,7 @@ ${toolAssets}  </head>
     const prefix = '../../';
     write(tool.href, layout({
       title: tool.title, description: tool.summary, canonicalPath: tool.href, ogImage: tool.images[0],
-      prefix, active: 'tools', catalogGame: ['equipment', 'my-parties'].includes(tool.module) ? tool.game : undefined,
+      prefix, active: 'tools', catalogGame: tool.game,
       body: tool.render({ profiles, assets, docs, escape, prefix, partyGroups, games, catalogs, hsrRoster, zzzRoster, calendar }),
     }));
   }

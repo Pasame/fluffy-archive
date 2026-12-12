@@ -40,7 +40,7 @@ function teamPlannerPage({ profiles, assets, docs, escape, prefix, partyGroups =
   return `<div class="team-planner" data-team-planner>
     <script type="application/json" data-team-data>${data(parties)}</script>
     <script type="application/json" data-team-characters>${data(characters)}</script>
-    <a class="back-link" href="${escape(prefix)}games/hsr/index.html?view=party">← 스타레일 파티</a>
+    <a class="back-link" data-catalog-return href="${escape(prefix)}games/hsr/index.html?view=party">← 스타레일 파티</a>
     <header class="planner-header">
       <div><h1>엔드게임 파티 편성</h1><p>2·3파티를 직접 짜거나 추천 편성에서 시작하세요.</p></div>
     </header>

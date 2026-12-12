@@ -154,7 +154,7 @@ for (const agent of roster.announced) {
 }
 assert.equal(portraitHashes.size, catalogAgents.length, '예고 초상도 실제로 구별된다');
 assert.doesNotMatch(html, /<dialog id="agent-detail"|id="zzz-team-template-|data-zzz-team-ref=/, 'the catalog links to standalone profiles');
-assert.deepEqual([...html.matchAll(/data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'bosses', 'bangboo', 'guide']);
+assert.deepEqual([...html.matchAll(/<(?:button|a) [^>]*data-zzz-catalog-tab="([^"]+)"/g)].map(match => match[1]), ['agents', 'party', 'tool', 'bosses', 'bangboo', 'guide']);
 const pyrois = roster.agents.find(agent => agent.id === '1551');
 assert.equal(pyrois.rank, '∞');
 assert.equal(pyrois.internalRank, 'S');
@@ -178,7 +178,7 @@ assert.ok(cards.find(([, id]) => id === '1601')[0].includes('태양을 가져온
 assert.match(html, /data-character-element="얼음"[^>]*data-character-aliases="서리"/);
 assert.notEqual(byId.get('1661').releaseStatus, 'upcoming');
 
-const guidePanel = '<div id="catalog-guide" data-view-panel="guide">';
+const guidePanel = '<div id="catalog-guide" data-view-panel="guide" class="doc-grid">';
 assert.ok(html.includes(guidePanel) && html.indexOf(guidePanel) < html.indexOf('id="catalog-agents"'));
 assert.match(html.slice(html.indexOf(guidePanel), html.indexOf('id="catalog-agents"')),
   /<a[^>]+href="\.\.\/\.\.\/guides\/zzz-first-squad\/index\.html"/);

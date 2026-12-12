@@ -31,13 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
+    if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
@@ -99,9 +101,9 @@
         && (!transfer.key || previous?.key === transfer.key)) {
       const { href, key, kind, atlasHref } = transfer;
       source = { href, key, kind, atlasHref };
-      // A fresh finder click should land below the lineup choices. At pageshow
+      // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if (kind === 'finder' && (current === 'agent' || current === 'guide')) {
+      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -134,6 +136,7 @@
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
@@ -146,9 +149,12 @@
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
         const atlas = parseURL(source.atlasHref);
-        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
-        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
-            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+        if (route(atlas)?.game === game && section(atlas) === 'catalog') {
+          const view = atlas.searchParams.get('view');
+          const key = ['party', 'guide', 'tool'].includes(view) ? view : 'agents';
+          const tab = document.querySelector('a[data-zzz-catalog-tab="' + key + '"]');
+          if (tab) tab.href = atlas.href;
+        }
       }
     };
     if (document.readyState === 'loading') {
@@ -192,11 +198,14 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
-    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'calculator'].includes(next)) return;
+    const gameDraws = current === 'catalog' && next === 'draws' && dest.searchParams.get('game') === game;
+    if (!gameDraws && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -264,31 +273,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=e28dd4ae4813"><style>
-.zzz-catalog-tabs { margin-bottom: 14px; }
-.zzz-catalog-tabs > a,
-.zzz-catalog-tabs > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: .875rem;
-  text-align: center;
-  text-decoration: none;
-}
-.zzz-catalog-tabs > a[aria-current="page"],
-.zzz-catalog-tabs > button[aria-pressed="true"] {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-weight: 650;
-}
+    <link rel="stylesheet" href="../../../../site/styles.css?v=2480d7e08b2b"><style>
 .zzz-icon {
   display: inline-flex;
   align-items: center;
@@ -308,8 +293,6 @@
 .zzz-icon--ranks { background: var(--cream); color: var(--cream-text); font-weight: 750; }
 .zzz-icon--ranks[data-zzz-icon-value="A"] { background: var(--soft); color: var(--muted); }
 .zzz-icon--ranks[data-zzz-icon-value="∞"] { background: var(--pink); color: var(--accent); }
-.zzz-catalog .catalog-tabs { margin-bottom: 14px; }
-#catalog-guide:not([hidden]) + #catalog-agents:not([hidden]) { margin-top: 14px; }
 .zzz-agent .character-portrait { object-fit: cover; object-position: center top; }
 .zzz-agent .character-rank .zzz-icon { min-block-size: 20px; }
 .character-facet-icon .zzz-icon {
@@ -330,25 +313,12 @@
   .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 4px; }
   .game-title .eyebrow { display: none; }
   .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
-  .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
-}
-@media (max-width: 530px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: 1.3fr .9fr .9fr 1.1fr; gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; white-space: nowrap; }
-  .catalog-tabs.zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"])::before { content: none; }
-  .zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
 }
 @media (max-width: 400px) {
-  .zzz-catalog-tabs .zzz-tab-suffix { display: none; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
   .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 0; }
-  .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
-  .zzz-catalog .catalog-tabs button { min-height: 44px; }
-}
-@media (max-width: 360px) {
-  .zzz-catalog .catalog-tabs { margin-bottom: 3px; }
 }
 
 .zzz-bangboo-catalog { display: grid; gap: 16px; min-width: 0; }
@@ -415,7 +385,7 @@ small.zzz-bangboo-inline-condition { display: block; }
 }
 </style>
 
-    <script src="../../../../site/app.js?v=431d94b4b51f" defer></script>
+    <script src="../../../../site/app.js?v=170361cf8844" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -439,7 +409,10 @@ small.zzz-bangboo-inline-condition { display: block; }
     </header>
     <main id="main" tabindex="-1"><article class="zzz-bangboo-catalog zzz-bangboo-detail" data-zzz-bangboo-id="54025">
     <div class="page-heading"><a class="back-link" data-zzz-catalog-return href="../../../../games/zzz/bangboo/index.html">← 방부 도감</a></div>
-    <nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" aria-label="에이전트 도감" href="../../../../games/zzz/index.html?view=agents"><span>에이전트<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bosses" aria-label="보스 도감" href="../../../../games/zzz/bosses/index.html"><span>보스<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bangboo" aria-label="방부 도감" href="../../../../games/zzz/bangboo/index.html" aria-current="page"><span>방부<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="guide" aria-label="입문 가이드" href="../../../../games/zzz/index.html?view=guide"><span>입문<span class="zzz-tab-suffix"> 가이드</span></span></a></nav>
+    <nav class="catalog-nav" aria-label="게임 자료">
+    <div class="catalog-tabs" role="group" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" aria-label="캐릭터 육성" href="../../../../games/zzz/index.html?view=character"><span>캐릭터<span class="catalog-suffix"> 육성</span></span></a><a data-zzz-catalog-tab="party" aria-label="파티" href="../../../../games/zzz/index.html?view=party"><span>파티</span></a><a data-zzz-catalog-tab="tool" aria-label="도구" href="../../../../games/zzz/index.html?view=tool"><span>도구</span></a></div>
+    <div class="catalog-extras" role="group" aria-label="추가 자료"><a data-zzz-catalog-tab="bosses" aria-label="보스 도감" href="../../../../games/zzz/bosses/index.html"><span>보스<span class="catalog-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bangboo" aria-label="방부 도감" href="../../../../games/zzz/bangboo/index.html" aria-current="page"><span>방부<span class="catalog-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="guide" aria-label="입문 가이드" href="../../../../games/zzz/index.html?view=guide"><span>입문<span class="catalog-suffix"> 가이드</span></span></a></div>
+  </nav>
     <header class="zzz-bangboo-detail-header"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54025.webp" alt="" width="72" height="72"><div>
       <h1>「폼폼」</h1><div class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span> 협업 에이전트 강화</div></div></header>
     <section class="zzz-bangboo-ability"><h2>추가 능력</h2>

@@ -54,7 +54,7 @@ async function verifyZzzAgents(page, width, home) {
     `});
     assert.ok(await page.locator('.game-title h1').evaluate(title => title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight)));
     await verifyFirstCard();
-    for (const target of await page.locator('.catalog-tabs button, .catalog-tabs a, .character-search input, #catalog-agents fieldset button, .character-sort select').all()) {
+    for (const target of await page.locator('.catalog-nav button, .catalog-nav a, .character-search input, #catalog-agents fieldset button, .character-sort select').all()) {
       assert.ok((await target.boundingBox()).height >= 44, '320px 조작 영역은 44px 이상');
     }
     await twoLineHeader.evaluate(style => style.remove());

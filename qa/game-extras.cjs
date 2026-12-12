@@ -9,7 +9,7 @@ async function checkFit(page) {
   const bad = await page.evaluate(() => {
     const issues = [];
     if (document.documentElement.scrollWidth > innerWidth) issues.push('가로 넘침');
-    for (const row of document.querySelectorAll('.catalog-tabs, .eg-members, .draw-person, .draw-totals, [data-draw-planner], .eg-panel')) {
+    for (const row of document.querySelectorAll('.catalog-nav, .catalog-tabs, .eg-members, .draw-person, .draw-totals, [data-draw-planner], .eg-panel')) {
       if (row.offsetWidth && row.scrollWidth > row.clientWidth + 1) issues.push(row.className + ' ' + row.scrollWidth + '/' + row.clientWidth);
     }
     return issues;
@@ -95,9 +95,96 @@ async function checkDraws(page, base, tap) {
   assert.equal(await form.locator('[data-needed]').innerText(), '10회');
 }
 
+async function checkHubs(page, base, tap) {
+  const openTab = async view => {
+    const button = page.locator('.catalog-tabs [data-view="' + view + '"]');
+    if (page.viewportSize().width < 768) await tap(button);
+    else await button.press('Enter');
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await page.locator('[data-view-panel]:visible').evaluateAll(nodes => nodes.map(n => n.dataset.viewPanel)), [view]);
+    await checkFit(page);
+  };
+  for (const game of Object.keys(ceilings)) {
+    const legacy = game === 'zzz' ? '?view=agents&q=클라렛' : '';
+    await page.goto(new URL('games/' + game + '/index.html' + legacy, base).href);
+    const viewport = page.viewportSize();
+    if (game === 'zzz' && viewport.width === 1280) {
+      // Desktop menu starts at 681px. The news column reappears at 901px.
+      for (const width of [681, 901]) {
+        await page.setViewportSize({ ...viewport, width });
+        await checkFit(page);
+      }
+      await page.setViewportSize(viewport);
+    }
+    const bar = page.locator('.catalog-nav');
+    assert.deepEqual(await bar.locator('.catalog-tabs button').evaluateAll(items => items.map(b => b.dataset.view)), ['character', 'party', 'tool']);
+    assert.ok(await bar.evaluate(nav => [...nav.querySelectorAll('a, button')].every(link => {
+      const rect = link.getBoundingClientRect();
+      return rect.width >= 44 && rect.height >= 44 && rect.top === nav.getBoundingClientRect().top &&
+        rect.left >= 0 && rect.right <= innerWidth && link.scrollWidth <= link.clientWidth + 1;
+    })), game + ' 메뉴가 한 줄이고 모든 항목이 44px 이상');
+    const search = page.locator('[data-character-query]');
+    if (game === 'zzz') assert.equal(await search.inputValue(), '클라렛');
+    const q = (await page.locator('[data-character]:visible .character-name').first().innerText()).trim();
+    await search.fill(q);
+    await openTab('party');
+    if (game === 'silverpalace') {
+      assert.equal(await page.locator('[data-squad-explorer]').count(), 0);
+      const preview = page.locator('[data-squad-link="cinderella"]');
+      const partyURL = page.url();
+      await tap(preview);
+      await page.waitForURL(/\/characters\/cinderella\//);
+      assert.match(await page.locator('.element-tip').innerText(), /연소 공명/);
+      await tap(page.locator('[data-catalog-return]'));
+      await page.waitForURL(partyURL);
+      await page.waitForFunction(() => document.activeElement?.dataset.squadLink === 'cinderella');
+    } else {
+      const toggle = page.locator('[data-party-toggle]');
+      if (await toggle.isVisible()) {
+        await tap(toggle);
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+        await checkFit(page);
+        await tap(toggle);
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+      }
+      await page.locator('#party-query').fill('ㅅ');
+    }
+    await openTab('tool');
+    const url = page.url();
+    const names = ['gacha', ...(game === 'hsr' ? ['hsr-teams', 'aha'] : [])];
+    for (const name of names) {
+      const tool = page.locator('[data-hub-tool="' + name + '"]');
+      const destination = await tool.evaluate(el => el.href);
+      await tap(tool);
+      await page.waitForURL(destination);
+      if (name === 'gacha') {
+        await page.locator('[data-draw-game="' + game + '"][aria-pressed="true"]').waitFor();
+      }
+      const back = page.locator('[data-catalog-return]').first();
+      await back.waitFor();
+      assert.equal(await back.evaluate(el => el.href), url, game + ' ' + name);
+      await tap(back);
+      await page.waitForURL(url);
+      await page.waitForFunction(key => document.activeElement?.dataset.hubTool === key, name);
+    }
+    await page.reload();
+    assert.ok(await page.locator('#catalog-tool').isVisible());
+    await openTab('party');
+    if (game !== 'silverpalace') assert.equal(await page.locator('#party-query').inputValue(), 'ㅅ');
+    await openTab('character');
+    assert.equal(await search.inputValue(), q);
+    assert.ok(await page.locator('[data-character]:visible').count());
+  }
+}
+
 async function checkParties(page, base, game, tap) {
-  const data = require('../site/game-catalogs/' + game + '.json');
   await page.goto(new URL('games/' + game + '/index.html', base).href);
+  const zenless = game === 'zzz';
+  const data = zenless ? {
+    characters: require('../site/zzz-agents.json').agents,
+    teams: await page.locator('[data-squad-rows]').evaluate(el => JSON.parse(el.textContent).rows.flatMap(g =>
+      g.variants.map(t => ({ id: t.id, members: t.members.map(id => ({ id })) })))),
+  } : require('../site/game-catalogs/' + game + '.json');
   await tap(page.locator('[data-view=party]'));
   await checkFit(page);
   const root = page.locator('[data-squad-explorer]');
@@ -138,8 +225,10 @@ async function checkParties(page, base, game, tap) {
   const detail = await link.evaluate(a => a.href);
   await link.press('Enter');
   await page.waitForURL(detail);
-  await page.locator('[data-registered-team="' + id + '"]:visible').waitFor();
-  const back = page.locator('[data-catalog-return]').first();
+  const team = page.locator((zenless ? '[data-zzz-team="' : '[data-registered-team="') + id + '"]:visible').first();
+  await team.waitFor();
+  await team.locator(':is(h3,h4):focus').waitFor();
+  const back = page.locator('[data-catalog-return], [data-zzz-catalog-return]').first();
   assert.equal(await back.evaluate(a => a.href), address);
   await tap(back);
   await page.waitForURL(address);
@@ -282,7 +371,8 @@ async function checkEquipment(page, base, tap) {
   ]) {
     await page.goto(new URL('games/' + game + '/index.html', base).href);
     await checkFit(page);
-    const tool = page.locator('[data-gear-tool]');
+    await tap(page.locator('[data-view=tool]'));
+    const tool = page.locator('#catalog-tool [data-gear-tool]');
     const toolURL = await tool.evaluate(a => a.href);
     await tap(tool);
     await page.waitForURL(toolURL, { waitUntil: 'domcontentloaded' });
@@ -346,12 +436,13 @@ async function verifyGameExtras(browser, base = local) {
     try {
       await page.clock.setFixedTime(new Date('2026-12-12T12:00:00+09:00'));
       await checkDraws(page, base, tap);
-      for (const game of ['genshin','wuwa','nte']) await checkParties(page, base, game, tap);
+      await checkHubs(page, base, tap);
+      for (const game of ['zzz','genshin','wuwa','nte']) await checkParties(page, base, game, tap);
       await checkEndgame(page, base);
       await checkPreviews(page, base, tap);
       await checkEquipment(page, base, tap);
       assert.deepEqual(errors, []);
-      console.log('PASS', width, colorScheme, '6게임 뽑기·페이백·교차 저장, 파티 복합 필터와 복귀, 엔드 15종·회차 경계, 5.0 예고, 장비·에코·복귀');
+      console.log('PASS', width, colorScheme, '6게임 자료실·도구 복귀, 뽑기·페이백·교차 저장, 파티 복합 필터와 복귀, 엔드 15종·회차 경계, 5.0 예고, 장비·에코·복귀');
     } catch (err) {
       console.error(width, colorScheme, page.url(), errors);
       throw err;
@@ -364,4 +455,4 @@ if (require.main === module) {
     try { await verifyGameExtras(browser, process.argv[2]); } finally { await browser.close(); }
   })().catch(e => { console.error(e); process.exitCode = 1; });
 }
-module.exports = { verifyGameExtras };
+module.exports = { verifyGameExtras, checkHubs, checkParties };

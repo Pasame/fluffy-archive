@@ -9,7 +9,10 @@ const art = JSON.parse(fs.readFileSync(path.join(dir, 'art.json'), 'utf8'));
 const output = template.replace('/*__ART__*/', () => 'window.AhaArt='+JSON.stringify(art)+';').replace('/*__ENGINE__*/', () => engine).replace('/*__STATE__*/', () => state).replace('/*__APP__*/', () => app);
 const calculatorDir = path.join(dir, 'tools', 'aha');
 fs.mkdirSync(calculatorDir, { recursive: true });
-fs.writeFileSync(path.join(calculatorDir, 'index.html'), output);
+// Only the standalone page participates in archive navigation. Keep Canvas self-contained.
+const navigation = fs.readFileSync(path.join(dir, 'site/catalog-navigation.js'), 'utf8').trimEnd();
+const standalone = output.replace('</head>', () => `<script data-archive-base="../../" data-catalog-game="hsr">\n${navigation}\n</script></head>`);
+fs.writeFileSync(path.join(calculatorDir, 'index.html'), standalone);
 const { buildArchive } = require('./site/build.cjs');
 const archive = buildArchive(dir, art);
 const canvasHtml = output
@@ -31,5 +34,5 @@ export default function AhaSpeedCalculator() {
 }
 `;
 fs.writeFileSync(path.join(dir, 'aha-speed.canvas.tsx'), canvas);
-console.log('Built standalone tools/aha/index.html (' + Buffer.byteLength(output) + ' bytes)');
+console.log('Built standalone tools/aha/index.html (' + Buffer.byteLength(standalone) + ' bytes)');
 console.log(`Built archive: ${archive.games} games, ${archive.documents} guides`);

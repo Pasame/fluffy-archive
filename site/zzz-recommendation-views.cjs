@@ -323,6 +323,6 @@ function bossPage(options) {
 }
 
 module.exports = {
-  agentRecommendationContent, bossPage, bossPath, hasBossRecommendations, bossRecommendations, teamViews,
+  agentRecommendationContent, splitTeamReason, bossPage, bossPath, hasBossRecommendations, bossRecommendations, teamViews,
   bossIntel, encounterView, dateLabel, periodLabel, modeLabels, affinity, encounterAgentRecommendations,
 };

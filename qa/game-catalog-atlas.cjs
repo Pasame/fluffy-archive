@@ -236,12 +236,12 @@ async function verifyGameAtlas(browser, home) {
         await page.goto(address('games/zzz/index.html'));
         const tabs = page.locator('[data-zzz-catalog-tab]');
         assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(el => el.getAttribute('aria-label'))),
-          ['에이전트 도감', '보스 도감', '방부 도감', '입문 가이드']);
+          ['캐릭터 육성', '파티', '도구', '보스 도감', '방부 도감', '입문 가이드']);
         assert.ok(await tabs.evaluateAll(nodes => nodes.every(el => {
           const text = el.querySelector('span').getBoundingClientRect();
           const box = el.getBoundingClientRect();
           return box.height >= 44 && text.left >= box.left && text.right <= box.right && text.height < 36;
-        })), '좁은 화면에서도 네 탭 제목을 한 줄에 표시');
+        })), '좁은 화면에서도 기본 탭과 보조 메뉴를 한 줄에 표시');
         const first = page.locator('[data-agent]').first();
         assert.deepEqual(await catalogLayout(page, '#catalog-agents'), starRailLayout, '두 도감의 열·간격·초상 크기');
         const bounds = await first.locator('.character-name').boundingBox();

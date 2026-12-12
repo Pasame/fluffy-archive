@@ -78,7 +78,7 @@ function registeredEquipmentTools(games, catalogs) {
   return games.filter(g => types[g.id] && catalogs.get(g.id)?.roster.some(row => row.builds.length || row.weapons.length)).map(game => {
     const tags = Object.values(types[game.id]);
     const summary = tags.join('·') + ' → 추천 캐릭터';
-    return { id: game.id + '-equipment', game: game.id, title: game.name + ' 장비 역검색', shortTitle: '장비',
+    return { id: game.id + '-equipment', game: game.id, title: game.name + ' 장비 역검색', hubHint: tags.join('·'),
       summary, tags: [...tags, '장비 역검색'], images: [game.image], module: 'equipment',
       render: ({ prefix, escape }) => renderEquipmentPage({
         data: registeredEquipmentIndex(game.id, catalogs.get(game.id), prefix), escape, description: summary,

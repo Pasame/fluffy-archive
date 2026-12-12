@@ -220,7 +220,7 @@ function limitedDrawsPage(options) {
   }
   const supported = games.map(g => [g, gameRule(g.id, options)]).filter(([, r]) => r);
   return `<div class="draw-tool">
-    <a class="back-link" href="${prefix}tools/index.html">← 게임 도구</a>
+    <a class="back-link" data-catalog-return href="${prefix}tools/index.html">← 게임 도구</a>
     <h1>통합 가챠 계산기</h1>
     <div class="draw-switch" role="group" aria-label="게임 선택">${supported.map(([game]) =>
       `<button type="button" data-draw-game="${game.id}" aria-label="${escape(game.name)}" aria-pressed="false"><img width="30" height="30" src="${prefix + escape(game.image)}" alt="">${escape(game.compact || game.name)}</button>`).join('')}</div>

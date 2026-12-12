@@ -21,6 +21,8 @@
 | 운영·성장 | `skills.flows`에는 직접 누르는 행동, 자동·대기·아군 발동을 짧게 구분합니다. `upgrades`에는 단계·효과·추천 여부·근거를 씁니다. 정련, 기연, 잠재력처럼 별도 전환이 필요한 기존 기능은 각 게임 전용 원본에서 편집합니다. |
 | 편성·근거 | `teamSize`만큼 서로 다른 출시 캐릭터를 실제 순서와 역할로 기록합니다. 범용은 `general`, 특정 조건은 `scenario`와 `condition`에 둡니다. 무기·세팅·스탯·스킬·성장·편성의 `sources`에는 각 주장을 뒷받침하는 한국어 원문 또는 공략의 HTTPS 링크를 붙입니다. |
 
+자료실은 [공통 메뉴](../site/game-catalog.cjs)를 사용합니다. 새 게임도 캐릭터·파티·도구 세 탭을 유지하고 전용 도감과 입문 가이드는 보조 메뉴에 둡니다. 편성이 없을 때는 추천 파티가 미확인임을 밝히고 원본에 있는 속성별 효과와 해당 캐릭터만 표시합니다. 같은 속성의 캐릭터를 추천 파티로 간주하지 않습니다.
+
 빌드는 등록된 데이터를 [공통 목록](../site/character-catalog.cjs), [상세](../site/character-guide.cjs), [무기](../site/weapon-card.cjs), [스킬](../site/skill-guide.cjs) 구성요소에 연결합니다. 목록과 상세 주소는 각각 `games/<게임ID>/index.html`과 `games/<게임ID>/characters/<캐릭터ID>/index.html`입니다. 검색에 한국어 이름·초성·별칭과 실제 장비명이 잡히는지 확인하세요.
 
 전원이 예고 상태이고 `teams: []`이면 미공개인 `teamSize`를 생략할 수 있습니다. 출시 캐릭터를 등록할 때는 편성 인원을 확인합니다. 속성별 짧은 효과는 `facets.element.tipLabel`과 `values[].tip`에 기록합니다. 실버 팰리스의 공명 아이콘은 [실버 팰리스 이미지 기록](../site/catalog-assets/silverpalace.json)에서 확인합니다.

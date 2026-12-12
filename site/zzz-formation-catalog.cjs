@@ -312,4 +312,28 @@ function formationCatalog({ agent, cards = [], agents = [] }) {
   return { agentId, total: rows.length, groups: [...groups.values()].sort((a, b) => priority(a.id) - priority(b.id)) };
 }
 
-module.exports = { formationCatalog };
+// The catalog and ownership finder must link to exactly the same formations.
+// A guide can classify a team differently for each member. Use its first slot
+// for the shared tag, but preserve all three characters in their original order.
+function guideLineups(agents, recommendations) {
+  const teams = new Map();
+  for (const agent of agents) {
+    const cards = recommendations?.agentGuideTeams?.get(agent.id);
+    if (!cards?.length) continue;
+    for (const group of formationCatalog({ agent, cards, agents }).groups) {
+      for (const { team } of group.entries) {
+        if (teams.has(team.id) && agent.id !== team.members[0].agentId) continue;
+        teams.set(team.id, { ...team, tag: group.label, guideAgent: agent.id });
+      }
+    }
+  }
+  const orders = new Set();
+  return [...teams.values()].filter(team => {
+    const key = team.members.map(m => m.agentId).join(',');
+    if (orders.has(key)) return false;
+    orders.add(key);
+    return true;
+  });
+}
+
+module.exports = { formationCatalog, guideLineups };

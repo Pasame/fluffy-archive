@@ -1,7 +1,7 @@
 const { resolvePartyInvestments } = require('./party-costs.cjs');
 const { parties } = require('./party-costs.json');
 const { dates } = require('./hsr-release-order.json');
-const { formationCatalog } = require('./zzz-formation-catalog.cjs');
+const { guideLineups } = require('./zzz-formation-catalog.cjs');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { guideSections } = require('./character-guide.cjs');
 
@@ -51,27 +51,16 @@ function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
   return { roster, teams };
 }
 
-function zenless({ zzzRoster: { agents }, recommendations }) {
+function zenless({ zzzRoster: { agents }, recommendations, lineups = guideLineups(agents, recommendations) }) {
   const released = agents.filter(agent => agent.releaseStatus !== 'upcoming');
   const roster = released.map(({ id, name, portrait, aliases, rank, released }) => ({
     id, name, portrait, aliases, low: rank === 'A', released,
   }));
-  const byTeam = new Map();
-  for (const agent of released) {
-    const cards = recommendations?.agentGuideTeams?.get(agent.id) || [];
-    if (!cards.length) continue;
-    // Use the same ordered, selectable, general-purpose lineups as the detail page.
-    const { groups } = formationCatalog({ agent, cards, agents });
-    for (const group of groups) for (const { team } of group.entries) {
-      const members = team.members.map(member => member.agentId);
-      if (byTeam.has(team.id) && agent.id !== members[0]) continue;
-      byTeam.set(team.id, {
-        name: team.name, members,
-        href: agentProfilePath(agent.id) + '?formation=' + team.id + '#' + guideSections.zzz.teams.id,
-      });
-    }
-  }
-  return { roster, teams: [...byTeam.values()] };
+  const teams = lineups.map(team => ({
+    name: team.name, members: team.members.map(member => member.agentId),
+    href: agentProfilePath(team.guideAgent) + '?formation=' + team.id + '#' + guideSections.zzz.teams.id,
+  }));
+  return { roster, teams };
 }
 
 function registered({ roster, teams, entries }) {
@@ -115,7 +104,7 @@ function partyIndex(game, input) {
 function partyFinderTools(input) {
   const pages = input.games.map(game => ({ game, data: partyIndex(game.id, input) })).filter(row => row.data);
   return pages.map(({ game, data }) => ({
-    id: game.id + '-parties', game: game.id, title: game.name + ' 내 파티 찾기', shortTitle: '내 파티',
+    id: game.id + '-parties', game: game.id, title: game.name + ' 내 파티 찾기', hubHint: '보유 캐릭터로 조합 찾기',
     summary: '보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.',
     tags: ['내 파티', '보유 캐릭터', '조합', '한 명 부족', '보유 파티', '추천 편성', game.short, game.compact].filter(Boolean),
     images: [game.image], module: 'my-parties',
