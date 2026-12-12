@@ -857,6 +857,11 @@ async function verifyGuidePreview(browser) {
    assert.equal(await page.evaluate(()=>AhaEngine.initialGauge(AhaApp.getConfig(),3)),7000);
    await start.press('Space');assert.equal(await page.evaluate(()=>AhaEngine.initialGauge(AhaApp.getConfig(),3)),10000);
    await start.press('Space');
+   assert.equal(await main.locator('[data-picker="planar-3"]').evaluate(trigger=>{
+     trigger.click();
+     document.querySelector('#picturePicker [data-choice="vonwacq"]').click();
+     return document.activeElement?.dataset.picker;
+   }),'planar-3','selection restores the new trigger before the next frame');
    await pick('planar-3','joy');
    assert.equal(await main.locator('[data-picker="planar-3"]').evaluate(el=>el===document.activeElement),true);
    await main.locator('#equipment3 [data-key="joyEligible"]').check();
