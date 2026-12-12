@@ -434,7 +434,7 @@
       if (target === status) status.setAttribute('tabindex', '-1');
       target.focus();
     });
-    status.textContent = pinned ? `${characterNames.get(pinned.id)} 고정 편성` : '초상 또는 이름으로 육성을 보고, 교체 버튼으로 편성을 바꿀 수 있습니다.';
+    status.textContent = pinned ? `${characterNames.get(pinned.id)} 고정 편성` : '';
     readPartyLineup();
     window.addEventListener('popstate', readPartyLineup);
   }
