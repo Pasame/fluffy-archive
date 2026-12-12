@@ -24,7 +24,9 @@ async function checkTeamArrival(page, selected) {
   // The static fallback can appear before the deferred selector applies ?formation.
   await page.waitForLoadState('load');
   await selected.locator(':is(h1, h2, h3, h4):focus').waitFor();
-  const placement = await selected.evaluate(team => {
+  const placement = await selected.evaluate(async team => {
+    // Observe any last frame from native fragment navigation after pageshow.
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
     const heading = document.activeElement;
     const portraits = [...team.querySelectorAll(
       '[data-member-preview] .member-face, [data-zzz-team-primary] img, [data-registered-member] img',
@@ -42,6 +44,11 @@ async function checkTeamArrival(page, selected) {
 }
 
 async function visitParties({ page, visit, activate }) {
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      window.initialAnchorBehavior = getComputedStyle(document.documentElement).scrollBehavior;
+    }, { once: true });
+  });
   await visit('games/hsr/index.html');
   await activate(page.locator('[data-finder-link]'));
   const own = id => page.locator('[data-own-id="' + id + '"]');
@@ -132,6 +139,8 @@ async function visitParties({ page, visit, activate }) {
     const guide = game === 'zzz' ? '[data-zzz-formation-active] [data-zzz-team]' : '[data-registered-team]:visible';
     const selected = page.locator(guide).first();
     await checkTeamArrival(page, selected);
+    assert.equal(await page.evaluate(() => window.initialAnchorBehavior), 'auto');
+    assert.equal(await page.evaluate(() => document.documentElement.style.scrollBehavior), '');
     assert.equal(await selected.getAttribute(game === 'zzz' ? 'data-zzz-team' : 'data-registered-team'), formation);
     await activate(page.getByText('← 내 파티 찾기', { exact: true }));
     await page.waitForFunction(() => document.activeElement?.hasAttribute('data-found-link'));
