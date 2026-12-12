@@ -18,9 +18,13 @@
     const now = Date.now();
     let next = Infinity;
     let count = 0;
+    let firstStart = Infinity;
     for (const row of rows) {
       const end = row.dataset.end ? Number(row.dataset.end) : Infinity;
-      const visible = now < end && row.dataset.game === selected?.dataset.codeFilter;
+      const start = row.dataset.start ? Number(row.dataset.start) : -Infinity;
+      const match = row.dataset.game === selected?.dataset.codeFilter;
+      const visible = match && now >= start && now < end;
+      if (match && now < start) firstStart = Math.min(firstStart, start);
       if (!visible && row.contains(document.activeElement)) {
         (selected || summary).focus();
       }
@@ -31,7 +35,15 @@
       if (now < end) next = Math.min(next, end);
     }
     panel.querySelector('summary small').textContent = count + '개';
-    panel.querySelector('[data-empty]').hidden = count !== 0;
+    const empty = panel.querySelector('[data-empty]');
+    empty.hidden = count !== 0;
+    if (Number.isFinite(firstStart)) {
+      next = Math.min(next, firstStart);
+      const date = new Date(firstStart + 9 * 3600000).toISOString();
+      empty.textContent = date.slice(5, 10).replace('-', '/') + ' ' + date.slice(11, 16) + ' KST부터 교환할 수 있습니다.';
+    } else {
+      empty.textContent = '현재 안내할 코드가 없습니다.';
+    }
     if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - now, 2147483647));
   }
 

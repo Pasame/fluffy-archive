@@ -96,7 +96,7 @@ tiedRows.push({ ...ongoing, id: 'later-start', type: 'gacha', start: '2026-11-30
 tiedRows.sort((a, b) => compareRows(a, b, window));
 assert.deepEqual(tiedRows.map(event => event.id === ongoing.id ? event.type : event.id),
   ['earlier-end', 'gacha', 'web', 'event', 'claim', 'login', 'update', 'broadcast', 'offline', 'later-start']);
-const games = ['hsr', 'zzz', 'genshin', 'nte', 'wuwa'].map(id => ({ id, name: id, image: `site/assets/games/${id}.jpg` }));
+const games = ['hsr', 'zzz', 'genshin', 'nte', 'wuwa', 'silverpalace'].map(id => ({ id, name: id, image: `site/assets/games/${id}.jpg` }));
 const calendarHTML = calendarSection({ events: [], coverage: [{ note: '검증 설명' }] }, games, String, 'test');
 const typeControls = [...calendarHTML.matchAll(/data-calendar-type="([^"]+)" data-kind="[^"]+" aria-pressed="(true|false)"/g)];
 assert.deepEqual(typeControls.map(match => match[1]), [...allTypes]);
@@ -569,7 +569,7 @@ const embeddedMatch = builtHome.match(/<script type="application\/json" id="game
 assert.ok(embeddedMatch, 'built index.html embeds compact calendar data');
 const embeddedCalendar = JSON.parse(embeddedMatch[1]);
 assert.equal('coverage' in embeddedCalendar, false, 'embedded calendar omits maintenance coverage metadata');
-assert.ok(embeddedCalendar.versionTimeline && Object.keys(embeddedCalendar.versionTimeline).length >= 5, 'embedded calendar preserves versionTimeline');
+assert.ok(embeddedCalendar.versionTimeline && Object.keys(embeddedCalendar.versionTimeline).length >= games.length, 'embedded calendar preserves versionTimeline');
 const recommendations = require('./site/zzz-recommendation-data.cjs').loadRecommendations({
   root: __dirname, docs: require('./site/content.json'), roster: require('./site/zzz-agents.json'),
 });
@@ -648,7 +648,7 @@ assert.equal(namedPickup('다른 캐릭터', 'exe'), undefined);
 assert.equal(namedPickup('Exe', undefined), undefined);
 for (const [id, featured] of Object.entries(pickups)) {
   const event = embeddedCalendar.events.find(event => event.id === id);
-  if (!['genshin', 'nte', 'wuwa'].includes(event?.game)) continue;
+  if (!['genshin', 'nte', 'wuwa', 'silverpalace'].includes(event?.game)) continue;
   for (const [index, row] of featured.entries()) {
     const href = row.characterId ? `games/${event.game}/characters/${row.characterId}/index.html` : undefined;
     assert.equal(event.pickups[index].guideHref, href, `${id} / ${row.name}`);
@@ -698,6 +698,12 @@ function memoryStorage(initial = {}) {
 }
 const validGamesSet = new Set(games.map(g => g.id));
 assert.equal(readFilters(memoryStorage(), validGamesSet, allTypes), null, 'first visit has no saved filter');
+const beforeSilver = { games: ['hsr', 'zzz', 'genshin', 'nte', 'wuwa'], types: ['gacha'] };
+for (const [prefs, expected] of [[beforeSilver, [...validGamesSet]], [{ ...beforeSilver, allGames: false }, beforeSilver.games],
+    [{ ...beforeSilver, games: ['nte'] }, ['nte']]]) {
+  const saved = memoryStorage({ [FILTER_STORAGE_KEY]: JSON.stringify(prefs) });
+  assert.deepEqual([...readFilters(saved, validGamesSet, allTypes).games], expected, '기존 전체와 직접 고른 게임을 구분');
+}
 const emptyAllOff = readFilters(memoryStorage({ [FILTER_STORAGE_KEY]: JSON.stringify({ games: [], types: [] }) }), validGamesSet, allTypes);
 assert.deepEqual([...emptyAllOff.games], [], 'explicit all-off games state is preserved');
 assert.deepEqual([...emptyAllOff.types], [], 'explicit all-off types state is preserved');

@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>실버 팰리스 · Fluffy Archive</title>
+    <meta name="description" content="실버 팰리스 출시 예정 캐릭터와 입문 가이드">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="실버 팰리스 · Fluffy Archive">
+    <meta property="og:description" content="실버 팰리스 출시 예정 캐릭터와 입문 가이드">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/silverpalace/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/game-icon.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="실버 팰리스 · Fluffy Archive">
+    <meta name="twitter:description" content="실버 팰리스 출시 예정 캐릭터와 입문 가이드">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/game-icon.png">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../" data-catalog-game="silverpalace">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
+    <script src="../../site/app.js?v=5270421f591e" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games" aria-current="page">게임</a>
+          <a href="../../index.html#tools">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+        <div class="page-heading catalog-page-heading">
+          <a class="back-link" href="../../index.html#games">← 모든 게임</a>
+          <div class="game-title">
+            <img class="game-symbol" src="../../site/assets/silverpalace/game-icon.png" alt="" width="64" height="64">
+            <div>
+              <p class="eyebrow">Silver Palace</p>
+              <h1>실버 팰리스</h1>
+            </div>
+          </div>
+        </div>
+        <div class="game-page">
+          <section class="visual-catalog registered-catalog" data-game-catalog data-default-kind="character" aria-label="실버 팰리스 자료">
+      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">캐릭터 도감</button><a href="../../tools/silverpalace-draws/index.html">개막 계산기</a><button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button></div>
+      <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="silverpalace-character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="silverpalace-character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
+    <div class="character-filters" role="group" aria-label="캐릭터 필터"><fieldset class="character-facet"><legend>속성</legend><div class="facet-options" data-character-filter-row="element">
+      <button type="button" data-character-element="gravity" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>중력</span></button><button type="button" data-character-element="combustion" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>연소</span></button><button type="button" data-character-element="condensation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/condensation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>응결</span></button><button type="button" data-character-element="radiation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/radiation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>방사</span></button><button type="button" data-character-element="electricity" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/electricity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>전격</span></button><button type="button" data-character-element="purification" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/purification.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>정화</span></button><button type="button" data-character-element="corrosion" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/corrosion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>부식</span></button>
+    </div></fieldset><fieldset class="character-facet"><legend>클래스</legend><div class="facet-options" data-character-filter-row="path">
+      <button type="button" data-character-path="hero" aria-pressed="false"><span>히어로</span></button><button type="button" data-character-path="guardian" aria-pressed="false"><span>가디언</span></button><button type="button" data-character-path="outlaw" aria-pressed="false"><span>아웃로</span></button><button type="button" data-character-path="witness" aria-pressed="false"><span>윗니스</span></button><button type="button" data-character-path="savior" aria-pressed="false"><span>세이비어</span></button><button type="button" data-character-path="victim" aria-pressed="false"><span>빅팀</span></button>
+    </div></fieldset><fieldset class="character-facet"><legend>성급</legend><div class="facet-options" data-character-filter-row="rarity">
+      <button type="button" data-character-rarity="five" aria-pressed="false" aria-label="5성"><span class="character-filter-icon" aria-hidden="true"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span></button><button type="button" data-character-rarity="four" aria-pressed="false" aria-label="4성"><span class="character-filter-icon" aria-hidden="true"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span></button>
+    </div></fieldset></div>
+    <div class="character-results"><p class="result-count" role="status" data-character-count>22명</p>
+
+      <label class="character-sort"><span>정렬</span><select data-character-sort>
+        <option value="release-asc">출시일 빠른 순</option><option value="release-desc">출시일 늦은 순</option>
+        <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
+      </select></label></div>
+    <div class="character-grid" data-character-grid><a class="character-tile" href="../../games/silverpalace/characters/gratia/index.html" data-character data-registered-character="gratia" data-name="그라티아" data-search="그라티아|그라티아·기사|Gratia (Knight)|Gratia|여왕의 은총|기사|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" data-element="condensation" data-path="guardian" data-rarity="five" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/gratia.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">그라티아</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/condensation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>응결</span></span><span class="character-facet-label"><span class="sr-only">클래스 </span><span>가디언</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/rex/index.html" data-character data-registered-character="rex" data-name="렉스" data-search="렉스|렉스·감독관|Rex (Superintendent)|Rex|흑과 백의 천칭|감독관|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" data-element="electricity" data-path="hero" data-rarity="five" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/rex.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">렉스</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/electricity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>전격</span></span><span class="character-facet-label"><span class="sr-only">클래스 </span><span>히어로</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/morgane/index.html" data-character data-registered-character="morgane" data-name="모르가네" data-search="모르가네|모르가네·묘지기|Morgane (Gravekeeper)|Morgane|꿰뚫어 보는 마녀|묘지기|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" data-element="corrosion" data-path="victim" data-rarity="five" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/morgane.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">모르가네</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/corrosion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>부식</span></span><span class="character-facet-label"><span class="sr-only">클래스 </span><span>빅팀</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/bentham/index.html" data-character data-registered-character="bentham" data-name="벤담" data-search="벤담|벤담·비서|Bentham (Secretary)|Bentham|쿼츠 넷|비서|기간 한정 공연|개미의 복수" data-element="condensation" data-path="" data-rarity="four" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/bentham.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">벤담</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/condensation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>응결</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/cinderella/index.html" data-character data-registered-character="cinderella" data-name="신데렐라" data-search="신데렐라|&#39;신데렐라&#39;|Cinderella|개미의 복수|기간 한정 공연" data-element="combustion" data-path="outlaw" data-rarity="five" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/cinderella.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">신데렐라</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span><span class="character-facet-label"><span class="sr-only">클래스 </span><span>아웃로</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/cynthia-ii/index.html" data-character data-registered-character="cynthia-ii" data-name="신시아 2세" data-search="신시아 2세|신시아 2세·영애|신시아2세|Cynthia II (Luna&#39;s Scion)|Cynthia II|싹튼 황금 나뭇가지|신시아|영애|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" data-element="purification" data-path="witness" data-rarity="five" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">신시아 2세</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/purification.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>정화</span></span><span class="character-facet-label"><span class="sr-only">클래스 </span><span>윗니스</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/argos/index.html" data-character data-registered-character="argos" data-name="아르고스" data-search="아르고스|아르고스·바텐더|Argos (Bartender)|Argos|아르고스의 눈|바텐더|기간 한정 공연|개미의 복수" data-element="condensation" data-path="" data-rarity="four" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/argos.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">아르고스</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/condensation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>응결</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/cordelia/index.html" data-character data-registered-character="cordelia" data-name="코델리아" data-search="코델리아|코델리아·불량 학생|Cordelia (Delinquent)|Cordelia|고난의 때|불량 학생" data-element="combustion" data-path="" data-rarity="four" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/cordelia.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">코델리아</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/tinsley/index.html" data-character data-registered-character="tinsley" data-name="틴슬리" data-search="틴슬리|틴슬리·우등생|Tinsley (Star Student)|Tinsley|위대한 유산|우등생|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" data-element="purification" data-path="guardian" data-rarity="five" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/tinsley.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">틴슬리</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/purification.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>정화</span></span><span class="character-facet-label"><span class="sr-only">클래스 </span><span>가디언</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/firtho/index.html" data-character data-registered-character="firtho" data-name="퍼소" data-search="퍼소|퍼소·의사|Firtho (Doctor)|Firtho|메디컬 랜싯|의사|기간 한정 공연|개미의 복수" data-element="radiation" data-path="" data-rarity="four" data-release-date="2026-12-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/firtho.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">퍼소</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/radiation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>방사</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/red-rose/index.html" data-character data-registered-character="red-rose" data-name="붉은 장미" data-search="붉은 장미|붉은 장미·댄서|붉은장미|Red Rose (Dancer)|Red Rose|장미는 살상용 무기|댄서|기간 한정 공연|핏빛 성상에 피어난 장미" data-element="combustion" data-path="savior" data-rarity="five" data-release-date="2027-01-04" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/red-rose.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">붉은 장미</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span><span class="character-facet-label"><span class="sr-only">클래스 </span><span>세이비어</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/bunsen/index.html" data-character data-registered-character="bunsen" data-name="분젠" data-search="분젠|분젠·해결사|Bunsen (Sanitiser)|Bunsen|황혼의 샛별|해결사|기간 한정 공연" data-element="gravity" data-path="" data-rarity="" data-release-date="2027-01-25" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/bunsen.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">분젠</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>중력</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/gucia/index.html" data-character data-registered-character="gucia" data-name="구시아" data-search="구시아|구시아·견습생|Gucia (Apprentice)|Gucia|상아탑에서 온 자|견습생" data-element="purification" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/gucia.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">구시아</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/purification.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>정화</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/grimm/index.html" data-character data-registered-character="grimm" data-name="그림" data-search="그림|그림·기자|Grimm (Journalist)|Grimm|철펜의 독설가|기자" data-element="electricity" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/grimm.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">그림</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/electricity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>전격</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/captain-kaboom/index.html" data-character data-registered-character="captain-kaboom" data-name="덜커덩 팀장" data-search="덜커덩 팀장|덜커덩 팀장·수리공|덜커덩팀장|Captain Kaboom (Technician)|Captain Kaboom|스패너와 동요|덜커덩|수리공" data-element="radiation" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/captain-kaboom.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">덜커덩 팀장</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/radiation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>방사</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/lorin/index.html" data-character data-registered-character="lorin" data-name="로른" data-search="로른|로른·경감|Lorin (Chief Inspector)|Lorin|빠질 수 없는 조각|경감" data-element="electricity" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/lorin.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">로른</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/electricity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>전격</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/skink/index.html" data-character data-registered-character="skink" data-name="블루텅" data-search="블루텅|블루텅·참모|Skink (Strategist)|Skink|구밀복검|참모" data-element="radiation" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/skink.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">블루텅</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/radiation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>방사</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/susan/index.html" data-character data-registered-character="susan" data-name="수잔" data-search="수잔|수잔·집배원|Susan (Messenger)|Susan|길 잃은 침묵의 새|집배원" data-element="gravity" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/susan.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">수잔</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>중력</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/alf/index.html" data-character data-registered-character="alf" data-name="알프" data-search="알프|알프·메이드|Alf (Maid)|Alf|당신만을 위한 이야기|메이드" data-element="combustion" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/alf.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">알프</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/detective-claw/index.html" data-character data-registered-character="detective-claw" data-name="탐정 · 까마귀의 발톱" data-search="탐정 · 까마귀의 발톱|탐정|Detective|까마귀의 발톱|여탐정|탐정(여)|탐정 누나" data-element="gravity" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/detective-claw.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">탐정 · 까마귀의 발톱</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>중력</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/detective-beak/index.html" data-character data-registered-character="detective-beak" data-name="탐정 · 까마귀의 부리" data-search="탐정 · 까마귀의 부리|탐정|Detective|까마귀의 부리|남탐정|탐정(남)|탐정 남동생" data-element="gravity" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/detective-beak.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">탐정 · 까마귀의 부리</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>중력</span></span></span></span><small class="character-release">출시 예정</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/feys/index.html" data-character data-registered-character="feys" data-name="페시" data-search="페시|페시·리셉셔니스트|Feys (Host)|Feys|강을 떠도는 배|리셉셔니스트" data-element="gravity" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/feys.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">페시</span><span class="character-classification"><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>중력</span></span></span></span><small class="character-release">출시 예정</small>
+    </a></div>
+    <p class="empty-state" data-character-empty hidden>이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.</p></div><div id="catalog-guide" data-view-panel="guide" class="doc-grid">
+      <a class="doc-card" href="../../guides/silverpalace-first-day/index.html">
+        <div class="doc-top">
+          <span class="eyebrow">실버 팰리스 · 입문 가이드</span><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>실버니아 첫날 체크리스트</h3>
+        <p>서버 선택부터 우편 보상, 한정 개막, 그로기와 처형까지.</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a></div>
+    </section>
+          <aside class="info-board">
+            <h2>공식 소식</h2>
+            <a class="text-link" href="https://silverpalace.elementagames.com/ko-kr/" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>
+          </aside>
+        </div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

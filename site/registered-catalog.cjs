@@ -161,9 +161,11 @@ function normalize(file, game, root) {
   const data = object(JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')), where);
   const { schemaVersion, characters, teamSize } = data;
   if (schemaVersion !== 1 || data.game !== game.id) invalid(where, 'schemaVersion 또는 게임 ID가 일치하지 않습니다.');
-  if (!Number.isInteger(teamSize) || teamSize < 1) invalid(where, '게임의 정수 편성 인원이 필요합니다.');
   const records = list(characters, `${where}.characters`, { nonempty: true });
   const previewsOnly = records.every(record => record?.releaseStatus === 'upcoming');
+  // A reveal can precede confirmation of the size of a playable team.
+  if (!(previewsOnly && teamSize === undefined && Array.isArray(data.teams) && data.teams.length === 0)
+    && (!Number.isInteger(teamSize) || teamSize < 1)) invalid(where, '게임의 정수 편성 인원이 필요합니다.');
   const image = readAsset(root);
   const labels = object(data.labels, `${where}.labels`);
   const weaponName = text(labels.weaponName, `${where}.labels.weaponName`, true) || '무기';
@@ -173,10 +175,10 @@ function normalize(file, game, root) {
   const facetSpec = object(data.facets, `${where}.facets`);
   const facets = facetsInOrder.map(key => {
     const at = `${where}.facets.${key}`;
-    const { label, values } = object(facetSpec[key], at);
-    return { key, label: text(label, at), values: unique(list(values, at, { nonempty: !previewsOnly }).map(row => {
+    const { label, values, tipLabel } = object(facetSpec[key], at);
+    return { key, label: text(label, at), tipLabel: text(tipLabel, at, true), values: unique(list(values, at, { nonempty: !previewsOnly }).map(row => {
       const face = object(row, at);
-      return { id: ownId(face.id, at), label: text(face.label, at), icon: image(face.icon, at, true) };
+      return { id: ownId(face.id, at), label: text(face.label, at), tip: text(face.tip, at, true), icon: image(face.icon, at, true) };
     }), at) };
   });
   const slots = unique(list(data.slots, `${where}.slots`, { nonempty: !previewsOnly }).map(row => {
@@ -277,7 +279,7 @@ function iconTag(source, prefix, escape, size, className = '') {
 
 function createCatalog(file, game, root) {
   const { facets, roster, previewsOnly, byId, guideSections, icons, teams, weaponName, costLabel } = normalize(file, game, root);
-  const catalogLabel = previewsOnly ? '출시 예정 캐릭터' : '캐릭터 육성';
+  const catalogLabel = game.catalogLabel || (previewsOnly ? '출시 예정 캐릭터' : '캐릭터 육성');
   const stars = rank => !rank.icon && /^[1-5]성$/.test(rank.label) ? characterRarityStars(Number(rank.label[0])) : '';
   const classification = (character, prefix, escape) => {
     const rank = character.classification.rarity;
@@ -308,7 +310,8 @@ function createCatalog(file, game, root) {
 
   for (const entry of entries) entry.equipmentNames = [...new Set(entry.equipmentLinks.map(([name]) => name))];
 
-  function hub({ prefix, escape, guideCards = [] }) {
+  function hub({ prefix, escape, guideCards = [], tools = [] }) {
+    const toolLinks = tools.map(tool => `<a href="${escape(prefix + tool.href)}">${escape(tool.shortTitle || tool.title)}</a>`).join('');
     const guides = Array.isArray(guideCards) ? guideCards.join('') : guideCards;
     const tiles = [...roster].sort((a, b) => Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
       Number(Boolean(b.released)) - Number(Boolean(a.released)) ||
@@ -324,7 +327,7 @@ function createCatalog(file, game, root) {
       upcomingVersion: character.releaseStatus === 'upcoming' ? character.releaseVersion : undefined,
     }, escape));
     return `<section class="visual-catalog registered-catalog" data-game-catalog data-default-kind="character" aria-label="${escape(game.name)} 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">${catalogLabel}</button>${guides ? '<button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button>' : ''}</div>
+      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">${escape(catalogLabel)}</button>${toolLinks}${guides ? '<button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button>' : ''}</div>
       <div id="catalog-character" data-view-panel="character">${characterCatalogContent({
         queryId: `${game.id}-character-query`, count: roster.length, tiles,
         previewsOnly, hasUpcoming: roster.some(character => character.releaseStatus === 'upcoming'),
@@ -415,12 +418,18 @@ function createCatalog(file, game, root) {
     const facts = character.released
       ? `<p class="profile-release-date">${upcoming ? '출시 예정' : '출시일'} <time datetime="${character.released}">${character.released}</time></p>`
       : '<p class="profile-release-date">출시일 미정</p>';
+    const element = character.classification.element;
+    const tipTitle = [element?.label, facets.find(f => f.key === 'element')?.tipLabel].filter(Boolean).join(' ');
+    const tip = element?.tip ? `<div class="element-tip">
+      ${element.icon ? iconTag(element.icon, prefix, escape, 28) : ''}
+      <div><strong>${escape(tipTitle)}</strong><p>${escape(element.tip)}</p></div>
+    </div>` : '';
     return `<div class="character-guide registered-character-guide">
-      <a class="back-link" data-catalog-return href="${escape(prefix + `games/${game.id}/index.html?view=character`)}">← ${catalogLabel}</a>
+      <a class="back-link" data-catalog-return href="${escape(prefix + `games/${game.id}/index.html?view=character`)}">← ${escape(catalogLabel)}</a>
       ${profileHeading({ name: character.name, portrait: iconTag(character.portrait, prefix, escape, 100, 'profile-portrait'),
         classification: classification(character, prefix, escape), status: upcoming ? characterRelease(character.releaseVersion, escape) : '',
         role: character.role || character.summary, facts }, escape)}
-      ${nav}<article class="visual-article character-guide-sections">
+      ${nav}<article class="visual-article character-guide-sections">${tip}
       ${Object.entries(visible).map(([key, section]) => key === 'operations'
         ? profileOperations({ ...section, label: escape(section.label) }, content[key], '', true)
         : `<section class="visual-section" id="${section.id}"><h2>${escape(section.label)}</h2>${content[key]}</section>`).join('')}

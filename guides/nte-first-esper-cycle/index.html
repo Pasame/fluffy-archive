@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,7 +229,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <script src="../../site/app.js?v=5270421f591e" defer></script>
   </head>
   <body>
@@ -261,8 +264,8 @@
         </div>
         <div class="article-layout">
           <article>
-            
-            
+
+
         <section class="article-section" id="section-1">
           <h2>4인 파티에서 사이클 한 가지 만들기</h2>
           <p>에스퍼 사이클은 속성표에서 이웃한 속성을 가진 캐릭터 사이에서 발동합니다. 처음에는 빛 속성인 제로를 넣고, 령이나 상 속성 동료 중 보유한 캐릭터와 짝을 지어 보세요.</p>

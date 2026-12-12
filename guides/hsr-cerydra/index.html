@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -415,7 +420,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">케리드라 파이논 지원 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-phainon-support-stat-row-1"><th scope="row" id="build-phainon-support-stat-row-1-label"><span class="stat-annotated">공격력<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-phainon-support-stat-ref-1" href="#build-phainon-support-stat-note-1" aria-label="공격력 각주 1" aria-describedby="build-phainon-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-phainon-support-stat-tooltip-1" role="tooltip">치명타 피해 전환 상한.</span></span></span></th><td id="build-phainon-support-stat-row-1-value" data-tier="권장">4000</td><td id="build-phainon-support-stat-row-1-final" data-tier="종결">4000</td></tr><tr id="build-phainon-support-stat-row-2"><th scope="row" id="build-phainon-support-stat-row-2-label">속도</th><td id="build-phainon-support-stat-row-2-value" data-tier="권장">113.4+</td><td id="build-phainon-support-stat-row-2-final" data-tier="종결"><span class="stat-annotated">114+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-phainon-support-stat-ref-2" href="#build-phainon-support-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-phainon-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-phainon-support-stat-tooltip-2" role="tooltip">파이논 115, 케리드라 114, 선데이 순으로 행동합니다. · 파이논 편성</span></span></span></td></tr></tbody>
+    <tbody><tr id="build-phainon-support-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-phainon-support-stat-row-1-label"><span class="stat-annotated">공격력<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-phainon-support-stat-ref-1" href="#build-phainon-support-stat-note-1" aria-label="공격력 각주 1" aria-describedby="build-phainon-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-phainon-support-stat-tooltip-1" role="tooltip">치명타 피해 전환 상한.</span></span></span></th><td id="build-phainon-support-stat-row-1-value" data-stat-value="4000" data-tier="권장">4000</td><td id="build-phainon-support-stat-row-1-final" data-stat-value="4000" data-tier="종결">4000</td></tr><tr id="build-phainon-support-stat-row-2"><th scope="row" data-stat-name="속도" id="build-phainon-support-stat-row-2-label">속도</th><td id="build-phainon-support-stat-row-2-value" data-stat-value="113.4+" data-tier="권장">113.4+</td><td id="build-phainon-support-stat-row-2-final" data-stat-value="114+" data-tier="종결"><span class="stat-annotated">114+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-phainon-support-stat-ref-2" href="#build-phainon-support-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-phainon-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-phainon-support-stat-tooltip-2" role="tooltip">파이논 115, 케리드라 114, 선데이 순으로 행동합니다. · 파이논 편성</span></span></span></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-phainon-support-stat-note-1" tabindex="-1"><strong>공격력</strong> 치명타 피해 전환 상한. <a href="#build-phainon-support-stat-ref-1" aria-label="공격력 스탯으로 돌아가기">↑</a></li><li id="build-phainon-support-stat-note-2" tabindex="-1"><strong>속도 · 종결</strong> 파이논 115, 케리드라 114, 선데이 순으로 행동합니다. · 파이논 편성 <a href="#build-phainon-support-stat-ref-2" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-fast-support" data-build-panel="fast-support"><ul class="build-conditions" aria-label="세팅 조건"><li>속도 전투 전</li></ul>
@@ -423,7 +428,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">케리드라 고속 범용 지원 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-fast-support-stat-row-1"><th scope="row" id="build-fast-support-stat-row-1-label"><span class="stat-annotated">속도<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-fast-support-stat-ref-1" href="#build-fast-support-stat-note-1" aria-label="속도 각주 1" aria-describedby="build-fast-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-fast-support-stat-tooltip-1" role="tooltip">전투 진입 후 속도 +20.</span></span></span></th><td id="build-fast-support-stat-row-1-value" data-tier="권장">비전투 140+</td><td id="build-fast-support-stat-row-1-final" data-tier="종결">비전투 140+</td></tr><tr id="build-fast-support-stat-row-2"><th scope="row" id="build-fast-support-stat-row-2-label">공격력</th><td id="build-fast-support-stat-row-2-value" data-tier="권장">3500</td><td id="build-fast-support-stat-row-2-final" data-tier="종결"><span class="stat-annotated">4000<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-fast-support-stat-ref-2" href="#build-fast-support-stat-note-2" aria-label="공격력 · 종결 각주 2" aria-describedby="build-fast-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-fast-support-stat-tooltip-2" role="tooltip">치명타 피해 전환 상한.</span></span></span></td></tr></tbody>
+    <tbody><tr id="build-fast-support-stat-row-1"><th scope="row" data-stat-name="속도" id="build-fast-support-stat-row-1-label"><span class="stat-annotated">속도<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-fast-support-stat-ref-1" href="#build-fast-support-stat-note-1" aria-label="속도 각주 1" aria-describedby="build-fast-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-fast-support-stat-tooltip-1" role="tooltip">전투 진입 후 속도 +20.</span></span></span></th><td id="build-fast-support-stat-row-1-value" data-stat-value="비전투 140+" data-tier="권장">비전투 140+</td><td id="build-fast-support-stat-row-1-final" data-stat-value="비전투 140+" data-tier="종결">비전투 140+</td></tr><tr id="build-fast-support-stat-row-2"><th scope="row" data-stat-name="공격력" id="build-fast-support-stat-row-2-label">공격력</th><td id="build-fast-support-stat-row-2-value" data-stat-value="3500" data-tier="권장">3500</td><td id="build-fast-support-stat-row-2-final" data-stat-value="4000" data-tier="종결"><span class="stat-annotated">4000<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-fast-support-stat-ref-2" href="#build-fast-support-stat-note-2" aria-label="공격력 · 종결 각주 2" aria-describedby="build-fast-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-fast-support-stat-tooltip-2" role="tooltip">치명타 피해 전환 상한.</span></span></span></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-fast-support-stat-note-1" tabindex="-1"><strong>속도</strong> 전투 진입 후 속도 +20. <a href="#build-fast-support-stat-ref-1" aria-label="속도 스탯으로 돌아가기">↑</a></li><li id="build-fast-support-stat-note-2" tabindex="-1"><strong>공격력 · 종결</strong> 치명타 피해 전환 상한. <a href="#build-fast-support-stat-ref-2" aria-label="공격력 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

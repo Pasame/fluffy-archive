@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,7 +229,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=21d01df042b4"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -1144,7 +1147,7 @@ small.zzz-bangboo-inline-condition { display: block; }
       <table class="stat-tier-table zzz-stat-table">
     <caption class="sr-only">목표 스탯 발동 조건</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col" colspan="2">발동 조건</th></tr></thead>
-    <tbody><tr id="zzz-target-stat-row-1"><th scope="row" id="zzz-target-stat-row-1-name">에너지 자동 회복</th><td colspan="2" class="stat-trigger">초당 <span class="stat-annotated">2.88<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-1" href="#zzz-target-stat-note-1" aria-label="에너지 자동 회복 각주 1" aria-describedby="zzz-target-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-1" role="tooltip">출시 전 자체 계산 · 지원 또는 다른 이상 에이전트와 편성 시 초기 에너지 자동 회복이 초당 1.2를 초과하면 0.12마다 카프카 자신의 이상 장악력이 10씩 증가합니다. 상한 +140은 1.2 + 0.12 × 14 = 2.88입니다. 교전 진입 또는 동료의 속성 이상 부여 시 30초간 적용되며, 재발동하면 갱신됩니다.</span></span></span><small class="calculated-stat">출시 전 자체 계산</small></td></tr></tbody>
+    <tbody><tr id="zzz-target-stat-row-1"><th scope="row" data-stat-name="에너지 자동 회복" id="zzz-target-stat-row-1-name">에너지 자동 회복</th><td colspan="2" class="stat-trigger">초당 <span class="stat-annotated">2.88<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-1" href="#zzz-target-stat-note-1" aria-label="에너지 자동 회복 각주 1" aria-describedby="zzz-target-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-1" role="tooltip">출시 전 자체 계산 · 지원 또는 다른 이상 에이전트와 편성 시 초기 에너지 자동 회복이 초당 1.2를 초과하면 0.12마다 카프카 자신의 이상 장악력이 10씩 증가합니다. 상한 +140은 1.2 + 0.12 × 14 = 2.88입니다. 교전 진입 또는 동료의 속성 이상 부여 시 30초간 적용되며, 재발동하면 갱신됩니다.</span></span></span><small class="calculated-stat">출시 전 자체 계산</small></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="zzz-target-stat-note-1" tabindex="-1"><strong>에너지 자동 회복</strong> 출시 전 자체 계산 · 지원 또는 다른 이상 에이전트와 편성 시 초기 에너지 자동 회복이 초당 1.2를 초과하면 0.12마다 카프카 자신의 이상 장악력이 10씩 증가합니다. 상한 +140은 1.2 + 0.12 × 14 = 2.88입니다. 교전 진입 또는 동료의 속성 이상 부여 시 30초간 적용되며, 재발동하면 갱신됩니다. <a href="#zzz-target-stat-ref-1" aria-label="에너지 자동 회복 스탯으로 돌아가기">↑</a></li></ol></details>
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">

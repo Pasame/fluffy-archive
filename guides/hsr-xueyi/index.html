@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -415,7 +420,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">설의 슈퍼 격파 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-break-stat-ref-1" href="#build-break-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-break-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-break-stat-tooltip-1" role="tooltip">치명타 확률 몸통과 공격력 구체를 사용하는 경우입니다.</span></span></span><small class="stat-value-context">철기군 · 탈리아</small></th></tr></thead>
-    <tbody><tr id="build-break-stat-row-1"><th scope="row" id="build-break-stat-row-1-label">속도</th><td id="build-break-stat-row-1-value" data-tier="권장">145</td><td id="build-break-stat-row-1-final" data-tier="종결">145+</td></tr><tr id="build-break-stat-row-2"><th scope="row" id="build-break-stat-row-2-label">격파 특수효과</th><td id="build-break-stat-row-2-value" data-tier="권장">200%</td><td id="build-break-stat-row-2-final" data-tier="종결">200%+</td></tr></tbody>
+    <tbody><tr id="build-break-stat-row-1"><th scope="row" data-stat-name="속도" id="build-break-stat-row-1-label">속도</th><td id="build-break-stat-row-1-value" data-stat-value="145" data-tier="권장">145</td><td id="build-break-stat-row-1-final" data-stat-value="145+" data-tier="종결">145+</td></tr><tr id="build-break-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-break-stat-row-2-label">격파 특수효과</th><td id="build-break-stat-row-2-value" data-stat-value="200%" data-tier="권장">200%</td><td id="build-break-stat-row-2-final" data-stat-value="200%+" data-tier="종결">200%+</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-break-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 치명타 확률 몸통과 공격력 구체를 사용하는 경우입니다. <a href="#build-break-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li></ol></details>
       <p class="profile-stat-condition">달리아와 함께라면 연마궁도 쓸 수 있습니다. 순수 격파 딜러는 치명타 투자를 생략합니다.</p></div><div id="build-target-hybrid" data-build-panel="hybrid">
@@ -423,7 +428,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">설의 치명타·격파 혼합 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-hybrid-stat-row-1"><th scope="row" id="build-hybrid-stat-row-1-label">공격력</th><td id="build-hybrid-stat-row-1-value" data-tier="권장"><span class="stat-annotated">2400+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-1" href="#build-hybrid-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-hybrid-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-1" role="tooltip">천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합</span></span></span></td><td id="build-hybrid-stat-row-1-final" data-tier="종결">2000~2400+</td></tr><tr id="build-hybrid-stat-row-2"><th scope="row" id="build-hybrid-stat-row-2-label">치명타 확률</th><td id="build-hybrid-stat-row-2-value" data-tier="권장" class="stat-unlisted" aria-label="치명타 확률 권장 수치 미확인">—</td><td id="build-hybrid-stat-row-2-final" data-tier="종결">60~70%+</td></tr><tr id="build-hybrid-stat-row-3"><th scope="row" id="build-hybrid-stat-row-3-label">치명타 피해</th><td id="build-hybrid-stat-row-3-value" data-tier="권장"><span class="stat-annotated">140%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-2" href="#build-hybrid-stat-note-2" aria-label="치명타 피해 · 권장 각주 2" aria-describedby="build-hybrid-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-2" role="tooltip">천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합</span></span></span></td><td id="build-hybrid-stat-row-3-final" data-tier="종결">120~140%+</td></tr><tr id="build-hybrid-stat-row-4"><th scope="row" id="build-hybrid-stat-row-4-label">격파 특수효과</th><td id="build-hybrid-stat-row-4-value" data-tier="권장"><span class="stat-annotated">150%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-3" href="#build-hybrid-stat-note-3" aria-label="격파 특수효과 · 권장 각주 3" aria-describedby="build-hybrid-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-3" role="tooltip">천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합</span></span></span></td><td id="build-hybrid-stat-row-4-final" data-tier="종결">100~150%</td></tr><tr id="build-hybrid-stat-row-5"><th scope="row" id="build-hybrid-stat-row-5-label">속도</th><td id="build-hybrid-stat-row-5-value" data-tier="권장"><span class="stat-annotated">134<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-4" href="#build-hybrid-stat-note-4" aria-label="속도 · 권장 각주 4" aria-describedby="build-hybrid-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-4" role="tooltip">초고속 스파클·브로냐 편성은 기본 속도도 가능하며, 143·160도 후보입니다.</span></span></span></td><td id="build-hybrid-stat-row-5-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-hybrid-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-hybrid-stat-row-1-label">공격력</th><td id="build-hybrid-stat-row-1-value" data-stat-value="2400+" data-tier="권장"><span class="stat-annotated">2400+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-1" href="#build-hybrid-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-hybrid-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-1" role="tooltip">천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합</span></span></span></td><td id="build-hybrid-stat-row-1-final" data-stat-value="2000~2400+" data-tier="종결">2000~2400+</td></tr><tr id="build-hybrid-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-hybrid-stat-row-2-label">치명타 확률</th><td id="build-hybrid-stat-row-2-value" data-tier="권장" class="stat-unlisted" aria-label="치명타 확률 권장 수치 미확인">—</td><td id="build-hybrid-stat-row-2-final" data-stat-value="60~70%+" data-tier="종결">60~70%+</td></tr><tr id="build-hybrid-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-hybrid-stat-row-3-label">치명타 피해</th><td id="build-hybrid-stat-row-3-value" data-stat-value="140%" data-tier="권장"><span class="stat-annotated">140%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-2" href="#build-hybrid-stat-note-2" aria-label="치명타 피해 · 권장 각주 2" aria-describedby="build-hybrid-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-2" role="tooltip">천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합</span></span></span></td><td id="build-hybrid-stat-row-3-final" data-stat-value="120~140%+" data-tier="종결">120~140%+</td></tr><tr id="build-hybrid-stat-row-4"><th scope="row" data-stat-name="격파 특수효과" id="build-hybrid-stat-row-4-label">격파 특수효과</th><td id="build-hybrid-stat-row-4-value" data-stat-value="150%" data-tier="권장"><span class="stat-annotated">150%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-3" href="#build-hybrid-stat-note-3" aria-label="격파 특수효과 · 권장 각주 3" aria-describedby="build-hybrid-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-3" role="tooltip">천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합</span></span></span></td><td id="build-hybrid-stat-row-4-final" data-stat-value="100~150%" data-tier="종결">100~150%</td></tr><tr id="build-hybrid-stat-row-5"><th scope="row" data-stat-name="속도" id="build-hybrid-stat-row-5-label">속도</th><td id="build-hybrid-stat-row-5-value" data-stat-value="134" data-tier="권장"><span class="stat-annotated">134<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-hybrid-stat-ref-4" href="#build-hybrid-stat-note-4" aria-label="속도 · 권장 각주 4" aria-describedby="build-hybrid-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-hybrid-stat-tooltip-4" role="tooltip">초고속 스파클·브로냐 편성은 기본 속도도 가능하며, 143·160도 후보입니다.</span></span></span></td><td id="build-hybrid-stat-row-5-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 4</summary>
     <ol><li id="build-hybrid-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합 <a href="#build-hybrid-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-hybrid-stat-note-2" tabindex="-1"><strong>치명타 피해 · 권장</strong> 천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합 <a href="#build-hybrid-stat-ref-2" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-hybrid-stat-note-3" tabindex="-1"><strong>격파 특수효과 · 권장</strong> 천재와 탈리아를 장착하고 속도 134 이상을 확보합니다. · 치명타·격파 혼합 <a href="#build-hybrid-stat-ref-3" aria-label="격파 특수효과 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-hybrid-stat-note-4" tabindex="-1"><strong>속도 · 권장</strong> 초고속 스파클·브로냐 편성은 기본 속도도 가능하며, 143·160도 후보입니다. <a href="#build-hybrid-stat-ref-4" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

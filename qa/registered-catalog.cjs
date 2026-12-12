@@ -226,6 +226,7 @@ if (require.main === module) {
     const { chromium } = require('playwright');
     const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROME_PATH });
     try {
+      await require('./guide-tools.cjs').verifyGuideTools(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
       const { verifyRosters } = require('./catalog-rosters.cjs');
       await verifyRosters(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
       const widths = await verifyRegisteredCatalog(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });

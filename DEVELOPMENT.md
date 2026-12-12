@@ -34,7 +34,9 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | --- | --- | --- |
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
 | 공통 도감 구성요소 | [카드·필터](site/character-catalog.cjs), [상세 머리글·섹션·장비 슬롯](site/character-guide.cjs), [목록·검색 복귀](site/catalog-navigation.js) | `node qa/game-catalog-atlas.cjs`로 [카드 정렬·목록 복귀·고정 편성 검사](qa/character-guides.cjs)를 실행합니다. |
-| 원신·이환·명조 캐릭터 도감 | [게임별 원본](site/game-catalogs), [이미지 목록](site/catalog-assets), [등록 스키마](site/registered-catalog.cjs) | `node --test site.registered-catalog.test.cjs`로 운영 도감과 임시 예제를 모두 확인합니다. |
+| 내 스탯 비교 | [수치 판독](site/stat-difference.js), [표 UI](site/stat-compare.js) | `node --test site.stat-difference.test.cjs`, `node qa/guide-tools.cjs` |
+| 실버 팰리스 한정 개막 | [유형·교환·근거](site/silver-palace.json), [화면](site/limited-draws.cjs), [계산](site/limited-draws.js) | `node --test site.silver-palace.test.cjs`, `node qa/guide-tools.cjs` |
+| 원신·이환·명조·실버 팰리스 도감 | [게임별 원본](site/game-catalogs), [이미지 목록](site/catalog-assets), [등록 스키마](site/registered-catalog.cjs) | `node --test site.registered-catalog.test.cjs`로 운영 도감과 임시 예제를 모두 확인합니다. |
 | 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
 | 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [공용 편성 카드](site/zzz-recommendation-views.cjs), [개인 추천 분류](site/zzz-formation-catalog.cjs) | [편성 분류 검증](site.zzz-formation-catalog.test.cjs) · `node qa/formation-journeys.cjs [홈 URL]` |
 | 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [게임 선택·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs), `node qa/redeem-games.cjs`로 기본 한 게임·한 줄 배치·마감 시각·만료·복사 확인 |
@@ -87,11 +89,13 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 [세팅별 확인표](docs/stat-gaps.md)와 대조할 때는 캐릭터 ID, 세팅 ID, 스탯 이름, 권장 또는 종결 칸을 함께 봅니다. 새 수치를 넣으면 해당 사유와 개수를 갱신합니다. 젠레스의 전용 엔진·6번 디스크·세트 고정 수치는 `site.stat-calculations.test.cjs`에서 별도로 계산합니다.
 
+목표 칸의 `data-stat-value`는 각주나 부가 조건을 제외한 원문입니다. 수치·경계·범위는 그대로 비교합니다. 공백으로 구분한 `/` 또는 `또는` 양쪽이 같은 단위의 목표일 때는 직접 고른 값만 비교합니다. 조건만 있는 행과 빈칸은 그대로 둡니다. 수치 입력은 세팅과 기준별로 분리하고 저장하거나 전송하지 않습니다. `node qa/registered-catalog.cjs`는 [도구와 비교 표](qa/guide-tools.cjs)도 검사합니다.
+
 상세의 `profileReferences`는 URL별로 한 번만 출력하고 근거 범위를 함께 표시합니다. 장비 전용 원문은 원본에 보존하고, 공통 하단 링크는 [자료 출처](docs/sources.md)로 연결합니다. 출시 예고 광추의 그림과 버전은 [차기 광추](site/hsr-upcoming-assets.json)에 두고 출시 명단·장비 역검색과 구분합니다.
 
 ### 새 게임 도감 등록
 
-원신(`genshin`)·이환(`nte`)·명조(`wuwa`)의 캐릭터 도감은 `site/game-catalogs/<게임ID>.json`, 입문 가이드는 `site/content.json`에서 관리합니다. [등록 스키마](site/registered-catalog.cjs)와 [캐릭터 도감 작성 기준](docs/character-guides.md)에 따라 공식 플레이어블 예고부터 등록하고 날짜·분류·육성 자료는 확인되는 시점에 채웁니다. 분류 아이콘은 [원본 및 해시](site/catalog-facet-assets.json)에 등록합니다.
+원신(`genshin`)·이환(`nte`)·명조(`wuwa`)·실버 팰리스(`silverpalace`)의 캐릭터 도감은 `site/game-catalogs/<게임ID>.json`, 입문 가이드는 `site/content.json`에서 관리합니다. [등록 스키마](site/registered-catalog.cjs)와 [캐릭터 도감 작성 기준](docs/character-guides.md)에 따라 공식 플레이어블 예고부터 등록하고 날짜·분류·육성 자료는 확인되는 시점에 채웁니다. 분류 아이콘은 [원본 및 해시](site/catalog-facet-assets.json)에 등록합니다.
 
 초상·장비·스킬 등 새 그림은 `site/assets/<게임ID>/`에 보관하고 [게임별 이미지 기록](site/catalog-assets)에 원문과 해시를 남깁니다. `?weapon=<ID>#weapons`와 `?build=<ID>#equipment`는 장비 검색 결과, `?formation=<ID>`는 같은 편성의 동료 페이지에 사용합니다. 실제 섹션이 없는 예고 캐릭터에는 연결하지 않습니다.
 
@@ -108,8 +112,8 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 - 중복 판정은 화면에 표시한 파티의 캐릭터 ID를 사용하며, 개척자와 Mar. 7th의 운명의 길 전환은 캐릭터별로 묶습니다. 2파티로 바꾸면 세 번째 편성은 페이지 안에서 유지하고, 3파티로 돌아올 때 다시 판정합니다.
 - 환락 가이드의 계산기 연결은 [site/visual.cjs](site/visual.cjs)의 `CALCULATOR_SLOTS`에서 가이드 ID를 계산기 캐릭터 ID와 예시 마을 속도에 대응시킵니다. 현재 네 명을 `?preview=guide#guide-party=…`로 전달하고 수신 측에서 검증합니다. 지원하지 않는 멤버가 있으면 해당 이름을 보여 줍니다.
 - 일반 계산기 공유 링크는 `#aha=`, 저장 키는 `aha-calculator-v3`입니다. 가이드 미리보기의 편집·예시·초기화는 사용자 적용 전까지 별도 상태로 다룹니다. 종료할 때 브라우저에 저장된 최신 설정을 다시 읽습니다.
-- 홈 리딤코드를 갱신할 때는 공용 코드와 배포 출처를 확인하고 `checkedAt`을 갱신합니다. `validThrough`는 마지막 유효 날짜(한국 달력) 또는 시간대가 있는 마지막 유효 초입니다. 기한 미공개 코드는 이 값을 비워 두고 다시 확인합니다. 과거 배포 기한과 현재 목록이 상충하면 재배포나 현재 교환이 확인될 때까지 제외합니다. `redeemUrl`은 공식 웹 교환을 지원하는 게임에만 둡니다.
-- 홈, 스타레일 자료실의 도구 탭, 통합 검색, 사이트맵은 [site/build.cjs](site/build.cjs)의 도구 목록을 사용합니다. 도구 전용 스크립트와 스타일은 해당 페이지에서만 읽습니다.
+- 홈 리딤코드를 갱신할 때는 공용 코드와 배포 출처를 확인하고 `checkedAt`을 갱신합니다. 공식 개시 시각이 있으면 `validFrom`을 시간대가 포함된 시각으로 넣습니다. `validThrough`는 마지막 유효 날짜(한국 달력) 또는 시간대가 있는 마지막 유효 초입니다. 기한 미공개 코드는 이 값을 비워 두고 다시 확인합니다. 과거 배포 기한과 현재 목록이 상충하면 재배포나 현재 교환이 확인될 때까지 제외합니다. `redeemUrl`은 공식 웹 교환을 지원하는 게임에만 둡니다.
+- 홈, 게임별 자료실, 통합 검색, 사이트맵은 [site/build.cjs](site/build.cjs)의 도구 목록을 사용합니다. 도구 전용 스크립트와 스타일은 해당 페이지에서만 읽습니다.
 
 ## 빌드·검증·머지
 

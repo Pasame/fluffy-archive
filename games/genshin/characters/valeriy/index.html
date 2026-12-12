@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,8 +229,10 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5">
     <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -351,14 +356,14 @@
         <table class="stat-tier-table">
     <caption class="sr-only">바람이 시작되는 날 4세트 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-adaycarvedfromrisingwinds-stat-1"><th scope="row" id="build-adaycarvedfromrisingwinds-stat-1-name">원소 충전 효율</th><td id="build-adaycarvedfromrisingwinds-stat-1-recommended" data-tier="권장"><span class="stat-annotated">150~180%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-adaycarvedfromrisingwinds-stat-ref-1" href="#build-adaycarvedfromrisingwinds-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-adaycarvedfromrisingwinds-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-adaycarvedfromrisingwinds-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-adaycarvedfromrisingwinds-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr><tr id="build-adaycarvedfromrisingwinds-stat-2"><th scope="row" id="build-adaycarvedfromrisingwinds-stat-2-name">공격력</th><td id="build-adaycarvedfromrisingwinds-stat-2-recommended" data-tier="권장" class="stat-unlisted" aria-label="공격력 권장 수치 미확인">—</td><td id="build-adaycarvedfromrisingwinds-stat-2-final" data-tier="종결"><span class="stat-annotated">2,300~2,500<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-adaycarvedfromrisingwinds-stat-ref-2" href="#build-adaycarvedfromrisingwinds-stat-note-2" aria-label="공격력 · 종결 각주 2" aria-describedby="build-adaycarvedfromrisingwinds-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-adaycarvedfromrisingwinds-stat-tooltip-2" role="tooltip">바람이 시작되는 날 4세트에 공격력 성배와 공격력 왕관을 장착한 보호막 세팅입니다.</span></span></span></td></tr></tbody>
+    <tbody><tr id="build-adaycarvedfromrisingwinds-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-adaycarvedfromrisingwinds-stat-1-name">원소 충전 효율</th><td id="build-adaycarvedfromrisingwinds-stat-1-recommended" data-stat-value="150~180%" data-tier="권장"><span class="stat-annotated">150~180%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-adaycarvedfromrisingwinds-stat-ref-1" href="#build-adaycarvedfromrisingwinds-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-adaycarvedfromrisingwinds-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-adaycarvedfromrisingwinds-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-adaycarvedfromrisingwinds-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr><tr id="build-adaycarvedfromrisingwinds-stat-2"><th scope="row" data-stat-name="공격력" id="build-adaycarvedfromrisingwinds-stat-2-name">공격력</th><td id="build-adaycarvedfromrisingwinds-stat-2-recommended" data-tier="권장" class="stat-unlisted" aria-label="공격력 권장 수치 미확인">—</td><td id="build-adaycarvedfromrisingwinds-stat-2-final" data-stat-value="2,300~2,500" data-tier="종결"><span class="stat-annotated">2,300~2,500<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-adaycarvedfromrisingwinds-stat-ref-2" href="#build-adaycarvedfromrisingwinds-stat-note-2" aria-label="공격력 · 종결 각주 2" aria-describedby="build-adaycarvedfromrisingwinds-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-adaycarvedfromrisingwinds-stat-tooltip-2" role="tooltip">바람이 시작되는 날 4세트에 공격력 성배와 공격력 왕관을 장착한 보호막 세팅입니다.</span></span></span></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-adaycarvedfromrisingwinds-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-adaycarvedfromrisingwinds-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-adaycarvedfromrisingwinds-stat-note-2" tabindex="-1"><strong>공격력 · 종결</strong> 바람이 시작되는 날 4세트에 공격력 성배와 공격력 왕관을 장착한 보호막 세팅입니다. <a href="#build-adaycarvedfromrisingwinds-stat-ref-2" aria-label="공격력 · 종결 스탯으로 돌아가기">↑</a></li></ol></details></div><div id="build-target-heartofthefurnace" data-build-panel="heartofthefurnace">
         <h3 class="sr-only">용광로가 빚은 심장 4세트 목표 스탯</h3>
         <table class="stat-tier-table">
     <caption class="sr-only">용광로가 빚은 심장 4세트 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-heartofthefurnace-stat-1"><th scope="row" id="build-heartofthefurnace-stat-1-name">원소 충전 효율</th><td id="build-heartofthefurnace-stat-1-recommended" data-tier="권장"><span class="stat-annotated">150~180%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-heartofthefurnace-stat-ref-1" href="#build-heartofthefurnace-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-heartofthefurnace-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-heartofthefurnace-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-heartofthefurnace-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-heartofthefurnace-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-heartofthefurnace-stat-1-name">원소 충전 효율</th><td id="build-heartofthefurnace-stat-1-recommended" data-stat-value="150~180%" data-tier="권장"><span class="stat-annotated">150~180%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-heartofthefurnace-stat-ref-1" href="#build-heartofthefurnace-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-heartofthefurnace-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-heartofthefurnace-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-heartofthefurnace-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-heartofthefurnace-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-heartofthefurnace-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div></section><details open class="profile-operations" id="operations">
     <summary>특성 우선순위</summary>

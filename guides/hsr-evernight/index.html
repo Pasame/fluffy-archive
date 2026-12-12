@@ -27,6 +27,9 @@
   const address = url => path(url) + url.search + url.hash;
   const here = new URL(location.href);
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
 
@@ -169,7 +172,7 @@
     writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
-      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      open: [...staticDisclosures()].map(detail => detail.open),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -189,7 +192,7 @@
     if (!saved) return;
     // The same list entry can be revisited after Back → Forward → Back.
     // Its departure target stays valid until the next link replaces it.
-    document.querySelectorAll('details').forEach((detail, i) => {
+    staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
@@ -226,9 +229,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=21d01df042b4">
+    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
     <script src="../../site/app.js?v=5270421f591e" defer></script>
+<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -464,14 +469,14 @@
       <table class="stat-tier-table">
     <caption class="sr-only">에버나이트 서포터·서브 딜러 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 대체 광추 · 서브 딜러</small></th></tr></thead>
-    <tbody><tr id="build-sub-dps-stat-row-1"><th scope="row" id="build-sub-dps-stat-row-1-label">HP</th><td id="build-sub-dps-stat-row-1-value" data-tier="권장">5500</td><td id="build-sub-dps-stat-row-1-final" data-tier="종결">6500+</td></tr><tr id="build-sub-dps-stat-row-2"><th scope="row" id="build-sub-dps-stat-row-2-label">속도</th><td id="build-sub-dps-stat-row-2-value" data-tier="권장">120+</td><td id="build-sub-dps-stat-row-2-final" data-tier="종결">120+</td></tr><tr id="build-sub-dps-stat-row-3"><th scope="row" id="build-sub-dps-stat-row-3-label">치명타 확률</th><td id="build-sub-dps-stat-row-3-value" data-tier="권장">65%</td><td id="build-sub-dps-stat-row-3-final" data-tier="종결">65%+</td></tr><tr id="build-sub-dps-stat-row-4"><th scope="row" id="build-sub-dps-stat-row-4-label">치명타 피해</th><td id="build-sub-dps-stat-row-4-value" data-tier="권장">180%</td><td id="build-sub-dps-stat-row-4-final" data-tier="종결">200%+</td></tr></tbody>
+    <tbody><tr id="build-sub-dps-stat-row-1"><th scope="row" data-stat-name="HP" id="build-sub-dps-stat-row-1-label">HP</th><td id="build-sub-dps-stat-row-1-value" data-stat-value="5500" data-tier="권장">5500</td><td id="build-sub-dps-stat-row-1-final" data-stat-value="6500+" data-tier="종결">6500+</td></tr><tr id="build-sub-dps-stat-row-2"><th scope="row" data-stat-name="속도" id="build-sub-dps-stat-row-2-label">속도</th><td id="build-sub-dps-stat-row-2-value" data-stat-value="120+" data-tier="권장">120+</td><td id="build-sub-dps-stat-row-2-final" data-stat-value="120+" data-tier="종결">120+</td></tr><tr id="build-sub-dps-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="build-sub-dps-stat-row-3-label">치명타 확률</th><td id="build-sub-dps-stat-row-3-value" data-stat-value="65%" data-tier="권장">65%</td><td id="build-sub-dps-stat-row-3-final" data-stat-value="65%+" data-tier="종결">65%+</td></tr><tr id="build-sub-dps-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="build-sub-dps-stat-row-4-label">치명타 피해</th><td id="build-sub-dps-stat-row-4-value" data-stat-value="180%" data-tier="권장">180%</td><td id="build-sub-dps-stat-row-4-final" data-stat-value="200%+" data-tier="종결">200%+</td></tr></tbody>
   </table>
       </div><div id="build-target-main-dps-hp" data-build-panel="main-dps-hp"><ul class="build-conditions" aria-label="세팅 조건"><li>2돌 이상 권장</li></ul>
       <p class="build-summary">HP 신발과 매듭을 쓰고 구체 주옵션에 따라 HP 목표를 구분합니다.</p>
       <table class="stat-tier-table">
     <caption class="sr-only">에버나이트 2돌 이상 HP 구체 메인 딜러 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-main-dps-hp-stat-row-1"><th scope="row" id="build-main-dps-hp-stat-row-1-label">HP</th><td id="build-main-dps-hp-stat-row-1-value" data-tier="권장"><span class="stat-annotated">6500<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-dps-hp-stat-ref-1" href="#build-main-dps-hp-stat-note-1" aria-label="HP · 권장 각주 1" aria-describedby="build-main-dps-hp-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-dps-hp-stat-tooltip-1" role="tooltip">HP 구체를 장착할 때의 목표입니다. 메인 딜러 운용은 2돌 이상을 권장합니다.</span></span></span></td><td id="build-main-dps-hp-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="HP 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-main-dps-hp-stat-row-1"><th scope="row" data-stat-name="HP" id="build-main-dps-hp-stat-row-1-label">HP</th><td id="build-main-dps-hp-stat-row-1-value" data-stat-value="6500" data-tier="권장"><span class="stat-annotated">6500<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-dps-hp-stat-ref-1" href="#build-main-dps-hp-stat-note-1" aria-label="HP · 권장 각주 1" aria-describedby="build-main-dps-hp-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-dps-hp-stat-tooltip-1" role="tooltip">HP 구체를 장착할 때의 목표입니다. 메인 딜러 운용은 2돌 이상을 권장합니다.</span></span></span></td><td id="build-main-dps-hp-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="HP 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-main-dps-hp-stat-note-1" tabindex="-1"><strong>HP · 권장</strong> HP 구체를 장착할 때의 목표입니다. 메인 딜러 운용은 2돌 이상을 권장합니다. <a href="#build-main-dps-hp-stat-ref-1" aria-label="HP · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-main-dps-ice" data-build-panel="main-dps-ice">
@@ -479,7 +484,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">에버나이트 얼음 구체 메인 딜러 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 전광</small></th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-main-dps-ice-stat-row-1"><th scope="row" id="build-main-dps-ice-stat-row-1-label">HP</th><td id="build-main-dps-ice-stat-row-1-value" data-tier="권장">7200+</td><td id="build-main-dps-ice-stat-row-1-final" data-tier="종결">8000</td></tr><tr id="build-main-dps-ice-stat-row-2"><th scope="row" id="build-main-dps-ice-stat-row-2-label">치명타 확률</th><td id="build-main-dps-ice-stat-row-2-value" data-tier="권장"><span class="stat-annotated">55~65%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-dps-ice-stat-ref-1" href="#build-main-dps-ice-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="build-main-dps-ice-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-dps-ice-stat-tooltip-1" role="tooltip">자체 버프 35%p에 기억 개척자 버프 10%p까지 받으면 55%로 충분합니다.</span></span></span></td><td id="build-main-dps-ice-stat-row-2-final" data-tier="종결">65%</td></tr><tr id="build-main-dps-ice-stat-row-3"><th scope="row" id="build-main-dps-ice-stat-row-3-label">치명타 피해</th><td id="build-main-dps-ice-stat-row-3-value" data-tier="권장">190%+</td><td id="build-main-dps-ice-stat-row-3-final" data-tier="종결">240%</td></tr></tbody>
+    <tbody><tr id="build-main-dps-ice-stat-row-1"><th scope="row" data-stat-name="HP" id="build-main-dps-ice-stat-row-1-label">HP</th><td id="build-main-dps-ice-stat-row-1-value" data-stat-value="7200+" data-tier="권장">7200+</td><td id="build-main-dps-ice-stat-row-1-final" data-stat-value="8000" data-tier="종결">8000</td></tr><tr id="build-main-dps-ice-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-main-dps-ice-stat-row-2-label">치명타 확률</th><td id="build-main-dps-ice-stat-row-2-value" data-stat-value="55~65%" data-tier="권장"><span class="stat-annotated">55~65%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-dps-ice-stat-ref-1" href="#build-main-dps-ice-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="build-main-dps-ice-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-dps-ice-stat-tooltip-1" role="tooltip">자체 버프 35%p에 기억 개척자 버프 10%p까지 받으면 55%로 충분합니다.</span></span></span></td><td id="build-main-dps-ice-stat-row-2-final" data-stat-value="65%" data-tier="종결">65%</td></tr><tr id="build-main-dps-ice-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-main-dps-ice-stat-row-3-label">치명타 피해</th><td id="build-main-dps-ice-stat-row-3-value" data-stat-value="190%+" data-tier="권장">190%+</td><td id="build-main-dps-ice-stat-row-3-final" data-stat-value="240%" data-tier="종결">240%</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="build-main-dps-ice-stat-note-1" tabindex="-1"><strong>치명타 확률 · 권장</strong> 자체 버프 35%p에 기억 개척자 버프 10%p까지 받으면 55%로 충분합니다. <a href="#build-main-dps-ice-stat-ref-1" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>

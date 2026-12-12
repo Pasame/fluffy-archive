@@ -116,6 +116,7 @@ test('날짜와 분류가 미공개인 공식 캐릭터를 예고 카드·검색
   const data = makeCatalog();
   const preview = { id: 'official-preview', name: '공식 예고', portrait: image, summary: '공식 등장 예고',
     releaseStatus: 'upcoming', sources: [{ label: '공식 소개', url: 'https://catalog-fixture.example/announcement' }] };
+  delete data.teamSize;
   data.characters = [preview];
   data.teams = [];
   data.slots = [];
@@ -260,6 +261,7 @@ test('게임 규칙이 바뀌면 고정 3인·5부위를 사용하지 않고 등
 });
 
 for (const [title, change, expected] of [
+  ['출시 캐릭터의 편성 인원 누락', data => { delete data.teamSize; data.teams = []; }, /정수 편성 인원/],
   ['게임 ID 불일치', data => { data.game = 'nte'; }, /게임 ID/],
   ['캐릭터 ID 중복', data => data.characters.push(data.characters[0]), /중복 값 test-needle/],
   ['경로가 아닌 ID', data => { data.characters[0].id = '../test'; }, /소문자 ID/],

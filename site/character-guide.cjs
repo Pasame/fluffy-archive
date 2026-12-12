@@ -108,7 +108,7 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
     const hasTarget = columns.some(({ key }) => row[key] && row[key] !== '—');
     // A trigger or rotation threshold is not a recommendation, even if it is the only published number.
     const tip = point && hasTarget ? combine(`${point.value} 기준`, point.note) : '';
-    const heading = `<th scope="row" id="${id}-${row.label ? 'label' : 'name'}">${annotate(name, combine(condition, tip), name)}</th>`;
+    const heading = `<th scope="row" data-stat-name="${escape(name)}" id="${id}-${row.label ? 'label' : 'name'}">${annotate(name, combine(condition, tip), name)}</th>`;
     const cells = !hasTarget && point
       ? `<td colspan="2" class="stat-trigger">${annotate(point.value, point.note, name)}${context(upcoming ? '출시 전 자체 계산' : '발동 조건', 'calculated-stat')}</td>`
       : columns.map(({ key, title, common, shared }) => {
@@ -117,7 +117,7 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
         const calculation = row.calculated?.includes(key) ? (upcoming ? '출시 전 자체 계산' : '자체 계산') : '';
         const extra = basis(row, key);
         const detail = combine(!shared && annotations[key], extra !== common && extra);
-        return `<td id="${id}-${key}" data-tier="${title}">${annotate(value, detail, `${name} · ${title}`)}${context(row.inlineConditions?.[key])}${context(calculation, 'calculated-stat')}</td>`;
+        return `<td id="${id}-${key}" data-stat-value="${escape(value)}" data-tier="${title}">${annotate(value, detail, `${name} · ${title}`)}${context(row.inlineConditions?.[key])}${context(calculation, 'calculated-stat')}</td>`;
       }).join('');
     return `<tr id="${id}">${heading}${cells}</tr>`;
   }).join('');
