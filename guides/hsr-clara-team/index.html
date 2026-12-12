@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -324,18 +327,18 @@
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256"><strong>로빈 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>협주 중 전 속성 저항 관통은 클라라의 반격과 복순이의 추가 공격에 함께 적용됩니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L4634-L4640">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1112.png" alt="" loading="lazy" width="256" height="256"><strong>토파즈&amp;복순이 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>부채 증명 대상에게 쌓이는 강제 집행으로 그 적을 치는 클라라의 반격과 복순이의 추가 공격 치명타 피해를 높입니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L1877-L1883">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1107.png" alt="" loading="lazy" width="256" height="256"><strong>클라라 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>클라라가 스킬을 써도 반격 표식이 남아 이미 표식이 붙은 적을 후속 스킬로 다시 공격할 수 있습니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L1443-L1449">효과 근거 ↗</a></div></details></li></ol>
+        <div class="cost-reason"><p>협주 중 전 속성 저항 관통은 클라라의 반격과 복순이의 추가 공격에 함께 적용됩니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1112.png" alt="" loading="lazy" width="256" height="256"><strong>토파즈&amp;복순이 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>부채 증명 대상에게 쌓이는 강제 집행으로 그 적을 치는 클라라의 반격과 복순이의 추가 공격 치명타 피해를 높입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1107.png" alt="" loading="lazy" width="256" height="256"><strong>클라라 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>클라라가 스킬을 써도 반격 표식이 남아 이미 표식이 붙은 적을 후속 스킬로 다시 공격할 수 있습니다.</p></div></details></li></ol>
         <details class="cost-more"><summary>이후 투자 1단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/cones/23016.png" alt="" loading="lazy" width="256" height="256"><strong>토파즈&amp;복순이 전광</strong><small>+0코</small></summary>
-        <div class="cost-reason"><strong>고민, 그리고 행복 · 1재</strong><p>부채 증명 적에 공격을 집중할 때 복순이가 부여하는 온순으로 그 적을 때리는 아군의 치명타 피해가 오릅니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L2867-L2873">효과 근거 ↗</a></div></details></li></ol></details>
+        <div class="cost-reason"><strong>고민, 그리고 행복 · 1재</strong><p>부채 증명 적에 공격을 집중할 때 복순이가 부여하는 온순으로 그 적을 때리는 아군의 치명타 피해가 오릅니다.</p></div></details></li></ol></details>
         <p class="cost-note">클라라의 피격 유도를 링스로 유지하는 것이 우선입니다. 여러 적이 따로 공격하는 웨이브에선 토파즈가 지정한 적에게만 적용되는 효과보다 로빈의 팀 효과가 폭넓게 적용됩니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
-        <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
-        <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
+        <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
+        <p>4성·개척자·상시 5성·금빛 영혼 교환·픽뚫 선택 캐릭터는 모든 돌파 0코. 상점 교환 전광도 모든 재련 0코.</p>
         <p>금빛 영혼 교환 · 히메코, 웰트, 브로냐, 게파드, 클라라, 연경, 백로, 나찰, 완•매, 토파즈&amp;복순이, 로빈, 곽향, 초구<br>별빛 인연의 초대 추가 캐릭터 · 제레, 블레이드, 부현, 운리, 아젠티, 은랑</p>
-        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 편성별 역할과 효과 발동 조건을 고려한 권장안입니다.</p>
-        <p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p></details></section>
+        <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
+      </details></section>
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
@@ -343,12 +346,13 @@
           <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>적 행동을 받아 반격하는 편성입니다. 아군 위치와 적 공격 범위를 확인합니다.</p></details>
           </div>
         </section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary><p>4.7 스킬 대조 · 자료실 편성 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/clara" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 편성에 사용한 스킬 효과 ↗</a></li></ul></details>
+        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>
+      <p>4.7 스킬 대조 · 자료실 편성 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/clara" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 편성에 사용한 스킬 효과 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L4634-L4640" target="_blank" rel="noopener noreferrer">로빈 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L1877-L1883" target="_blank" rel="noopener noreferrer">토파즈&amp;복순이 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L1443-L1449" target="_blank" rel="noopener noreferrer">클라라 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L2867-L2873" target="_blank" rel="noopener noreferrer">토파즈&amp;복순이 전광 ↗</a></li></ul></details>
       </article></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

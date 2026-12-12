@@ -34,6 +34,7 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       const ids = links => links.evaluateAll(links => links.map(link => link.dataset.zzzBossLink));
       const nextAssault = ['newborn-chain', 'scorched-phaethon', 'enemy-40012', 'integrated-kusarikku'];
       const shiyu = ['conqueror', 'miasmic-terror-raptor', 'miasmic-thracian'];
+      const nextShiyu = ['enemy-30056', 'enemy-930169', 'airspace-sentinel'];
       const prior = [...shiyu, 'infernal-revenant', 'kusarikku', 'scorched-phaethon', 'integrated-girtablullu'];
       assert.deepEqual(await ids(current), prior);
       assert.deepEqual((await ids(history)).sort(), listed.filter(boss => !prior.includes(boss.id)).map(boss => boss.id).sort());
@@ -110,11 +111,20 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       assert.equal(await comparison.locator('.zzz-atlas-affinity-current:visible a[href^="https:"]').count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
+      // Verify that the same tab switches to the next three rooms, leaving the fourth frontier in history.
+      await page.goto(atlas);
+      await clock.fastForward(now('2026-12-11T05:00:00').getTime() - now('2026-12-02T05:00:00').getTime());
+      assert.deepEqual(await ids(current), [...nextShiyu, ...nextAssault]);
+      assert.ok((await ids(history)).includes('haytor'));
+      await page.goto(atlas + '#sd-20261211-5-1');
+      await page.waitForURL(detail('enemy-30056') + '#sd-20261211-5-1');
+      assert.equal(await page.locator(':target').getAttribute('id'), 'sd-20261211-5-1');
+
       // Expiry on an already-open page must also clear the filtered results, not just a reload.
       await page.goto(`${atlas}?current=1&q=%EC%9C%B5%ED%95%A9%C2%B7%EC%BF%A0%EC%82%AC%EB%A6%AC%EC%BF%A0`);
       assert.deepEqual(await ids(current), ['integrated-kusarikku']);
       assert.equal(await history.count(), 0);
-      await clock.fastForward(now('2026-12-18T05:00:00').getTime() - now('2026-12-02T05:00:00').getTime());
+      await clock.fastForward(now('2026-12-18T05:00:00').getTime() - now('2026-12-11T05:00:00').getTime());
       assert.ok(await page.locator('[data-zzz-boss-empty]').isVisible());
       assert.equal(await page.locator('[data-zzz-boss-count]').innerText(), '0종');
       assert.equal(await current.count(), 0);
@@ -122,6 +132,8 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       await toggle.uncheck();
       assert.deepEqual(await ids(history), ['integrated-kusarikku']);
       await search.fill('');
+      assert.deepEqual(await ids(current), nextShiyu);
+      await clock.fastForward(now('2026-12-25T05:00:00').getTime() - now('2026-12-18T05:00:00').getTime());
       assert.equal(await history.count(), listed.length);
       assert.equal(await current.count(), 0);
       await verifyBangboo(page, testUrl, activate);

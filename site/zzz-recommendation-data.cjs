@@ -623,6 +623,8 @@ function loadRecommendations({
     const assertedLabels = [...bossModeLabels.values()];
     for (const boss of result.bosses) {
       const known = verifiedModes.get(boss.id) ?? new Set();
+      // An older card may still say no stage is known after an encounter was verified.
+      if (known.size && !boss.contents?.length) delete boss.contentNote;
       if (boss.contents !== undefined || known.size) {
         boss.contents = [...new Set([...(boss.contents ?? []).filter(label => !assertedLabels.includes(label)), ...known])];
       }

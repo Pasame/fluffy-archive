@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,13 +226,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--line);
@@ -290,9 +294,14 @@
   .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
+@media (max-width: 530px) {
+  .zzz-catalog-tabs { display: grid; grid-template-columns: 1.3fr .9fr .9fr 1.1fr; gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; white-space: nowrap; }
+  .catalog-tabs.zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"])::before { content: none; }
+  .zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+}
 @media (max-width: 400px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
+  .zzz-catalog-tabs .zzz-tab-suffix { display: none; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
@@ -355,7 +364,7 @@
   .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
 }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
-.zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
+.zzz-boss-links, .zzz-boss-index ul, .zzz-endgame-schedules {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -452,14 +461,13 @@
   .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
   .zzz-team-alternatives { margin-inline-start: 10px; }
 }
-.zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
+.zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.zzz-boss-links a, .zzz-boss-index a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   gap: 5px;
 }
-.zzz-recommendation-sources a { font-size: .8125rem; }
 .zzz-boss-page { max-width: 860px; margin: 0 auto; }
 .zzz-boss-index { margin: 0 0 14px; }
 .zzz-boss-index ul { gap: 8px; }
@@ -1079,7 +1087,7 @@ small.zzz-bangboo-inline-condition { display: block; }
   .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1101,7 +1109,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><div class="zzz-boss-page zzz-atlas-page zzz-atlas-detail" data-zzz-boss-detail><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="../../../../games/zzz/bosses/index.html">← 보스 도감</a></div><nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" href="../../../../games/zzz/index.html?view=agents">에이전트 도감</a><a data-zzz-catalog-tab="bosses" href="../../../../games/zzz/bosses/index.html" aria-current="page">보스 도감</a><a data-zzz-catalog-tab="bangboo" href="../../../../games/zzz/bangboo/index.html">방부 도감</a><a data-zzz-catalog-tab="guide" href="../../../../games/zzz/index.html?view=guide">입문 가이드</a></nav><section class="zzz-boss" id="enemy-300052" tabindex="-1" aria-labelledby="zzz-boss-heading"><header class="zzz-boss-title zzz-atlas-detail-head"><span class="zzz-atlas-face"><img src="../../../../site/assets/zzz/bosses/300052.webp" width="160" height="160" alt="" fetchpriority="high" decoding="async"></span><div><h1 id="zzz-boss-heading">한스·오버클럭형</h1><p class="zzz-boss-variant">오버클럭형</p><span class="zzz-atlas-badges"></span></div></header><div class="zzz-atlas-affinity-comparison"><div class="zzz-atlas-affinity-panel"><h2>도감 고정 상성</h2><dl class="zzz-boss-traits"><div><dt>고정 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span>에테르</span></dd></div><div><dt>고정 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="물리" title="물리"><img src="../../../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span></span>물리</span></dd></div></dl></div></div>
+    <main id="main" tabindex="-1"><div class="zzz-boss-page zzz-atlas-page zzz-atlas-detail" data-zzz-boss-detail><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="../../../../games/zzz/bosses/index.html">← 보스 도감</a></div><nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" aria-label="에이전트 도감" href="../../../../games/zzz/index.html?view=agents"><span>에이전트<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bosses" aria-label="보스 도감" href="../../../../games/zzz/bosses/index.html" aria-current="page"><span>보스<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bangboo" aria-label="방부 도감" href="../../../../games/zzz/bangboo/index.html"><span>방부<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="guide" aria-label="입문 가이드" href="../../../../games/zzz/index.html?view=guide"><span>입문<span class="zzz-tab-suffix"> 가이드</span></span></a></nav><section class="zzz-boss" id="enemy-300052" tabindex="-1" aria-labelledby="zzz-boss-heading"><header class="zzz-boss-title zzz-atlas-detail-head"><span class="zzz-atlas-face"><img src="../../../../site/assets/zzz/bosses/300052.webp" width="160" height="160" alt="" fetchpriority="high" decoding="async"></span><div><h1 id="zzz-boss-heading">한스·오버클럭형</h1><p class="zzz-boss-variant">오버클럭형</p><span class="zzz-atlas-badges"></span></div></header><div class="zzz-atlas-affinity-comparison"><div class="zzz-atlas-affinity-panel"><h2>도감 고정 상성</h2><dl class="zzz-boss-traits"><div><dt>고정 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span>에테르</span></dd></div><div><dt>고정 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" role="img" aria-label="물리" title="물리"><img src="../../../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span></span>물리</span></dd></div></dl></div></div>
 
       <dl class="zzz-boss-traits zzz-boss-intel">
         <div><dt>출현 콘텐츠</dt><dd>시유 방어전</dd></div>
@@ -1115,8 +1123,8 @@ small.zzz-bangboo-inline-condition { display: block; }
 <script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

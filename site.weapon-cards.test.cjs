@@ -43,7 +43,9 @@ test('젠레스 추천에서 W-엔진의 실제 주인·등급과 현재 에이�
     const weapons = equipmentArea(html, 'w-engines');
     if (record.discBuilds.length) equipmentArea(html, 'drive-discs');
     else assert.doesNotMatch(html, /href="#drive-discs"/);
-    assert.match(section(html, 'setup'), /목표 스탯 출처/);
+    assert.doesNotMatch(section(html, 'setup'), /href="#profile-source|목표 스탯 출처/);
+    assert.match(html, /id="profile-source-list"[\s\S]*목표 스탯/);
+    assert.equal(html.match(/id="profile-sources"/g).length, 1);
     for (const option of record.weaponOptions) {
       const engine = engines.get(option.id);
       const ownerLabel = engine.ownerAgentId === null ? '공용 W-엔진' : `${agents.get(engine.ownerAgentId).name} W-엔진`;

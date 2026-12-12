@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,13 +226,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--line);
@@ -290,9 +294,14 @@
   .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
+@media (max-width: 530px) {
+  .zzz-catalog-tabs { display: grid; grid-template-columns: 1.3fr .9fr .9fr 1.1fr; gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; white-space: nowrap; }
+  .catalog-tabs.zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"])::before { content: none; }
+  .zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+}
 @media (max-width: 400px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
+  .zzz-catalog-tabs .zzz-tab-suffix { display: none; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
@@ -355,7 +364,7 @@
   .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
 }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
-.zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
+.zzz-boss-links, .zzz-boss-index ul, .zzz-endgame-schedules {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -452,14 +461,13 @@
   .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
   .zzz-team-alternatives { margin-inline-start: 10px; }
 }
-.zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
+.zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.zzz-boss-links a, .zzz-boss-index a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   gap: 5px;
 }
-.zzz-recommendation-sources a { font-size: .8125rem; }
 .zzz-boss-page { max-width: 860px; margin: 0 auto; }
 .zzz-boss-index { margin: 0 0 14px; }
 .zzz-boss-index ul { gap: 8px; }
@@ -1079,7 +1087,8 @@ small.zzz-bangboo-inline-condition { display: block; }
   .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1101,7 +1110,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><div class="zzz-boss-page zzz-atlas-page zzz-atlas-detail" data-zzz-boss-detail><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="../../../../games/zzz/bosses/index.html">← 보스 도감</a></div><nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" href="../../../../games/zzz/index.html?view=agents">에이전트 도감</a><a data-zzz-catalog-tab="bosses" href="../../../../games/zzz/bosses/index.html" aria-current="page">보스 도감</a><a data-zzz-catalog-tab="bangboo" href="../../../../games/zzz/bangboo/index.html">방부 도감</a><a data-zzz-catalog-tab="guide" href="../../../../games/zzz/index.html?view=guide">입문 가이드</a></nav><section class="zzz-boss" id="enemy-930169" tabindex="-1" aria-labelledby="zzz-boss-heading"><header class="zzz-boss-title zzz-atlas-detail-head"><span class="zzz-atlas-face"><img src="../../../../site/assets/zzz/bosses/930169.webp" width="160" height="160" alt="" fetchpriority="high" decoding="async"></span><div><h1 id="zzz-boss-heading">미아즈마 침식자·아바루스</h1><span class="zzz-atlas-badges"></span></div></header><div class="zzz-atlas-affinity-comparison"><div class="zzz-atlas-affinity-panel"><h2>도감 고정 상성</h2><dl class="zzz-boss-traits"><div><dt>고정 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="불" title="불"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span>불</span><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span>에테르</span></dd></div><div><dt>고정 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl></div></div>
+    <main id="main" tabindex="-1"><div class="zzz-boss-page zzz-atlas-page zzz-atlas-detail" data-zzz-boss-detail><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="../../../../games/zzz/bosses/index.html">← 보스 도감</a></div><nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" aria-label="에이전트 도감" href="../../../../games/zzz/index.html?view=agents"><span>에이전트<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bosses" aria-label="보스 도감" href="../../../../games/zzz/bosses/index.html" aria-current="page"><span>보스<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bangboo" aria-label="방부 도감" href="../../../../games/zzz/bangboo/index.html"><span>방부<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="guide" aria-label="입문 가이드" href="../../../../games/zzz/index.html?view=guide"><span>입문<span class="zzz-tab-suffix"> 가이드</span></span></a></nav><section class="zzz-boss" id="enemy-930169" tabindex="-1" aria-labelledby="zzz-boss-heading"><header class="zzz-boss-title zzz-atlas-detail-head"><span class="zzz-atlas-face"><img src="../../../../site/assets/zzz/bosses/930169.webp" width="160" height="160" alt="" fetchpriority="high" decoding="async"></span><div><h1 id="zzz-boss-heading">미아즈마 침식자·아바루스</h1><span class="zzz-atlas-badges"><a hidden class="zzz-atlas-badge zzz-atlas-badge--shiyu" data-zzz-appearance="1796932800000 1798142400000" href="#sd-20261211-5-2" title="3.4 · 5지점 · 2번 방">시유·2</a></span></div></header><div class="zzz-atlas-affinity-comparison"><article hidden class="zzz-atlas-affinity-panel zzz-atlas-affinity-current" data-zzz-appearance="1796932800000 1798142400000"><h2>이번 시유 방어전</h2><p class="zzz-encounter-period"><a href="#sd-20261211-5-2">5지점 · 2번 방</a> · 3.4 제1기</p><dl class="zzz-boss-traits"><div><dt>실제 보스 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="불" title="불"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span>불</span><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span>에테르</span></dd></div><div><dt>실제 보스 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl></article><div class="zzz-atlas-affinity-panel"><h2>도감 고정 상성</h2><dl class="zzz-boss-traits"><div><dt>고정 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="불" title="불"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span>불</span><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span>에테르</span></dd></div><div><dt>고정 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl></div></div>
 
       <dl class="zzz-boss-traits zzz-boss-intel">
         <div><dt>출현 콘텐츠</dt><dd>전문가 도전실 · 시유 방어전</dd></div>
@@ -1110,13 +1119,87 @@ small.zzz-bangboo-inline-condition { display: block; }
 
 
       <div class="zzz-boss-counter"><h3>대응</h3><ul class="zzz-boss-tips"><li>구르기를 세 번 연속 패링해 경직을 낸 뒤 미아즈마 영역의 공격에 대비한다.</li></ul></div>
-      <section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><p class="empty-state">등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다.</p></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
+      <section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><div class="zzz-encounter" id="sd-20261211-5-2" tabindex="-1">
+    <h3>시유 방어전 · 5지점 · 2번 방</h3>
+    <p class="zzz-encounter-period">3.4 · 제1기 · <time datetime="2026-12-11T05:00:00+09:00">2026-12-11 05:00</time> ~ <time datetime="2026-12-25T05:00:00+09:00">2026-12-25 05:00</time> KST</p>
+    <dl class="zzz-boss-traits"><div><dt>실제 보스 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="불" title="불"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span>불</span><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span>에테르</span></dd></div><div><dt>실제 보스 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl><dl class="zzz-boss-traits"><div><dt>지점 권장 속성</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" role="img" aria-label="불" title="불"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span>불</span><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" role="img" aria-label="에테르" title="에테르"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span>에테르</span></dd></div><div><dt>지점 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl>
+    <details class="zzz-encounter-effects">
+      <summary>회차 조건·효과</summary>
+
+
+      <p><strong>자동 적용 효과</strong></p>
+        <ul><li><strong>잉걸불 연쇄</strong><p>이상 에이전트의 불 속성 이상 축적 효율과 불 속성 이상 피해 +10%. 속성 이상 피해에 치명타가 발생하면 전원 에너지 20pt 회복, 20초간 이상 마스터리 +60pt. 20초마다 1회 발동한다.</p></li></ul>
+      <p><strong>동반 적</strong> 광분한 폭도 · 분노한 조폭</p>
+    </details>
+    <article class="zzz-team" data-zzz-team="phoenix-triple">
+      <header class="zzz-team-heading"><h4>피닉스 삼중 이상</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="phoenix-triple" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54022/index.html?party=1641%2C1561%2C1581&amp;boos=54022%2C54023" data-zzz-bangboo-id="54022" data-zzz-bangboo-kind="tailored" aria-label="울트라 제이크 추천 방부 상세 · 불 이상·에너지 · 로스캘리퍼 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54022.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>울트라 제이크</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/roskaelifer.webp" alt="" width="14" height="14" decoding="async">로스캘리퍼 1명</span></small></span></a></div></header>
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1641">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1641/index.html" data-party-member="roster:1:1641"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">작열·불 이상</span>
+        </div>
+        <details class="zzz-team-alternatives">
+          <summary>피닉스 레파엘라 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1541" data-zzz-replaces="1641" data-zzz-alternative-team="promeia-anomaly">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1541/index.html" data-party-member="alternative:1641:promeia-anomaly:1541"><img src="../../../../site/assets/zzz/agents/1541.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>프로미아</strong><span class="sr-only"> 육성 보기</span></a><p>불 내성이나 얼음 약점인 적에게 프로미아의 얼음 이상과 난개 지원이 필요할 때 쓴다. 이상 3인 조건은 유지된다.</p>
+
+    </li></ul>
+        </details>
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1561">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1561/index.html" data-party-member="roster:2:1561"><img src="../../../../site/assets/zzz/agents/1561.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>벨리나·에어기드</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">바람 이상·난류</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1581">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">이상 변이 지원</span>
+        </div>
+
+      </li></ul>
+      <p class="zzz-team-reason">피닉스의 작열로 이상 피해에 치명타를 내 파티의 에너지를 채운다. 실전 50,000점.</p>
+
+    </article><article class="zzz-team" data-zzz-team="guide-1331-1581-1641">
+      <header class="zzz-team-heading"><h4>피닉스 난개·변이</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1331-1581-1641" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54023/index.html?party=1641%2C1331%2C1581&amp;boos=54023%2C54016" data-zzz-bangboo-id="54023" data-zzz-bangboo-kind="tailored" aria-label="아리엘 추천 방부 상세 · 집결·회복 · 레미엘 댄 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54023.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>아리엘</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">레미엘 댄 1명</span></small></span></a></div></header>
+      <ul class="zzz-team-members"><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1641">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1641/index.html" data-party-member="roster:1:1641"><img src="../../../../site/assets/zzz/agents/1641.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>피닉스 레파엘라</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">작열·불 이상</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1331">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1331/index.html" data-party-member="roster:2:1331"><img src="../../../../site/assets/zzz/agents/1331.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>비비안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">대기 중 에테르 이상</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1581">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1581/index.html" data-party-member="roster:3:1581"><img src="../../../../site/assets/zzz/agents/1581.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>레미엘 댄</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">오른쪽 동료의 속성·이상 변이</span>
+        </div>
+
+      </li></ul>
+      <p class="zzz-team-reason">피닉스와 비비안이 불·에테르 약점을 나눠 맡고 레미엘은 불 루멘을 쓴다. 실전 38,591점.</p>
+
+    </article>
+  </div></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
 <script src="../../../../site/zzz-bosses.js?v=630c52cdd681" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
+<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
+<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -310,33 +313,34 @@
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아 1돌</strong></summary>
-        <div class="cost-reason"><p>춤 파트너의 고정 강인성 감소를 더하고 슈퍼 격파 배율 지원을 파티 전체로 넓힙니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5145-L5151">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23033.png" alt="" loading="lazy" width="256" height="256"><strong>라파 전광</strong></summary>
-        <div class="cost-reason"><strong>인법첩•요란 파마 · 1재</strong><p>시작 에너지와 필살기 후 일반 공격에 따른 행동 당김으로 첫 결인과 강화 일반 공격을 지원합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3350-L3358">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256"><strong>라파 1돌</strong></summary>
-        <div class="cost-reason"><p>결인 중 방어력 무시와 해제 후 에너지 회복으로 다음 필살기를 보강합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5069-L5075">효과 근거 ↗</a></div></details></li></ol>
+        <div class="cost-reason"><p>춤 파트너의 고정 강인성 감소를 더하고 슈퍼 격파 배율 지원을 파티 전체로 넓힙니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23033.png" alt="" loading="lazy" width="256" height="256"><strong>라파 전광</strong></summary>
+        <div class="cost-reason"><strong>인법첩•요란 파마 · 1재</strong><p>시작 에너지와 필살기 후 일반 공격에 따른 행동 당김으로 첫 결인과 강화 일반 공격을 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256"><strong>라파 1돌</strong></summary>
+        <div class="cost-reason"><p>결인 중 방어력 무시와 해제 후 에너지 회복으로 다음 필살기를 보강합니다.</p></div></details></li></ol>
         <details class="cost-more"><summary>이후 투자 4단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256"><strong>망귀인 1돌</strong></summary>
-        <div class="cost-reason"><p>기도를 라파에게 줄 때 약점 격파 효율을 높입니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3979-L3985">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"><strong>영사 1돌</strong></summary>
-        <div class="cost-reason"><p>영사의 강인성 감소를 높이고 격파된 적의 방어력을 낮춥니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3762-L3768">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256"><strong>라파 2돌</strong></summary>
-        <div class="cost-reason"><p>강화 일반 공격 첫 두 타격의 주 대상 강인성 감소가 늘어 높은 강인성의 적을 상대할 때 유용합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5080-L5086">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아 2돌</strong></summary>
-        <div class="cost-reason"><p>적 저항을 낮추고 새로 등장한 적에게 영락을 바로 적용합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5156-L5162">효과 근거 ↗</a></div></details></li></ol></details>
+        <div class="cost-reason"><p>기도를 라파에게 줄 때 약점 격파 효율을 높입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"><strong>영사 1돌</strong></summary>
+        <div class="cost-reason"><p>영사의 강인성 감소를 높이고 격파된 적의 방어력을 낮춥니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256"><strong>라파 2돌</strong></summary>
+        <div class="cost-reason"><p>강화 일반 공격 첫 두 타격의 주 대상 강인성 감소가 늘어 높은 강인성의 적을 상대할 때 유용합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아 2돌</strong></summary>
+        <div class="cost-reason"><p>적 저항을 낮추고 새로 등장한 적에게 영락을 바로 적용합니다.</p></div></details></li></ol></details>
         <p class="cost-note">새 적이 연속으로 등장하는 전투에서는 라파 2돌보다 달리아 2돌의 자동 영락을 앞당겨도 됩니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
-        <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
-        <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
+        <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
+        <p>4성·개척자·상시 5성·금빛 영혼 교환·픽뚫 선택 캐릭터는 모든 돌파 0코. 상점 교환 전광도 모든 재련 0코.</p>
         <p>금빛 영혼 교환 · 히메코, 웰트, 브로냐, 게파드, 클라라, 연경, 백로, 나찰, 완•매, 토파즈&amp;복순이, 로빈, 곽향, 초구<br>별빛 인연의 초대 추가 캐릭터 · 제레, 블레이드, 부현, 운리, 아젠티, 은랑</p>
-        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 편성별 역할과 효과 발동 조건을 고려한 권장안입니다.</p>
-        <p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p></details></section>
+        <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
+      </details></section>
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
           <div data-base-operation><ol class="rotation-steps"><li>달리아 결계와 망귀인의 여우의 기도를 유지합니다.</li><li>필살기로 결인에 진입합니다.</li><li>잔여 강인성이 높은 적을 주 대상으로 잡고 주변 적을 함께 격파합니다.</li></ol>
           </div>
         </section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary><p>4.7 · 각 캐릭터의 장비·편성 분석과 행동 조건을 대조한 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/rappa" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/the-dahlia" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/tingyun-fugue" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li></ul></details>
+        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>
+      <p>4.7 · 각 캐릭터의 장비·편성 분석과 행동 조건을 대조한 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/rappa" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/the-dahlia" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/tingyun-fugue" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5145-L5151" target="_blank" rel="noopener noreferrer">달리아 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3350-L3358" target="_blank" rel="noopener noreferrer">라파 전광 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5069-L5075" target="_blank" rel="noopener noreferrer">라파 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3979-L3985" target="_blank" rel="noopener noreferrer">망귀인 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3762-L3768" target="_blank" rel="noopener noreferrer">영사 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5080-L5086" target="_blank" rel="noopener noreferrer">라파 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5156-L5162" target="_blank" rel="noopener noreferrer">달리아 2돌 ↗</a></li></ul></details>
       </article></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

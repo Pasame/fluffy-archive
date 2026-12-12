@@ -12,6 +12,10 @@
     return result;
   }
   const hasChosung = text => /[\u1100-\u1112]/.test(text);
+  const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[·•・★☆「」『』]/g, '').replace(/\s+/g, ' ').trim();
+  // Ignore punctuation in character names without turning version numbers in search text into integers.
+  const compactName = value => value.replace(/[\s.()&]/g, '');
+  const normalizeName = value => compactName(normalize(value));
   function matchesQueryText(normalizedTarget, normalizedQuery) {
     if (!normalizedQuery) return true;
     if (normalizedTarget.includes(normalizedQuery)) return true;
@@ -63,6 +67,8 @@
       }
       const target = document.getElementById(hash.slice(1));
       if (target?.matches('details.profile-operations')) target.open = true;
+      const notes = target?.closest?.('.stat-footnotes');
+      if (notes) notes.open = true;
     };
     for (const link of links) link.addEventListener('click', () => openSection(link.hash));
     window.addEventListener('hashchange', () => openSection(location.hash));
@@ -92,6 +98,13 @@
     });
   }
   for (const note of statNotes) {
+    note.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (!link) return;
+      const notes = document.getElementById(link.hash.slice(1))?.closest('.stat-footnotes');
+      if (notes) notes.open = true;
+      delete note.dataset.active;
+    });
     for (const event of ['pointerenter', 'focusin']) {
       note.addEventListener(event, () => {
         for (const other of statNotes) delete other.dataset.active;
@@ -427,6 +440,7 @@
     const partySearch = gameCatalog.querySelector('[data-party-query]');
     const partyClear = gameCatalog.querySelector('[data-party-clear]');
     const characters = [...gameCatalog.querySelectorAll('[data-character]')];
+    const characterSearch = new Map(characters.map(card => [card, normalizeName(card.dataset.search)]));
     const search = gameCatalog.querySelector('[data-character-query]');
     const characterGrid = gameCatalog.querySelector('[data-character-grid]');
     const sort = gameCatalog.querySelector('[data-character-sort]');
@@ -447,11 +461,11 @@
     }
     const elementGroups = filterGroups(elementButtons, 'characterElement');
     const rarityGroups = filterGroups(rarityButtons, 'characterRarity');
-    const normalizeName = text => text.normalize('NFKC').toLocaleLowerCase('ko').replace(/[\s·•・★☆]/g, '');
     const byName = new Intl.Collator('ko').compare;
     const nameOrder = (left, right) => byName(left.dataset.name, right.dataset.name);
     const releaseOrder = (left, right, direction) => (
       direction * (Number(left.dataset.upcoming !== undefined) - Number(right.dataset.upcoming !== undefined))
+      || Number(Boolean(right.dataset.releaseDate)) - Number(Boolean(left.dataset.releaseDate))
       || direction * left.dataset.releaseDate.localeCompare(right.dataset.releaseDate) || nameOrder(left, right)
     );
     const characterOrders = {
@@ -460,7 +474,8 @@
       'name-asc': nameOrder,
       'name-desc': (left, right) => nameOrder(right, left),
     };
-    const defaultSort = 'release-desc';
+    const sortChoices = sort?.options ? Array.from(sort.options, option => option.value) : Object.keys(characterOrders);
+    const defaultSort = sortChoices[0];
     let view = gameCatalog.dataset.defaultKind;
     let category = categories[0]?.dataset.category;
     let selectedElement = '';
@@ -513,7 +528,7 @@
       let count = 0;
       const query = normalizeName(search?.value || '');
       for (const character of characters) {
-        const matchesName = matchesQueryText(normalizeName(character.dataset.search), query);
+        const matchesName = matchesQueryText(characterSearch.get(character), query);
         const matchesElement = !selectedElement || elementGroups.get(character.dataset.element) === selectedElement;
         const matchesPath = !selectedPath || character.dataset.path === selectedPath;
         const matchesRarity = !selectedRarity || rarityGroups.get(character.dataset.rarity) === selectedRarity;
@@ -573,7 +588,7 @@
       }
       if (upcomingSwitch) upcomingSwitch.checked = params.get('upcoming') !== '0';
       const requestedSort = params.get('sort');
-      selectedSort = Object.hasOwn(characterOrders, requestedSort) ? requestedSort : defaultSort;
+      selectedSort = sortChoices.includes(requestedSort) ? requestedSort : defaultSort;
       renderCatalog();
       if ([view, selectedElement, selectedPath, selectedRarity].some((value, index) => value !== previous[index])) revealSelectedFilters();
     }
@@ -613,6 +628,7 @@
       search.value = '';
       selectedElement = '';
       selectedPath = '';
+      for (const row of filterRows) row.scrollLeft = 0;
       renderCatalog(true);
       search.focus();
     });
@@ -628,12 +644,11 @@
   const entries = [...catalog.querySelectorAll('[data-entry]')];
   const chips = [...catalog.querySelectorAll('[data-kind-filter]')];
   let selectedKind = '';
-  const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[·•・★☆「」『』]/g, '').replace(/\s+/g, ' ').trim();
   const indexedEntries = entries.map(entry => ({
     entry,
     text: normalize(entry.dataset.search),
-    name: normalize(entry.dataset.searchName || '').replace(/\s+/g, ''),
-    aliases: (entry.dataset.searchAliases || '').split('|').filter(Boolean).map(alias => normalize(alias).replace(/\s+/g, '')),
+    name: normalizeName(entry.dataset.searchName || ''),
+    aliases: (entry.dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName),
     compact: null,
     chosung: null,
     compactChosung: null,
@@ -648,17 +663,18 @@
     if (type) { type.value = params.get('kind') || ''; if (type.selectedIndex < 0) type.value = ''; }
   }
   function update(writeLocation = false) {
-    const words = normalize(query?.value || '').split(' ').filter(Boolean);
+    const normalized = normalize(query?.value || '');
+    const words = normalized.split(' ').filter(Boolean).map(word => ({ word, namePart: compactName(word) }));
     const selectedGame = game?.value || '';
     const kind = type?.value || selectedKind;
-    const term = words.join('');
+    const term = compactName(normalized);
     const ranked = [[], [], [], []];
     let count = 0;
     for (const item of indexedEntries) {
       const { entry, text } = item;
-      const matches = (!selectedGame || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && words.every(word => {
+      const matches = (!selectedGame || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && words.every(({ word, namePart }) => {
         if (text.includes(word)) return true;
-        if (item.name && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, word))) return true;
+        if (item.name && namePart && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, namePart))) return true;
         if (item.compact === null) item.compact = text.replace(/\s+/g, '');
         if (item.compact.includes(word)) return true;
         if (!hasChosung(word)) return false;

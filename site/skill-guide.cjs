@@ -38,12 +38,13 @@ function skillSources(entry, escape) {
 function zzzPotentialSwitch(id, data, escape, references) {
   const base = 'https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/';
   const sources = [{ label: '공식 안내', url: data.source }, { label: '기본 스킬', url: `${base}${id}.json` }, { label: '잠재력 6단계 스킬', url: `${base}${id}-6.json` }];
+  references?.add(sources, '잠재력 전후');
   return `<section class="upgrade-comparison visual-section" aria-label="잠재력 전후 비교">
     <div class="section-heading"><h2>잠재력 활성화 (AS)</h2>
       <label class="upgrade-switch"><input type="checkbox" role="switch" checked aria-controls="upgrade-effects zzz-profile-operations"> 잠재력 적용</label></div>
     <div id="upgrade-effects"><p class="eyebrow">${escape(data.version)} 버전 · <span class="upgrade-before">적용 전</span><span class="upgrade-after">적용 후 · 잠재력 6단계</span></p>
       <p><span class="upgrade-before">${escape(data.before)}</span><span class="upgrade-after">${escape(data.after)}</span></p>
-      ${references?.cite(sources, '잠재력 전후') || skillSources({ sources }, escape)}
+      ${references ? '' : skillSources({ sources }, escape)}
       <p class="upgrade-before eyebrow">장비·목표 스탯·편성은 현재 공략 기준이며 잠재력 보너스를 포함할 수 있습니다.</p>
     </div></section>`;
 }

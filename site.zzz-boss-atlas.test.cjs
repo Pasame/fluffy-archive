@@ -85,7 +85,37 @@ test('확인된 과거·현재 출현만 기본 목록에 들어가고 스토리
   assert.equal(bossAtlasRoutes(recommendations).get('enemy-30022'), bossDetailPath('enemy-30022'));
 });
 
-test('시유 기존 11전과 이전 보스·전투 북마크가 새 주소에 연결된다', () => {
+test('3.4 시유 11전의 전후반, 방별 효과와 실제 보스 상성은 시즌 63 기록을 따른다', () => {
+  const recommendations = load();
+  const current = recommendations.rotations.find(row => row.id === 'zzz-34-shiyu-defense-20261211');
+  const bosses = new Map(listedBosses(recommendations).map(boss => [boss.id, boss]));
+  const fights = current.encounters;
+  assert.deepEqual(fights.map(row => row.id.slice('sd-20261211-'.length)), [
+    '1-front', '1-back', '2-front', '2-back', '3-front', '3-back',
+    '4-front', '4-back', '5-1', '5-2', '5-3',
+  ]);
+  assert.ok(fights.slice(0, 6).every(row => row.bossId === null && row.otherEnemies.length));
+  assert.deepEqual(fights.map(row => row.effects.map(effect => effect.name).join('/')),
+    [...Array(9).fill('갑옷을 녹이는 칼날'), '잉걸불 연쇄', '강풍 돌파']);
+  assert.deepEqual(fights.slice(6).map(row => [bosses.get(row.bossId).gameId,
+    row.bossAffinity.weaknesses, row.bossAffinity.resistances]), [
+    ['30039', ['불', '얼음'], ['전기']], ['30027', ['전기'], ['얼음']],
+    ['30056', ['불', '전기'], ['얼음']], ['930169', ['불', '에테르'], ['얼음']],
+    ['30048', ['얼음', '바람'], ['에테르']],
+  ]);
+  assert.ok(fights.slice(6).every(row => row.affinityVerified && row.affinitySources.length));
+  assert.ok(fights.slice(8).every(row => row.recommendations.every(rec =>
+    rec.evidence === 'clear' && rec.sources.some(source => source.url.startsWith('https://www.youtube.com/watch?v=')))));
+  assert.ok(bosses.get('enemy-30056').contents.includes('시유 방어전'));
+  for (const boss of bosses.values()) assert.doesNotMatch(boss.contentNote ?? '', /스테이지를 특정할 자료는 미확인/);
+  const rows = bossAtlasAppearances(recommendations);
+  const at = time => activeAppearances(rows, time).filter(row => row.kind === 'shiyu').map(row => row.encounterId);
+  assert.deepEqual(at(Date.parse(current.start) - 1), ['sd-20261127-5-1', 'sd-20261127-5-2', 'sd-20261127-5-3']);
+  assert.deepEqual(at(Date.parse(current.start)), ['sd-20261211-5-1', 'sd-20261211-5-2', 'sd-20261211-5-3']);
+  assert.deepEqual(at(Date.parse(current.end)), []);
+});
+
+test('시유는 최신 회차의 지점부터 보여 주고 이전 보스·전투 북마크를 보존한다', () => {
   const recommendations = load();
   assert.equal(bossAtlasRoutes(recommendations).get('scorched-phaethon'), bossDetailPath('scorched-phaethon'));
   assert.equal(bossAtlasRoutes(recommendations).get('da-20261120-trial-3'),
@@ -103,11 +133,12 @@ test('시유 기존 11전과 이전 보스·전투 북마크가 새 주소에 �
     assert.equal([...html.matchAll(new RegExp('<li data-zzz-boss-card[^>]* id="' + bossId + '">', 'g'))].length, 1);
     assert.ok(html.includes('href="../../../' + bossEncounterPath(bossId, encounterId) + '" hidden data-zzz-current-card'));
   }
-  const shiyu = recommendations.rotations.find(rotation => rotation.mode === 'shiyu-defense');
-  assert.equal(shiyu.encounters.length, 11);
-  for (const encounter of shiyu.encounters) {
+  const positions = html.match(/<details class="zzz-stage-index"[\s\S]*?<\/details>/)[0];
+  assert.ok(positions.indexOf('#sd-20261211-1-front') < positions.indexOf('#sd-20261127-1-front'));
+  const shiyu = recommendations.rotations.filter(rotation => rotation.mode === 'shiyu-defense');
+  for (const encounter of shiyu.flatMap(row => row.encounters)) {
     const href = encounter.bossId ? '../../../' + bossEncounterPath(encounter.bossId, encounter.id) : '#' + encounter.id;
-    assert.ok(html.includes('href="' + href + '"'), href);
+    assert.ok(positions.includes('href="' + href + '"'), href);
     if (!encounter.bossId) assert.ok(html.includes('id="' + encounter.id + '"'), href);
   }
   assert.doesNotMatch(html, /시유5|시유 방어전 5/);

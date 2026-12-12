@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>원신 · Fluffy Archive</title>
-    <meta name="description" content="원신 육성과 파티 가이드">
+    <meta name="description" content="원신 출시 예정 캐릭터와 입문 가이드">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="website">
     <meta property="og:title" content="원신 · Fluffy Archive">
-    <meta property="og:description" content="원신 육성과 파티 가이드">
+    <meta property="og:description" content="원신 출시 예정 캐릭터와 입문 가이드">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/genshin/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/genshin.jpg">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="원신 · Fluffy Archive">
-    <meta name="twitter:description" content="원신 육성과 파티 가이드">
+    <meta name="twitter:description" content="원신 출시 예정 캐릭터와 입문 가이드">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/genshin.jpg">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,8 +226,8 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,26 +262,26 @@
         </div>
         <div class="game-page">
           <section class="visual-catalog registered-catalog" data-game-catalog data-default-kind="character" aria-label="원신 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">캐릭터 육성</button><button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">가이드</button></div>
+      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">출시 예정 캐릭터</button><button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button></div>
       <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="genshin-character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="genshin-character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
     <div class="character-filters" role="group" aria-label="캐릭터 필터"><fieldset class="character-facet"><legend>원소</legend><div class="facet-options" data-character-filter-row="element">
-      <button type="button" data-character-element="cryo" aria-pressed="false"><span>얼음</span></button><button type="button" data-character-element="electro" aria-pressed="false"><span>번개</span></button>
+      <button type="button" data-character-element="cryo" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/cryo.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>얼음</span></button><button type="button" data-character-element="electro" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/electro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>번개</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>무기 종류</legend><div class="facet-options" data-character-filter-row="path">
-      <button type="button" data-character-path="bow" aria-pressed="false"><span>활</span></button><button type="button" data-character-path="claymore" aria-pressed="false"><span>양손검</span></button>
+      <button type="button" data-character-path="bow" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/bow.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>활</span></button><button type="button" data-character-path="claymore" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/claymore.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>양손검</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>성급</legend><div class="facet-options" data-character-filter-row="rarity">
-      <button type="button" data-character-rarity="five" aria-pressed="false"><span>5성</span></button>
+      <button type="button" data-character-rarity="five" aria-pressed="false" aria-label="5성"><span class="character-filter-icon" aria-hidden="true"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span></button>
     </div></fieldset></div>
     <div class="character-results"><p class="result-count" role="status" data-character-count>2명</p>
-      <label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>
+
       <label class="character-sort"><span>정렬</span><select data-character-sort>
-        <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
+
         <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
       </select></label></div>
     <div class="character-grid" data-character-grid><a class="character-tile" href="../../games/genshin/characters/danica/index.html" data-character data-registered-character="danica" data-name="다니카" data-search="다니카|Danica|여왕의 그림자|Danica Postelnitskaya|궁정 하녀장" data-element="electro" data-path="claymore" data-rarity="five" data-release-date="2026-12-16" data-upcoming>
-      <img class="character-portrait" src="../../site/assets/calendar/roster-dec10/genshin-danica.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">다니카</span><span class="character-classification"><span class="character-rank"><span class="character-rank-label">5성</span></span><span class="character-traits"><span class="character-facet-label"><span class="sr-only">원소 </span><span>번개</span></span><span class="character-facet-label"><span class="sr-only">무기 종류 </span><span>양손검</span></span></span></span><small class="character-release">7.3 미출시</small>
+      <img class="character-portrait" src="../../site/assets/calendar/roster-dec10/genshin-danica.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">다니카</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/electro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>번개</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/claymore.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>양손검</span></span></span></span><small class="character-release">7.3 미출시</small>
     </a>
 <a class="character-tile" href="../../games/genshin/characters/anastasya/index.html" data-character data-registered-character="anastasya" data-name="아나스타샤" data-search="아나스타샤|Anastasya|부활한 얼음 왕관|아나스타샤·표도로브나·스네즈나야|Anastasya Feodorovna Snezhnaya|얼음의 여왕|Tsaritsa" data-element="cryo" data-path="bow" data-rarity="five" data-release-date="2026-12-16" data-upcoming>
-      <img class="character-portrait" src="../../site/assets/calendar/roster-dec10/genshin-anastasya.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">아나스타샤</span><span class="character-classification"><span class="character-rank"><span class="character-rank-label">5성</span></span><span class="character-traits"><span class="character-facet-label"><span class="sr-only">원소 </span><span>얼음</span></span><span class="character-facet-label"><span class="sr-only">무기 종류 </span><span>활</span></span></span></span><small class="character-release">7.3 미출시</small>
+      <img class="character-portrait" src="../../site/assets/calendar/roster-dec10/genshin-anastasya.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">아나스타샤</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/cryo.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/genshin/facets/bow.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>활</span></span></span></span><small class="character-release">7.3 미출시</small>
     </a></div>
     <p class="empty-state" data-character-empty hidden>이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.</p></div><div id="catalog-guide" data-view-panel="guide" class="doc-grid">
       <a class="doc-card" href="../../guides/genshin-first-party/index.html">
@@ -297,8 +300,8 @@
         </div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

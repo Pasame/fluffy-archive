@@ -20,11 +20,14 @@ async function verifyZzzLibrary(browser, qaContext, testUrl) {
     try {
       const page = await context.newPage()
       const index = testUrl('games', 'zzz', 'bosses', 'index.html')
-      await page.clock.setFixedTime(new Date('2026-12-19T05:00:00+09:00'))
+      // Test the historical index after all recorded seasons have ended.
+      const lastEnd = Math.max(...rotations.map(r => Date.parse(r.end)).filter(Number.isFinite))
+      await page.clock.setFixedTime(new Date(lastEnd + 1))
       await page.goto(index)
       const links = page.locator('[data-zzz-boss-card] [data-zzz-boss-link]')
       const cards = page.locator('section.zzz-boss:not(.zzz-stage)')
-      const stageIds = rotations.flatMap(r => r.battles.filter(b => b.bossId === null).map(b => b.id))
+      const stageIds = [...rotations].sort((a, b) => Date.parse(b.start) - Date.parse(a.start))
+        .flatMap(r => r.battles.filter(b => b.bossId === null).map(b => b.id))
       assert.deepEqual(await page.locator('section.zzz-stage').evaluateAll(nodes => nodes.map(n => n.id)), stageIds)
       assert.equal(await cards.count(), 0)
       assert.deepEqual(await links.evaluateAll(nodes => nodes.map(n => n.dataset.zzzBossLink)),

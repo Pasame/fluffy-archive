@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -322,18 +325,18 @@
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1206.png" alt="" loading="lazy" width="256" height="256"><strong>소상 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>이미 격파된 적에게 스킬을 쓰면 포인트를 돌려받아 소상 재행동 중 포인트 부담을 줄입니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2747-L2753">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>완·매 결계의 방어력 무시로 소상의 직접 공격과 화합 개척자의 슈퍼 격파를 함께 지원합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L4198-L4204">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(화합) 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>화합 개척자가 첫 스킬에 쓴 포인트를 바로 되돌려 초반 격파에 더 쓸 수 있습니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L7616-L7622">효과 근거 ↗</a></div></details></li></ol>
+        <div class="cost-reason"><p>이미 격파된 적에게 스킬을 쓰면 포인트를 돌려받아 소상 재행동 중 포인트 부담을 줄입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>완·매 결계의 방어력 무시로 소상의 직접 공격과 화합 개척자의 슈퍼 격파를 함께 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(화합) 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>화합 개척자가 첫 스킬에 쓴 포인트를 바로 되돌려 초반 격파에 더 쓸 수 있습니다.</p></div></details></li></ol>
         <details class="cost-more"><summary>이후 투자 1단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/cones/23019.png" alt="" loading="lazy" width="256" height="256"><strong>완·매 전광</strong><small>+0코</small></summary>
-        <div class="cost-reason"><strong>거울 속 지난날의 나 · 1재</strong><p>격파 특수효과 조건을 맞추면 필살기 포인트를 돌려받고, 새 웨이브마다 아군 에너지를 보충합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L2954-L2960">효과 근거 ↗</a></div></details></li></ol></details>
+        <div class="cost-reason"><strong>거울 속 지난날의 나 · 1재</strong><p>격파 특수효과 조건을 맞추면 필살기 포인트를 돌려받고, 새 웨이브마다 아군 에너지를 보충합니다.</p></div></details></li></ol></details>
         <p class="cost-note">네 명 모두 명함부터 0코입니다. 갤러거는 치유와 평타 수급을 맡기고, 슈퍼 격파가 중심이면 완·매 2돌의 공격력보다 파티 포인트와 결계 유지가 우선입니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
-        <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
-        <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
+        <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
+        <p>4성·개척자·상시 5성·금빛 영혼 교환·픽뚫 선택 캐릭터는 모든 돌파 0코. 상점 교환 전광도 모든 재련 0코.</p>
         <p>금빛 영혼 교환 · 히메코, 웰트, 브로냐, 게파드, 클라라, 연경, 백로, 나찰, 완•매, 토파즈&amp;복순이, 로빈, 곽향, 초구<br>별빛 인연의 초대 추가 캐릭터 · 제레, 블레이드, 부현, 운리, 아젠티, 은랑</p>
-        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 편성별 역할과 효과 발동 조건을 고려한 권장안입니다.</p>
-        <p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p></details></section>
+        <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
+      </details></section>
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
@@ -341,12 +344,13 @@
           <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>대상에게 물리 약점이 있을 때 활용. 1돌 스킬 포인트 반환은 이미 격파된 대상에 적용됩니다.</p></details>
           </div>
         </section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary><p>4.7 스킬 대조 · 자료실 편성 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/sushang" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 편성에 사용한 스킬 효과 ↗</a></li></ul></details>
+        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>
+      <p>4.7 스킬 대조 · 자료실 편성 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/sushang" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 편성에 사용한 스킬 효과 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2747-L2753" target="_blank" rel="noopener noreferrer">소상 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L4198-L4204" target="_blank" rel="noopener noreferrer">완·매 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L7616-L7622" target="_blank" rel="noopener noreferrer">개척자(화합) 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L2954-L2960" target="_blank" rel="noopener noreferrer">완·매 전광 ↗</a></li></ul></details>
       </article></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

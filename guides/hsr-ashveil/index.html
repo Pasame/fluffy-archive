@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,7 +262,7 @@
       <p class="profile-role">미끼 → 적 전체 방어력 감소 · 아군 공격에 연동하는 추가 공격</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations">기본 운영</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties">추천 편성</a></nav>
 
       <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
@@ -303,25 +306,25 @@
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>헤르타 상점 · 치확 대안</p><details><summary>효과 자세히</summary><p>저체력 대상 치확과 처치 후 공격력 효과를 확인.</p></details></div>
         </section>
-        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="followup-dps" aria-controls="build-relic-followup-dps build-target-followup-dps" aria-pressed="true">추가 공격 딜러</button><button type="button" data-build-choice="waveflair-support" aria-controls="build-relic-waveflair-support build-target-waveflair-support" aria-pressed="false">웨이브 지원</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-followup-dps" data-build-panel="followup-dps"><p class="set-names">사수에 잠수한 선구자 4 · 질주하는 늑대의 도람 왕조 2</p>
+        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="followup-dps" aria-controls="build-relic-followup-dps build-target-followup-dps" aria-pressed="true">추가 공격 딜러</button><button type="button" data-build-choice="waveflair-support" aria-controls="build-relic-waveflair-support build-target-waveflair-support" aria-pressed="false">웨이브 지원</button><button type="button" data-build-choice="pioneer-city" aria-controls="build-relic-pioneer-city build-target-pioneer-city" aria-pressed="false">선구자 · 도시</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-followup-dps" data-build-panel="followup-dps"><p class="set-names">재와 뼈마저 불사르는 대공 4 · 질주하는 늑대의 도람 왕조 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
-    <img src="../../site/assets/hsr/relics/117_0.png" alt="사수에 잠수한 선구자 · 머리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/115_0.png" alt="재와 뼈마저 불사르는 대공 · 머리" width="128" height="128" loading="lazy">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP</strong>
   </li><li class="relic-piece" data-relic-slot="hands">
     <span class="profile-gear-slot-label">손</span>
-    <img src="../../site/assets/hsr/relics/117_1.png" alt="사수에 잠수한 선구자 · 손" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/115_1.png" alt="재와 뼈마저 불사르는 대공 · 손" width="128" height="128" loading="lazy">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>공격력</strong>
   </li><li class="relic-piece" data-relic-slot="body">
     <span class="profile-gear-slot-label">몸통</span>
-    <img src="../../site/assets/hsr/relics/117_2.png" alt="사수에 잠수한 선구자 · 몸통" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/115_2.png" alt="재와 뼈마저 불사르는 대공 · 몸통" width="128" height="128" loading="lazy">
     <span class="profile-gear-stat-label">주옵션</span>
-    <strong data-relic-main-stat>치명타 확률</strong>
+    <strong data-relic-main-stat>치명타 확률 / 치명타 피해</strong>
   </li><li class="relic-piece" data-relic-slot="feet">
     <span class="profile-gear-slot-label">다리</span>
-    <img src="../../site/assets/hsr/relics/117_3.png" alt="사수에 잠수한 선구자 · 다리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/115_3.png" alt="재와 뼈마저 불사르는 대공 · 다리" width="128" height="128" loading="lazy">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
@@ -342,7 +345,7 @@
       <summary>부위별 예외 보기</summary>
       <dl><div>
         <dt>몸통</dt>
-        <dd data-relic-substat-slots="body">치명타 피해 · 공격력% · 속도</dd>
+        <dd data-relic-substat-slots="body">치명타 확률 (주옵션 제외) · 치명타 피해 (주옵션 제외) · 공격력% · 속도</dd>
       </div><div>
         <dt>다리</dt>
         <dd data-relic-substat-slots="feet">치명타 확률 · 치명타 피해 · 공격력%</dd>
@@ -352,7 +355,7 @@
       </div></dl>
     </details>
   </div>
-        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>대공과 도람에서 공격력·치명타를 확보합니다.</p></details></div><div id="build-relic-waveflair-support" data-build-panel="waveflair-support"><p class="set-names">밤낮의 경계를 나는 매 4 · 생명의 바커 공 2</p>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>추가 공격으로 대공의 공격력과 도람의 추가 공격 피해 보너스를 쌓습니다.</p></details></div><div id="build-relic-waveflair-support" data-build-panel="waveflair-support"><p class="set-names">밤낮의 경계를 나는 매 4 · 생명의 바커 공 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
     <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy">
@@ -401,28 +404,80 @@
       </div></dl>
     </details>
   </div>
-        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>매와 바커공으로 웨이브 편성의 행동 수를 확보합니다.</p></details></div></div></section>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>매와 바커공으로 웨이브 편성의 행동 수를 확보합니다.</p></details></div><div id="build-relic-pioneer-city" data-build-panel="pioneer-city"><p class="set-names">사수에 잠수한 선구자 4 · 천 개의 별이 모인 도시 2</p>
+        <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
+    <span class="profile-gear-slot-label">머리</span>
+    <img src="../../site/assets/hsr/relics/117_0.png" alt="사수에 잠수한 선구자 · 머리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP</strong>
+  </li><li class="relic-piece" data-relic-slot="hands">
+    <span class="profile-gear-slot-label">손</span>
+    <img src="../../site/assets/hsr/relics/117_1.png" alt="사수에 잠수한 선구자 · 손" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력</strong>
+  </li><li class="relic-piece" data-relic-slot="body">
+    <span class="profile-gear-slot-label">몸통</span>
+    <img src="../../site/assets/hsr/relics/117_2.png" alt="사수에 잠수한 선구자 · 몸통" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>치명타 확률 / 치명타 피해</strong>
+  </li><li class="relic-piece" data-relic-slot="feet">
+    <span class="profile-gear-slot-label">다리</span>
+    <img src="../../site/assets/hsr/relics/117_3.png" alt="사수에 잠수한 선구자 · 다리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>속도</strong>
+  </li><li class="relic-piece" data-relic-slot="sphere">
+    <span class="profile-gear-slot-label">구체</span>
+    <img src="../../site/assets/hsr/relics/326_0.png" alt="천 개의 별이 모인 도시 · 구체" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력%</strong>
+  </li><li class="relic-piece" data-relic-slot="rope">
+    <span class="profile-gear-slot-label">매듭</span>
+    <img src="../../site/assets/hsr/relics/326_1.png" alt="천 개의 별이 모인 도시 · 매듭" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력%</strong>
+  </li></ul>
+        <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-relic-substat-priority>치명타 확률 · 치명타 피해 · 공격력% · 속도</p>
+    <details class="profile-substat-details" data-relic-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>몸통</dt>
+        <dd data-relic-substat-slots="body">치명타 확률 (주옵션 제외) · 치명타 피해 (주옵션 제외) · 공격력% · 속도</dd>
+      </div><div>
+        <dt>다리</dt>
+        <dd data-relic-substat-slots="feet">치명타 확률 · 치명타 피해 · 공격력%</dd>
+      </div><div>
+        <dt>구체 · 매듭</dt>
+        <dd data-relic-substat-slots="sphere rope">치명타 확률 · 치명타 피해 · 속도</dd>
+      </div></dl>
+    </details>
+  </div>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>추가 공격 후 2턴 동안 공격력 +24%. 적이 처치되면 아군의 치명타 피해가 12% 증가합니다.</p></details></div></div></section>
         <section class="visual-section" id="targets">
           <h2>목표 스탯(이잘키)</h2>
-          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="followup-dps" aria-controls="build-relic-followup-dps build-target-followup-dps" aria-pressed="true">추가 공격 딜러</button><button type="button" data-build-choice="waveflair-support" aria-controls="build-relic-waveflair-support build-target-waveflair-support" aria-pressed="false">웨이브 지원</button></div><div id="build-target-followup-dps" data-build-panel="followup-dps"><ul class="build-conditions" aria-label="세팅 조건"><li>종결 명함·전광</li></ul>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="followup-dps" aria-controls="build-relic-followup-dps build-target-followup-dps" aria-pressed="true">추가 공격 딜러</button><button type="button" data-build-choice="waveflair-support" aria-controls="build-relic-waveflair-support build-target-waveflair-support" aria-pressed="false">웨이브 지원</button><button type="button" data-build-choice="pioneer-city" aria-controls="build-relic-pioneer-city build-target-pioneer-city" aria-pressed="false">선구자 · 도시</button></div><div id="build-target-followup-dps" data-build-panel="followup-dps">
       <p class="build-summary">대공과 도람에서 공격력·치명타를 확보합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">애쉬베일 추가 공격 딜러 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-followup-dps-stat-row-1"><th scope="row" id="build-followup-dps-stat-row-1-label">공격력</th><td id="build-followup-dps-stat-row-1-value" data-tier="추천 스탯">3400</td><td id="build-followup-dps-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-followup-dps-stat-row-1-final" data-tier="종결">3600</td></tr><tr id="build-followup-dps-stat-row-2"><th scope="row" id="build-followup-dps-stat-row-2-label">속도</th><td id="build-followup-dps-stat-row-2-value" data-tier="추천 스탯">134+</td><td id="build-followup-dps-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-followup-dps-stat-row-2-final" data-tier="종결">134</td></tr><tr id="build-followup-dps-stat-row-3"><th scope="row" id="build-followup-dps-stat-row-3-label">치명타 확률</th><td id="build-followup-dps-stat-row-3-value" data-tier="추천 스탯">100%</td><td id="build-followup-dps-stat-row-3-nearFinal" data-tier="준종결">—</td><td id="build-followup-dps-stat-row-3-final" data-tier="종결">100%</td></tr><tr id="build-followup-dps-stat-row-4"><th scope="row" id="build-followup-dps-stat-row-4-label">치명타 피해</th><td id="build-followup-dps-stat-row-4-value" data-tier="추천 스탯">120%</td><td id="build-followup-dps-stat-row-4-nearFinal" data-tier="준종결">—</td><td id="build-followup-dps-stat-row-4-final" data-tier="종결">160%</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>별도 준종결 목표는 확인되지 않았습니다. 종결 표는 기본적으로 명함·전용 광추 기준입니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-6">붕스 세팅정리 · 종결 (2026-11-27 확인)</a></p></details>
-</div><div id="build-target-waveflair-support" data-build-panel="waveflair-support"><ul class="build-conditions" aria-label="세팅 조건"><li>웨이브 편성</li></ul>
+    <caption class="sr-only">애쉬베일 추가 공격 딜러 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
+    <tbody><tr id="build-followup-dps-stat-row-1"><th scope="row" id="build-followup-dps-stat-row-1-label">공격력</th><td id="build-followup-dps-stat-row-1-value" data-tier="권장">3400</td><td id="build-followup-dps-stat-row-1-final" data-tier="종결">3600</td></tr><tr id="build-followup-dps-stat-row-2"><th scope="row" id="build-followup-dps-stat-row-2-label">속도</th><td id="build-followup-dps-stat-row-2-value" data-tier="권장">134+</td><td id="build-followup-dps-stat-row-2-final" data-tier="종결">134</td></tr><tr id="build-followup-dps-stat-row-3"><th scope="row" id="build-followup-dps-stat-row-3-label">치명타 확률</th><td id="build-followup-dps-stat-row-3-value" data-tier="권장">100%</td><td id="build-followup-dps-stat-row-3-final" data-tier="종결">100%</td></tr><tr id="build-followup-dps-stat-row-4"><th scope="row" id="build-followup-dps-stat-row-4-label">치명타 피해</th><td id="build-followup-dps-stat-row-4-value" data-tier="권장">120%</td><td id="build-followup-dps-stat-row-4-final" data-tier="종결">160%</td></tr></tbody>
+  </table>
+      </div><div id="build-target-waveflair-support" data-build-panel="waveflair-support"><ul class="build-conditions" aria-label="세팅 조건"><li>웨이브 편성</li></ul>
       <p class="build-summary">매와 바커공으로 웨이브 편성의 행동 수를 확보합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">애쉬베일 웨이브 지원 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-waveflair-support-stat-row-1"><th scope="row" id="build-waveflair-support-stat-row-1-label">속도</th><td id="build-waveflair-support-stat-row-1-value" data-tier="추천 스탯">168</td><td id="build-waveflair-support-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-waveflair-support-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-waveflair-support-stat-row-2"><th scope="row" id="build-waveflair-support-stat-row-2-label">치명타 확률</th><td id="build-waveflair-support-stat-row-2-value" data-tier="추천 스탯">100%</td><td id="build-waveflair-support-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-waveflair-support-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>별도 준종결 목표는 확인되지 않았습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
-</div>
-
+    <caption class="sr-only">애쉬베일 웨이브 지원 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-waveflair-support-stat-row-1"><th scope="row" id="build-waveflair-support-stat-row-1-label">속도</th><td id="build-waveflair-support-stat-row-1-value" data-tier="권장">168</td><td id="build-waveflair-support-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-waveflair-support-stat-row-2"><th scope="row" id="build-waveflair-support-stat-row-2-label">치명타 확률</th><td id="build-waveflair-support-stat-row-2-value" data-tier="권장">100%</td><td id="build-waveflair-support-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
+  </table>
+      </div><div id="build-target-pioneer-city" data-build-panel="pioneer-city">
+      <p class="build-summary">디버프를 유지하고 적을 처치할 수 있는 추가 공격 파티에서 사용합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">애쉬베일 선구자 · 도시 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-pioneer-city-stat-row-1"><th scope="row" id="build-pioneer-city-stat-row-1-label">공격력</th><td id="build-pioneer-city-stat-row-1-value" data-tier="권장">3400</td><td id="build-pioneer-city-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-pioneer-city-stat-row-2"><th scope="row" id="build-pioneer-city-stat-row-2-label">속도</th><td id="build-pioneer-city-stat-row-2-value" data-tier="권장">134+</td><td id="build-pioneer-city-stat-row-2-final" data-tier="종결">—</td></tr><tr id="build-pioneer-city-stat-row-3"><th scope="row" id="build-pioneer-city-stat-row-3-label">치명타 확률</th><td id="build-pioneer-city-stat-row-3-value" data-tier="권장">100%</td><td id="build-pioneer-city-stat-row-3-final" data-tier="종결">—</td></tr><tr id="build-pioneer-city-stat-row-4"><th scope="row" id="build-pioneer-city-stat-row-4-label">치명타 피해</th><td id="build-pioneer-city-stat-row-4-value" data-tier="권장">120%</td><td id="build-pioneer-city-stat-row-4-final" data-tier="종결">—</td></tr></tbody>
+  </table>
+      </div>
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -434,7 +489,6 @@
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1504_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       </span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>내구 높은 대상을 미끼로 지정. 아군이 미끼를 때리면 추가 공격과 탐닉을 확보하고 필살기로 강화 발동.</p><h3>행적 육성 순서</h3><p>전투 스킬 → 특성·필살기 → 일반 공격. 승급 2단계 탐닉 및 6단계 팀 추가 공격 치피.</p></details>
-          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
@@ -459,13 +513,13 @@
       <strong>제레</strong><span>은랑 대체 · 대체 후보 3명</span>
       <span class="pinned-party-roster">제레 · 애쉬베일 · 스파클 · 부현</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 게임 데이터 · Prydwen 개별 빌드</p>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/ashveil" target="_blank" rel="noopener noreferrer">Prydwen · 애쉬베일 빌드와 파티 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 스킬과 승격 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 승급 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 성혼 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A106:P109" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 추가 공격 딜러 · 목표 스탯 · 웨이브 지원</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A51:F54" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 추가 공격 딜러</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/ashveil" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 게임 데이터 · Prydwen 개별 빌드</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/ashveil" target="_blank" rel="noopener noreferrer">Prydwen · 애쉬베일 빌드와 파티 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 스킬과 승격 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 승급 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 성혼 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A106:P109" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A51:F54" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/ashveil" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

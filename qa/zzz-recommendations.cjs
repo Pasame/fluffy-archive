@@ -46,9 +46,10 @@ function buildPages(variant) {
   try {
     fs.mkdirSync(site);
     const catalog = require('../site/zzz-catalog-assets.json');
-    // Five equipment images are shared with the calendar. Mirror every real catalog path.
+    // Mirror catalog artwork and the announced cones validated by the shared site build.
     const files = new Set(catalogAssetKinds
       .flatMap(kind => Object.values(catalog[kind]).map(asset => asset.path)));
+    for (const cone of Object.values(require('../site/hsr-upcoming-assets.json').cones)) files.add(cone.path);
     for (const relative of files) {
       assert.ok(relative.startsWith('site/assets/') && !relative.includes('\\') && path.posix.normalize(relative) === relative);
       const destination = path.join(work, relative);
@@ -157,11 +158,18 @@ async function verifyRotationBoundary(browser, pages) {
     await page.evaluate(() => { window.verifiedSameDocument = true; });
     await page.clock.runFor(500);
     assert.deepEqual(await ids(), ['da-20261202-trial-1', 'da-20261202-trial-3', 'da-20261202-despair-1']);
-    assert.ok(await future.isHidden());
+    assert.ok(await future.isVisible());
     assert.ok(await noCurrent.isHidden());
     assert.ok(await page.evaluate(() => window.verifiedSameDocument));
-    const end = new Date('2026-12-18T05:00:00+09:00');
-    await page.clock.fastForward(end.getTime() - before.getTime() - 500);
+    const start = new Date('2026-12-11T05:00:00+09:00');
+    await page.clock.fastForward(start.getTime() - before.getTime() - 500);
+    assert.deepEqual(await ids(), ['sd-20261211-5-1', 'da-20261202-trial-1', 'da-20261202-trial-3', 'da-20261202-despair-1']);
+    assert.ok(await future.isHidden());
+    const assaultEnd = new Date('2026-12-18T05:00:00+09:00');
+    await page.clock.fastForward(assaultEnd.getTime() - start.getTime());
+    assert.deepEqual(await ids(), ['sd-20261211-5-1']);
+    const end = new Date('2026-12-25T05:00:00+09:00');
+    await page.clock.fastForward(end.getTime() - assaultEnd.getTime());
     assert.ok(await current.isHidden());
     assert.ok(await noCurrent.isVisible());
     assert.ok(await history.isVisible());

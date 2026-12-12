@@ -32,8 +32,8 @@ function fixture() {
     ],
     stats: [
       {
-        profileId: 'speed', name: '스탯 A', recommended: '1–2', nearFinal: '3', final: '4',
-        annotations: { recommended: '추천 조건', nearFinal: '발동 기준 · 별도 발동 조건', final: '출처가 제시한 상한' }, sources: [source],
+        profileId: 'speed', name: '스탯 A', recommended: '1–2', final: '4',
+        annotations: { recommended: '추천 조건', final: '출처가 제시한 상한' }, sources: [source],
       },
       { profileId: 'damage', name: '스탯 B', final: '3–4', condition: '출처가 명시한 공통 조건', annotations: { final: '별도 최종 조건' }, sources: [source] },
       { name: '공통 스탯', recommended: '1', condition: '공통 스탯 조건', sources: [source] },
@@ -197,7 +197,7 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   const sections = ['w-engines', 'drive-discs', 'setup', 'mindscape', 'recommended-teams'];
   assert.deepEqual([...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]), sections);
   const toc = html.match(/<nav class="profile-nav zzz-profile-nav"[^>]*>(.*?)<\/nav>/s)[1];
-  const links = [...toc.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)].map(([, id, label]) => [id, label]);
+  const links = [...toc.matchAll(/<a href="#([^"]+)"(?: aria-label="([^"]+)")?>([^<]+)<\/a>/g)].map(([, id, name, label]) => [id, name || label]);
   assert.deepEqual(links, [
     ['w-engines', '추천 W-엔진'], ['drive-discs', '추천 드라이브 디스크'], ['setup', '목표 스탯(이잘키)'],
     ['zzz-profile-operations', '기본 운영'], ['mindscape', '형상 시네마'], ['recommended-teams', '추천 편성'],
@@ -230,18 +230,16 @@ test('목표 스탯 각주는 공통과 단계별 조건이 맞는 칸에만 나
   const html = render(profile);
   const speedPanel = html.slice(html.indexOf('id="target-speed"'), html.indexOf('id="target-damage"'));
   const damagePanel = html.slice(html.indexOf('id="target-damage"'), html.indexOf('id="zzz-profile-operations"'));
-  assert.match(speedPanel, /<th scope="row">스탯 A<\/th>/);
-  assert.match(speedPanel, /<td data-tier="추천"><span class="zzz-stat-value">1–2[\s\S]*?href="#zzz-target-speed-stat-note-1"/);
-  assert.match(speedPanel, /<td data-tier="준종결"><span class="zzz-stat-value">3[\s\S]*?발동 기준 · 별도 발동 조건/);
-  assert.match(speedPanel, /<td data-tier="종결"><span class="zzz-stat-value">4[\s\S]*?aria-label="스탯 A · 종결 각주 3"/);
-  assert.match(speedPanel, /id="zzz-target-speed-stat-note-3" tabindex="-1"><strong>스탯 A · 종결<\/strong> 출처가 제시한 상한 <a href="#zzz-target-speed-stat-ref-3"/);
-  assert.match(damagePanel, /<th scope="row"><span class="zzz-stat-value">스탯 B[\s\S]*?출처가 명시한 공통 조건[\s\S]*?<\/th>/);
-  assert.match(damagePanel, /<td data-tier="추천">—<\/td><td data-tier="준종결">—<\/td><td data-tier="종결"><span class="zzz-stat-value">3–4/);
-  for (const panel of [speedPanel, damagePanel]) assert.match(panel, /href="#profile-source-list">목표 스탯 출처/);
+  assert.match(speedPanel, /<th scope="row"[^>]*>스탯 A<\/th>/);
+  assert.match(speedPanel, /data-tier="권장"><span class="stat-annotated">1–2[\s\S]*?href="#zzz-target-speed-stat-note-1"/);
+  assert.match(speedPanel, /data-tier="종결"><span class="stat-annotated">4[\s\S]*?aria-label="스탯 A · 종결 각주 2"/);
+  assert.match(speedPanel, /id="zzz-target-speed-stat-note-2" tabindex="-1"><strong>스탯 A · 종결<\/strong> 출처가 제시한 상한 <a href="#zzz-target-speed-stat-ref-2"/);
+  assert.match(damagePanel, /<th scope="row"[^>]*><span class="stat-annotated">스탯 B[\s\S]*?출처가 명시한 공통 조건[\s\S]*?<\/th>/);
+  assert.match(damagePanel, /data-tier="권장">—<\/td><td [^>]*data-tier="종결"><span class="stat-annotated">3–4/);
+  for (const panel of [speedPanel, damagePanel]) assert.doesNotMatch(panel, /준종결|목표 스탯 출처|href="#profile-source/);
   assert.equal((html.match(/href="https:\/\/example\.com\/build"/g) || []).length, 1);
-  for (const scope of ['육성 개요', '목표 스탯 · 세팅 A · 스탯 A', '목표 스탯 · 세팅 B · 스탯 B', '형상 시네마 · M2']) {
-    assert.ok(html.includes(scope), scope);
-  }
+  const footer = html.split('id="profile-source-list"')[1];
+  for (const scope of ['육성 개요', '목표 스탯', '형상 시네마']) assert.ok(footer.includes(scope), scope);
   const ids = [...html.matchAll(/ id="(zzz-target-[^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, id] of html.matchAll(/href="#(zzz-target-[^"]+)"/g)) assert.ok(ids.includes(id), id);
@@ -251,8 +249,8 @@ test('한 단계와 완전히 같은 공통 조건만 스탯명에서 반복하�
   const data = fixture();
   data.profiles[0].stats[0].condition = data.profiles[0].stats[0].annotations.recommended;
   const html = render(loadAgentProfiles({ roster, docs, data }).get(agent.id));
-  assert.match(html, /<th scope="row">스탯 A<\/th>/);
-  assert.match(html, /스탯 A · 추천<\/strong> 추천 조건/);
+  assert.match(html, /<th scope="row"[^>]*>스탯 A<\/th>/);
+  assert.match(html, /스탯 A · 권장<\/strong> 추천 조건/);
   assert.match(html, /<strong>공통 스탯<\/strong> 공통 스탯 조건/);
 });
 
@@ -264,8 +262,10 @@ test('출시 적용 범위와 계산 여부는 해당 값 옆에만 표시하고
     prefix: '../../../../', escape, skillBook: books,
   });
   const kafka = agentHtml('1651');
-  assert.match(kafka, /초당 2\.88[^<]*[\s\S]*?<small class="stat-value-context">추가 능력 상한<\/small><small class="calculated-stat">출시 전 자체 계산<\/small>/);
-  assert.match(kafka, /실전 종결 범위는 아직 확인되지 않았습니다/);
+  assert.match(kafka, /<td colspan="2" class="stat-trigger">초당 <span class="stat-annotated">2\.88[\s\S]*?<small class="calculated-stat">출시 전 자체 계산<\/small>/);
+  assert.match(kafka, /지원 또는 다른 이상[\s\S]*?상한 \+140/);
+  assert.doesNotMatch(kafka, /data-tier="(권장|종결)"/);
+  assert.match(kafka, /id="disc-preview"[\s\S]*?자유의 블루스[\s\S]*?달빛 기사의 칭송/);
   const ben = agentHtml('1121');
   assert.match(ben, /href="\?disc=counter#setup">반격 피해 목표 스탯 보기/);
   assert.match(ben, /id="target-counter"[\s\S]*?1,400–2,600\+/);
@@ -278,14 +278,13 @@ test('출시 적용 범위와 계산 여부는 해당 값 옆에만 표시하고
 test('출처가 있는 각주라도 값 없는 단계, 빈 설명, 알 수 없는 단계 키에 연결할 수 없다', () => {
   for (const [annotations, error] of [
     [{ recommended: '추천 값이 공란이다.' }, /값이 없는 단계/],
-    [{ nearFinal: '준종결 값이 대시다.' }, /값이 없는 단계/],
+    [{ nearFinal: '삭제된 단계' }, /권장·종결 단계만/],
     [{ final: '   ' }, /각주 설명/],
-    [{ unofficial: '알 수 없는 단계' }, /추천·준종결·종결 단계만/],
+    [{ unofficial: '알 수 없는 단계' }, /권장·종결 단계만/],
     [[], /각주 객체/],
   ]) {
     const data = fixture();
     const row = data.profiles[0].stats[1];
-    row.nearFinal = '—';
     row.annotations = annotations;
     assert.throws(() => loadAgentProfiles({ roster, docs, data }), error);
   }
@@ -485,7 +484,10 @@ test('Cloud 원본의 모든 출시 ID·엔진·디스크·형상과 해당 이�
   assert.match(html, /class="character-rank-label">전용 등급 \(∞\)<\/span>/);
   assert.match(html, /class="zzz-rank-note">[^<]*내부 분류는 S입니다\.<\/p>/);
   const lastStage = html.split('data-mindscape="6"')[1].split('</summary>')[0];
-  assert.match(lastStage, /M6<\/span><span>여명의 샛별<\/span>[\s\S]*효과 미공개/);
+  assert.match(lastStage, /M6<\/span><span>파티가 오염을 일으키면 첨예 1스택/);
+  assert.match(html.split('data-mindscape="6"')[1], /<strong>여명의 샛별<\/strong>/);
+  assert.doesNotMatch(lastStage, /효과 미공개/);
+  assert.match(html.split('data-mindscape="6"')[1], /공격력의 510%.*그로기를 3초 연장/);
   assert.doesNotMatch(lastStage, /recommend-tag/);
   const ben = roster.agents.find(agent => agent.name === '벤 비거');
   const benHtml = agentProfilePage({ agent: ben, profile: profiles.get(ben.id), prefix: '../../../../', escape });

@@ -133,11 +133,21 @@ test('KST 개방을 포함하고 종료를 제외하며 최신 시유·시련을
   assert.notEqual(older.id, trial.id);
   assert.equal(activeRotation(data.rotations, 'trial', trial.start).id, trial.id);
   assert.equal(activeRotation(data.rotations, 'trial', trial.end - 1).id, trial.id);
-  assert.equal(activeRotation(data.rotations, 'shiyu', shiyu.end), undefined);
+  const next = activeRotation(data.rotations, 'shiyu', shiyu.end);
+  assert.equal(next.id, 'zzz-34-shiyu-defense-20261211');
+  assert.deepEqual(next.rooms.map(room => room.id), ['sd-20261211-5-1', 'sd-20261211-5-2', 'sd-20261211-5-3']);
+  const { picks } = solveRotation(next);
+  assert.deepEqual(picks.map(({ team }) => team.id), ['sunbringer-rina-robin', 'phoenix-triple', 'severian-roxy']);
+  assert.equal(new Set(picks.flatMap(pick => pick.team.members)).size, 9);
+  assert.equal(new Set(picks.map(pick => pick.bangboo.id)).size, 3);
+  assert.ok(picks.every(pick => pick.team.direct && pick.team.evidence === '실전 기록'));
+  assert.equal(activeRotation(data.rotations, 'shiyu', next.end - 1), next);
+  assert.equal(activeRotation(data.rotations, 'shiyu', next.end), undefined);
   assert.equal(activeRotation(data.rotations, 'trial', trial.end), undefined);
   assert.equal(nextBoundary(data.rotations, now), shiyu.end);
   assert.equal(nextBoundary(data.rotations, shiyu.end), trial.end);
-  assert.equal(nextBoundary(data.rotations, trial.end), Infinity);
+  assert.equal(nextBoundary(data.rotations, trial.end), next.end);
+  assert.equal(nextBoundary(data.rotations, next.end), Infinity);
   const collision = { ...trial, id: 'newer', start: trial.start + 1, end: trial.end - 1 };
   assert.equal(activeRotation([...data.rotations, collision], 'trial', now).id, 'newer');
   assert.equal(activeRotation([...data.rotations, collision], 'trial', collision.end).id, trial.id);
@@ -156,7 +166,8 @@ test('보스 목록의 현재 줄과 출현 기록 사이에만 조합판과 유
   assert.match(html, /data-zzz-room-toggle aria-expanded="false" aria-controls="zzz-room-planner-body">세 방 함께 짜기/);
   assert.match(html, /id="zzz-room-planner-body" data-zzz-room-body hidden/);
   assert.match(html, /위험한 강습전<\/button>/);
-  assert.match(html, /이번 회차의 시련에서 9★/);
+  assert.match(html, /시련 9★ 달성 시 개방/);
+  assert.match(html, /data-zzz-room-sources hidden><summary>선택 편성 출처/);
   assert.match(html, /role="status" aria-atomic="true"/);
   assert.ok(!bossDetailPage({ ...options, bossId: 'newborn-chain' }).includes('data-zzz-room-planner'));
 });
@@ -182,6 +193,7 @@ function createPlanner({ input = data, clock = now, storage = new Map(), history
     focus() { focused = this; }
     scrollIntoView() { scrolled = this; }
     querySelectorAll(selector) {
+      if (selector === 'ul') return childrenOf(this).filter(node => node.tagName === selector);
       const dataName = selector.slice(6, -1).replace(/-([a-z])/g, (_, char) => char.toUpperCase());
       return childrenOf(this).filter(node => Object.hasOwn(node.dataset, dataName));
     }
@@ -207,7 +219,9 @@ function createPlanner({ input = data, clock = now, storage = new Map(), history
   const period = add('zzzRoomPeriod'), title = add('zzzRoomTrialTitle');
   const live = add('zzzRoomStatus'), rooms = add('zzzRoomRooms'), despair = add('zzzRoomDespair');
   const despairContent = add('zzzRoomDespairContent');
-  body.append(shiyuMode, trialMode, period, title, live, rooms, despair);
+  const sources = add('zzzRoomSources');
+  sources.append(new Element('ul'));
+  body.append(shiyuMode, trialMode, period, title, live, rooms, despair, sources);
   despair.append(despairContent);
   root.replaceChildren(payload, toggle, body);
   const doc = new Element('document');
@@ -227,7 +241,7 @@ function createPlanner({ input = data, clock = now, storage = new Map(), history
   });
   const controls = name => root.querySelectorAll('[data-zzz-room-control]').find(child => child.dataset.zzzRoomControl === name);
   const roomTeam = number => rooms.children[number - 1].dataset.zzzPlannerTeam;
-  return { root, body, toggle, period, live, rooms, despair, despairContent, title, controls, roomTeam,
+  return { root, body, toggle, period, live, rooms, despair, despairContent, sources, title, controls, roomTeam,
     shiyuMode, trialMode, win, location, historyApi, storage,
     get focused() { return focused; }, get timer() { return timer; }, get scrolled() { return scrolled; },
     flushFrame() { frame?.(); frame = undefined; }, markTime(next) { clock = next; timer?.fn(); },
@@ -268,6 +282,19 @@ test('기본 접힘, 직접 주소, 전투 상세에서 복귀할 때 공개 상
   assert.equal(elsewhere.body.hidden, false);
 });
 
+test('열어 둔 시유 편성은 12월 11일 05시부터 이전 고정을 해제하고 새 세 방으로 바뀐다', () => {
+  const ui = createPlanner({ hash: '#zzz-room-planner' });
+  const select = ui.controls('select-1');
+  select.value = 'severian-norma';
+  select.trigger('change');
+  assert.equal(ui.roomTeam(1), 'severian-norma');
+  ui.markTime(shiyu.end);
+  assert.equal(ui.controls('select-1').value, '');
+  assert.deepEqual([1, 2, 3].map(ui.roomTeam), ['sunbringer-rina-robin', 'phoenix-triple', 'severian-roxy']);
+  assert.equal(ui.body.hidden, false);
+  assert.match(ui.period.textContent, /2026-12-11 05:00 ~ 2026-12-25 05:00 KST/);
+});
+
 test('현재 모드, 고정·해제, 초점, 시련과 절망의 독립 및 열린 화면의 회차 종료를 확인한다', () => {
   const ui = createPlanner({ hash: '#zzz-room-planner' });
   ui.flushFrame();
@@ -275,11 +302,17 @@ test('현재 모드, 고정·해제, 초점, 시련과 절망의 독립 및 열�
   assert.equal(shiyuMode.attributes['aria-pressed'], 'true');
   assert.equal(roomTeam(1), 's0-aftershock');
   assert.ok(despair.hidden && title.hidden);
+  const sourceUrls = () => ui.sources.querySelector('ul').children.map(li => li.children[0].href);
+  const shiyuSources = sourceUrls();
+  assert.ok(!ui.sources.hidden && shiyuSources.length && shiyuSources.every(url => /^https:/.test(url)));
+  assert.equal(shiyuSources.length, new Set(shiyuSources).size);
+  assert.equal(rooms.querySelectorAll('[data-zzz-room-evidence]').some(details => details.children.some(child => child.tagName === 'a')), false);
   trialMode.trigger('click');
   assert.ok(!despair.hidden && !title.hidden);
   assert.equal(rooms.children.length, 3);
   assert.match(period.textContent, /3\.4 · 제1기 · 2026-12-02 05:00 ~ 2026-12-18 05:00 KST/);
   assert.equal(roomTeam(1), 'claret-norma');
+  assert.notDeepEqual(sourceUrls(), shiyuSources);
   const chooseDespair = controls('select-despair');
   chooseDespair.focus();
   chooseDespair.value = 'phoenix-triple';
@@ -338,5 +371,5 @@ test('절망 추천 없음과 절망 보스 미등록을 구분하고 시련 세
   ui.trialMode.trigger('click');
   assert.equal(ui.root.dataset.zzzRoomResult, 'ready');
   assert.equal(ui.despair.dataset.zzzRoomDespairResult, 'no-encounter');
-  assert.match(ui.despairContent.children[0].textContent, /절망 보스가 등록되지 않았습니다/);
+  assert.match(ui.despairContent.children[0].textContent, /^이번 회차 절망 정보 없음$/);
 });

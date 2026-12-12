@@ -25,7 +25,7 @@ const games = [
   {
     id: 'hsr',
     name: '붕괴: 스타레일',
-    short: 'HSR',
+    short: 'HSR', compact: '붕스',
     subtitle: '별을 잇는 여행',
     color: 'violet',
     official: 'https://hsr.hoyoverse.com/ko-kr/',
@@ -33,7 +33,7 @@ const games = [
   {
     id: 'zzz',
     name: '젠레스 존 제로',
-    short: 'ZZZ',
+    short: 'ZZZ', compact: '젠존제',
     subtitle: '뉴에리두의 일상',
     color: 'orange',
     official: 'https://zenless.hoyoverse.com/ko-kr/main',
@@ -110,6 +110,7 @@ function buildArchive(root, art) {
   const hsrRoster = JSON.parse(fs.readFileSync(path.join(root, 'site/hsr-roster.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
   const partyGroups = JSON.parse(fs.readFileSync(path.join(root, 'site/party-groups.json'), 'utf8'));
+  const previewCones = require('./hsr-upcoming-assets.json').cones;
   const visual = createVisuals({ profiles, assets, docs, escape, partyGroups, skillBook: hsrSkillBook });
   const ids = new Set();
   const partyKeys = new Set();
@@ -370,8 +371,8 @@ ${toolAssets}  </head>
     <main id="main" tabindex="-1">${body}${squadScripts}</main>
     <footer class="site-footer">
       <a class="footer-brand" href="${prefix}index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>`;
@@ -400,19 +401,17 @@ ${toolAssets}  </head>
   }
 
   const gameCards = games.map(game => `
-    <a class="game-card ${game.color}" href="games/${game.id}/index.html">
+    <a class="game-card ${game.color}" href="games/${game.id}/index.html" aria-label="${escape(game.name)}">
       <img class="game-cover" src="${escape(game.image)}" alt="" width="54" height="54">
-      <span><strong>${game.name}</strong><small>${game.short}</small></span>
-      <span class="arrow" aria-hidden="true">↗</span>
+      <strong><span class="game-full">${game.name}</span>${game.compact ? `<span class="game-abbr" aria-hidden="true">${game.compact}</span>` : ''}</strong>
     </a>`).join('');
   const heroArt = `
     <img class="hero-raccoon" src="site/raccoon.png" alt="카메라를 든 너구리" width="493" height="645">
     <img class="evanescia-sticker" src="${art['char-eva']}" alt="에바네시아" width="80" height="80">`;
 
   const redeemCodes = JSON.parse(fs.readFileSync(path.join(root, 'site/redeem-codes.json'), 'utf8'));
-  const shortGameNames = { hsr: '붕스', zzz: '젠존제' };
   const codeFilters = games.map((game, index) => {
-    const short = shortGameNames[game.id];
+    const short = game.compact;
     const label = short ? `<span class="code-game-name">${escape(game.name)}</span><span class="code-game-short">${short}</span>` : escape(game.name);
     return `<button type="button" data-code-filter="${game.id}" aria-pressed="${index === 0}" aria-controls="redeem-code-list" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" alt="" width="20" height="20">${label}</button>`;
   }).join('');
@@ -449,9 +448,7 @@ ${toolAssets}  </head>
     body: `
       <section class="home-hero">
         <div class="hero-copy">
-          <p class="eyebrow">복슬복슬호 자료실</p>
-          <h1>좋아하는 게임의 <br>다음 한 걸음.</h1>
-          <p class="hero-description">오늘의 일정, 캐릭터 육성, 추천 파티.</p>
+          <h1>복슬복슬호 자료실</h1>
           <form class="search-box" action="search/index.html" role="search">
             <label class="sr-only" for="home-search">가이드와 도구 검색</label>
             <input id="home-search" type="search" name="q" placeholder="캐릭터, 파티, 도구 검색" maxlength="120">
@@ -465,12 +462,12 @@ ${toolAssets}  </head>
         </div>
         <div class="hero-visual">
           ${heroArt}
-          <span class="hero-stamp" aria-hidden="true">FLUFFY<br>ARCHIVE <span>✦</span></span>
         </div>
       </section>
       <section id="games" class="home-section home-game-links">
-        <div class="section-heading">
+        <div class="section-heading horizontal">
           <h2>게임 자료실</h2>
+          <a class="text-link" href="search/index.html">전체 검색 <span aria-hidden="true">→</span></a>
         </div>
         <div class="game-grid">${gameCards}</div>
         <details class="home-codes" id="redeem-codes" hidden>
@@ -489,16 +486,6 @@ ${toolAssets}  </head>
       <section id="tools" class="home-section">
         <div class="section-heading"><h2>게임 도구</h2></div>
         <div class="doc-grid">${archiveTools.map(tool => card(tool, '')).join('')}</div>
-      </section>
-      <section class="home-section">
-        <div class="section-heading horizontal">
-          <div>
-            <p class="eyebrow">한 장씩 쌓아가는 기록</p>
-            <h2>먼저 읽어보세요</h2>
-          </div>
-          <a class="text-link" href="search/index.html">전체 가이드 <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="doc-grid">${docs.slice(0, 3).map(doc => card(doc, '')).join('')}</div>
       </section>`,
   }));
 
@@ -511,7 +498,8 @@ ${toolAssets}  </head>
 
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
-      description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드' : `${game.name} 육성과 파티 가이드`,
+      description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드' : isStarRail
+        ? '붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기' : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
       pageStyles: hasAgents ? zzzCatalogStyles : '',
       catalogGame: game.id,
       canonicalPath: `games/${game.id}/index.html`,
@@ -677,14 +665,24 @@ ${toolAssets}  </head>
       </section>` : '';
 
     if (preview) {
-      const navigation = doc.sections.map((section, index) => ({ id: `section-${index + 1}`, label: section.title }));
+      const navigation = doc.sections.map((section, index) => ({ id: `section-${index + 1}`, label: escape(section.title) }));
+      const cone = previewCones[preview.coneId];
+      if (preview.coneId && (!cone || cone.characterId !== preview.characterId || !fs.existsSync(path.join(root, cone.path)))) {
+        throw new Error(`예고 광추 연결 오류: ${doc.id}`);
+      }
+      if (cone) navigation.push({ id: 'preview-cone', label: '전용 광추' });
       write(`guides/${doc.id}/index.html`, layout({
         title: doc.title, description: doc.summary, canonicalPath: `guides/${doc.id}/index.html`,
         ogImage: representativeImage(doc, true), ogType: 'article', prefix: '../../', active: 'games', catalogGame: doc.game,
         body: `<article class="character-guide"><a class="back-link" data-catalog-return href="../../games/${doc.game}/index.html?view=character">← 캐릭터 육성</a>
           ${visual.characterPreviewHeading(doc, '../../')}
-          <p class="profile-stat-condition">${escape(preview.version)} 버전 미출시 · 육성 정보 공개 대기</p>
           ${profileNavigation(navigation)}<div class="visual-article character-guide-sections">${sections}
+          ${cone ? `<section id="preview-cone" class="visual-section">
+            <h2>전용 광추</h2>
+            <div class="weapon-identity"><img src="../../${escape(cone.path)}" width="60" height="68" alt="">
+              <div class="weapon-copy"><strong>${escape(cone.name)}</strong>
+                <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="${cone.rarity}성">${'★'.repeat(cone.rarity)}</span>세월의 응고</span></div></div>
+          </section>` : ''}
           <details class="article-sources"><summary>출처와 확인 범위</summary><p>${escape(doc.basis)}</p><ul>${sources}</ul></details></div></article>${relatedSection}`,
       }));
       continue;
@@ -699,13 +697,12 @@ ${toolAssets}  </head>
       catalogGame: doc.game,
       body: `
         <div class="article-header">
-          <a class="back-link" data-catalog-return href="../../games/${doc.game}/index.html">← ${game.name}</a>
+          <a class="back-link" data-catalog-return href="../../games/${doc.game}/index.html${doc.kind === 'guide' ? '?view=guide' : ''}">← ${doc.kind === 'guide' ? '입문 가이드' : game.name}</a>
           <p class="eyebrow">${kinds[doc.kind]}</p>
           <h1>${escape(doc.title)}</h1>
           <p class="article-summary">${escape(doc.summary)}</p>
           <div class="article-meta">
             <span>확인 ${escape(doc.updated)}</span>
-            <span>${escape(doc.basis)}</span>
           </div>
         </div>
         <div class="article-layout">
@@ -792,8 +789,7 @@ ${toolAssets}  </head>
     active: 'search',
     body: `
       <div class="page-heading">
-        <p class="eyebrow">복슬복슬호 자료실</p>
-        <h1>무엇을 찾으세요?</h1>
+        <h1>자료 검색</h1>
       </div>
       <section data-catalog class="search-page">
         <h2 class="sr-only">검색 결과</h2>

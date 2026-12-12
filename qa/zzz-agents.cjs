@@ -109,6 +109,7 @@ async function verifyZzzAgents(page, width, home) {
   const collator = new Intl.Collator('ko');
   const byName = (a, b) => collator.compare(a.name.replace(/[「」]/g, ''), b.name.replace(/[「」]/g, ''));
   const releaseOrder = (a, b, direction) => direction * (Number(a.releaseStatus === 'upcoming') - Number(b.releaseStatus === 'upcoming'))
+    || Number(Boolean(b.released)) - Number(Boolean(a.released))
     || direction * (a.released || '').localeCompare(b.released || '') || byName(a, b);
   for (const [value, order] of [
     ['release-desc', (a, b) => releaseOrder(a, b, -1)],
@@ -149,6 +150,7 @@ async function verifyZzzAgents(page, width, home) {
   await activate(clear);
   assert.equal(await visible.count(), agents.length);
   assert.equal(await sort.inputValue(), 'name-asc');
+  assert.ok(await page.locator('[data-character-filter-row]').evaluateAll(rows => rows.every(row => row.scrollLeft === 0)));
   assert.equal(await search.evaluate(el => el === document.activeElement), true);
   const catalogUrl = page.url();
   for (const [group, variant, id] of [['얼음', '서리', '1091'], ['에테르', '현묵', '1371'], ['물리', '서슬', '1431'], ['불', '요원', '1601']]) {

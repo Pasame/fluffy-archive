@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,8 +226,8 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54">
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653">
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -247,12 +250,12 @@
       </div>
     </header>
     <main id="main" tabindex="-1"><div class="character-guide registered-character-guide">
-      <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 캐릭터 육성</a>
+      <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 출시 예정 캐릭터</a>
       <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/calendar/roster-dec10/genshin-danica.png" alt="" width="100" height="100" loading="lazy" decoding="async">
     <div class="profile-heading-copy">
       <p class="eyebrow">캐릭터 육성</p>
       <h1>다니카</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-rank-label">5성</span></span><span class="character-traits"><span class="character-facet-label"><span class="sr-only">원소 </span><span>번개</span></span><span class="character-facet-label"><span class="sr-only">무기 종류 </span><span>양손검</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/electro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>번개</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/claymore.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>양손검</span></span></span></span>
       <small class="character-release">7.3 미출시</small>
       <p class="profile-release-date">출시 예정 <time datetime="2026-12-16">2026-12-16</time></p>
       <p class="profile-role">맡은 바에 충실하고 동료를 세심히 보살피는 스네즈나야 궁정 하녀장입니다. 7.3 버전 업데이트와 함께 12월 16일 「별을 섬기는 자」 기원에서 첫 획득이 가능합니다.</p>
@@ -265,8 +268,8 @@
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://genshin.hoyoverse.com/ko/news/detail/167656" target="_blank" rel="noopener noreferrer">한국 공식 캐릭터 소개·기원 오픈 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://www.youtube.com/watch?v=Txo97chYKFU" target="_blank" rel="noopener noreferrer">한국 공식 7.3 특별 방송·성급과 무기 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.hoyoverse.com/ko/news/detail/165002" target="_blank" rel="noopener noreferrer">한국 공식 스네즈나야 PV·초상 ↗</a><small>프로필</small></li></ul></details></article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

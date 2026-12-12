@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,7 +262,7 @@
       <p class="profile-role">환락도 결계 · 필살기로 아하 보너스 턴과 저항 관통</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations">기본 운영</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties">추천 편성</a></nav>
 
       <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
@@ -285,7 +288,7 @@
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>망각의 정원 상점 대안</p><details><summary>효과 자세히</summary><p>환락 전광이 없을 때 중첩 가능한 장비.</p></details></div>
         </section>
-        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="signature-diviner" aria-controls="build-relic-signature-diviner build-target-signature-diviner" aria-pressed="true">명함 · 전용 광추</button><button type="button" data-build-choice="e2-diviner" aria-controls="build-relic-e2-diviner build-target-e2-diviner" aria-pressed="false">2돌 · 전용 광추</button><button type="button" data-build-choice="alt-diviner" aria-controls="build-relic-alt-diviner build-target-alt-diviner" aria-pressed="false">명함 · 대체 광추</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-signature-diviner" data-build-panel="signature-diviner"><p class="set-names">천명에 응해 먼 길을 떠난 점술가 4 · 바다에 잠긴 루샤카 2</p>
+        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="signature-diviner" aria-controls="build-relic-signature-diviner build-target-signature-diviner" aria-pressed="true">명함 · 전용 광추</button><button type="button" data-build-choice="e2-diviner" aria-controls="build-relic-e2-diviner build-target-e2-diviner" aria-pressed="false">2돌 · 전용 광추</button><button type="button" data-build-choice="alt-diviner" aria-controls="build-relic-alt-diviner build-target-alt-diviner" aria-pressed="false">명함 · 대체 광추</button><button type="button" data-build-choice="eagle-vonwacq" aria-controls="build-relic-eagle-vonwacq build-target-eagle-vonwacq" aria-pressed="false">매 · 바커 공</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-signature-diviner" data-build-panel="signature-diviner"><p class="set-names">천명에 응해 먼 길을 떠난 점술가 4 · 바다에 잠긴 루샤카 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
     <img src="../../site/assets/hsr/relics/130_0.png" alt="천명에 응해 먼 길을 떠난 점술가 · 머리" width="128" height="128" loading="lazy">
@@ -300,7 +303,7 @@
     <span class="profile-gear-slot-label">몸통</span>
     <img src="../../site/assets/hsr/relics/130_2.png" alt="천명에 응해 먼 길을 떠난 점술가 · 몸통" width="128" height="128" loading="lazy">
     <span class="profile-gear-stat-label">주옵션</span>
-    <strong data-relic-main-stat>치명타 피해 / 확률</strong>
+    <strong data-relic-main-stat>치명타 확률 / 치명타 피해</strong>
   </li><li class="relic-piece" data-relic-slot="feet">
     <span class="profile-gear-slot-label">다리</span>
     <img src="../../site/assets/hsr/relics/130_3.png" alt="천명에 응해 먼 길을 떠난 점술가 · 다리" width="128" height="128" loading="lazy">
@@ -324,7 +327,7 @@
       <summary>부위별 예외 보기</summary>
       <dl><div>
         <dt>몸통</dt>
-        <dd data-relic-substat-slots="body">속도 · 치명타 확률 · 치명타 피해 (주옵션 제외)</dd>
+        <dd data-relic-substat-slots="body">속도 · 치명타 확률 (주옵션 제외) · 치명타 피해 (주옵션 제외)</dd>
       </div><div>
         <dt>다리</dt>
         <dd data-relic-substat-slots="feet">치명타 확률 · 치명타 피해</dd>
@@ -346,7 +349,7 @@
     <span class="profile-gear-slot-label">몸통</span>
     <img src="../../site/assets/hsr/relics/130_2.png" alt="천명에 응해 먼 길을 떠난 점술가 · 몸통" width="128" height="128" loading="lazy">
     <span class="profile-gear-stat-label">주옵션</span>
-    <strong data-relic-main-stat>치명타 피해 / 확률</strong>
+    <strong data-relic-main-stat>치명타 확률 / 치명타 피해</strong>
   </li><li class="relic-piece" data-relic-slot="feet">
     <span class="profile-gear-slot-label">다리</span>
     <img src="../../site/assets/hsr/relics/130_3.png" alt="천명에 응해 먼 길을 떠난 점술가 · 다리" width="128" height="128" loading="lazy">
@@ -370,7 +373,7 @@
       <summary>부위별 예외 보기</summary>
       <dl><div>
         <dt>몸통</dt>
-        <dd data-relic-substat-slots="body">속도 · 치명타 확률 · 치명타 피해 (주옵션 제외)</dd>
+        <dd data-relic-substat-slots="body">속도 · 치명타 확률 (주옵션 제외) · 치명타 피해 (주옵션 제외)</dd>
       </div><div>
         <dt>다리</dt>
         <dd data-relic-substat-slots="feet">치명타 확률 · 치명타 피해</dd>
@@ -392,7 +395,7 @@
     <span class="profile-gear-slot-label">몸통</span>
     <img src="../../site/assets/hsr/relics/130_2.png" alt="천명에 응해 먼 길을 떠난 점술가 · 몸통" width="128" height="128" loading="lazy">
     <span class="profile-gear-stat-label">주옵션</span>
-    <strong data-relic-main-stat>치명타 피해 / 확률</strong>
+    <strong data-relic-main-stat>치명타 확률 / 치명타 피해</strong>
   </li><li class="relic-piece" data-relic-slot="feet">
     <span class="profile-gear-slot-label">다리</span>
     <img src="../../site/assets/hsr/relics/130_3.png" alt="천명에 응해 먼 길을 떠난 점술가 · 다리" width="128" height="128" loading="lazy">
@@ -416,43 +419,95 @@
       <summary>부위별 예외 보기</summary>
       <dl><div>
         <dt>몸통</dt>
-        <dd data-relic-substat-slots="body">속도 · 치명타 확률 · 치명타 피해 (주옵션 제외)</dd>
+        <dd data-relic-substat-slots="body">속도 · 치명타 확률 (주옵션 제외) · 치명타 피해 (주옵션 제외)</dd>
       </div><div>
         <dt>다리</dt>
         <dd data-relic-substat-slots="feet">치명타 확률 · 치명타 피해</dd>
       </div></dl>
     </details>
   </div>
-        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>환락 지원 유물과 에너지 회복. 루샤카는 1번 아군에게 공격력 지원.</p></details></div></div></section>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>환락 지원 유물과 에너지 회복. 루샤카는 1번 아군에게 공격력 지원.</p></details></div><div id="build-relic-eagle-vonwacq" data-build-panel="eagle-vonwacq"><p class="set-names">밤낮의 경계를 나는 매 4 · 생명의 바커 공 2</p>
+        <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
+    <span class="profile-gear-slot-label">머리</span>
+    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP</strong>
+  </li><li class="relic-piece" data-relic-slot="hands">
+    <span class="profile-gear-slot-label">손</span>
+    <img src="../../site/assets/hsr/relics/110_1.png" alt="밤낮의 경계를 나는 매 · 손" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>공격력</strong>
+  </li><li class="relic-piece" data-relic-slot="body">
+    <span class="profile-gear-slot-label">몸통</span>
+    <img src="../../site/assets/hsr/relics/110_2.png" alt="밤낮의 경계를 나는 매 · 몸통" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>치명타 확률</strong>
+  </li><li class="relic-piece" data-relic-slot="feet">
+    <span class="profile-gear-slot-label">다리</span>
+    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>속도</strong>
+  </li><li class="relic-piece" data-relic-slot="sphere">
+    <span class="profile-gear-slot-label">구체</span>
+    <img src="../../site/assets/hsr/relics/308_0.png" alt="생명의 바커 공 · 구체" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>HP% / 방어력%</strong>
+  </li><li class="relic-piece" data-relic-slot="rope">
+    <span class="profile-gear-slot-label">매듭</span>
+    <img src="../../site/assets/hsr/relics/308_1.png" alt="생명의 바커 공 · 매듭" width="128" height="128" loading="lazy">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-relic-main-stat>에너지 회복효율</strong>
+  </li></ul>
+        <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-relic-substat-priority>속도 · 치명타 확률</p>
+    <details class="profile-substat-details" data-relic-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>몸통</dt>
+        <dd data-relic-substat-slots="body">속도</dd>
+      </div><div>
+        <dt>다리</dt>
+        <dd data-relic-substat-slots="feet">치명타 확률</dd>
+      </div></dl>
+    </details>
+  </div>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>바커 공은 전투 시작 시 행동 게이지를 40% 올립니다. 매는 필살기를 사용하면 행동 게이지를 25% 올립니다.</p></details></div></div></section>
         <section class="visual-section" id="targets">
           <h2>목표 스탯(이잘키)</h2>
-          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="signature-diviner" aria-controls="build-relic-signature-diviner build-target-signature-diviner" aria-pressed="true">명함 · 전용 광추</button><button type="button" data-build-choice="e2-diviner" aria-controls="build-relic-e2-diviner build-target-e2-diviner" aria-pressed="false">2돌 · 전용 광추</button><button type="button" data-build-choice="alt-diviner" aria-controls="build-relic-alt-diviner build-target-alt-diviner" aria-pressed="false">명함 · 대체 광추</button></div><div id="build-target-signature-diviner" data-build-panel="signature-diviner"><ul class="build-conditions" aria-label="세팅 조건"><li>명함·전광</li><li>치확 전투 전</li></ul>
-      <p class="build-summary">점술가 4세트와 속도 신발을 사용합니다.</p>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="signature-diviner" aria-controls="build-relic-signature-diviner build-target-signature-diviner" aria-pressed="true">명함 · 전용 광추</button><button type="button" data-build-choice="e2-diviner" aria-controls="build-relic-e2-diviner build-target-e2-diviner" aria-pressed="false">2돌 · 전용 광추</button><button type="button" data-build-choice="alt-diviner" aria-controls="build-relic-alt-diviner build-target-alt-diviner" aria-pressed="false">명함 · 대체 광추</button><button type="button" data-build-choice="eagle-vonwacq" aria-controls="build-relic-eagle-vonwacq build-target-eagle-vonwacq" aria-pressed="false">매 · 바커 공</button></div><div id="build-target-signature-diviner" data-build-panel="signature-diviner"><ul class="build-conditions" aria-label="세팅 조건"><li>명함·전광</li><li>치확 전투 전</li></ul>
+      <p class="build-summary">점술가와 전용 광추의 치명타 확률 보너스를 합쳐 전투 중 100%를 맞춥니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">효광 명함 · 전용 광추 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-signature-diviner-stat-row-1"><th scope="row" id="build-signature-diviner-stat-row-1-label">속도</th><td id="build-signature-diviner-stat-row-1-value" data-tier="추천 스탯">180<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-diviner-stat-ref-1" href="#build-signature-diviner-stat-note-1" aria-label="속도 · 추천 스탯 각주 1" aria-describedby="build-signature-diviner-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-signature-diviner-stat-tooltip-1" role="tooltip">가이드의 최소는 160.</span></span></td><td id="build-signature-diviner-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-signature-diviner-stat-row-1-final" data-tier="종결">200</td></tr><tr id="build-signature-diviner-stat-row-2"><th scope="row" id="build-signature-diviner-stat-row-2-label">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-diviner-stat-ref-2" href="#build-signature-diviner-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-signature-diviner-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-signature-diviner-stat-tooltip-2" role="tooltip">점술가 18%와 전용 광추 10% 적용 전.</span></span></th><td id="build-signature-diviner-stat-row-2-value" data-tier="추천 스탯">72%</td><td id="build-signature-diviner-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-signature-diviner-stat-row-2-final" data-tier="종결">72%</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.2 가이드의 마을 기준 치확과 속도 단계입니다. 별도 준종결 목표는 확인되지 않았습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">영원한 주말 · 효광 권장·종결 가이드</a> · <a class="text-link" href="#profile-source-1">Prydwen · 효광 빌드와 파티</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-signature-diviner-stat-note-1" tabindex="-1"><strong>속도 · 추천 스탯</strong> 가이드의 최소는 160. <a href="#build-signature-diviner-stat-ref-1" aria-label="속도 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-signature-diviner-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 점술가 18%와 전용 광추 10% 적용 전. <a href="#build-signature-diviner-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-e2-diviner" data-build-panel="e2-diviner"><ul class="build-conditions" aria-label="세팅 조건"><li>2돌·전광</li></ul>
+    <caption class="sr-only">효광 명함 · 전용 광추 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-signature-diviner-stat-row-1"><th scope="row" id="build-signature-diviner-stat-row-1-label">속도</th><td id="build-signature-diviner-stat-row-1-value" data-tier="권장"><span class="stat-annotated">180<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-diviner-stat-ref-1" href="#build-signature-diviner-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-signature-diviner-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-signature-diviner-stat-tooltip-1" role="tooltip">최소 160부터 시작합니다.</span></span></span></td><td id="build-signature-diviner-stat-row-1-final" data-tier="종결">200</td></tr><tr id="build-signature-diviner-stat-row-2"><th scope="row" id="build-signature-diviner-stat-row-2-label"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-signature-diviner-stat-ref-2" href="#build-signature-diviner-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-signature-diviner-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-signature-diviner-stat-tooltip-2" role="tooltip">점술가 18%와 전용 광추 10% 적용 전.</span></span></span></th><td id="build-signature-diviner-stat-row-2-value" data-tier="권장">72%</td><td id="build-signature-diviner-stat-row-2-final" data-tier="종결">72%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-signature-diviner-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 최소 160부터 시작합니다. <a href="#build-signature-diviner-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-signature-diviner-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 점술가 18%와 전용 광추 10% 적용 전. <a href="#build-signature-diviner-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></details>
+      <p class="profile-stat-condition">마을 속도와 치명타 확률 기준입니다. 속도 200을 우선합니다.</p></div><div id="build-target-e2-diviner" data-build-panel="e2-diviner"><ul class="build-conditions" aria-label="세팅 조건"><li>2돌·전광</li></ul>
       <p class="build-summary">2돌의 전투 속도 상승을 반영합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">효광 2돌 · 전용 광추 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-e2-diviner-stat-row-1"><th scope="row" id="build-e2-diviner-stat-row-1-label">속도</th><td id="build-e2-diviner-stat-row-1-value" data-tier="추천 스탯">180</td><td id="build-e2-diviner-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-e2-diviner-stat-row-1-final" data-tier="종결">188<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-e2-diviner-stat-ref-1" href="#build-e2-diviner-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-e2-diviner-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-e2-diviner-stat-tooltip-1" role="tooltip">전투 속도 200 목표에 필요한 2돌 기준.</span></span></td></tr><tr id="build-e2-diviner-stat-row-2"><th scope="row" id="build-e2-diviner-stat-row-2-label">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-e2-diviner-stat-ref-2" href="#build-e2-diviner-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-e2-diviner-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-e2-diviner-stat-tooltip-2" role="tooltip">점술가 18%와 전용 광추 10% 적용 전.</span></span></th><td id="build-e2-diviner-stat-row-2-value" data-tier="추천 스탯">72%</td><td id="build-e2-diviner-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-e2-diviner-stat-row-2-final" data-tier="종결">72%</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.2 가이드의 수치입니다. 별도 준종결 목표는 확인되지 않았습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">영원한 주말 · 효광 권장·종결 가이드</a> · <a class="text-link" href="#profile-source-6">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-e2-diviner-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 전투 속도 200 목표에 필요한 2돌 기준. <a href="#build-e2-diviner-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-e2-diviner-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 점술가 18%와 전용 광추 10% 적용 전. <a href="#build-e2-diviner-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-alt-diviner" data-build-panel="alt-diviner"><ul class="build-conditions" aria-label="세팅 조건"><li>명함·대체 광추</li></ul>
-      <p class="build-summary">점술가 4세트와 속도 신발을 사용합니다.</p>
+    <caption class="sr-only">효광 2돌 · 전용 광추 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-e2-diviner-stat-row-1"><th scope="row" id="build-e2-diviner-stat-row-1-label">속도</th><td id="build-e2-diviner-stat-row-1-value" data-tier="권장">180</td><td id="build-e2-diviner-stat-row-1-final" data-tier="종결"><span class="stat-annotated">188<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-e2-diviner-stat-ref-1" href="#build-e2-diviner-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-e2-diviner-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-e2-diviner-stat-tooltip-1" role="tooltip">전투 속도 200 목표에 필요한 2돌 기준.</span></span></span></td></tr><tr id="build-e2-diviner-stat-row-2"><th scope="row" id="build-e2-diviner-stat-row-2-label"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-e2-diviner-stat-ref-2" href="#build-e2-diviner-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-e2-diviner-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-e2-diviner-stat-tooltip-2" role="tooltip">점술가 18%와 전용 광추 10% 적용 전.</span></span></span></th><td id="build-e2-diviner-stat-row-2-value" data-tier="권장">72%</td><td id="build-e2-diviner-stat-row-2-final" data-tier="종결">72%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-e2-diviner-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 전투 속도 200 목표에 필요한 2돌 기준. <a href="#build-e2-diviner-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-e2-diviner-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 점술가 18%와 전용 광추 10% 적용 전. <a href="#build-e2-diviner-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-alt-diviner" data-build-panel="alt-diviner"><ul class="build-conditions" aria-label="세팅 조건"><li>명함·대체 광추</li></ul>
+      <p class="build-summary">전용 광추의 치명타 확률 보너스 10%p를 유물에서 보충합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">효광 명함 · 대체 광추 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-alt-diviner-stat-row-1"><th scope="row" id="build-alt-diviner-stat-row-1-label">속도</th><td id="build-alt-diviner-stat-row-1-value" data-tier="추천 스탯">180<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-alt-diviner-stat-ref-1" href="#build-alt-diviner-stat-note-1" aria-label="속도 · 추천 스탯 각주 1" aria-describedby="build-alt-diviner-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-alt-diviner-stat-tooltip-1" role="tooltip">가이드의 최소는 160.</span></span></td><td id="build-alt-diviner-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-alt-diviner-stat-row-1-final" data-tier="종결">200</td></tr><tr id="build-alt-diviner-stat-row-2"><th scope="row" id="build-alt-diviner-stat-row-2-label">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-alt-diviner-stat-ref-2" href="#build-alt-diviner-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-alt-diviner-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-alt-diviner-stat-tooltip-2" role="tooltip">점술가 18% 적용 전.</span></span></th><td id="build-alt-diviner-stat-row-2-value" data-tier="추천 스탯">82%</td><td id="build-alt-diviner-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-alt-diviner-stat-row-2-final" data-tier="종결">82%</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.2 가이드의 대체 광추 수치입니다. 별도 준종결 목표는 확인되지 않았습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">영원한 주말 · 효광 권장·종결 가이드</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-alt-diviner-stat-note-1" tabindex="-1"><strong>속도 · 추천 스탯</strong> 가이드의 최소는 160. <a href="#build-alt-diviner-stat-ref-1" aria-label="속도 · 추천 스탯 스탯으로 돌아가기">↑</a></li><li id="build-alt-diviner-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 점술가 18% 적용 전. <a href="#build-alt-diviner-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></div></div>
-
+    <caption class="sr-only">효광 명함 · 대체 광추 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-alt-diviner-stat-row-1"><th scope="row" id="build-alt-diviner-stat-row-1-label">속도</th><td id="build-alt-diviner-stat-row-1-value" data-tier="권장"><span class="stat-annotated">180<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-alt-diviner-stat-ref-1" href="#build-alt-diviner-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-alt-diviner-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-alt-diviner-stat-tooltip-1" role="tooltip">최소 160부터 시작합니다.</span></span></span></td><td id="build-alt-diviner-stat-row-1-final" data-tier="종결">200</td></tr><tr id="build-alt-diviner-stat-row-2"><th scope="row" id="build-alt-diviner-stat-row-2-label"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-alt-diviner-stat-ref-2" href="#build-alt-diviner-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-alt-diviner-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-alt-diviner-stat-tooltip-2" role="tooltip">점술가 18% 적용 전.</span></span></span></th><td id="build-alt-diviner-stat-row-2-value" data-tier="권장">82%</td><td id="build-alt-diviner-stat-row-2-final" data-tier="종결">82%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-alt-diviner-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 최소 160부터 시작합니다. <a href="#build-alt-diviner-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-alt-diviner-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 점술가 18% 적용 전. <a href="#build-alt-diviner-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-eagle-vonwacq" data-build-panel="eagle-vonwacq"><ul class="build-conditions" aria-label="세팅 조건"><li>전광</li><li>점술가 미착용</li></ul>
+      <p class="build-summary">점술가 대신 매를 쓰면 필살기 직후 다음 행동을 앞당깁니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">효광 매 · 바커 공 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-eagle-vonwacq-stat-row-1"><th scope="row" id="build-eagle-vonwacq-stat-row-1-label">속도</th><td id="build-eagle-vonwacq-stat-row-1-value" data-tier="권장"><span class="stat-annotated">200+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-eagle-vonwacq-stat-ref-1" href="#build-eagle-vonwacq-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-eagle-vonwacq-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-eagle-vonwacq-stat-tooltip-1" role="tooltip">2돌은 속도 증가분 12를 반영해 조율합니다.</span></span></span></td><td id="build-eagle-vonwacq-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-eagle-vonwacq-stat-row-2"><th scope="row" id="build-eagle-vonwacq-stat-row-2-label">치명타 확률</th><td id="build-eagle-vonwacq-stat-row-2-value" data-tier="권장"><span class="stat-annotated">100%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-eagle-vonwacq-stat-ref-2" href="#build-eagle-vonwacq-stat-note-2" aria-label="치명타 확률 · 권장 각주 2" aria-describedby="build-eagle-vonwacq-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-eagle-vonwacq-stat-tooltip-2" role="tooltip">효광 전용 광추의 치명타 확률 +10%p를 고려합니다. 점술가의 +18%p는 적용되지 않습니다.</span></span></span></td><td id="build-eagle-vonwacq-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-eagle-vonwacq-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 2돌은 속도 증가분 12를 반영해 조율합니다. <a href="#build-eagle-vonwacq-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-eagle-vonwacq-stat-note-2" tabindex="-1"><strong>치명타 확률 · 권장</strong> 효광 전용 광추의 치명타 확률 +10%p를 고려합니다. 점술가의 +18%p는 적용되지 않습니다. <a href="#build-eagle-vonwacq-stat-ref-2" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -465,7 +520,6 @@
       </span></li></ul></li><li><span class="skill-tier">순위 미지정</span><ul><li class="skill-max"><span class="skill-icon"><img src="../../site/assets/skills/hsr/1502_elation.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">환락 스킬
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>전투 스킬로 환락 결계를 펼친 뒤 일반 공격으로 SP 수급. 주 딜러 자원에 맞춰 필살기로 아하 보너스 턴.</p><h3>행적 육성 순서</h3><p>전투 스킬·필살기 → 특성 → 일반 공격. 승급 4단계 환락 스킬의 SP 회복과 2단계 속도 환산.</p></details>
-          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
           <a class="text-link" href="../../tools/aha/index.html">아하 속도 계산기 →</a>
 
   </details>
@@ -490,13 +544,13 @@
       <strong>스파키</strong><span>기본 멤버 · 대체 후보 3명</span>
       <span class="pinned-party-roster">스파키 · 효광 · 에이언즈★아하 · 펄</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 게임 데이터 · Prydwen 개별 빌드</p>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/yao-guang" target="_blank" rel="noopener noreferrer">Prydwen · 효광 빌드와 파티 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯 · 명함 · 전용 광추</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 스킬과 승격 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 승급 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 성혼 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-5"><a href="https://foreverhan.tistory.com/2244" target="_blank" rel="noopener noreferrer">영원한 주말 · 효광 권장·종결 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯 · 명함 · 전용 광추 · 목표 스탯 · 2돌 · 전용 광추 · 목표 스탯 · 명함 · 대체 광추</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A226:P229" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 2돌 · 전용 광추</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/yao-guang" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 게임 데이터 · Prydwen 개별 빌드</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/yao-guang" target="_blank" rel="noopener noreferrer">Prydwen · 효광 빌드와 파티 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 스킬과 승격 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 승급 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 성혼 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-5"><a href="https://foreverhan.tistory.com/2244" target="_blank" rel="noopener noreferrer">영원한 주말 · 효광 권장·종결 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A226:P229" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/yao-guang" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

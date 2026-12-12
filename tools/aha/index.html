@@ -878,6 +878,8 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     const {control}=openChoice;
     if(control.value!==option.dataset.choice){control.value=option.dataset.choice;control.dispatchEvent(new Event('change',{bubbles:true}));}
     picker.close();
+    // The change handler rebuilds the slot. Restore its new button before the queued close event.
+    restorePickerFocus();
   });
   pickList.addEventListener('keydown',event=>{
     const choices=[...pickList.querySelectorAll('button:not(:disabled)')],i=choices.indexOf(document.activeElement);
@@ -886,12 +888,13 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
   });
   $('pickerClose').addEventListener('click',()=>picker.close());
   picker.addEventListener('click',event=>{if(event.target===picker)picker.close();});
-  picker.addEventListener('close',()=>{
-    if(picker.open)return;
-    const id=openChoice?.id;
-    if(id)root.querySelector('[data-picker="'+id+'"]')?.focus({preventScroll:true});
+  function restorePickerFocus(){
+    if(picker.open||!openChoice)return;
+    const {id}=openChoice;
     openChoice=null;
-  });
+    root.querySelector('[data-picker="'+id+'"]')?.focus({preventScroll:true});
+  }
+  picker.addEventListener('close',restorePickerFocus);
   function coneHelp(cone){
     if(!cone)return '';
     if(cone.key==='other')return '기타 광추 효과는 마을 속도 또는 구성 입력에 직접 반영할 수 있어요.';

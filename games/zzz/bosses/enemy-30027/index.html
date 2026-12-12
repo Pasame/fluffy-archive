@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,13 +226,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--line);
@@ -290,9 +294,14 @@
   .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
+@media (max-width: 530px) {
+  .zzz-catalog-tabs { display: grid; grid-template-columns: 1.3fr .9fr .9fr 1.1fr; gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; white-space: nowrap; }
+  .catalog-tabs.zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"])::before { content: none; }
+  .zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+}
 @media (max-width: 400px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
+  .zzz-catalog-tabs .zzz-tab-suffix { display: none; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
@@ -355,7 +364,7 @@
   .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
 }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
-.zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
+.zzz-boss-links, .zzz-boss-index ul, .zzz-endgame-schedules {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -452,14 +461,13 @@
   .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
   .zzz-team-alternatives { margin-inline-start: 10px; }
 }
-.zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
+.zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.zzz-boss-links a, .zzz-boss-index a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   gap: 5px;
 }
-.zzz-recommendation-sources a { font-size: .8125rem; }
 .zzz-boss-page { max-width: 860px; margin: 0 auto; }
 .zzz-boss-index { margin: 0 0 14px; }
 .zzz-boss-index ul { gap: 8px; }
@@ -1079,7 +1087,8 @@ small.zzz-bangboo-inline-condition { display: block; }
   .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1101,7 +1110,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><div class="zzz-boss-page zzz-atlas-page zzz-atlas-detail" data-zzz-boss-detail><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="../../../../games/zzz/bosses/index.html">← 보스 도감</a></div><nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" href="../../../../games/zzz/index.html?view=agents">에이전트 도감</a><a data-zzz-catalog-tab="bosses" href="../../../../games/zzz/bosses/index.html" aria-current="page">보스 도감</a><a data-zzz-catalog-tab="bangboo" href="../../../../games/zzz/bangboo/index.html">방부 도감</a><a data-zzz-catalog-tab="guide" href="../../../../games/zzz/index.html?view=guide">입문 가이드</a></nav><section class="zzz-boss" id="enemy-30027" tabindex="-1" aria-labelledby="zzz-boss-heading"><header class="zzz-boss-title zzz-atlas-detail-head"><span class="zzz-atlas-face"><img src="../../../../site/assets/zzz/bosses/30027.webp" width="160" height="160" alt="" fetchpriority="high" decoding="async"></span><div><h1 id="zzz-boss-heading">벌목기</h1><span class="zzz-atlas-badges"></span></div></header><div class="zzz-atlas-affinity-comparison"><div class="zzz-atlas-affinity-panel"><h2>도감 고정 상성</h2><dl class="zzz-boss-traits"><div><dt>고정 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="전기" title="전기"><img src="../../../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span>전기</span></dd></div><div><dt>고정 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl></div></div>
+    <main id="main" tabindex="-1"><div class="zzz-boss-page zzz-atlas-page zzz-atlas-detail" data-zzz-boss-detail><div class="page-heading"><a class="back-link" data-zzz-catalog-return href="../../../../games/zzz/bosses/index.html">← 보스 도감</a></div><nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류"><a data-zzz-catalog-tab="agents" aria-label="에이전트 도감" href="../../../../games/zzz/index.html?view=agents"><span>에이전트<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bosses" aria-label="보스 도감" href="../../../../games/zzz/bosses/index.html" aria-current="page"><span>보스<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bangboo" aria-label="방부 도감" href="../../../../games/zzz/bangboo/index.html"><span>방부<span class="zzz-tab-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="guide" aria-label="입문 가이드" href="../../../../games/zzz/index.html?view=guide"><span>입문<span class="zzz-tab-suffix"> 가이드</span></span></a></nav><section class="zzz-boss" id="enemy-30027" tabindex="-1" aria-labelledby="zzz-boss-heading"><header class="zzz-boss-title zzz-atlas-detail-head"><span class="zzz-atlas-face"><img src="../../../../site/assets/zzz/bosses/30027.webp" width="160" height="160" alt="" fetchpriority="high" decoding="async"></span><div><h1 id="zzz-boss-heading">벌목기</h1><span class="zzz-atlas-badges"></span></div></header><div class="zzz-atlas-affinity-comparison"><article hidden class="zzz-atlas-affinity-panel zzz-atlas-affinity-current" data-zzz-appearance="1796932800000 1798142400000"><h2>이번 시유 방어전</h2><p class="zzz-encounter-period"><a href="#sd-20261211-4-back">4지점 · 후반</a> · 3.4 제1기</p><dl class="zzz-boss-traits"><div><dt>실제 보스 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="전기" title="전기"><img src="../../../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span>전기</span></dd></div><div><dt>실제 보스 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl></article><div class="zzz-atlas-affinity-panel"><h2>도감 고정 상성</h2><dl class="zzz-boss-traits"><div><dt>고정 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="전기" title="전기"><img src="../../../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span>전기</span></dd></div><div><dt>고정 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl></div></div>
 
       <dl class="zzz-boss-traits zzz-boss-intel">
         <div><dt>출현 콘텐츠</dt><dd>전문가 도전실 · 시유 방어전</dd></div>
@@ -1110,13 +1119,285 @@ small.zzz-bangboo-inline-condition { display: block; }
 
 
       <div class="zzz-boss-counter"><h3>대응</h3><ul class="zzz-boss-tips"><li>거리를 벌려도 톱날이 추적한다. 발사 궤적 옆으로 움직여 회피 반격한다.</li></ul></div>
-      <section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><p class="empty-state">등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다.</p></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
+      <section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><div class="zzz-encounter" id="sd-20261211-4-back" tabindex="-1">
+    <h3>시유 방어전 · 4지점 · 후반</h3>
+    <p class="zzz-encounter-period">3.4 · 제1기 · <time datetime="2026-12-11T05:00:00+09:00">2026-12-11 05:00</time> ~ <time datetime="2026-12-25T05:00:00+09:00">2026-12-25 05:00</time> KST</p>
+    <dl class="zzz-boss-traits"><div><dt>실제 보스 약점</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="전기" title="전기"><img src="../../../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span>전기</span></dd></div><div><dt>실제 보스 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl><dl class="zzz-boss-traits"><div><dt>지점 권장 속성</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" role="img" aria-label="전기" title="전기"><img src="../../../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span>전기</span></dd></div><div><dt>지점 저항</dt><dd><span class="zzz-affinity-attribute"><span aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="얼음" role="img" aria-label="얼음" title="얼음"><img src="../../../../site/assets/zzz/elements/202.webp" alt="" width="20" height="20" decoding="async"></span></span>얼음</span></dd></div></dl>
+    <details class="zzz-encounter-effects">
+      <summary>회차 조건·효과</summary>
+
+
+      <p><strong>자동 적용 효과</strong></p>
+        <ul><li><strong>갑옷을 녹이는 칼날</strong><p>에이전트의 방어력 +15%, 예리 피해 +20%. 단조 에이전트는 명중 시 불 저항 20%를 무시한다. 패링 지원이 명중하면 그로기 수치를 5% 쌓는다.</p></li></ul>
+      <p><strong>동반 적</strong> 미아즈마 잔병·방패병</p>
+    </details>
+    <article class="zzz-team" data-zzz-team="claret-sharp">
+      <header class="zzz-team-heading"><h4>클라렛 예리 피해</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="claret-sharp" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54022/index.html?party=1611%2C1621%2C1211&amp;boos=54022%2C54008" data-zzz-bangboo-id="54022" data-zzz-bangboo-kind="tailored" aria-label="울트라 제이크 추천 방부 상세 · 대표 · 불 이상·에너지 · 로스캘리퍼 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54022.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>울트라 제이크</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/roskaelifer.webp" alt="" width="14" height="14" decoding="async">로스캘리퍼 1명</span></small></span></a><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54008/index.html?party=1611%2C1621%2C1211&amp;boos=54022%2C54008" data-zzz-bangboo-id="54008" data-zzz-bangboo-kind="tailored" aria-label="플러그부 추천 방부 상세 · 대체 · 이상 축적 · 전기 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54008.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>플러그부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">전기 2명</span></small></span></a></div></header>
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1611">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1611/index.html" data-party-member="roster:1:1611"><img src="../../../../site/assets/zzz/agents/1611.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>클라렛·플린트</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">방어력 기반 예리 공격</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1621">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1621/index.html" data-party-member="roster:2:1621"><img src="../../../../site/assets/zzz/agents/1621.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">바람 격파</span>
+        </div>
+        <details class="zzz-team-alternatives">
+          <summary>록시·이프리타·프라이스 대체 5명</summary>
+          <ul class="zzz-team-many-choices" tabindex="0" aria-label="록시·이프리타·프라이스 대체 후보 목록"><li data-zzz-team-alternative="1571" data-zzz-replaces="1621" data-zzz-alternative-team="claret-norma">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1571/index.html" data-party-member="alternative:1621:claret-norma:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">노르마·할로웰 </span>교체 조건</summary><p>록시를 바람 파티에 배정했을 때 노르마가 격파를 맡고 리나가 전기 조건을 유지한다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1101" data-zzz-replaces="1621" data-zzz-alternative-team="claret-koleda-rina">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1101/index.html" data-party-member="alternative:1621:claret-koleda-rina:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">콜레다 벨로보그 </span>교체 조건</summary><p>콜레다로 불 속성 그로기를 쌓고 리나의 인형으로 관통률을 보탠다. 콜레다의 절상 피해 지원은 잠재력 개방 후 이용할 수 있다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1361" data-zzz-replaces="1621" data-zzz-alternative-team="claret-trigger-rina">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="alternative:1621:claret-trigger-rina:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">「트리거」 </span>교체 조건</summary><p>트리거의 대기 중 여진으로 클라렛의 출전 시간을 확보하고 리나의 인형으로 관통률을 지원한다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1141" data-zzz-replaces="1621" data-zzz-alternative-team="claret-lycaon-rina">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1141/index.html" data-party-member="alternative:1621:claret-lycaon-rina:1141"><img src="../../../../site/assets/zzz/agents/1141.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">본 리카온 </span>교체 조건</summary><p>같은 진영의 리나가 리카온의 추가 능력 조건을 채운다. 리카온으로 그로기를 연 뒤 리나의 관통률 버프를 유지하며 클라렛으로 파상을 발동한다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1251" data-zzz-replaces="1621" data-zzz-alternative-team="claret-qingyi-rina">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1251/index.html" data-party-member="alternative:1621:claret-qingyi-rina:1251"><img src="../../../../site/assets/zzz/agents/1251.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>청의</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">청의 </span>교체 조건</summary><p>전기 속성 세 명을 함께 편성한다. 청의로 그로기 약체화 배율을 높이고 리나의 관통률 지원을 받은 클라렛이 그로기 중 공격한다.</p>
+    </details>
+    </li></ul>
+        </details>
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">관통률 지원</span>
+        </div>
+        <details class="zzz-team-alternatives">
+          <summary>알렉산드리나 세바스티안 대체 1명</summary>
+          <ul><li data-zzz-team-alternative="1661" data-zzz-replaces="1211" data-zzz-alternative-team="claret-roxy-robin">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1661/index.html" data-party-member="alternative:1211:claret-roxy-robin:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a><p>록시가 격파와 절상 피해 지원을 맡는다. 로빈의 방어력 지원을 유지하고 궁극기로 클라렛의 예리를 회복한다.</p>
+
+    </li></ul>
+        </details>
+      </li></ul>
+      <p class="zzz-team-reason">벌목기의 전기 약점과 클라렛의 예리 피해 증가를 함께 활용한다.</p>
+      <details class="zzz-team-variants">
+        <summary>여러 슬롯 함께 교체 · 7개 편성</summary>
+        <ul class="zzz-team-many-choices" tabindex="0" aria-label="여러 슬롯을 함께 교체하는 편성 목록"><li data-zzz-team-variant="claret-norma-robin">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1571/index.html" data-party-member="variant:claret-norma-robin:1621:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1661" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1661/index.html" data-party-member="variant:claret-norma-robin:1211:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>노르마의 격파·콤보 연계와 로빈의 방어력 버프를 함께 사용하고 클라렛의 공격을 그로기 구간에 모은다.</p>
+
+    </li><li data-zzz-team-variant="claret-koleda-robin">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1101" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1101/index.html" data-party-member="variant:claret-koleda-robin:1621:1101"><img src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>콜레다 벨로보그</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1661" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1661/index.html" data-party-member="variant:claret-koleda-robin:1211:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>콜레다가 그로기를 준비하고 로빈의 실드와 방어력 버프를 받은 클라렛이 파상을 발동한다.</p>
+
+    </li><li data-zzz-team-variant="claret-trigger-robin">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1361" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="variant:claret-trigger-robin:1621:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1661" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1661/index.html" data-party-member="variant:claret-trigger-robin:1211:1661"><img src="../../../../site/assets/zzz/agents/1661.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>로빈</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>트리거의 대기 중 여진과 로빈의 방어력 버프를 유지해 클라렛의 출전 시간을 확보한다.</p>
+
+    </li><li data-zzz-team-variant="claret-trigger-nicole">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1361" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="variant:claret-trigger-nicole:1621:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1031" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1031/index.html" data-party-member="variant:claret-trigger-nicole:1211:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>트리거의 여진으로 격파를 지원하고 니콜의 에너지 필드를 그로기 구간에 맞춘다. 트리거가 전용 W-엔진을 사용할 때 두 캐릭터의 방어력 감소를 함께 활용할 수 있다.</p>
+
+    </li><li data-zzz-team-variant="claret-norma-nicole">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1571" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1571/index.html" data-party-member="variant:claret-norma-nicole:1621:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1031" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1031/index.html" data-party-member="variant:claret-norma-nicole:1211:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>노르마의 격파·콤보 연계에 니콜의 방어력 감소를 맞추고 클라렛의 공격을 집중한다.</p>
+
+    </li><li data-zzz-team-variant="claret-lycaon-nicole">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1141" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1141/index.html" data-party-member="variant:claret-lycaon-nicole:1621:1141"><img src="../../../../site/assets/zzz/agents/1141.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>본 리카온</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1031" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1031/index.html" data-party-member="variant:claret-lycaon-nicole:1211:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>리카온이 격파를 담당하고 니콜이 적 방어력을 낮춘다. 니콜의 에너지 필드에 맞춰 클라렛의 파상을 발동한다.</p>
+
+    </li><li data-zzz-team-variant="claret-anby-nicole">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1011" data-zzz-replaces="1621">
+        <span>록시·이프리타·프라이스 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1011/index.html" data-party-member="variant:claret-anby-nicole:1621:1011"><img src="../../../../site/assets/zzz/agents/1011.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>엔비 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1031" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1031/index.html" data-party-member="variant:claret-anby-nicole:1211:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>엔비와 니콜이 그로기와 방어력 감소를 준비한다. 클라렛으로 교대해 짧은 시간에 파상을 발동한다.</p>
+
+    </li></ul>
+      </details>
+    </article><article class="zzz-team" data-zzz-team="harumasa-shock">
+      <header class="zzz-team-heading"><h4>하루마사 감전 표식</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="harumasa-shock" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1201%2C1251%2C1211&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
+      <ul class="zzz-team-members zzz-team-members--with-alternatives"><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1201">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1201/index.html" data-party-member="roster:1:1201"><img src="../../../../site/assets/zzz/agents/1201.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아사바 하루마사</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">표식 추격·대시 공격</span>
+        </div>
+
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1251">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1251/index.html" data-party-member="roster:2:1251"><img src="../../../../site/assets/zzz/agents/1251.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>청의</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">그로기 약체화</span>
+        </div>
+        <details class="zzz-team-alternatives">
+          <summary>청의 대체 3명</summary>
+          <ul><li data-zzz-team-alternative="1011" data-zzz-replaces="1251" data-zzz-alternative-team="harumasa-anby">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1011/index.html" data-party-member="alternative:1251:harumasa-anby:1011"><img src="../../../../site/assets/zzz/agents/1011.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>엔비 데마라</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">엔비 데마라 </span>교체 조건</summary><p>청의를 다른 파티에 배정했을 때 전기 격파 엔비를 투입한다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1481" data-zzz-replaces="1251" data-zzz-alternative-team="guide-1201-1211-1481">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1481/index.html" data-party-member="alternative:1251:guide-1201-1211-1481:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">다이아린 </span>교체 조건</summary><p>그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1361" data-zzz-replaces="1251" data-zzz-alternative-team="guide-1201-1211-1361">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="alternative:1251:guide-1201-1211-1361:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">「트리거」 </span>교체 조건</summary><p>주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.</p>
+    </details>
+    </li></ul>
+        </details>
+      </li><li class="zzz-team-member">
+        <div class="zzz-team-person" data-zzz-team-primary="1211">
+          <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1211/index.html" data-party-member="roster:3:1211"><img src="../../../../site/assets/zzz/agents/1211.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>알렉산드리나 세바스티안</strong><span class="sr-only"> 육성 보기</span></a>
+
+          <span class="zzz-team-role">관통률·감전 연장</span>
+        </div>
+        <details class="zzz-team-alternatives">
+          <summary>알렉산드리나 세바스티안 대체 3명</summary>
+          <ul><li data-zzz-team-alternative="1311" data-zzz-replaces="1211" data-zzz-alternative-team="guide-1201-1251-1311">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1311/index.html" data-party-member="alternative:1211:guide-1201-1251-1311:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">아스트라 </span>교체 조건</summary><p>빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1031" data-zzz-replaces="1211" data-zzz-alternative-team="guide-1031-1201-1251">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1031/index.html" data-party-member="alternative:1211:guide-1031-1201-1251:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">니콜 데마라 </span>교체 조건</summary><p>적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.</p>
+    </details>
+    </li><li data-zzz-team-alternative="1071" data-zzz-replaces="1211" data-zzz-alternative-team="guide-1071-1201-1251">
+      <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1071/index.html" data-party-member="alternative:1211:guide-1071-1201-1251:1071"><img src="../../../../site/assets/zzz/agents/1071.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>카이사르 킹</strong><span class="sr-only"> 육성 보기</span></a><details class="zzz-team-alternative-option"><summary><span class="sr-only">카이사르 킹 </span>교체 조건</summary><p>공격이 자주 끊기는 전투에서는 카이사르의 실드와 공격력 버프를 받는다.</p>
+    </details>
+    </li></ul>
+        </details>
+      </li></ul>
+      <p class="zzz-team-reason">청의의 격파 직후 하루마사가 벌목기에 전기 공격을 몰아넣는다.</p>
+      <details class="zzz-team-variants">
+        <summary>여러 슬롯 함께 교체 · 8개 편성</summary>
+        <ul class="zzz-team-many-choices" tabindex="0" aria-label="여러 슬롯을 함께 교체하는 편성 목록"><li data-zzz-team-variant="guide-1201-1311-1481">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1481/index.html" data-party-member="variant:guide-1201-1311-1481:1251:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1311" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1311/index.html" data-party-member="variant:guide-1201-1311-1481:1211:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.</p>
+
+    </li><li data-zzz-team-variant="guide-1201-1311-1361">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1361" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="variant:guide-1201-1311-1361:1251:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1311" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1311/index.html" data-party-member="variant:guide-1201-1311-1361:1211:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.</p>
+
+    </li><li data-zzz-team-variant="guide-1201-1481-1491">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1481/index.html" data-party-member="variant:guide-1201-1481-1491:1251:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1491" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1491/index.html" data-party-member="variant:guide-1201-1481-1491:1211:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.</p>
+
+    </li><li data-zzz-team-variant="guide-1031-1201-1481">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1481" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1481/index.html" data-party-member="variant:guide-1031-1201-1481:1251:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1031" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1031/index.html" data-party-member="variant:guide-1031-1201-1481:1211:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.</p>
+
+    </li><li data-zzz-team-variant="guide-1201-1311-1571">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1571" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1571/index.html" data-party-member="variant:guide-1201-1311-1571:1251:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1311" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1311/index.html" data-party-member="variant:guide-1201-1311-1571:1211:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.</p>
+
+    </li><li data-zzz-team-variant="guide-1201-1361-1491">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1361" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1361/index.html" data-party-member="variant:guide-1201-1361-1491:1251:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1491" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1491/index.html" data-party-member="variant:guide-1201-1361-1491:1211:1491"><img src="../../../../site/assets/zzz/agents/1491.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>수나</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.</p>
+
+    </li><li data-zzz-team-variant="guide-1011-1201-1271">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1271" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1271/index.html" data-party-member="variant:guide-1011-1201-1271:1251:1271"><img src="../../../../site/assets/zzz/agents/1271.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>세스 로웰</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1011" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1011/index.html" data-party-member="variant:guide-1011-1201-1271:1211:1011"><img src="../../../../site/assets/zzz/agents/1011.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>엔비 데마라</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>세스가 바로 앞 동료에게 실드와 이상 마스터리를 넘긴다. 엔비가 일반 공격 연계로 직접 그로기를 쌓는다.</p>
+
+    </li><li data-zzz-team-variant="guide-1201-1411-1621">
+      <ul class="zzz-team-changes"><li data-zzz-team-alternative="1621" data-zzz-replaces="1251">
+        <span>청의 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1621/index.html" data-party-member="variant:guide-1201-1411-1621:1251:1621"><img src="../../../../site/assets/zzz/agents/1621.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>록시·이프리타·프라이스</strong><span class="sr-only"> 육성 보기</span></a>
+      </li><li data-zzz-team-alternative="1411" data-zzz-replaces="1211">
+        <span>알렉산드리나 세바스티안 <span aria-hidden="true">→</span><span class="sr-only">에서</span></span>
+        <a class="zzz-team-alt-person" href="../../../../games/zzz/agents/1411/index.html" data-party-member="variant:guide-1201-1411-1621:1211:1411"><img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><strong>우키나미 유즈하</strong><span class="sr-only"> 육성 보기</span></a>
+      </li></ul>
+      <p>록시가 바람 속성 격파로 그로기 구간을 연다. 유즈하가 동료의 이상 축적과 혼돈 피해를 높인다.</p>
+
+    </li></ul>
+      </details>
+    </article>
+  </div></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
 <script src="../../../../site/zzz-bosses.js?v=630c52cdd681" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
+<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
+<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

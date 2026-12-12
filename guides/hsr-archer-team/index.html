@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -350,18 +353,18 @@
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256"><strong>나찰 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>나찰의 결계가 활성화된 동안 스킬을 연속 사용하는 아처에게 공격력을 제공합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2530-L2536">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1015.png" alt="" loading="lazy" width="256" height="256"><strong>아처 1돌</strong></summary>
-        <div class="cost-reason"><p>아처가 한 턴에 스킬을 세 번 쓸 때 포인트 2pt를 돌려받아 연속 사용을 이어갈 여유가 생깁니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L723-L729">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1015.png" alt="" loading="lazy" width="256" height="256"><strong>아처 2돌</strong></summary>
-        <div class="cost-reason"><p>필살기 대상에게 양자 약점을 부여하고 양자 저항을 낮춰 비약점 상대의 대응 폭을 넓힙니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L734-L740">효과 근거 ↗</a></div></details></li></ol>
+        <div class="cost-reason"><p>나찰의 결계가 활성화된 동안 스킬을 연속 사용하는 아처에게 공격력을 제공합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1015.png" alt="" loading="lazy" width="256" height="256"><strong>아처 1돌</strong></summary>
+        <div class="cost-reason"><p>아처가 한 턴에 스킬을 세 번 쓸 때 포인트 2pt를 돌려받아 연속 사용을 이어갈 여유가 생깁니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1015.png" alt="" loading="lazy" width="256" height="256"><strong>아처 2돌</strong></summary>
+        <div class="cost-reason"><p>필살기 대상에게 양자 약점을 부여하고 양자 저항을 낮춰 비약점 상대의 대응 폭을 넓힙니다.</p></div></details></li></ol>
         <details class="cost-more"><summary>이후 투자 1단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23046.png" alt="" loading="lazy" width="256" height="256"><strong>아처 전광</strong></summary>
-        <div class="cost-reason"><strong>이상이 불타는 지옥 · 1재</strong><p>팀 포인트 상한 6pt 조건과 반복 스킬로 아처 전광의 공격력 효과를 활용합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3712-L3718">효과 근거 ↗</a></div></details></li></ol></details>
+        <div class="cost-reason"><strong>이상이 불타는 지옥 · 1재</strong><p>팀 포인트 상한 6pt 조건과 반복 스킬로 아처 전광의 공격력 효과를 활용합니다.</p></div></details></li></ol></details>
         <p class="cost-note">스파클이 포인트를 채우고 사이퍼가 취약을 거는 명함 운용부터 맞추세요. 양자 비약점 단일전을 자주 상대할 때 아처 2돌이 다음 검토 대상입니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
-        <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
-        <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
+        <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
+        <p>4성·개척자·상시 5성·금빛 영혼 교환·픽뚫 선택 캐릭터는 모든 돌파 0코. 상점 교환 전광도 모든 재련 0코.</p>
         <p>금빛 영혼 교환 · 히메코, 웰트, 브로냐, 게파드, 클라라, 연경, 백로, 나찰, 완•매, 토파즈&amp;복순이, 로빈, 곽향, 초구<br>별빛 인연의 초대 추가 캐릭터 · 제레, 블레이드, 부현, 운리, 아젠티, 은랑</p>
-        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 편성별 역할과 효과 발동 조건을 고려한 권장안입니다.</p>
-        <p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p></details></section>
+        <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
+      </details></section>
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
@@ -369,12 +372,13 @@
           <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>아처 승급 2단계 최대 SP +2pt로 전광 조건 충족. 스파클은 SP 상한과 회복을 추가 지원.</p></details>
           </div>
         </section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary><p>4.7 스킬 대조 · 자료실 편성 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/archer" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 편성에 사용한 스킬 효과 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/rin-tohsaka" target="_blank" rel="noopener noreferrer">Prydwen · 토오사카 린 빌드와 파티 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/dan-heng-permansor-terrae" target="_blank" rel="noopener noreferrer">Prydwen · 단항•등황 빌드와 파티 ↗</a></li></ul></details>
+        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>
+      <p>4.7 스킬 대조 · 자료실 편성 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/archer" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 편성에 사용한 스킬 효과 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/rin-tohsaka" target="_blank" rel="noopener noreferrer">Prydwen · 토오사카 린 빌드와 파티 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/dan-heng-permansor-terrae" target="_blank" rel="noopener noreferrer">Prydwen · 단항•등황 빌드와 파티 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2530-L2536" target="_blank" rel="noopener noreferrer">나찰 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L723-L729" target="_blank" rel="noopener noreferrer">아처 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L734-L740" target="_blank" rel="noopener noreferrer">아처 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3712-L3718" target="_blank" rel="noopener noreferrer">아처 전광 ↗</a></li></ul></details>
       </article></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

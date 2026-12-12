@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,8 +226,8 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -248,13 +251,12 @@
     </header>
     <main id="main" tabindex="-1">
         <div class="article-header">
-          <a class="back-link" data-catalog-return href="../../games/genshin/index.html">← 원신</a>
+          <a class="back-link" data-catalog-return href="../../games/genshin/index.html?view=guide">← 입문 가이드</a>
           <p class="eyebrow">입문 가이드</p>
           <h1>첫 파티의 원소 반응과 성유물 고르기</h1>
           <p class="article-summary">케이아와 바바라로 빙결을 연습하고, 주력 캐릭터의 무기·특성과 성유물 주 옵션에 먼저 투자하세요.</p>
           <div class="article-meta">
             <span>확인 2026-11-24</span>
-            <span>KQM의 초보자·성유물 가이드와 HoYoverse 한국어 공지의 원소 반응 및 성유물 용어를 바탕으로 한 필드 탐험 입문</span>
           </div>
         </div>
         <div class="article-layout">
@@ -296,8 +298,8 @@
         </div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

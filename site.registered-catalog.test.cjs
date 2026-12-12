@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const path = require('node:path');
 const { test } = require('node:test');
 const { loadRegisteredCatalogs } = require('./site/registered-catalog.cjs');
@@ -13,6 +14,29 @@ function tempRoot(t) {
   t.after(cleanup);
   return root;
 }
+
+test('원신·이환·명조는 분류별 원본과 대조한 아이콘을 카드와 필터에 함께 쓴다', () => {
+  const manifest = require('./site/catalog-facet-assets.json');
+  const hashes = new Set();
+  for (const id of ['genshin', 'nte', 'wuwa']) {
+    const { facets } = require(`./site/game-catalogs/${id}.json`);
+    const { icons } = manifest.games[id];
+    const page = fs.readFileSync(path.join(__dirname, 'games', id, 'index.html'), 'utf8');
+    for (const key of ['element', 'path']) {
+      for (const { id: value, icon, label } of facets[key].values) {
+        const asset = icons[value];
+        assert.deepEqual([asset.facet, asset.name, asset.path], [key, label, icon]);
+        assert.match(asset.source, /^https:\/\//);
+        assert.match(asset.identitySource, /^https:\/\//);
+        const actual = createHash('sha256').update(fs.readFileSync(path.join(__dirname, icon))).digest('hex');
+        assert.equal(actual, asset.sha256);
+        assert.ok(!hashes.has(actual), `${id} ${label} 아이콘 중복`);
+        hashes.add(actual);
+        assert.ok(page.split(icon).length >= 3, `${id} ${label} 필터와 카드의 아이콘`);
+      }
+    }
+  }
+});
 
 test('등록 파일이 없으면 기존 허브와 섞지 않고 빈 Map을 반환한다', t => {
   const root = tempRoot(t);
@@ -84,7 +108,8 @@ test('가상 등록 3인에 게임별 분류·검색 항목과 동일 6섹션의
   assert.equal([...render.matchAll(/id="build-equipment-(?:damage|rotation)" data-build-panel/g)].length, 2);
   assert.equal([...render.matchAll(/data-registered-slot="[^"]+"/g)].length, 10);
   assert.match(render, /COST 합계 12/);
-  assert.match(render, /build-damage-stat-1-nearFinal[^>]*>220%[\s\S]*?자체 계산/);
+  assert.match(render, /build-damage-stat-1-final[^>]*><span class="stat-annotated">240%[\s\S]*?자체 계산/);
+  assert.doesNotMatch(render, /준종결|nearFinal/);
   assert.match(render, /build-target-rotation[\s\S]+130%/);
   assert.match(render, /가상 전투 진입 전/);
   assert.match(render, /class="skill-flow"[\s\S]+변주 스킬로 진입[\s\S]+반주 스킬로 교대/);
@@ -101,7 +126,8 @@ test('가상 등록 3인에 게임별 분류·검색 항목과 동일 6섹션의
   assert.match(render, /https:\/\/catalog-fixture\.example\/stats-damage/);
   assert.doesNotMatch(render, /https:\/\/catalog-fixture\.example\/(?:weapon|equipment)/);
   const statsPanel = render.match(/<section class="visual-section" id="targets">([\s\S]+?)<\/section>/)[1];
-  assert.match(statsPanel, /피해 목표 근거/);
+  assert.doesNotMatch(statsPanel, /피해 목표 근거|profile-reference-links/);
+  assert.match(render.split('id="profile-source-list"')[1], /피해 목표 근거/);
   assert.doesNotMatch(render.match(/<section class="visual-section" id="equipment">([\s\S]+?)<\/section>/)[1], /피해 목표 근거/);
 });
 
@@ -132,6 +158,7 @@ for (const [title, change, expected] of [
   ['외부 이미지', data => { data.characters[0].portrait = 'https://catalog-fixture.example/mark.svg'; }, /로컬 이미지/],
   ['알 수 없는 무기 주인', data => { data.characters[0].weapons[0].ownerId = 'not-in-roster'; }, /무기 소유자/],
   ['중복 장비 부위', data => { data.characters[0].builds[0].slots[1].id = 'main'; }, /중복 값 main/],
+  ['사용하지 않는 중간 단계', data => { data.characters[0].builds[0].targetStats[0].nearFinal = '200%'; }, /권장·종결/],
   ['목표 수치 없는 단계', data => { data.characters[0].builds[1].targetStats[0].notes = { final: '근거 없음' }; }, /목표 수치가 없는 단계/],
   ['첨부되지 않은 스킬 이미지', data => { data.characters[0].skills.skills[0].icon = 'not-an-icon'; }, /등록되지 않은 스킬 이미지/],
   ['잘못된 팀 인원', data => data.teams[0].members.pop(), /지정한 3인/],

@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,7 +262,7 @@
       <p class="profile-role">협주에서 팀 전체 행동을 앞당기고 공격력·물리 추가 피해를 제공합니다.</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations">기본 운영</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties">추천 편성</a></nav>
 
       <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
@@ -312,7 +315,7 @@
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>공격력과 같은 운명의 길 아군 치명타 피해</p><details><summary>효과 자세히</summary><p>공격력이 32% 증가. 전투 진입 시 운명의 길이 같은 아군 캐릭터가 2명 이상일 경우, 해당 캐릭터들의 치명타 피해가 32% 증가. 같은 유형의 스킬 효과는 중복 적용되지 않는다</p></details></div>
         </section>
-        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="sheet-auto" aria-controls="build-relic-sheet-auto build-target-sheet-auto" aria-pressed="true">1돌 이하 · 자동 전투</button><button type="button" data-build-choice="atk-focus" aria-controls="build-relic-atk-focus build-target-atk-focus" aria-pressed="false">바커공 · 공격력 집중</button><button type="button" data-build-choice="follow-up" aria-controls="build-relic-follow-up build-target-follow-up" aria-pressed="false">토파즈·어벤츄린·레이시오</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-sheet-auto" data-build-panel="sheet-auto"><p class="set-names">들이삭과 동행하는 거너 2 + 깊은 감옥에 수감된 죄수 2 · 바다에 잠긴 루샤카 2</p>
+        <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="sheet-auto" aria-controls="build-relic-sheet-auto build-target-sheet-auto" aria-pressed="true">1돌 이하 · 자동 전투</button><button type="button" data-build-choice="atk-focus" aria-controls="build-relic-atk-focus build-target-atk-focus" aria-pressed="false">바커 공 · 공격력 집중</button><button type="button" data-build-choice="follow-up" aria-controls="build-relic-follow-up build-target-follow-up" aria-pressed="false">토파즈·어벤츄린·레이시오</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-sheet-auto" data-build-panel="sheet-auto"><p class="set-names">들이삭과 동행하는 거너 2 + 깊은 감옥에 수감된 죄수 2 · 바다에 잠긴 루샤카 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
     <img src="../../site/assets/hsr/relics/102_0.png" alt="들이삭과 동행하는 거너 · 머리" width="128" height="128" loading="lazy">
@@ -453,33 +456,30 @@
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>공격력 2+2 → 공격력 +24%. 바커 공은 속도 120에서 첫 행동을 40% 당겨 전투 스킬 선행동을 돕습니다.</p></details></div></div></section>
         <section class="visual-section" id="targets">
           <h2>목표 스탯(이잘키)</h2>
-          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="sheet-auto" aria-controls="build-relic-sheet-auto build-target-sheet-auto" aria-pressed="true">1돌 이하 · 자동 전투</button><button type="button" data-build-choice="atk-focus" aria-controls="build-relic-atk-focus build-target-atk-focus" aria-pressed="false">바커공 · 공격력 집중</button><button type="button" data-build-choice="follow-up" aria-controls="build-relic-follow-up build-target-follow-up" aria-pressed="false">토파즈·어벤츄린·레이시오</button></div><div id="build-target-sheet-auto" data-build-panel="sheet-auto"><ul class="build-conditions" aria-label="세팅 조건"><li>1돌 이하</li><li>자동 전투</li><li>딜러 속도 134</li></ul>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="sheet-auto" aria-controls="build-relic-sheet-auto build-target-sheet-auto" aria-pressed="true">1돌 이하 · 자동 전투</button><button type="button" data-build-choice="atk-focus" aria-controls="build-relic-atk-focus build-target-atk-focus" aria-pressed="false">바커 공 · 공격력 집중</button><button type="button" data-build-choice="follow-up" aria-controls="build-relic-follow-up build-target-follow-up" aria-pressed="false">토파즈·어벤츄린·레이시오</button></div><div id="build-target-sheet-auto" data-build-panel="sheet-auto"><ul class="build-conditions" aria-label="세팅 조건"><li>1돌 이하</li><li>자동 전투</li><li>딜러 속도 134</li></ul>
       <p class="build-summary">딜러 속도 134에서 자동 전투 행동 순서를 조율합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">로빈 1돌 이하 · 자동 전투 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-sheet-auto-stat-row-1"><th scope="row" id="build-sheet-auto-stat-row-1-label">공격력</th><td id="build-sheet-auto-stat-row-1-value" data-tier="추천 스탯">4500</td><td id="build-sheet-auto-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-sheet-auto-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-sheet-auto-stat-row-2"><th scope="row" id="build-sheet-auto-stat-row-2-label">속도</th><td id="build-sheet-auto-stat-row-2-value" data-tier="추천 스탯">117+ / 120<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-auto-stat-ref-1" href="#build-sheet-auto-stat-note-1" aria-label="속도 · 추천 스탯 각주 1" aria-describedby="build-sheet-auto-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sheet-auto-stat-tooltip-1" role="tooltip">딜러 속도 134·1돌 이하 자동 전투는 117+, 바커공 사용 시 120.</span></span></td><td id="build-sheet-auto-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-sheet-auto-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트의 추천 기준입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-sheet-auto-stat-note-1" tabindex="-1"><strong>속도 · 추천 스탯</strong> 딜러 속도 134·1돌 이하 자동 전투는 117+, 바커공 사용 시 120. <a href="#build-sheet-auto-stat-ref-1" aria-label="속도 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-atk-focus" data-build-panel="atk-focus">
-      <p class="build-summary">공격력 2+2와 바커공을 사용하는 가이드의 범용 세팅입니다.</p>
+    <caption class="sr-only">로빈 1돌 이하 · 자동 전투 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-sheet-auto-stat-row-1"><th scope="row" id="build-sheet-auto-stat-row-1-label">공격력</th><td id="build-sheet-auto-stat-row-1-value" data-tier="권장">4500</td><td id="build-sheet-auto-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-sheet-auto-stat-row-2"><th scope="row" id="build-sheet-auto-stat-row-2-label">속도</th><td id="build-sheet-auto-stat-row-2-value" data-tier="권장">117+ / <span class="stat-annotated">120<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sheet-auto-stat-ref-1" href="#build-sheet-auto-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-sheet-auto-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sheet-auto-stat-tooltip-1" role="tooltip">딜러 속도 134·1돌 이하 자동 전투는 117+, 바커공 사용 시 120.</span></span></span></td><td id="build-sheet-auto-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-sheet-auto-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 딜러 속도 134·1돌 이하 자동 전투는 117+, 바커공 사용 시 120. <a href="#build-sheet-auto-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-atk-focus" data-build-panel="atk-focus">
+      <p class="build-summary">바커 공으로 첫 행동을 앞당기고 공격력으로 아군 지원량을 높입니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">로빈 바커공 · 공격력 집중 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-atk-focus-stat-row-1"><th scope="row" id="build-atk-focus-stat-row-1-label">공격력</th><td id="build-atk-focus-stat-row-1-value" data-tier="추천 스탯">4000+</td><td id="build-atk-focus-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-atk-focus-stat-row-1-final" data-tier="종결">4200+</td></tr><tr id="build-atk-focus-stat-row-2"><th scope="row" id="build-atk-focus-stat-row-2-label">속도</th><td id="build-atk-focus-stat-row-2-value" data-tier="추천 스탯">120</td><td id="build-atk-focus-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-atk-focus-stat-row-2-final" data-tier="종결">120</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>공개 가이드가 권장·종결을 별도로 제시했습니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-6">영원한 주말 · 로빈 세팅 가이드</a></p></details>
-</div><div id="build-target-follow-up" data-build-panel="follow-up"><ul class="build-conditions" aria-label="세팅 조건"><li>토파즈·어벤츄린·레이시오 편성</li></ul>
+    <caption class="sr-only">로빈 바커 공 · 공격력 집중 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-atk-focus-stat-row-1"><th scope="row" id="build-atk-focus-stat-row-1-label">공격력</th><td id="build-atk-focus-stat-row-1-value" data-tier="권장">4000+</td><td id="build-atk-focus-stat-row-1-final" data-tier="종결">4200+</td></tr><tr id="build-atk-focus-stat-row-2"><th scope="row" id="build-atk-focus-stat-row-2-label">속도</th><td id="build-atk-focus-stat-row-2-value" data-tier="권장">120</td><td id="build-atk-focus-stat-row-2-final" data-tier="종결">120</td></tr></tbody>
+  </table>
+      </div><div id="build-target-follow-up" data-build-panel="follow-up"><ul class="build-conditions" aria-label="세팅 조건"><li>토파즈·어벤츄린·레이시오 편성</li></ul>
       <p class="build-summary">로빈부터 토파즈, 어벤츄린, 레이시오 순으로 행동하도록 조율합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">로빈 토파즈·어벤츄린·레이시오 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-follow-up-stat-row-1"><th scope="row" id="build-follow-up-stat-row-1-label">공격력</th><td id="build-follow-up-stat-row-1-value" data-tier="추천 스탯">3500+</td><td id="build-follow-up-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-follow-up-stat-row-1-final" data-tier="종결">3800+</td></tr><tr id="build-follow-up-stat-row-2"><th scope="row" id="build-follow-up-stat-row-2-label">속도</th><td id="build-follow-up-stat-row-2-value" data-tier="추천 스탯">135</td><td id="build-follow-up-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-follow-up-stat-row-2-final" data-tier="종결">135<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-follow-up-stat-ref-1" href="#build-follow-up-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-follow-up-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-follow-up-stat-tooltip-1" role="tooltip">바커공 권장. 가이드는 전용 광추와 「아직 전투는 끝나지 않았다」를 열거합니다.</span></span></td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>해당 추가 공격 파티에 대한 별도의 권장·종결 수치입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-6">영원한 주말 · 로빈 세팅 가이드</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-follow-up-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 바커공 권장. 가이드는 전용 광추와 「아직 전투는 끝나지 않았다」를 열거합니다. <a href="#build-follow-up-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></div></div>
-
+    <caption class="sr-only">로빈 토파즈·어벤츄린·레이시오 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-follow-up-stat-row-1"><th scope="row" id="build-follow-up-stat-row-1-label">공격력</th><td id="build-follow-up-stat-row-1-value" data-tier="권장">3500+</td><td id="build-follow-up-stat-row-1-final" data-tier="종결">3800+</td></tr><tr id="build-follow-up-stat-row-2"><th scope="row" id="build-follow-up-stat-row-2-label">속도</th><td id="build-follow-up-stat-row-2-value" data-tier="권장">135</td><td id="build-follow-up-stat-row-2-final" data-tier="종결"><span class="stat-annotated">135<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-follow-up-stat-ref-1" href="#build-follow-up-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-follow-up-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-follow-up-stat-tooltip-1" role="tooltip">바커공 권장. 가이드는 전용 광추와 「아직 전투는 끝나지 않았다」를 열거합니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-follow-up-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 바커공 권장. 가이드는 전용 광추와 「아직 전투는 끝나지 않았다」를 열거합니다. <a href="#build-follow-up-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -491,7 +491,6 @@
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">4순위</span><ul><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1309_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       </span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>전투 첫 행동에서 스킬을 써 피해 보너스를 깔고, 주요 동료들이 한 번 움직인 뒤 필살기로 한 번 더 행동시키세요. 동료의 공격 횟수로 에너지를 모읍니다.</p><h3>행적 우선순위</h3><p>필살기 &gt; 전투 스킬 &gt; 특성 &gt; 일반 공격. 첫 행동 당김과 추가 공격 치명타 피해 행적을 해금하세요.</p></details>
-          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
@@ -552,13 +551,13 @@
       <strong>히메코 · 헤르타</strong><span>기본 멤버 · 대체 후보 1명</span>
       <span class="pinned-party-roster">히메코 · 헤르타 · 로빈 · 갤러거</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></details></div></section>
-        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A202:P205" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 1돌 이하 · 자동 전투</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/2180" target="_blank" rel="noopener noreferrer">영원한 주말 · 로빈 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯 · 바커공 · 공격력 집중 · 목표 스탯 · 토파즈·어벤츄린·레이시오</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/robin" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/robin" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A202:P205" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/2180" target="_blank" rel="noopener noreferrer">영원한 주말 · 로빈 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/robin" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

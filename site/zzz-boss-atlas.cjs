@@ -124,6 +124,10 @@ function bossAtlasPage(options) {
     require('./zzz-recommendation-views.cjs');
   const { recommendations, agents, prefix, escape, schedules = [], catalogAssets, bossReleases } = options;
   const { teams, stages, positions } = bossRecommendations(recommendations);
+  // Keep the original battle order within a rotation. Older bookmarks still target their own IDs.
+  const latestFirst = (a, b) => (rotationTime(b.rotation.start) || 0) - (rotationTime(a.rotation.start) || 0);
+  positions.sort(latestFirst);
+  stages.sort(latestFirst);
   const bosses = orderedBosses(listedBosses(recommendations), bossReleases);
   const tabs = zzzCatalogTabs({ active: 'bosses', prefix });
   const { byId, variantLabel } = atlasLookups(recommendations?.bosses || []);

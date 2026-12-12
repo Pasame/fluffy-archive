@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,13 +226,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--line);
@@ -290,9 +294,14 @@
   .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
+@media (max-width: 530px) {
+  .zzz-catalog-tabs { display: grid; grid-template-columns: 1.3fr .9fr .9fr 1.1fr; gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; white-space: nowrap; }
+  .catalog-tabs.zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"])::before { content: none; }
+  .zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+}
 @media (max-width: 400px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
+  .zzz-catalog-tabs .zzz-tab-suffix { display: none; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
@@ -355,7 +364,7 @@
   .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
 }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
-.zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
+.zzz-boss-links, .zzz-boss-index ul, .zzz-endgame-schedules {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -452,14 +461,13 @@
   .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
   .zzz-team-alternatives { margin-inline-start: 10px; }
 }
-.zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
+.zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.zzz-boss-links a, .zzz-boss-index a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   gap: 5px;
 }
-.zzz-recommendation-sources a { font-size: .8125rem; }
 .zzz-boss-page { max-width: 860px; margin: 0 auto; }
 .zzz-boss-index { margin: 0 0 14px; }
 .zzz-boss-index ul { gap: 8px; }
@@ -887,13 +895,7 @@
 }
 .zzz-profile-disclosure dt { font-weight: 650; }
 .zzz-profile-disclosure dd { margin: 0; }
-.zzz-stat-value { position: relative; display: inline-block; max-inline-size: 100%; padding-inline-end: 24px; }
-.zzz-stat-value > .stat-note { position: absolute; inset: -6px 0 auto auto; }
-.zzz-stat-value .stat-note-link { display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; }
-.zzz-stat-value .stat-note-link sup { transform: translateY(-2px); }
-.zzz-stat-table th, .zzz-stat-table td { vertical-align: top; }
-.zzz-stat-sources small { display: block; margin-bottom: 6px; color: var(--muted); }
-.zzz-profile-sources summary, .zzz-profile-disclosure > summary {
+.zzz-profile-disclosure > summary {
   width: fit-content;
   min-height: 44px;
   padding: 10px 0;
@@ -901,12 +903,11 @@
   color: var(--accent);
   font-weight: 650;
 }
-.zzz-profile-tips, .zzz-profile-sources ul {
+.zzz-profile-tips {
   margin: 4px 0 0;
   padding-inline-start: 1.2rem;
 }
 .zzz-profile-tips li { margin-bottom: 6px; }
-.zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
 
 .zzz-mindscape-advice h3 { font-size: 1rem; }
 .zzz-mindscape-advice dl { display: grid; gap: 6px; margin: 6px 0 0; }
@@ -998,7 +999,7 @@ small.zzz-bangboo-inline-condition { display: block; }
 }
 </style>
     <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1036,7 +1037,7 @@ small.zzz-bangboo-inline-condition { display: block; }
     </div>
   </header>
 
-    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#w-engines">추천 W-엔진</a><a href="#drive-discs">추천 드라이브 디스크</a><a href="#setup">목표 스탯(이잘키)</a><a href="#zzz-profile-operations">기본 운영</a><a href="#mindscape">형상 시네마</a><a href="#recommended-teams">추천 편성</a></nav>
+    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#w-engines" aria-label="추천 W-엔진">W-엔진</a><a href="#drive-discs" aria-label="추천 드라이브 디스크">디스크</a><a href="#setup" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#zzz-profile-operations">기본 운영</a><a href="#mindscape" aria-label="형상 시네마">형상</a><a href="#recommended-teams">추천 편성</a></nav>
 
     <section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
       <h2 id="heading-w-engines">추천 W-엔진</h2>
@@ -1060,6 +1061,18 @@ small.zzz-bangboo-inline-condition { display: block; }
     <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="A">A급</span><small>대체</small></span>
     <span class="weapon-owner">공용 W-엔진</span>
   </span></span>
+      </button><button type="button" class="weapon-choice" data-profile-option="13021" aria-controls="w-engine-13021" aria-pressed="false">
+        <span class="weapon-identity"><img src="../../../../site/assets/zzz/engines/13021.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">진혈의 비갑</span>
+    <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="A">A급</span><small>대체</small></span>
+    <span class="weapon-owner">공용 W-엔진</span>
+  </span></span>
+      </button><button type="button" class="weapon-choice" data-profile-option="13022" aria-controls="w-engine-13022" aria-pressed="false">
+        <span class="weapon-identity"><img src="../../../../site/assets/zzz/engines/13022.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">촛불 트릭</span>
+    <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="A">A급</span><small>이벤트 배포</small></span>
+    <span class="weapon-owner">공용 W-엔진</span>
+  </span></span>
       </button>
     </div>
     <article class="weapon-panel" id="w-engine-14160" data-profile-panel="14160">
@@ -1078,7 +1091,7 @@ small.zzz-bangboo-inline-condition { display: block; }
     <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="S">S급</span><small>대체</small></span>
     <span class="weapon-owner">클라렛·플린트 W-엔진</span>
   </span></span></h3>
-      <p>높은 방어력과 치명타 확률을 챙길 수 있지만 클라렛에 맞춘 나머지 효과는 발동하지 않는다.</p>
+      <p>치명타 확률을 25%p 확보한다. 전기 피해와 전기 속성 예리 피해 증가 효과는 불 피해에 적용되지 않는다.</p>
     <p class="zzz-profile-condition">보유한 경우 기본 수치 대체</p>
     <p class="zzz-profile-condition">개조 1단계 기준</p>
 
@@ -1092,6 +1105,26 @@ small.zzz-bangboo-inline-condition { display: block; }
     <p class="zzz-profile-condition">치명타 확률 부옵션 보완</p>
     <p class="zzz-profile-condition">개조 5단계 비교</p>
 
+    </article><article class="weapon-panel" id="w-engine-13021" data-profile-panel="13021">
+      <h3><span class="weapon-identity"><img src="../../../../site/assets/zzz/engines/13021.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">진혈의 비갑</span>
+    <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="A">A급</span><small>대체</small></span>
+    <span class="weapon-owner">공용 W-엔진</span>
+  </span></span></h3>
+      <p>치명타 확률 100% 초과분 1%p당 피해가 0.48%씩 최대 24% 증가합니다.</p>
+
+    <p class="zzz-profile-condition">개조 1단계 기준</p>
+
+    </article><article class="weapon-panel" id="w-engine-13022" data-profile-panel="13022">
+      <h3><span class="weapon-identity"><img src="../../../../site/assets/zzz/engines/13022.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">촛불 트릭</span>
+    <span class="weapon-meta"><span class="weapon-grade" data-engine-rank="A">A급</span><small>이벤트 배포</small></span>
+    <span class="weapon-owner">공용 W-엔진</span>
+  </span></span></h3>
+      <p>강화 특수 스킬 사용 시 40초간 치명타 확률이 8%p 오릅니다. HP가 절반 미만인 적에게 주는 피해가 15% 증가합니다.</p>
+
+    <p class="zzz-profile-condition">개조 1단계 기준</p>
+
     </article>
   </div>
     </section><section class="zzz-profile-section" id="drive-discs" aria-labelledby="heading-drive-discs">
@@ -1102,6 +1135,10 @@ small.zzz-bangboo-inline-condition { display: block; }
         별의 비석 · 치명타 확률
       </button><button type="button" data-profile-option="monument-inferno" aria-controls="disc-monument-inferno target-monument-inferno" aria-pressed="false">
         별의 비석 · 불 피해
+      </button><button type="button" data-profile-option="monument-rose" aria-controls="disc-monument-rose target-monument-rose" aria-pressed="false">
+        별의 비석 · 방어력
+      </button><button type="button" data-profile-option="rina" aria-controls="disc-rina target-rina" aria-pressed="false">
+        리나 · 관통률
       </button>
     </div>
     <div id="substats" class="profile-substat-anchor"><article class="zzz-profile-panel" id="disc-monument-woodpecker" data-profile-panel="monument-woodpecker">
@@ -1157,7 +1194,7 @@ small.zzz-bangboo-inline-condition { display: block; }
   </div>
     <details class="zzz-profile-disclosure" data-disc-reason>
       <summary>이 조합을 추천하는 이유</summary>
-      <p>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다. 딱따구리 일렉트로 2세트는 치명타 확률+8% 효과를 얻는다.</p>
+      <p>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다. 딱따구리 일렉트로 2세트는 치명타 확률+8%.</p>
       <p class="zzz-profile-condition">절상 판정에 필요한 치명타 확률이 부족할 때 우선</p>
       <dl class="zzz-profile-disc-sets"><div data-disc-set="34300">
         <dt>별의 비석 4세트</dt><dd>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다.</dd>
@@ -1218,7 +1255,7 @@ small.zzz-bangboo-inline-condition { display: block; }
   </div>
     <details class="zzz-profile-disclosure" data-disc-reason>
       <summary>이 조합을 추천하는 이유</summary>
-      <p>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다. 불지옥 메탈 2세트는 불 속성 피해+10% 효과를 얻는다.</p>
+      <p>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다. 불지옥 메탈 2세트는 불 속성 피해+10%.</p>
       <p class="zzz-profile-condition">전용·파티 버프·부옵션으로 치명타 확률을 충분히 채웠을 때</p>
       <dl class="zzz-profile-disc-sets"><div data-disc-set="34300">
         <dt>별의 비석 4세트</dt><dd>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다.</dd>
@@ -1226,46 +1263,174 @@ small.zzz-bangboo-inline-condition { display: block; }
         <dt>불지옥 메탈 2세트</dt><dd>불 속성 피해+10%</dd>
       </div></dl>
     </details>
+    </article><article class="zzz-profile-panel" id="disc-monument-rose" data-profile-panel="monument-rose">
+      <h3>별의 비석 · 방어력</h3>
+      <p class="zzz-profile-set-names">별의 비석 4세트 + 가시 돋친 장미 2세트</p>
+    <ol class="zzz-profile-discs profile-gear-slots" role="list" aria-label="디스크별 주옵션"><li data-disc-slot="1">
+    <span class="profile-gear-slot-label">1번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34300.webp" alt="별의 비석" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>HP</strong>
+  </li><li data-disc-slot="2">
+    <span class="profile-gear-slot-label">2번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34300.webp" alt="별의 비석" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>공격력</strong>
+  </li><li data-disc-slot="3">
+    <span class="profile-gear-slot-label">3번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34300.webp" alt="별의 비석" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>방어력</strong>
+  </li><li data-disc-slot="4">
+    <span class="profile-gear-slot-label">4번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34300.webp" alt="별의 비석" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>치명타 확률</strong>
+  </li><li data-disc-slot="5">
+    <span class="profile-gear-slot-label">5번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34200.webp" alt="가시 돋친 장미" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>불 속성 피해</strong>
+  </li><li data-disc-slot="6">
+    <span class="profile-gear-slot-label">6번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34200.webp" alt="가시 돋친 장미" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>방어력%</strong>
+  </li></ol>
+    <div class="profile-substats">
+    <h4>공통 부옵션</h4>
+    <p data-disc-substat-priority>치명타 확률 → 방어력% → 치명타 피해 → 관통 수치 → 방어력</p>
+    <details class="profile-substat-details" data-disc-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>3번</dt>
+        <dd data-disc-substat-slots="3">치명타 확률 → 방어력% → 치명타 피해 → 관통 수치</dd>
+      </div><div>
+        <dt>4번</dt>
+        <dd data-disc-substat-slots="4">방어력% → 치명타 피해 → 관통 수치 → 방어력</dd>
+      </div><div>
+        <dt>6번</dt>
+        <dd data-disc-substat-slots="6">치명타 확률 → 치명타 피해 → 관통 수치 → 방어력</dd>
+      </div></dl>
+    </details>
+  </div>
+    <details class="zzz-profile-disclosure" data-disc-reason>
+      <summary>이 조합을 추천하는 이유</summary>
+      <p>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다. 가시 돋친 장미 2세트는 방어력+16%.</p>
+      <p class="zzz-profile-condition">치명타 확률을 확보하고 2세트로 방어력을 높입니다.</p>
+      <dl class="zzz-profile-disc-sets"><div data-disc-set="34300">
+        <dt>별의 비석 4세트</dt><dd>치명타 확률이 12% 오른다. 불 속성 예리 피해를 줄 때 적의 방어력을 20% 무시한다.</dd>
+      </div><div data-disc-set="34200">
+        <dt>가시 돋친 장미 2세트</dt><dd>방어력+16%</dd>
+      </div></dl>
+    </details>
+    </article><article class="zzz-profile-panel" id="disc-rina" data-profile-panel="rina">
+      <h3>리나 · 관통률</h3>
+      <p class="zzz-profile-set-names">가시 돋친 장미 4세트 + 복어 일렉트로 2세트</p>
+    <ol class="zzz-profile-discs profile-gear-slots" role="list" aria-label="디스크별 주옵션"><li data-disc-slot="1">
+    <span class="profile-gear-slot-label">1번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34200.webp" alt="가시 돋친 장미" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>HP</strong>
+  </li><li data-disc-slot="2">
+    <span class="profile-gear-slot-label">2번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34200.webp" alt="가시 돋친 장미" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>공격력</strong>
+  </li><li data-disc-slot="3">
+    <span class="profile-gear-slot-label">3번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34200.webp" alt="가시 돋친 장미" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>방어력</strong>
+  </li><li data-disc-slot="4">
+    <span class="profile-gear-slot-label">4번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/34200.webp" alt="가시 돋친 장미" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>치명타 확률</strong>
+  </li><li data-disc-slot="5">
+    <span class="profile-gear-slot-label">5번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/31100.webp" alt="복어 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>관통률</strong>
+  </li><li data-disc-slot="6">
+    <span class="profile-gear-slot-label">6번<span class="sr-only"> 디스크</span></span>
+    <img src="../../../../site/assets/zzz/discs/31100.webp" alt="복어 일렉트로" width="80" height="80" loading="lazy" decoding="async">
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong data-disc-main-stat>방어력%</strong>
+  </li></ol>
+    <div class="profile-substats">
+    <h4>공통 부옵션</h4>
+    <p data-disc-substat-priority>치명타 확률 → 방어력% → 치명타 피해 → 관통 수치 → 방어력</p>
+    <details class="profile-substat-details" data-disc-substat-details>
+      <summary>부위별 예외 보기</summary>
+      <dl><div>
+        <dt>3번</dt>
+        <dd data-disc-substat-slots="3">치명타 확률 → 방어력% → 치명타 피해 → 관통 수치</dd>
+      </div><div>
+        <dt>4번</dt>
+        <dd data-disc-substat-slots="4">방어력% → 치명타 피해 → 관통 수치 → 방어력</dd>
+      </div><div>
+        <dt>6번</dt>
+        <dd data-disc-substat-slots="6">치명타 확률 → 치명타 피해 → 관통 수치 → 방어력</dd>
+      </div></dl>
+    </details>
+  </div>
+    <details class="zzz-profile-disclosure" data-disc-reason>
+      <summary>이 조합을 추천하는 이유</summary>
+      <p>피해가 15% 증가한다. 초기 방어력이 1,000 이상이면 치명타 확률이 8%, 1,800 이상이면 총 16% 증가한다. 복어 일렉트로 2세트는 관통률+8%.</p>
+      <p class="zzz-profile-condition">리나와 편성하면 가시 돋친 장미 4세트와 복어 일렉트로 2세트로 관통률을 높입니다.</p>
+      <dl class="zzz-profile-disc-sets"><div data-disc-set="34200">
+        <dt>가시 돋친 장미 4세트</dt><dd>피해가 15% 증가한다. 초기 방어력이 1,000 이상이면 치명타 확률이 8%, 1,800 이상이면 총 16% 증가한다.</dd>
+      </div><div data-disc-set="31100">
+        <dt>복어 일렉트로 2세트</dt><dd>관통률+8%</dd>
+      </div></dl>
+    </details>
     </article></div>
   </div>
     </section><section class="zzz-profile-section" id="setup" aria-labelledby="heading-setup">
       <h2 id="heading-setup">목표 스탯(이잘키)</h2>
-      <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p><div class="filter-chips build-choices zzz-profile-options" role="group" aria-label="목표 스탯 세팅 선택" data-profile-stat-options hidden>
+      <div class="filter-chips build-choices zzz-profile-options" role="group" aria-label="목표 스탯 세팅 선택" data-profile-stat-options hidden>
       <button type="button" data-profile-stat-option="monument-woodpecker" aria-controls="disc-monument-woodpecker target-monument-woodpecker" aria-pressed="false">
         별의 비석 · 치명타 확률
       </button><button type="button" data-profile-stat-option="monument-inferno" aria-controls="disc-monument-inferno target-monument-inferno" aria-pressed="false">
         별의 비석 · 불 피해
+      </button><button type="button" data-profile-stat-option="monument-rose" aria-controls="disc-monument-rose target-monument-rose" aria-pressed="false">
+        별의 비석 · 방어력
+      </button><button type="button" data-profile-stat-option="rina" aria-controls="disc-rina target-rina" aria-pressed="false">
+        리나 · 관통률
       </button>
     </div><div class="zzz-profile-target" id="target-monument-woodpecker" data-profile-stat-panel="monument-woodpecker">
-        <h3>별의 비석 · 치명타 확률 목표 스탯</h3>
-         <table class="stat-tier-table zzz-stat-table" role="table">
-      <caption class="sr-only">별의 비석 · 치명타 확률 추천 스탯·준종결·종결 비교</caption>
-      <thead role="rowgroup"><tr role="row"><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-      <tbody role="rowgroup"><tr role="row">
-          <th scope="row">방어력</th>
-          <td data-tier="추천"><span class="zzz-stat-value">2,500<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-woodpecker-stat-note-1" id="zzz-target-monument-woodpecker-stat-ref-1" aria-label="방어력 · 추천 각주 1" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-1">전용 W-엔진 몽환의 흑염 기준입니다. 패스 W-엔진 진혈의 비갑 기준 방어력 목표는 1,950입니다.</span></span></span></td><td data-tier="준종결">—</td><td data-tier="종결"><span class="zzz-stat-value">2,300–2,600+<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-woodpecker-stat-note-2" id="zzz-target-monument-woodpecker-stat-ref-2" aria-label="방어력 · 종결 각주 2" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-2">전투 전 방어력입니다. Prydwen의 대표 세팅은 4번 치명타 확률·5번 불 피해·6번 방어력입니다. 이잘키의 패스 엔진 별도 목표는 1,950이므로 엔진을 구분합니다.</span></span></span></td>
-        </tr><tr role="row">
-          <th scope="row">치명타 확률</th>
-          <td data-tier="추천">—</td><td data-tier="준종결"><span class="zzz-stat-value">전투 중 100% 초과<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-woodpecker-stat-note-3" id="zzz-target-monument-woodpecker-stat-ref-3" aria-label="치명타 확률 · 준종결 각주 3" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-3">발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다.</span></span></span></td><td data-tier="종결"><span class="zzz-stat-value">128%<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-woodpecker-stat-note-4" id="zzz-target-monument-woodpecker-stat-ref-4" aria-label="치명타 확률 · 종결 각주 4" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-4">전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 이 세팅에는 딱따구리 일렉트로 2세트의 치명타 확률 +8%가 포함되어 있습니다.</span></span></span></td>
-        </tr></tbody>
-    </table>
-    <a class="text-link" href="#profile-source-list">목표 스탯 출처 ↓</a>
-    <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="zzz-target-monument-woodpecker-stat-note-1" tabindex="-1"><strong>방어력 · 추천</strong> 전용 W-엔진 몽환의 흑염 기준입니다. 패스 W-엔진 진혈의 비갑 기준 방어력 목표는 1,950입니다. <a href="#zzz-target-monument-woodpecker-stat-ref-1" aria-label="방어력 · 추천 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-2" tabindex="-1"><strong>방어력 · 종결</strong> 전투 전 방어력입니다. Prydwen의 대표 세팅은 4번 치명타 확률·5번 불 피해·6번 방어력입니다. 이잘키의 패스 엔진 별도 목표는 1,950이므로 엔진을 구분합니다. <a href="#zzz-target-monument-woodpecker-stat-ref-2" aria-label="방어력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-3" tabindex="-1"><strong>치명타 확률 · 준종결</strong> 발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다. <a href="#zzz-target-monument-woodpecker-stat-ref-3" aria-label="치명타 확률 · 준종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-4" tabindex="-1"><strong>치명타 확률 · 종결</strong> 전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 이 세팅에는 딱따구리 일렉트로 2세트의 치명타 확률 +8%가 포함되어 있습니다. <a href="#zzz-target-monument-woodpecker-stat-ref-4" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></div>
+        <h3 class="sr-only">별의 비석 · 치명타 확률 목표 스탯</h3>
+         <table class="stat-tier-table zzz-stat-table">
+    <caption class="sr-only">별의 비석 · 치명타 확률 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="zzz-target-monument-woodpecker-stat-row-1"><th scope="row" id="zzz-target-monument-woodpecker-stat-row-1-name">방어력</th><td id="zzz-target-monument-woodpecker-stat-row-1-recommended" data-tier="권장"><span class="stat-annotated">2,500<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-woodpecker-stat-ref-1" href="#zzz-target-monument-woodpecker-stat-note-1" aria-label="방어력 · 권장 각주 1" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-1" role="tooltip">몽환의 흑염 기준입니다. 진혈의 비갑의 방어력 목표는 자료에 따라 1,950 또는 2,100입니다.</span></span></span></td><td id="zzz-target-monument-woodpecker-stat-row-1-final" data-tier="종결"><span class="stat-annotated">2,300–2,600+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-woodpecker-stat-ref-2" href="#zzz-target-monument-woodpecker-stat-note-2" aria-label="방어력 · 종결 각주 2" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-2" role="tooltip">5번 불 피해·6번 방어력% 기준의 60레벨 범위입니다. · 60레벨</span></span></span></td></tr><tr id="zzz-target-monument-woodpecker-stat-row-2"><th scope="row" id="zzz-target-monument-woodpecker-stat-row-2-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-woodpecker-stat-ref-3" href="#zzz-target-monument-woodpecker-stat-note-3" aria-label="치명타 확률 각주 3" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-3" role="tooltip">전투 중 100% 초과분으로 절상을 추가 판정합니다. 마을 128%에 백야 +40%p, 별의 비석 +12%p, 몽환의 흑염 +20%p를 더해 200%를 맞춥니다.</span></span></span></th><td id="zzz-target-monument-woodpecker-stat-row-2-recommended" data-tier="권장"><span class="stat-annotated">128%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-woodpecker-stat-ref-4" href="#zzz-target-monument-woodpecker-stat-note-4" aria-label="치명타 확률 · 권장 각주 4" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-4" role="tooltip">진혈의 비갑을 쓰면 마을에서 148%를 맞춥니다.</span></span></span></td><td id="zzz-target-monument-woodpecker-stat-row-2-final" data-tier="종결"><span class="stat-annotated">128%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-woodpecker-stat-ref-5" href="#zzz-target-monument-woodpecker-stat-note-5" aria-label="치명타 확률 · 종결 각주 5" aria-describedby="zzz-target-monument-woodpecker-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="zzz-target-monument-woodpecker-stat-tooltip-5" role="tooltip">딱따구리 일렉트로 2세트 +8%p를 포함합니다. · 마을 · 명함 · 전용 W-엔진</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
+    <ol><li id="zzz-target-monument-woodpecker-stat-note-1" tabindex="-1"><strong>방어력 · 권장</strong> 몽환의 흑염 기준입니다. 진혈의 비갑의 방어력 목표는 자료에 따라 1,950 또는 2,100입니다. <a href="#zzz-target-monument-woodpecker-stat-ref-1" aria-label="방어력 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-2" tabindex="-1"><strong>방어력 · 종결</strong> 5번 불 피해·6번 방어력% 기준의 60레벨 범위입니다. · 60레벨 <a href="#zzz-target-monument-woodpecker-stat-ref-2" aria-label="방어력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-3" tabindex="-1"><strong>치명타 확률</strong> 전투 중 100% 초과분으로 절상을 추가 판정합니다. 마을 128%에 백야 +40%p, 별의 비석 +12%p, 몽환의 흑염 +20%p를 더해 200%를 맞춥니다. <a href="#zzz-target-monument-woodpecker-stat-ref-3" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-4" tabindex="-1"><strong>치명타 확률 · 권장</strong> 진혈의 비갑을 쓰면 마을에서 148%를 맞춥니다. <a href="#zzz-target-monument-woodpecker-stat-ref-4" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-woodpecker-stat-note-5" tabindex="-1"><strong>치명타 확률 · 종결</strong> 딱따구리 일렉트로 2세트 +8%p를 포함합니다. · 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-monument-woodpecker-stat-ref-5" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
        </div><div class="zzz-profile-target" id="target-monument-inferno" data-profile-stat-panel="monument-inferno">
-        <h3>별의 비석 · 불 피해 목표 스탯</h3>
-         <table class="stat-tier-table zzz-stat-table" role="table">
-      <caption class="sr-only">별의 비석 · 불 피해 추천 스탯·준종결·종결 비교</caption>
-      <thead role="rowgroup"><tr role="row"><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-      <tbody role="rowgroup"><tr role="row">
-          <th scope="row">방어력</th>
-          <td data-tier="추천"><span class="zzz-stat-value">2,500<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-inferno-stat-note-1" id="zzz-target-monument-inferno-stat-ref-1" aria-label="방어력 · 추천 각주 1" aria-describedby="zzz-target-monument-inferno-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-inferno-stat-tooltip-1">전용 W-엔진 몽환의 흑염 기준입니다. 패스 W-엔진 진혈의 비갑 기준 방어력 목표는 1,950입니다.</span></span></span></td><td data-tier="준종결">—</td><td data-tier="종결"><span class="zzz-stat-value">2,300–2,600+<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-inferno-stat-note-2" id="zzz-target-monument-inferno-stat-ref-2" aria-label="방어력 · 종결 각주 2" aria-describedby="zzz-target-monument-inferno-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-inferno-stat-tooltip-2">전투 전 방어력입니다. Prydwen의 대표 세팅은 4번 치명타 확률·5번 불 피해·6번 방어력입니다. 이잘키의 패스 엔진 별도 목표는 1,950이므로 엔진을 구분합니다.</span></span></span></td>
-        </tr><tr role="row">
-          <th scope="row">치명타 확률</th>
-          <td data-tier="추천">—</td><td data-tier="준종결"><span class="zzz-stat-value">전투 중 100% 초과<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-inferno-stat-note-3" id="zzz-target-monument-inferno-stat-ref-3" aria-label="치명타 확률 · 준종결 각주 3" aria-describedby="zzz-target-monument-inferno-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-inferno-stat-tooltip-3">발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다.</span></span></span></td><td data-tier="종결"><span class="zzz-stat-value">128%<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-monument-inferno-stat-note-4" id="zzz-target-monument-inferno-stat-ref-4" aria-label="치명타 확률 · 종결 각주 4" aria-describedby="zzz-target-monument-inferno-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-monument-inferno-stat-tooltip-4">전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 불지옥 메탈 2세트에는 치명타 확률이 없으므로, 장비 부옵션과 파티 보너스를 따로 확인합니다.</span></span></span></td>
-        </tr></tbody>
-    </table>
-    <a class="text-link" href="#profile-source-list">목표 스탯 출처 ↓</a>
-    <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="zzz-target-monument-inferno-stat-note-1" tabindex="-1"><strong>방어력 · 추천</strong> 전용 W-엔진 몽환의 흑염 기준입니다. 패스 W-엔진 진혈의 비갑 기준 방어력 목표는 1,950입니다. <a href="#zzz-target-monument-inferno-stat-ref-1" aria-label="방어력 · 추천 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-2" tabindex="-1"><strong>방어력 · 종결</strong> 전투 전 방어력입니다. Prydwen의 대표 세팅은 4번 치명타 확률·5번 불 피해·6번 방어력입니다. 이잘키의 패스 엔진 별도 목표는 1,950이므로 엔진을 구분합니다. <a href="#zzz-target-monument-inferno-stat-ref-2" aria-label="방어력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-3" tabindex="-1"><strong>치명타 확률 · 준종결</strong> 발동·전환 기준 · 예리 피해의 치명타 판정 성공 후, 초과한 치명타 확률로 절상을 별도 판정할 수 있는 핵심 패시브 기준입니다. 별의 비석 자체에는 방어력 발동 문턱이 없습니다. <a href="#zzz-target-monument-inferno-stat-ref-3" aria-label="치명타 확률 · 준종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-4" tabindex="-1"><strong>치명타 확률 · 종결</strong> 전용 W-엔진 장착 시의 가이드 수치입니다. 전투 중 치명타 피해의 치명타 확률 전환을 포함해 200%에 접근합니다. 불지옥 메탈 2세트에는 치명타 확률이 없으므로, 장비 부옵션과 파티 보너스를 따로 확인합니다. <a href="#zzz-target-monument-inferno-stat-ref-4" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></div>
+        <h3 class="sr-only">별의 비석 · 불 피해 목표 스탯</h3>
+         <table class="stat-tier-table zzz-stat-table">
+    <caption class="sr-only">별의 비석 · 불 피해 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th></tr></thead>
+    <tbody><tr id="zzz-target-monument-inferno-stat-row-1"><th scope="row" id="zzz-target-monument-inferno-stat-row-1-name">방어력</th><td id="zzz-target-monument-inferno-stat-row-1-recommended" data-tier="권장"><span class="stat-annotated">2,500<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-inferno-stat-ref-1" href="#zzz-target-monument-inferno-stat-note-1" aria-label="방어력 · 권장 각주 1" aria-describedby="zzz-target-monument-inferno-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-monument-inferno-stat-tooltip-1" role="tooltip">몽환의 흑염 기준입니다. 진혈의 비갑의 방어력 목표는 자료에 따라 1,950 또는 2,100입니다.</span></span></span></td><td id="zzz-target-monument-inferno-stat-row-1-final" data-tier="종결"><span class="stat-annotated">2,750+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-inferno-stat-ref-2" href="#zzz-target-monument-inferno-stat-note-2" aria-label="방어력 · 종결 각주 2" aria-describedby="zzz-target-monument-inferno-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-monument-inferno-stat-tooltip-2" role="tooltip">불지옥 메탈 2세트와 5번 불 피해 기준입니다.</span></span></span></td></tr><tr id="zzz-target-monument-inferno-stat-row-2"><th scope="row" id="zzz-target-monument-inferno-stat-row-2-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-inferno-stat-ref-3" href="#zzz-target-monument-inferno-stat-note-3" aria-label="치명타 확률 각주 3" aria-describedby="zzz-target-monument-inferno-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-monument-inferno-stat-tooltip-3" role="tooltip">전투 중 100% 초과분으로 절상을 추가 판정합니다. 마을 128%에 백야 +40%p, 별의 비석 +12%p, 몽환의 흑염 +20%p를 더해 200%를 맞춥니다.</span></span></span></th><td id="zzz-target-monument-inferno-stat-row-2-recommended" data-tier="권장"><span class="stat-annotated">128%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-inferno-stat-ref-4" href="#zzz-target-monument-inferno-stat-note-4" aria-label="치명타 확률 · 권장 각주 4" aria-describedby="zzz-target-monument-inferno-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-monument-inferno-stat-tooltip-4" role="tooltip">진혈의 비갑을 쓰면 마을에서 148%를 맞춥니다.</span></span></span></td><td id="zzz-target-monument-inferno-stat-row-2-final" data-tier="종결"><span class="stat-annotated">128%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-inferno-stat-ref-5" href="#zzz-target-monument-inferno-stat-note-5" aria-label="치명타 확률 · 종결 각주 5" aria-describedby="zzz-target-monument-inferno-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="zzz-target-monument-inferno-stat-tooltip-5" role="tooltip">딱따구리 일렉트로 2세트의 +8%p가 없어 부옵션을 더 챙깁니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
+    <ol><li id="zzz-target-monument-inferno-stat-note-1" tabindex="-1"><strong>방어력 · 권장</strong> 몽환의 흑염 기준입니다. 진혈의 비갑의 방어력 목표는 자료에 따라 1,950 또는 2,100입니다. <a href="#zzz-target-monument-inferno-stat-ref-1" aria-label="방어력 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-2" tabindex="-1"><strong>방어력 · 종결</strong> 불지옥 메탈 2세트와 5번 불 피해 기준입니다. <a href="#zzz-target-monument-inferno-stat-ref-2" aria-label="방어력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-3" tabindex="-1"><strong>치명타 확률</strong> 전투 중 100% 초과분으로 절상을 추가 판정합니다. 마을 128%에 백야 +40%p, 별의 비석 +12%p, 몽환의 흑염 +20%p를 더해 200%를 맞춥니다. <a href="#zzz-target-monument-inferno-stat-ref-3" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-4" tabindex="-1"><strong>치명타 확률 · 권장</strong> 진혈의 비갑을 쓰면 마을에서 148%를 맞춥니다. <a href="#zzz-target-monument-inferno-stat-ref-4" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-inferno-stat-note-5" tabindex="-1"><strong>치명타 확률 · 종결</strong> 딱따구리 일렉트로 2세트의 +8%p가 없어 부옵션을 더 챙깁니다. <a href="#zzz-target-monument-inferno-stat-ref-5" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+       </div><div class="zzz-profile-target" id="target-monument-rose" data-profile-stat-panel="monument-rose">
+        <h3 class="sr-only">별의 비석 · 방어력 목표 스탯</h3>
+         <table class="stat-tier-table zzz-stat-table">
+    <caption class="sr-only">별의 비석 · 방어력 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th></tr></thead>
+    <tbody><tr id="zzz-target-monument-rose-stat-row-1"><th scope="row" id="zzz-target-monument-rose-stat-row-1-name">방어력</th><td id="zzz-target-monument-rose-stat-row-1-recommended" data-tier="권장"><span class="stat-annotated">2,500<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-rose-stat-ref-1" href="#zzz-target-monument-rose-stat-note-1" aria-label="방어력 · 권장 각주 1" aria-describedby="zzz-target-monument-rose-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-monument-rose-stat-tooltip-1" role="tooltip">몽환의 흑염 기준입니다. 진혈의 비갑의 방어력 목표는 자료에 따라 1,950 또는 2,100입니다.</span></span></span></td><td id="zzz-target-monument-rose-stat-row-1-final" data-tier="종결"><span class="stat-annotated">2,900+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-rose-stat-ref-2" href="#zzz-target-monument-rose-stat-note-2" aria-label="방어력 · 종결 각주 2" aria-describedby="zzz-target-monument-rose-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-monument-rose-stat-tooltip-2" role="tooltip">5번 방어력%로 바꾸면 3,100 이상을 맞춥니다.</span></span></span></td></tr><tr id="zzz-target-monument-rose-stat-row-2"><th scope="row" id="zzz-target-monument-rose-stat-row-2-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-rose-stat-ref-3" href="#zzz-target-monument-rose-stat-note-3" aria-label="치명타 확률 각주 3" aria-describedby="zzz-target-monument-rose-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-monument-rose-stat-tooltip-3" role="tooltip">전투 중 100% 초과분으로 절상을 추가 판정합니다. 마을 128%에 백야 +40%p, 별의 비석 +12%p, 몽환의 흑염 +20%p를 더해 200%를 맞춥니다.</span></span></span></th><td id="zzz-target-monument-rose-stat-row-2-recommended" data-tier="권장"><span class="stat-annotated">128%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-monument-rose-stat-ref-4" href="#zzz-target-monument-rose-stat-note-4" aria-label="치명타 확률 · 권장 각주 4" aria-describedby="zzz-target-monument-rose-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-monument-rose-stat-tooltip-4" role="tooltip">진혈의 비갑을 쓰면 마을에서 148%를 맞춥니다.</span></span></span></td><td id="zzz-target-monument-rose-stat-row-2-final" data-tier="종결">128%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 4</summary>
+    <ol><li id="zzz-target-monument-rose-stat-note-1" tabindex="-1"><strong>방어력 · 권장</strong> 몽환의 흑염 기준입니다. 진혈의 비갑의 방어력 목표는 자료에 따라 1,950 또는 2,100입니다. <a href="#zzz-target-monument-rose-stat-ref-1" aria-label="방어력 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-rose-stat-note-2" tabindex="-1"><strong>방어력 · 종결</strong> 5번 방어력%로 바꾸면 3,100 이상을 맞춥니다. <a href="#zzz-target-monument-rose-stat-ref-2" aria-label="방어력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-rose-stat-note-3" tabindex="-1"><strong>치명타 확률</strong> 전투 중 100% 초과분으로 절상을 추가 판정합니다. 마을 128%에 백야 +40%p, 별의 비석 +12%p, 몽환의 흑염 +20%p를 더해 200%를 맞춥니다. <a href="#zzz-target-monument-rose-stat-ref-3" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-monument-rose-stat-note-4" tabindex="-1"><strong>치명타 확률 · 권장</strong> 진혈의 비갑을 쓰면 마을에서 148%를 맞춥니다. <a href="#zzz-target-monument-rose-stat-ref-4" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+       </div><div class="zzz-profile-target" id="target-rina" data-profile-stat-panel="rina">
+        <h3 class="sr-only">리나 · 관통률 목표 스탯</h3>
+         <table class="stat-tier-table zzz-stat-table">
+    <caption class="sr-only">리나 · 관통률 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th></tr></thead>
+    <tbody><tr id="zzz-target-rina-stat-row-1"><th scope="row" id="zzz-target-rina-stat-row-1-name"><span class="stat-annotated">방어력<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-rina-stat-ref-1" href="#zzz-target-rina-stat-note-1" aria-label="방어력 각주 1" aria-describedby="zzz-target-rina-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-rina-stat-tooltip-1" role="tooltip">초기 방어력 1,800에서 가시 돋친 장미의 치명타 확률 보너스가 최대입니다.</span></span></span></th><td id="zzz-target-rina-stat-row-1-recommended" data-tier="권장">—</td><td id="zzz-target-rina-stat-row-1-final" data-tier="종결">2,750+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="zzz-target-rina-stat-note-1" tabindex="-1"><strong>방어력</strong> 초기 방어력 1,800에서 가시 돋친 장미의 치명타 확률 보너스가 최대입니다. <a href="#zzz-target-rina-stat-ref-1" aria-label="방어력 스탯으로 돌아가기">↑</a></li></ol></details>
        </div>
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">
     <summary>기본 운영</summary>
@@ -1278,7 +1443,7 @@ small.zzz-bangboo-inline-condition { display: block; }
       </span></li></ul></li><li><span class="skill-tier">6순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/dodge.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">회피
       </span></li></ul></li></ol></div></div><details class="equipment-reason"><summary>운영 자세히</summary>
     <p>린드베른·엘드레다로 예리 피해와 잔흔을 쌓고, 드라케나의 패링 지원으로 그로기를 보탠다. 잔흔을 소모한 파상으로 염원의 불을 120pt 모아 강화 일반 공격을 쓰고, 주요 강화 특수·궁극기로 쌓은 화흔을 엘드레다의 마무리로 화형으로 전환한다. 예리 피해의 치명타는 치명타 피해 대신 절상을 쓰며, 치명타 확률 100%를 넘긴 만큼 추가 절상 판정에 반영된다. 격파·방어·다른 단조 중 하나를 편성하면 단조 요원의 절상 피해가 오른다. 요원은 불에서 파생된 고유 속성으로, 불 속성 피해 보너스를 받는다.</p>
-    </details><a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
+    </details>
   </details><section class="zzz-profile-section" id="mindscape" aria-labelledby="heading-mindscape">
       <h2 id="heading-mindscape">형상 시네마</h2>
       <div class="investment-note zzz-mindscape-advice">
@@ -1294,7 +1459,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>은둔한 공허 사냥꾼</strong> · 전장 진입 즉시 염원의 불 120pt. 적 처치 시 60초에 한 번 80pt를 회복하고, 잔흔 축적 효율과 불 속성 저항 무시가 늘어난다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="2">
       <summary>
         <span class="eidolon-number">M2</span><span>다른 예리 공격도 화흔을 남기고 전체 화흔 축적량이 늘어난다.</span>
@@ -1303,7 +1468,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>계승자의 반기</strong> · 다른 예리 공격도 화흔을 남기고 전체 화흔 축적량이 늘어난다. 강화 일반 공격 후 데시벨 200pt를 얻고 최대치가 1,000pt 늘어난다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="3">
       <summary>
         <span class="eidolon-number">M3</span><span>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</span>
@@ -1312,7 +1477,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>셋으로 나눈 기대</strong> · 일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="4">
       <summary>
         <span class="eidolon-number">M4</span><span>피해가 10% 오른다.</span>
@@ -1321,7 +1486,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>헌신자의 허상</strong> · 피해가 10% 오른다. 전장 진입 시 데시벨 1,000pt를 얻고 첫 강화 일반 공격 이후 다음 주요 마무리의 화흔 축적량이 늘어난다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="5">
       <summary>
         <span class="eidolon-number">M5</span><span>일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</span>
@@ -1330,7 +1495,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>서로의 안식처</strong> · 일반 공격·회피·지원·특수·콤보 스킬 레벨이 각각 2 오른다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="6">
       <summary>
         <span class="eidolon-number">M6</span><span>스킬 방어력 무시가 15% 증가한다.</span>
@@ -1339,7 +1504,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>여명의 희망</strong> · 스킬 방어력 무시가 15% 증가한다. 전장 진입 시 정비를 추가로 얻고, 엘드레다 궁극기의 화형 후 깃발 명령 없이 후속 화형을 일으킨다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">3.4 한국어 스킬·형상 원자료</a></p>
+
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
@@ -1950,12 +2115,18 @@ small.zzz-bangboo-inline-condition { display: block; }
         <p><strong>로빈</strong> · 특수 스킬 직접 시전·궁극기 후 등 → 빠른 지원.</p>
 
         </div></details>
-    </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>태양을 가져온 자 · 노르마 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 트리거 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 귤복복 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1391/index.html">귤복복</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 다이아린 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 콜레다 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 펄크라 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1351/index.html">펄크라 페리니</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 록시 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 트리거 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 콜레다 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 노르마 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 리카온 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 엔비 · 니콜</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · <a class="text-link" href="../../../../games/zzz/agents/1031/index.html">니콜 데마라</a></li><li><strong>태양을 가져온 자 · 클라렛 더블 단조</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 클라렛 · 록시</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a></li><li><strong>태양을 가져온 자 · 클라렛 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 리나와 로빈의 이중 지원</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li></ul></details></noscript></div><section class="zzz-agent-encounters" data-zzz-agent-encounters="[[&quot;zzz-33-deadly-assault-20261120&quot;,&quot;deadly-assault&quot;,1795118400000,1796155200000],[&quot;zzz-33-shiyu-defense-20261127&quot;,&quot;shiyu-defense&quot;,1795723200000,1796932800000],[&quot;zzz-34-deadly-assault-20261202&quot;,&quot;deadly-assault&quot;,1796155200000,1797537600000]]" aria-labelledby="zzz-agent-encounters-heading">
+    </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>태양을 가져온 자 · 노르마 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 트리거 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 귤복복 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1391/index.html">귤복복</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 다이아린 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 콜레다 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 펄크라 · 로빈</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1351/index.html">펄크라 페리니</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 록시 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 트리거 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 콜레다 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1101/index.html">콜레다 벨로보그</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 노르마 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1571/index.html">노르마·할로웰</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 리카온 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1141/index.html">본 리카온</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 엔비 · 니콜</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · <a class="text-link" href="../../../../games/zzz/agents/1031/index.html">니콜 데마라</a></li><li><strong>태양을 가져온 자 · 클라렛 더블 단조</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li><li><strong>태양을 가져온 자 · 클라렛 · 록시</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1621/index.html">록시·이프리타·프라이스</a></li><li><strong>태양을 가져온 자 · 클라렛 · 리나</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1611/index.html">클라렛·플린트</a> · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a></li><li><strong>태양을 가져온 자 · 리나와 로빈의 이중 지원</strong> · 태양을 가져온 자 · <a class="text-link" href="../../../../games/zzz/agents/1211/index.html">알렉산드리나 세바스티안</a> · <a class="text-link" href="../../../../games/zzz/agents/1661/index.html">로빈</a></li></ul></details></noscript></div><section class="zzz-agent-encounters" data-zzz-agent-encounters="[[&quot;zzz-33-deadly-assault-20261120&quot;,&quot;deadly-assault&quot;,1795118400000,1796155200000],[&quot;zzz-33-shiyu-defense-20261127&quot;,&quot;shiyu-defense&quot;,1795723200000,1796932800000],[&quot;zzz-34-deadly-assault-20261202&quot;,&quot;deadly-assault&quot;,1796155200000,1797537600000],[&quot;zzz-34-shiyu-defense-20261211&quot;,&quot;shiyu-defense&quot;,1796932800000,1798142400000]]" aria-labelledby="zzz-agent-encounters-heading">
     <h3 id="zzz-agent-encounters-heading">보스·전투 추천</h3>
     <section data-zzz-agent-current hidden><h4>현재 회차</h4><ul class="zzz-boss-links"></ul></section>
     <p data-zzz-agent-no-current hidden>현재 진행 중인 회차에 등록된 추천이 없습니다.</p>
-    <details class="zzz-other-battles" data-zzz-agent-history><summary>전체 회차 및 기록 · 3개</summary>
-      <ul class="zzz-boss-links"><li data-zzz-agent-encounter="zzz-34-deadly-assault-20261202" data-zzz-encounter-priority="1">
+    <details class="zzz-other-battles" data-zzz-agent-history><summary>전체 회차 및 기록 · 4개</summary>
+      <ul class="zzz-boss-links"><li data-zzz-agent-encounter="zzz-34-shiyu-defense-20261211" data-zzz-encounter-priority="0">
+      <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/enemy-30056/index.html?team=sunbringer-rina-robin#sd-20261211-5-1" data-agent-boss="sd-20261211-5-1" data-agent-boss-id="enemy-30056" data-agent-boss-kind="direct">
+        <span class="zzz-agent-encounter-tag">시유·1</span>
+        <span class="zzz-agent-encounter-copy"><strong>탈피·체페슈</strong>
+          <small>3.4 · 제1기 · 5지점 · 1번 방 · 직접 출전</small></span>
+        <span aria-hidden="true">→</span>
+      </a></li><li data-zzz-agent-encounter="zzz-34-deadly-assault-20261202" data-zzz-encounter-priority="1">
       <a class="text-link zzz-agent-encounter-link" href="../../../../games/zzz/bosses/newborn-chain/index.html?team=sunbringer-norma-robin#da-20261202-trial-1" data-agent-boss="da-20261202-trial-1" data-agent-boss-id="newborn-chain" data-agent-boss-kind="direct">
         <span class="zzz-agent-encounter-tag">강습·1</span>
         <span class="zzz-agent-encounter-copy"><strong>재탄생의 매듭·???</strong>
@@ -1978,9 +2149,9 @@ small.zzz-bangboo-inline-condition { display: block; }
   </section>
     </section>
 
-    <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 ↗</a><small>육성 개요 · 스킬·운용 · 형상 시네마 · M1 · 형상 시네마 · M2 · 형상 시네마 · M3 · 형상 시네마 · M4 · 형상 시네마 · M5 · 형상 시네마 · M6</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">3.4 출시 빌드·파티 분석 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 별의 비석 · 치명타 확률 · 방어력 · 목표 스탯 · 별의 비석 · 치명타 확률 · 치명타 확률 · 목표 스탯 · 별의 비석 · 불 피해 · 방어력 · 목표 스탯 · 별의 비석 · 불 피해 · 치명타 확률</small></li><li id="profile-source-3"><a href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">공식 3.4 전반 출시 공지 ↗</a><small>육성 개요 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://zenless.hoyoverse.com/ko-kr/news/167458" target="_blank" rel="noopener noreferrer">공식 에이전트 메커니즘 ↗</a><small>스킬·운용</small></li><li id="profile-source-5"><a href="https://www.ejk.gg/zzz/characters/sunbringer" target="_blank" rel="noopener noreferrer">이잘키 · 목표 스탯·세팅 조건 ↗</a><small>목표 스탯 · 별의 비석 · 치명타 확률 · 방어력 · 목표 스탯 · 별의 비석 · 불 피해 · 방어력</small></li><li id="profile-source-6"><a href="https://zzz.gachabase.net/agents/1601/sunbringer/release?lang=ko" target="_blank" rel="noopener noreferrer">게임 데이터 · 태양을 가져온 자 (3.4 정식) ↗</a><small>목표 스탯 · 별의 비석 · 치명타 확률 · 치명타 확률 · 목표 스탯 · 별의 비석 · 불 피해 · 치명타 확률</small></li></ul></details>
 
+    <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1601.json" target="_blank" rel="noopener noreferrer">3.4 한국어 스킬·형상 원자료 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 형상 시네마</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/sunbringer" target="_blank" rel="noopener noreferrer">3.4 출시 빌드·파티 분석 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-3"><a href="https://zenless.hoyoverse.com/en-us/news/167562" target="_blank" rel="noopener noreferrer">공식 3.4 전반 출시 공지 ↗</a><small>육성 개요 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://zenless.hoyoverse.com/ko-kr/news/167458" target="_blank" rel="noopener noreferrer">공식 에이전트 메커니즘 ↗</a><small>스킬·운용</small></li><li id="profile-source-5"><a href="https://www.ejk.gg/zzz/characters/sunbringer" target="_blank" rel="noopener noreferrer">이잘키 · 권장 세팅과 장비 조건 ↗</a><small>목표 스탯</small></li><li id="profile-source-6"><a href="https://zzz.gachabase.net/agents/1601/sunbringer/release?lang=ko" target="_blank" rel="noopener noreferrer">게임 데이터 · 태양을 가져온 자 (3.4 정식) ↗</a><small>목표 스탯</small></li></ul></details>
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
 <script src="../../../../site/zzz-formation-selector.js?v=4e028018c29c" defer></script>
@@ -1990,8 +2161,8 @@ small.zzz-bangboo-inline-condition { display: block; }
 <script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

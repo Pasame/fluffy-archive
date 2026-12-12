@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,7 +262,7 @@
       <p class="profile-role">추가 강인성으로 두 번째 격파를 열고 파티에 슈퍼 격파를 부여합니다.</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations">기본 운영</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties">추천 편성</a></nav>
 
       <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
@@ -416,28 +419,25 @@
       </div></dl>
     </details>
   </div>
-        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>종결 시트의 철기군·연마궁입니다. 추천 시트에는 격파·속도 2세트 조합도 제시됩니다.</p></details></div></div></section>
+        <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>화염 약점 적을 공격해 연마궁의 격파 특수효과 보너스를 받습니다.</p></details></div></div></section>
         <section class="visual-section" id="targets">
           <h2>목표 스탯(이잘키)</h2>
-          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
 <div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="break-two-plus-two" aria-controls="build-relic-break-two-plus-two build-target-break-two-plus-two" aria-pressed="true">격파 2+2 · 추천</button><button type="button" data-build-choice="main" aria-controls="build-relic-main build-target-main" aria-pressed="false">철기군·연마궁 · 종결</button></div><div id="build-target-break-two-plus-two" data-build-panel="break-two-plus-two"><ul class="build-conditions" aria-label="세팅 조건"><li>격특 전투 중</li></ul>
       <p class="build-summary">격파 유물을 2세트씩 조합하는 4.7 세팅입니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">망귀인 격파 2+2 · 추천 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-break-two-plus-two-stat-row-1"><th scope="row" id="build-break-two-plus-two-stat-row-1-label">속도</th><td id="build-break-two-plus-two-stat-row-1-value" data-tier="추천 스탯">160+</td><td id="build-break-two-plus-two-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-break-two-plus-two-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-break-two-plus-two-stat-row-2"><th scope="row" id="build-break-two-plus-two-stat-row-2-label">효과 명중</th><td id="build-break-two-plus-two-stat-row-2-value" data-tier="추천 스탯">66.7%</td><td id="build-break-two-plus-two-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-break-two-plus-two-stat-row-2-final" data-tier="종결">—</td></tr><tr id="build-break-two-plus-two-stat-row-3"><th scope="row" id="build-break-two-plus-two-stat-row-3-label">격파 특수효과</th><td id="build-break-two-plus-two-stat-row-3-value" data-tier="추천 스탯">전투 220%</td><td id="build-break-two-plus-two-stat-row-3-nearFinal" data-tier="준종결">—</td><td id="build-break-two-plus-two-stat-row-3-final" data-tier="종결">—</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 세팅 시트는 격파 특수효과 220%를 전투 중 기준으로 표기합니다. 효과 명중 추천은 66.7%입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
-</div><div id="build-target-main" data-build-panel="main"><ul class="build-conditions" aria-label="세팅 조건"><li>종결 명함·전광</li><li>준종결 행동 당김·지연 없음</li></ul>
-      <p class="build-summary">철기군·연마궁과 자연 행동 속도를 조율합니다.</p>
+    <caption class="sr-only">망귀인 격파 2+2 · 추천 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-break-two-plus-two-stat-row-1"><th scope="row" id="build-break-two-plus-two-stat-row-1-label">속도</th><td id="build-break-two-plus-two-stat-row-1-value" data-tier="권장">160+</td><td id="build-break-two-plus-two-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-break-two-plus-two-stat-row-2"><th scope="row" id="build-break-two-plus-two-stat-row-2-label">효과 명중</th><td id="build-break-two-plus-two-stat-row-2-value" data-tier="권장">66.7%</td><td id="build-break-two-plus-two-stat-row-2-final" data-tier="종결">—</td></tr><tr id="build-break-two-plus-two-stat-row-3"><th scope="row" id="build-break-two-plus-two-stat-row-3-label">격파 특수효과</th><td id="build-break-two-plus-two-stat-row-3-value" data-tier="권장">전투 220%</td><td id="build-break-two-plus-two-stat-row-3-final" data-tier="종결">—</td></tr></tbody>
+  </table>
+      </div><div id="build-target-main" data-build-panel="main">
+      <p class="build-summary">화염 약점 적을 공격해 연마궁의 격파 특수효과 보너스를 받습니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">망귀인 철기군·연마궁 · 종결 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-main-stat-row-1"><th scope="row" id="build-main-stat-row-1-label">속도</th><td id="build-main-stat-row-1-value" data-tier="추천 스탯">160+</td><td id="build-main-stat-row-1-nearFinal" data-tier="준종결">171.5+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="속도 · 준종결 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">자체 계산 · 속도 변화와 행동 당김·지연이 없는 상태에서 첫 3라운드 350 행동값 전에 6회 행동하는 수치입니다. 6×10000÷350≈171.429이므로 171.5를 사용합니다.</span></span><small class="calculated-stat">자체 계산</small></td><td id="build-main-stat-row-1-final" data-tier="종결">187</td></tr><tr id="build-main-stat-row-2"><th scope="row" id="build-main-stat-row-2-label">효과 명중</th><td id="build-main-stat-row-2-value" data-tier="추천 스탯">—</td><td id="build-main-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-main-stat-row-2-final" data-tier="종결">66%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-2" href="#build-main-stat-note-2" aria-label="효과 명중 · 종결 각주 2" aria-describedby="build-main-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-2" role="tooltip">종결 시트 표기는 66%입니다. 특정 효과의 확정 적중 여부는 적 효과 저항과 효과의 기본 확률에 따라 달라집니다.</span></span></td></tr><tr id="build-main-stat-row-3"><th scope="row" id="build-main-stat-row-3-label">격파 특수효과</th><td id="build-main-stat-row-3-value" data-tier="추천 스탯">—</td><td id="build-main-stat-row-3-nearFinal" data-tier="준종결">—</td><td id="build-main-stat-row-3-final" data-tier="종결">250%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-3" href="#build-main-stat-note-3" aria-label="격파 특수효과 · 종결 각주 3" aria-describedby="build-main-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-3" role="tooltip">종결 원문에는 전투 버프 포함 여부를 따로 적지 않았습니다.</span></span></td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 종결 탭의 명함·전용 광추 기준입니다. 속도는 행동 당김·지연이 없는 동일한 전투 조건에서 160+ 권장과 187 종결 사이의 준종결을 계산했습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-6">붕스 세팅정리 · 종결 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-7">KQM · 속도와 행동값 계산식</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-main-stat-note-1" tabindex="-1"><strong>속도 · 준종결</strong> 자체 계산 · 속도 변화와 행동 당김·지연이 없는 상태에서 첫 3라운드 350 행동값 전에 6회 행동하는 수치입니다. 6×10000÷350≈171.429이므로 171.5를 사용합니다. <a href="#build-main-stat-ref-1" aria-label="속도 · 준종결 스탯으로 돌아가기">↑</a></li><li id="build-main-stat-note-2" tabindex="-1"><strong>효과 명중 · 종결</strong> 종결 시트 표기는 66%입니다. 특정 효과의 확정 적중 여부는 적 효과 저항과 효과의 기본 확률에 따라 달라집니다. <a href="#build-main-stat-ref-2" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-main-stat-note-3" tabindex="-1"><strong>격파 특수효과 · 종결</strong> 종결 원문에는 전투 버프 포함 여부를 따로 적지 않았습니다. <a href="#build-main-stat-ref-3" aria-label="격파 특수효과 · 종결 스탯으로 돌아가기">↑</a></li></ol></div></div>
-
+    <caption class="sr-only">망귀인 철기군·연마궁 · 종결 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
+    <tbody><tr id="build-main-stat-row-1"><th scope="row" id="build-main-stat-row-1-label"><span class="stat-annotated">속도<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="속도 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">171.5+ 기준 · 자체 계산 · 속도 변화와 행동 당김·지연이 없는 상태에서 첫 3라운드 350 행동값 전에 6회 행동하는 수치입니다. 6×10000÷350≈171.429이므로 171.5를 사용합니다.</span></span></span></th><td id="build-main-stat-row-1-value" data-tier="권장">160+</td><td id="build-main-stat-row-1-final" data-tier="종결">187</td></tr><tr id="build-main-stat-row-2"><th scope="row" id="build-main-stat-row-2-label">효과 명중</th><td id="build-main-stat-row-2-value" data-tier="권장">—</td><td id="build-main-stat-row-2-final" data-tier="종결"><span class="stat-annotated">66%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-2" href="#build-main-stat-note-2" aria-label="효과 명중 · 종결 각주 2" aria-describedby="build-main-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-2" role="tooltip">종결 수치는 66%입니다. 확정 적중에 필요한 값은 적 효과 저항과 효과의 기본 확률에 따라 달라집니다.</span></span></span></td></tr><tr id="build-main-stat-row-3"><th scope="row" id="build-main-stat-row-3-label">격파 특수효과</th><td id="build-main-stat-row-3-value" data-tier="권장">—</td><td id="build-main-stat-row-3-final" data-tier="종결"><span class="stat-annotated">250%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-3" href="#build-main-stat-note-3" aria-label="격파 특수효과 · 종결 각주 3" aria-describedby="build-main-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-3" role="tooltip">종결 원문에는 전투 버프 포함 여부를 따로 적지 않았습니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
+    <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>속도</strong> 171.5+ 기준 · 자체 계산 · 속도 변화와 행동 당김·지연이 없는 상태에서 첫 3라운드 350 행동값 전에 6회 행동하는 수치입니다. 6×10000÷350≈171.429이므로 171.5를 사용합니다. <a href="#build-main-stat-ref-1" aria-label="속도 스탯으로 돌아가기">↑</a></li><li id="build-main-stat-note-2" tabindex="-1"><strong>효과 명중 · 종결</strong> 종결 수치는 66%입니다. 확정 적중에 필요한 값은 적 효과 저항과 효과의 기본 확률에 따라 달라집니다. <a href="#build-main-stat-ref-2" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-main-stat-note-3" tabindex="-1"><strong>격파 특수효과 · 종결</strong> 종결 원문에는 전투 버프 포함 여부를 따로 적지 않았습니다. <a href="#build-main-stat-ref-3" aria-label="격파 특수효과 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -449,7 +449,6 @@
       <strong class="skill-goal">만렙 추천</strong></span></li><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1225_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       </span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>부트힐·라파는 여우의 기도를 유지해 약점이 다른 적도 대응하세요. 자체 약점 무시가 있는 반디와 편성할 때 영사나 갤러거에게 기도를 주면 강인성 감소가 늘어납니다.</p><h3>행적 우선순위</h3><p>특성 &gt; 전투 스킬 = 필살기 = 일반 공격. 격파 특수효과 조건과 여우의 기도 지원 행적을 모두 해금하세요.</p></details>
-          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
@@ -482,13 +481,13 @@
       <strong>히메코 · 헤르타</strong><span>로빈 대체 · 대체 후보 1명</span>
       <span class="pinned-party-roster">히메코 · 헤르타 · 망귀인 · 갤러거</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/tingyun-fugue" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A274:P277" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 격파 2+2 · 추천 · 목표 스탯 · 철기군·연마궁 · 종결</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A111:F114" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 철기군·연마궁 · 종결</small></li><li id="profile-source-7"><a href="https://hsr.keqingmains.com/misc/speed-guide/" target="_blank" rel="noopener noreferrer">KQM · 속도와 행동값 계산식 ↗</a><small>캐릭터 가이드 · 목표 스탯 · 철기군·연마궁 · 종결</small></li><li id="profile-source-8"><a href="https://www.ejk.gg/hsr/characters/fugue" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/tingyun-fugue" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A274:P277" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A111:F114" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://hsr.keqingmains.com/misc/speed-guide/" target="_blank" rel="noopener noreferrer">KQM · 속도와 행동값 계산식 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://www.ejk.gg/hsr/characters/fugue" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

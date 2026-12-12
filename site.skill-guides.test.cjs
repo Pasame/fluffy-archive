@@ -70,7 +70,8 @@ test('젠레스 3.4 잠재력 대상만 전후 스위치와 해당 상태의 운
     assert.equal(html.includes('aria-label="잠재력 전후 비교"'), ids.includes(agent.id));
     if (agent.releaseStatus === 'upcoming') {
       assert.equal(entry.skills.length, 0);
-      assert.ok(!html.includes('href="#drive-discs"') && !html.includes('href="#recommended-teams"'));
+      assert.ok(html.includes('href="#drive-discs"') && html.includes('id="disc-preview"'));
+      assert.ok(!html.includes('href="#recommended-teams"'));
     } else if (agent.id !== '1151') assert.equal(entry.skills.find(s => s.key === 'core')?.target, 'F', agent.name);
     if (!potential[agent.id]) continue;
     const as = potential[agent.id];
