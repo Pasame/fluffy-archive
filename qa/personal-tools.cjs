@@ -19,6 +19,28 @@ async function checkFit(page) {
   assert.deepEqual(failures, [], page.url());
 }
 
+async function checkTeamArrival(page, selected) {
+  await selected.waitFor();
+  // The static fallback can appear before the deferred selector applies ?formation.
+  await page.waitForLoadState('load');
+  await selected.locator(':is(h1, h2, h3, h4):focus').waitFor();
+  const placement = await selected.evaluate(team => {
+    const heading = document.activeElement;
+    const portraits = [...team.querySelectorAll(
+      '[data-member-preview] .member-face, [data-zzz-team-primary] img, [data-registered-member] img',
+    )].filter(img => img.getClientRects().length);
+    return {
+      focused: team.contains(heading) && heading.matches('h1, h2, h3, h4'),
+      title: heading.getBoundingClientRect().top >= 0,
+      portraits: portraits.length >= 3 && portraits.every(img => {
+        const rect = img.getBoundingClientRect();
+        return rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight;
+      }),
+    };
+  });
+  assert.deepEqual(placement, { focused: true, title: true, portraits: true }, page.url());
+}
+
 async function visitParties({ page, visit, activate }) {
   await visit('games/hsr/index.html');
   await activate(page.locator('[data-finder-link]'));
@@ -62,8 +84,10 @@ async function visitParties({ page, visit, activate }) {
   }
   await checkFit(page);
   const link = page.locator('[data-found-link][href*="hsr-sparxie-team"]').first();
-  await activate(link);
-  await page.locator('[data-party-preview="hsr-sparxie-team"]:visible').waitFor();
+  const shared = await link.evaluate(a => a.href);
+  if (page.viewportSize().width >= 768) await link.press('Enter');
+  else await activate(link);
+  await checkTeamArrival(page, page.locator('[data-party-preview="hsr-sparxie-team"]:visible'));
   await activate(page.getByText('← 내 파티 찾기', { exact: true }));
   await page.waitForFunction(() => document.activeElement?.hasAttribute('data-found-link'));
   assert.equal(await page.locator('[data-find-with]').inputValue(), '1501');
@@ -107,12 +131,15 @@ async function visitParties({ page, visit, activate }) {
     await activate(firstLink);
     const guide = game === 'zzz' ? '[data-zzz-formation-active] [data-zzz-team]' : '[data-registered-team]:visible';
     const selected = page.locator(guide).first();
-    await selected.waitFor();
+    await checkTeamArrival(page, selected);
     assert.equal(await selected.getAttribute(game === 'zzz' ? 'data-zzz-team' : 'data-registered-team'), formation);
     await activate(page.getByText('← 내 파티 찾기', { exact: true }));
     await page.waitForFunction(() => document.activeElement?.hasAttribute('data-found-link'));
     assert.equal(await firstLink.evaluate(a => a.href), url);
   }
+  await visit(shared);
+  assert.equal(await page.getByText('← 내 파티 찾기', { exact: true }).count(), 0);
+  assert.equal(await page.locator('[data-party-preview] :focus').count(), 0);
 }
 
 async function visitStats({ page, visit, activate }) {

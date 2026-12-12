@@ -78,6 +78,24 @@
         && (!transfer.key || previous?.key === transfer.key)) {
       const { href, key, kind, atlasHref } = transfer;
       source = { href, key, kind, atlasHref };
+      // A fresh finder click should land below the lineup choices. At pageshow
+      // the deferred selectors have replaced any static default team.
+      if (kind === 'finder' && (current === 'agent' || current === 'guide')) {
+        window.addEventListener('pageshow', () => {
+          if (document.activeElement !== document.body && !document.activeElement?.matches(':target')) return;
+          const team = [...document.querySelectorAll(teamScopeSelector)].find(visible);
+          const title = team?.querySelector('h1, h2, h3, h4');
+          if (!title) return;
+          // On short screens the Star Rail lead and summary can push the
+          // second row out of view. Keep the roster heading with the faces.
+          const last = team.querySelector('.roster-slot:last-child [data-member-preview]:not([hidden]) strong');
+          const fits = !last || last.getBoundingClientRect().bottom - title.getBoundingClientRect().top < innerHeight - 32;
+          const heading = fits ? title : team.querySelector('.section-heading h2') || title;
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }, { once: true });
+      }
     }
   } catch { /* Private and offline browsing can disable storage. */ }
   const from = parseURL(source?.href);
