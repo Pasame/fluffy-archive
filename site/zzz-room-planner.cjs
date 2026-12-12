@@ -99,9 +99,10 @@ function renderRoomPlanner(options) {
         <div class="zzz-room-planner__rooms" id="zzz-room-planner-rooms" data-zzz-room-rooms></div>
         <section class="zzz-room-planner__despair" aria-labelledby="zzz-room-planner-despair-title" data-zzz-room-despair hidden>
           <h3 class="zzz-room-planner__group-title" id="zzz-room-planner-despair-title">절망</h3>
-          <p class="zzz-room-planner__hint">이번 회차의 시련에서 9★를 달성하면 게임에서 열립니다. 시련에서 쓴 에이전트와 방부를 다시 쓸 수 있습니다.</p>
+          <p class="zzz-room-planner__hint">시련 9★ 달성 시 개방 · 시련의 에이전트·방부 재사용 가능</p>
           <div data-zzz-room-despair-content></div>
         </section>
+        <details class="article-sources" data-zzz-room-sources hidden><summary>선택 편성 출처</summary><ul></ul></details>
       </div>
     </div>
     <script type="application/json" data-zzz-room-data>${json}</script>

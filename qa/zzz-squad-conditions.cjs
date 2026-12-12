@@ -202,7 +202,13 @@ async function checkRooms(page, address, touch) {
   const trial = planner.locator('[data-zzz-planner-room]');
   const despair = planner.locator('[data-zzz-planner-despair]');
   assert.deepEqual(await idsFrom(planner, '[data-zzz-planner-room]', 'zzzPlannerRoom'), ['1', '2', '3']);
-  assert.match(await planner.locator('[data-zzz-room-despair]').innerText(), /이번 회차의 시련에서 9★[\s\S]*에이전트와 방부를 다시 쓸 수/);
+  assert.match(await planner.locator('[data-zzz-room-despair]').innerText(), /시련 9★ 달성 시 개방[\s\S]*에이전트·방부 재사용 가능/);
+  const sources = planner.locator('[data-zzz-room-sources]');
+  assert.equal(await planner.locator('[data-zzz-room-evidence] a').count(), 0);
+  await activate(sources.locator('summary'));
+  const urls = await sources.locator('a').evaluateAll(links => links.map(link => link.href));
+  assert.ok(urls.length && urls.length === new Set(urls).size);
+  await activate(sources.locator('summary'));
   const snippets = [0, 1, 2].map(index => trial.nth(index)).concat(despair);
   for (const [i, section] of snippets.entries()) {
     assert.equal(await section.locator('[data-zzz-ability-badge]').count(), 3);

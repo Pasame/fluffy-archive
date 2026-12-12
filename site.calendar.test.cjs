@@ -246,6 +246,26 @@ const decemberProgram = data.events.find(event => event.id === 'genshin-73-speci
 assert.equal(decemberProgram.type, 'broadcast');
 assert.equal(stamp(decemberProgram.start), Date.parse('2026-12-04T12:00:00Z'));
 assert.equal(decemberProgram.instant, true);
+// The stream disappears at its start, but each game's claim deadline stays in the 72-hour list.
+const redemptionCodes = require('./site/redeem-codes.json').codes;
+const previewCutoff = stamp('2026-12-14T01:00:00+09:00');
+for (const [id, codes] of [
+  ['hsr-48-preview', ['HT4DV8SBYFTB', '7SLDDQTSZESF', '4A5DU8BBHXT3']],
+  ['wuwa-40-preview-broadcast', ['NEWFEDERATION', 'CHAPTEROFTHEYEAR', 'MECHREADY']],
+]) {
+  const preview = compactEvent(data.events.find(event => event.id === id));
+  const game = new Set([preview.game]);
+  const broadcasts = new Set(['broadcast']);
+  const rewards = redemptionCodes.filter(code => game.has(code.game) && codes.includes(code.code));
+  assert.equal(rewards.length, 3);
+  assert.equal(stamp(preview.redemptionEnd), previewCutoff);
+  assert.ok(rewards.every(code => Date.parse(code.validThrough) + 1000 === previewCutoff));
+  assert.equal(preview.rewards[0].quantity, 300);
+  assert.equal(rewards.reduce((sum, code) => sum + code.rewards.find(r => r.name === preview.rewards[0].name).quantity, 0), 300);
+  assert.equal(visible(preview, windowFor(previewCutoff - 1), game, broadcasts), false);
+  assert.deepEqual(deadlinesWithin72h([preview], previewCutoff - 1, game, broadcasts).map(row => row.kind), ['claim']);
+  assert.equal(deadlinesWithin72h([preview], previewCutoff, game, broadcasts).length, 0);
+}
 const cloudRing = data.events.find(event => event.id === 'nte-15-cloud-ring');
 assert.equal(stamp(cloudRing.start), Date.parse('2026-12-02T21:00:00Z'));
 assert.equal(stamp(cloudRing.end), Date.parse('2026-12-16T21:00:00Z'));
@@ -329,7 +349,7 @@ assert.match(renderDeadlines(overlapping, games), /코드 입력·보상 수령<
 assert.match(deadlineHTML, /aria-label="[^"]+ 참여 완료"><\/label>/, 'compact checks keep a complete accessible name');
 const zzzUpdate = data.events.find(e => e.id === 'zzz-version-34-launch');
 assert.ok(position(zzzUpdate, window).width > 0);
-assert.match(period(zzzUpdate), /12\/2 → 1\/13 \(예상\)/);
+assert.equal(period(zzzUpdate), '12/2 → 1/13 06:59');
 assert.equal(data.versionTimeline.zzz.find(v => v.version === '3.4').end, zzzUpdate.end);
 assert.ok(stamp(data.events.find(e => e.id === 'zzz-34-kafka').end) > stamp(zzzUpdate.end));
 for (const [id, featured] of Object.entries(pickups)) {
@@ -571,6 +591,17 @@ const ahaDetails = renderDetails(embeddedAha, games, window);
 assert.match(ahaDetails, /href="guides\/hsr-aha\/index\.html"[^>]*>(?:(?!<\/a>).)*에이언즈★아하<\/span><\/a>/, 'individual HSR pickup links verified character guide');
 assert.match(ahaDetails, /<span class="calendar-pickup"><img src="site\/assets\/hsr\/cones\/23065\.png"[^>]*><span>『아하』가 처음 울리는 순간<\/span><\/span>/, 'light cone pickup stays a plain span without a character guide link');
 assert.doesNotMatch(ahaDetails, /href="https?:/, 'external source links remain excluded from details');
+for (const [id, character, guide, cone] of [
+  ['hsr-48-ellen', '엘렌', 'hsr-ellen-joe', '비 오는 날엔 근무 배정 금지'],
+  ['hsr-48-astra-yao', '아스트라 야오', 'hsr-astra-yao', '밝게 빛나는 그녀처럼'],
+]) {
+  const event = embeddedCalendar.events.find(row => row.id === id);
+  const href = `guides/${guide}/index.html`;
+  assert.equal(event.pickups.find(item => item.name === character).guideHref, href);
+  assert.equal(event.pickups.find(item => item.name === cone).guideHref, undefined);
+  assert.ok(renderDetails(event, games, window).includes(`href="${href}"`));
+  assert.doesNotMatch(renderRow(event, window, games), /<a\b/);
+}
 const embeddedPhase1 = embeddedCalendar.events.find(event => event.id === 'hsr-47-phase-1-reruns');
 const phase1Details = renderDetails(embeddedPhase1, games, window);
 assert.match(phase1Details, /href="guides\/hsr-silver-wolf-lv-999\/index\.html"/);
@@ -591,12 +622,18 @@ assert.match(zzzPickupDetails, /href="games\/zzz\/agents\/1631\/index\.html"/);
 assert.equal((zzzPickupDetails.match(/href=/g) || []).length, 1, '세베리안만 도감에 연결한다');
 const crossGame = compactEvent({ game: 'genshin', pickups: [{ name: '동명이인', agentId: '1631' }] });
 assert.equal(crossGame.pickups[0].guideHref, undefined);
-for (const [id, game, character] of [['genshin-73-p1-danica', 'genshin', 'danica'], ['nte-16-nitsa', 'nte', 'nitsa']]) {
+for (const [id, game, character] of [
+  ['genshin-73-p1-danica', 'genshin', 'danica'],
+  ['nte-16-nitsa', 'nte', 'nitsa'],
+  ['wuwa-40-p1-characters', 'wuwa', 'anna'],
+  ['wuwa-40-p2-characters', 'wuwa', 'lucielle'],
+]) {
   const event = embeddedCalendar.events.find(row => row.id === id);
   const href = `games/${game}/characters/${character}/index.html`;
   assert.ok(event.pickups.some(row => row.guideHref === href));
   assert.ok(renderDetails(event, games, window).includes(`href="${href}"`));
-  assert.doesNotMatch(renderDetails({ ...event, game: 'wuwa' }, games, window), /href=/);
+  const otherGame = game === 'wuwa' ? 'genshin' : 'wuwa';
+  assert.doesNotMatch(renderDetails({ ...event, game: otherGame }, games, window), /href=/);
 }
 const bogus = compactEvent({ game: 'zzz', pickups: [{ name: '장비', agentId: '99999', guideHref: 'https://example.com' }] });
 assert.equal(bogus.pickups[0].guideHref, undefined);

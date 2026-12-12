@@ -53,7 +53,7 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
           for (const row of build.targetStats) {
             const line = stats.getByRole('row').filter({ has: document.getByRole('rowheader', { name: row.name, exact: false }) });
             assert.equal(await line.count(), 1);
-            for (const [key, label] of [['recommended', '추천 스탯'], ['nearFinal', '준종결'], ['final', '종결']]) {
+            for (const [key, label] of [['recommended', '권장'], ['final', '종결']]) {
               const value = await line.locator(`[data-tier="${label}"]`).textContent();
               assert.ok(value.startsWith(row[key] || '—'), `${build.id}/${row.name}/${label}`);
             }
@@ -75,6 +75,32 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
           assert.equal(await document.locator('#weapons [data-choice-id][aria-pressed="true"]').getAttribute('data-choice-id'), weapon.id);
         };
 
+        for (const id of ['genshin', 'nte']) {
+          const { characters } = JSON.parse(fs.readFileSync(path.join(fixture.root, 'site/game-catalogs', id + '.json'), 'utf8'));
+          if (!characters.every(item => item.releaseStatus === 'upcoming')) continue;
+          await page.goto(address(`games/${id}/index.html?upcoming=0&sort=release-asc`));
+          assert.equal(await page.locator('[data-view="character"]').innerText(), '출시 예정 캐릭터');
+          assert.equal(await page.locator('[data-show-upcoming]').count(), 0);
+          assert.equal(await page.locator('[data-character-filter-row]').count(), 3);
+          const sort = page.locator('[data-character-sort]');
+          const hasReleaseSort = new Set(characters.map(item => item.released)).size > 1;
+          assert.equal(await sort.inputValue(), hasReleaseSort ? 'release-asc' : 'name-asc');
+          const order = [...characters].sort((a, b) => (a.released || '미정').localeCompare(b.released || '미정', 'ko') ||
+            a.name.localeCompare(b.name, 'ko'));
+          const previewCards = page.locator('[data-registered-character]:visible');
+          assert.deepEqual(await previewCards.locator('.character-name').allTextContents(), order.map(item => item.name));
+          await sort.selectOption('name-desc');
+          await page.locator('[data-character-query]').fill(order[0].name);
+          await page.waitForURL(url => url.searchParams.get('q') === order[0].name && url.searchParams.get('sort') === 'name-desc');
+          const filtered = page.url();
+          await open(previewCards.first(), address(`games/${id}/characters/${order[0].id}/index.html`));
+          const back = page.locator('[data-catalog-return]');
+          assert.equal(await back.innerText(), '← 출시 예정 캐릭터');
+          await open(back, filtered);
+          await page.waitForFunction(key => document.activeElement?.dataset.registeredCharacter === key, order[0].id);
+          assert.equal(await sort.inputValue(), 'name-desc');
+          await fit('출시 예정 캐릭터 목록 복귀');
+        }
         await page.goto(address('games/wuwa/index.html'));
         await fit('등록 허브');
         const panel = page.locator('#catalog-character');
@@ -152,6 +178,14 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
 
         await page.goto(address('search/index.html'));
         const search = page.locator('[data-query]');
+        await page.locator('[data-game-filter]').selectOption('hsr');
+        for (const [term, name] of [['은랑lv999', '은랑 LV.999'], ['개척자 환락', '개척자(환락)'],
+          ['dr레이시오', 'Dr. 레이시오'], ['토파즈복순이', '토파즈&복순이']]) {
+          await search.fill(term);
+          const results = page.locator('[data-entry]:visible');
+          assert.equal(await results.first().getAttribute('data-search-name'), name);
+          assert.equal(await page.locator(`[data-entry][data-search-name="${name}"]:visible`).count(), 1);
+        }
         await page.locator('[data-game-filter]').selectOption('wuwa');
         await search.fill(alternateWeapon.name);
         const hit = page.locator(`[data-entry][data-search-name="${testLead.name}"]:visible`);

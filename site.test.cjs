@@ -84,7 +84,7 @@ for (const game of games) {
   const heading = gamePage.match(/<div class="game-title">[\s\S]*?<h1>([^<]+)<\/h1>/);
   assert.equal(heading?.[1], encodeHtml(game.name), game.id);
   assert.ok(heading[0].includes(`<img class="game-symbol" src="../../${local}" alt=""`), `${game.id} heading uses the shared icon`);
-  const homeCard = home.split(`href="games/${game.id}/index.html">`)[1]?.split('</a>')[0];
+  const homeCard = home.split(`href="games/${game.id}/index.html"`)[1]?.split('</a>')[0];
   assert.ok(homeCard?.includes(`<img class="game-cover" src="${local}" alt=""`), `${game.id} home uses the same icon`);
   assert.ok(fs.statSync(path.join(root, local)).size > 0, `${game.id} icon is local and nonempty`);
 }
@@ -195,6 +195,22 @@ for (const character of releasedRoster.characters) {
   assert.equal(profile.element, character.element, `${character.id} element matches game data`);
   assert.ok(profile.related.length, `${profile.id} links to a party or replacement role`);
 }
+const tierCases = [
+  ['hsr-xueyi', 'hybrid', '치명타 피해', '—', '120~140%+'],
+  ['hsr-sunday', 'sync', '치명타 피해', '200%', '180~220%+'],
+  ['hsr-march-7th', 'march-7th-shield', '방어력', '3000', '2800~3400+'],
+  ['hsr-march-7th', 'march-7th-freeze', '방어력', '—', '1800~2200+'],
+  ['hsr-trailblazer-preservation', 'trailblazer-preservation-shield', '방어력', '—', '2500+'],
+];
+for (const [id, buildId, label, value, final] of tierCases) {
+  const build = profiles.find(p => p.id === id).targetBuilds.find(b => b.id === buildId);
+  const row = build.targetStats.find(stat => stat.label === label);
+  assert.deepEqual([row.value, row.final], [value, final], `${id} ${buildId} ${label} 단계와 원문 범위`);
+  assert.ok(build.sources.some(source => source.url.startsWith('https://')));
+}
+assert.ok(profiles.find(p => p.id === 'hsr-xueyi').targetBuilds.find(b => b.id === 'break')
+  .targetStats.every(row => row.final === '—'), '혼합 딜러의 치명타·격파 종결 범위를 슈퍼 격파에 적용하지 않는다');
+
 const { createVisuals, categories, slots, substatsForSlot } = require('./site/visual.cjs');
 assert.deepEqual(substatsForSlot('속도', ['속도', '격파 특수효과']), ['격파 특수효과']);
 assert.deepEqual(substatsForSlot('속도', ['속도 145까지', 'HP%']), ['HP%']);
@@ -344,7 +360,7 @@ for (const rarity of [4, 5]) {
   assert.match(filter, new RegExp(`aria-label="${rarity}성"[^>]*>`));
   assertCharacterStars(filter, rarity, `${rarity}-star filter`);
 }
-assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌 조']);
+assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌']);
 for (const doc of previews) {
   const tile = characterTiles.get(doc.id);
   const portrait = assets.characters[doc.upcoming.characterId];
@@ -357,7 +373,15 @@ for (const doc of previews) {
   assert.ok(page.includes('class="character-guide"') && page.includes('aria-label="육성 상세 바로가기"'));
   assert.ok(page.includes(`<h1>${doc.upcoming.name}</h1>`));
   assert.ok(!page.includes('<dt>성급</dt>'), `${doc.id} shows the named rating once, in the shared header`);
-  assert.ok(page.includes('버전 미출시'));
+  assert.equal(doc.upcoming.released, '2026-12-23');
+  assert.ok(page.includes(`<time datetime="${doc.upcoming.released}">`));
+  assert.equal(portrait.name, doc.upcoming.name);
+  const cone = require('./site/hsr-upcoming-assets.json').cones[doc.upcoming.coneId];
+  assert.equal(cone.characterId, doc.upcoming.characterId);
+  assert.equal(assets.cones[doc.upcoming.coneId], undefined);
+  assert.ok(page.includes('id="preview-cone"') && page.includes(cone.path) && page.includes(cone.name));
+  for (const source of [cone.source, cone.identitySource]) assert.equal(new URL(source).protocol, 'https:');
+  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, cone.path))).digest('hex'), cone.sha256);
 }
 const searchPage = fs.readFileSync(path.join(root, 'search/index.html'), 'utf8');
 const gallagherSearch = searchPage.match(/<a class="doc-card"[^>]+href="[^\"]*hsr-gallagher[^>]+>/)[0];
@@ -413,10 +437,18 @@ for (const profile of profiles) {
     const idPrefix = profile.targetBuilds ? `build-${build.id}-` : '';
     let noteCount = 0;
     for (const [index, stat] of build.targetStats.entries()) {
-      for (const field of ['value', 'nearFinal', 'final']) assert.ok(stat[field]?.trim());
-      for (const [key, text] of [['label', stat.condition], ...['value', 'nearFinal', 'final'].map(key => [key, stat.notes?.[key]])]) {
+      for (const field of ['value', 'final']) assert.ok(stat[field]?.trim());
+      assert.ok(!Object.hasOwn(stat, 'nearFinal') && !Object.hasOwn(stat.notes || {}, 'nearFinal'));
+      const triggerOnly = stat.value === '—' && stat.final === '—';
+      const fields = [['label', stat.condition || (!triggerOnly && stat.breakpoint?.note)]];
+      if (triggerOnly) {
+        assert.ok(stat.breakpoint?.value && stat.breakpoint.note);
+        assert.ok(panel.includes('class="stat-trigger"') && panel.includes(stat.breakpoint.value));
+        fields.push(['trigger', stat.breakpoint.note]);
+      } else fields.push(['value', stat.notes?.value], ['final', stat.notes?.final]);
+      for (const [key, text] of fields) {
         const cellId = `${idPrefix}stat-row-${index + 1}-${key}`;
-        const cell = page.match(new RegExp(`<t[hd][^>]*id="${cellId}"[^>]*>([\\s\\S]*?)</t[hd]>`))[1];
+        const cell = key === 'trigger' ? panel.match(/class="stat-trigger">([\s\S]*?)<\/td>/)[1] : page.match(new RegExp(`<t[hd][^>]*id="${cellId}"[^>]*>([\\s\\S]*?)</t[hd]>`))[1];
         assert.equal(cell.includes('data-stat-note'), Boolean(text), `${profile.id}/${cellId} only has a note when needed`);
         if (!text) continue;
         noteCount++;
@@ -431,7 +463,10 @@ for (const profile of profiles) {
     totalNotes += noteCount;
   }
   assert.equal((page.match(/data-stat-note/g) || []).length, totalNotes);
-  assert.equal(page.includes('class="stat-footnotes"'), totalNotes > 0);
+  assert.equal(page.includes('<details class="stat-footnotes">'), totalNotes > 0);
+  assert.doesNotMatch(page, /준종결|class="profile-reference-links"|목표 스탯 출처 ↓|스킬·운용 근거 ↓/);
+  assert.equal((page.match(/id="profile-sources"/g) || []).length, 1);
+  assert.ok(page.includes('<th scope="col">권장') && page.includes('<th scope="col">종결'));
   const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, `${profile.id} has unique IDs across build panels`);
 }
@@ -441,15 +476,15 @@ const noteFixture = {
   ...profiles[0],
   targetBuilds: undefined,
   targetStats: [
-    { label: '속도', value: '134', nearFinal: '—', final: '160', condition: '동일 파티 기준', notes: { final: '특정 행동 순서 조건' } },
-    { label: '공격력', value: '3000', nearFinal: '—', final: '—' },
+    { label: '속도', value: '134', final: '160', condition: '동일 파티 기준', notes: { final: '특정 행동 순서 조건' } },
+    { label: '공격력', value: '3000', final: '—' },
   ],
 };
 const fixturePage = createVisuals({ profiles: [noteFixture], assets, docs, escape: String })
   .characterDetail(docs.find(doc => doc.id === noteFixture.id), '../../');
 assert.equal((fixturePage.match(/data-stat-note/g) || []).length, 2, 'common and value-specific notes are numbered without empty notes');
-assert.match(fixturePage, /id="stat-row-1-label"[^>]*>속도<span class="stat-note"/);
-assert.match(fixturePage, /id="stat-row-1-final"[^>]*>160<span class="stat-note"/);
+assert.match(fixturePage, /id="stat-row-1-label"[^>]*><span class="stat-annotated">속도<span class="stat-note"/);
+assert.match(fixturePage, /id="stat-row-1-final"[^>]*><span class="stat-annotated">160<span class="stat-note"/);
 assert.match(fixturePage, /id="stat-row-1-value"[^>]*>134<\/td>/);
 assert.ok(fixturePage.includes('href="#stat-ref-2"'), 'value-specific footnote returns to the value link');
 assert.ok(!fixturePage.includes('[*]'), 'numbered superscripts replace large generic markers');
@@ -460,7 +495,7 @@ const buildFixture = {
   targetBuilds: ['slow', 'fast'].map(id => ({
     id, name: id, summary: `${id} 세팅`,
     relicBuildId: noteFixture.relicBuilds[0].id,
-    targetStats: [{ label: '속도', value: '134', nearFinal: '143', final: '160', calculated: ['nearFinal'], notes: { nearFinal: '자체 계산: 첫 350AV에 자연 5행동.' } }],
+    targetStats: [{ label: '속도', value: '134', final: '160', breakpoint: { value: '143', note: '자체 계산 · 첫 350AV에 자연 5행동.' } }],
     targetNote: '버프와 행동 당김 없는 기준', sources: [],
   })),
 };
@@ -472,7 +507,8 @@ for (const id of ['slow', 'fast']) {
   assert.ok(buildsHtml.includes(`id="build-${id}-stat-note-1"`));
   assert.ok(buildsHtml.includes(`href="#build-${id}-stat-ref-1"`));
 }
-assert.equal((buildsHtml.match(/class="calculated-stat"/g) || []).length, 2, 'calculated targets are visibly distinguished');
+assert.equal((buildsHtml.match(/143 기준 · 자체 계산/g) || []).length, 4, 'each breakpoint is on the stat name and its matching footnote');
+assert.doesNotMatch(buildsHtml, /data-tier="준종결"|>143<\/td>/);
 assert.throws(() => createVisuals({ profiles: [{ ...buildFixture, targetBuilds: [buildFixture.targetBuilds[0], buildFixture.targetBuilds[0]] }], assets, docs, escape: String })
   .characterDetail(docs.find(doc => doc.id === buildFixture.id), '../../'), /Invalid target builds/);
 console.log('PASS build panels keep equipment and footnotes unique and label calculated thresholds');
@@ -767,7 +803,7 @@ for (const [index, page] of zzzProfilePages.entries()) {
   assert.ok(html.includes(`<meta property="og:url" content="${siteUrl}${page}">`), `${page} publishes its own URL`);
   assert.ok(html.includes(`<meta property="og:image" content="${siteUrl}${agent.portrait}">`), `${page} uses its own portrait`);
   const sections = [...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]);
-  const expectedSections = announcementIds.has(agent.id) ? [] : agent.releaseStatus === 'upcoming' ? ['w-engines', 'setup', 'mindscape'] : profileSections;
+  const expectedSections = announcementIds.has(agent.id) ? [] : agent.releaseStatus === 'upcoming' ? ['w-engines', 'drive-discs', 'setup', 'mindscape'] : profileSections;
   assert.deepEqual(sections, expectedSections, `${page} provides confirmed profile sections in order`);
   for (const section of expectedSections) assert.ok(html.includes(`href="#${section}"`), `${page} links to ${section}`);
   const teamCard = /<section[^>]+id="recommended-teams"[^>]*>[\s\S]*?<article[^>]+data-zzz-team=/;
@@ -886,6 +922,8 @@ for (const doc of parties) {
   const ladder = investmentLadder(doc.party.members, plan.steps);
   const templatePattern = /<template data-cost-variant-key="([^"]+)">([\s\S]*?)<\/template>/g;
   const defaultHtml = html.replace(templatePattern, '');
+  assert.doesNotMatch(defaultHtml.split('<details class="article-sources">')[0], /<a href="https:/, 'cost steps contain no external source links');
+  assert.ok(defaultHtml.split('<details class="article-sources">')[1].includes('data-cost-default-references'));
   assert.deepEqual(renderedTotals(defaultHtml), ladder.map(step => step.total), doc.id);
   for (const step of ladder) {
     assert.ok(step.reason.trim() && new URL(step.source).protocol === 'https:');

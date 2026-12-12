@@ -50,6 +50,8 @@ test('client preload and similar enemy names do not override actual debut', () =
   assert.equal(releases['40005'].version, '2.8');
   assert.equal(releases['40011'].version, '3.2');
   assert.equal(releases['40010'].version, '3.2');
+  assert.equal(releases['30056'].version, '3.3', '탈피·체페슈 첫 공개와 3.4 시유 출전은 다르다');
+  assert.equal(releases['30056'].date, undefined);
   assert.equal(releases['40018'].version, '3.4');
   assert.equal(releases['40018'].date, '2026-12-02');
 

@@ -56,9 +56,33 @@ async function verifyGuideSkills(page, address, activate, screenshot) {
   assert.match(await lucy.innerText(), /멧돼지/);
   assert.equal(await page.locator('.upgrade-switch').count(), 0);
   assert.equal(await lucy.getByText('운영 자세히', { exact: true }).count(), 0);
+  for (const [path, section] of [['guides/hsr-evanescia/index.html', 'targets'], ['games/zzz/agents/1311/index.html', 'setup']]) {
+    await page.goto(address(path) + '#' + section);
+    const stats = page.locator('#' + section);
+    const table = stats.locator('.stat-tier-table:visible');
+    assert.deepEqual(await table.locator('thead th').evaluateAll(headings =>
+      headings.map(th => th.firstChild.textContent)), ['스탯', '권장', '종결']);
+    const link = table.locator('td .stat-note-link').first();
+    const note = page.locator(await link.getAttribute('href'));
+    assert.ok(!await note.isVisible());
+    if (page.viewportSize().width >= 768) {
+      await link.focus();
+      const bounds = await table.locator('[data-active] .stat-tooltip').boundingBox();
+      assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width);
+      await page.keyboard.press('Escape');
+      assert.equal(await table.locator('.stat-tooltip:visible').count(), 0);
+    }
+    await activate(link);
+    await note.waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => location.hash), await link.getAttribute('href'));
+    await activate(note.locator('a'));
+    await page.waitForFunction(id => location.hash === '#' + id && document.activeElement?.id === id,
+      await link.getAttribute('id'));
+  }
   if (page.viewportSize().width !== 390 || !await page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches)) return;
 
-  await activate(lucy.getByRole('link', { name: /스킬·운용 근거/ }));
+  assert.equal(await lucy.locator('a[href^="#profile-source"]').count(), 0);
+  await activate(page.locator('#profile-sources > summary'));
   assert.ok(await page.locator('#profile-sources').evaluate(element => element.open));
   const sourceUrls = await page.locator('#profile-sources a[href^="https:"]').evaluateAll(links => links.map(link => link.href));
   assert.equal(new Set(sourceUrls).size, sourceUrls.length);
@@ -92,7 +116,7 @@ async function verifyGuideSkills(page, address, activate, screenshot) {
   await page.goto(address('games/zzz/agents/1651/index.html#setup'));
   assert.equal(await page.locator('#setup .calculated-stat').innerText(), '출시 전 자체 계산');
   await page.goto(address('guides/hsr-topaz/index.html?build=topaz-duke-duran#targets'));
-  assert.equal(await page.locator('#build-target-topaz-duke-duran .stat-value-context').innerText(), '화염 구체 기준');
+  assert.equal(await page.locator('#build-target-topaz-duke-duran tbody .stat-value-context').innerText(), '화염 구체 기준');
 }
 
 module.exports = { verifyGuideSkills };

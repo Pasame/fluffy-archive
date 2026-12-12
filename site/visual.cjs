@@ -8,8 +8,8 @@ const buildConditions = require('./build-conditions.json');
 const { coneDisplay } = require('./cone-labels.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
 const { skillGuide } = require('./skill-guide.cjs');
-const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, statContext } = require('./character-guide.cjs');
-const { characterCard, characterCatalogContent, characterClassification: classificationMarkup } = require('./character-catalog.cjs');
+const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, targetTable } = require('./character-guide.cjs');
+const { characterCard, characterCatalogContent, characterRarityStars, characterClassification: classificationMarkup } = require('./character-catalog.cjs');
 const AhaEngine = require('../engine.js');
 const CALCULATOR_SLOTS = {
   '1217': { id: 'huohuo', speed: 160 },
@@ -48,10 +48,6 @@ const categories = {
 const slots = {
   head: '머리', hands: '손', body: '몸통', feet: '다리', sphere: '구체', rope: '매듭',
 };
-
-function characterRarityStars(rarity) {
-  return `<span class="character-stars" role="img" aria-label="${rarity}성">${'★'.repeat(rarity)}</span>`;
-}
 
 function substatsForSlot(mainStat, substats) {
   const mainOptions = mainStat.split(/\s*\/\s*/);
@@ -113,7 +109,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     if (filters && (!Object.hasOwn(filters.elements, profile.element) || !Object.hasOwn(filters.paths, profile.path))) {
       throw new Error(`Invalid character classification: ${doc.id}`);
     }
-    const releaseDate = releaseDates[profile.characterId];
+    const releaseDate = profile.released || releaseDates[profile.characterId];
     if (!doc.upcoming && doc.game === 'hsr' && !/^\d{4}-\d{2}-\d{2}$/.test(releaseDate || '')) throw new Error(`Missing release date: ${profile.id}`);
     const rarity = doc.upcoming ? profile.rarity : rarityById.get(profile.characterId);
     if (![4, 5].includes(rarity)) throw new Error(`Invalid character rarity: ${doc.id}`);
@@ -137,6 +133,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
       portrait: image('characters', profile.characterId, prefix, 'profile-portrait'),
       classification: characterClassification(profile, profile.rarity, prefix, characterFilters[doc.game]),
       status: `<small class="character-release">${escape(profile.version)} 미출시</small>`,
+      facts: profile.released ? `<p class="profile-release-date">출시 예정 <time datetime="${escape(profile.released)}">${escape(profile.released)}</time></p>` : '',
       extraClass: 'profile-preview',
       preview: true,
     }, escape);
@@ -303,10 +300,10 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     return profile ? all.filter(isPublicProfileSource) : all;
   }
 
-  function sources(doc, profile) {
-    const visible = publicProfileSources(doc, profile);
-    const unique = visible.filter((source, index) => visible.findIndex(item => item.url === source.url) === index);
-    return `<details class="article-sources"><summary>기준과 출처 · ${escape(doc.updated)}</summary><p>${escape(doc.basis)}</p><ul>${unique.map(source => `<li><a href="${escape(source.url)}" target="_blank" rel="noopener noreferrer">${escape(source.label)} ↗</a></li>`).join('')}</ul></details>`;
+  function partyReferences(doc, costReferences) {
+    const unique = new Map(doc.sources.map(source => [source.url, source.label]));
+    return `<details class="article-sources"><summary>기준과 출처 · ${escape(doc.updated)}</summary>
+      <p>${escape(doc.basis)}</p><ul>${[...unique].map(([url, label]) => `<li><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} ↗</a></li>`).join('')}</ul>${costReferences}</details>`;
   }
 
   function detailedSections(sections) {
@@ -319,43 +316,20 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     }).join('');
   }
 
-  function statTable(profile, build, idPrefix, references, statReferences) {
+  function statTable(profile, build, idPrefix, references) {
     for (const stat of build.targetStats) {
-      if ([stat.value, stat.nearFinal, stat.final].some(value => typeof value !== 'string' || !value.trim())) {
+      if (Object.hasOwn(stat, 'nearFinal') || [stat.value, stat.final].some(value => typeof value !== 'string' || !value.trim())
+        || (stat.breakpoint && (!stat.breakpoint.value || !stat.breakpoint.note))) {
         throw new Error(`Missing stat tier: ${profile.id}/${stat.label}`);
       }
     }
-    const statNotes = [];
-    function statNote(text, label) {
-      if (!text) return '';
-      const number = statNotes.length + 1;
-      statNotes.push({ number, text, label, target: `${idPrefix}stat-ref-${number}` });
-      return `<span class="stat-note" data-stat-note><a class="stat-note-link" id="${idPrefix}stat-ref-${number}" href="#${idPrefix}stat-note-${number}" aria-label="${escape(label)} 각주 ${number}" aria-describedby="${idPrefix}stat-tooltip-${number}"><sup>[${number}]</sup></a><span class="stat-tooltip" id="${idPrefix}stat-tooltip-${number}" role="tooltip">${escape(text)}</span></span>`;
-    }
-    const tiers = [['value', '추천 스탯'], ['nearFinal', '준종결'], ['final', '종결']];
-    const statRows = build.targetStats.map((stat, index) => {
-      const rowId = `${idPrefix}stat-row-${index + 1}`;
-      const label = `<th scope="row" id="${rowId}-label">${escape(stat.label)}${statNote(stat.condition, stat.label)}</th>`;
-      const cells = tiers.map(([key, title]) => {
-        const cellId = `${rowId}-${key}`;
-        const context = statContext(stat.inlineConditions?.[key], escape, stat.calculated?.includes(key));
-        return `<td id="${cellId}" data-tier="${title}">${escape(stat[key])}${statNote(stat.notes?.[key], `${stat.label} · ${title}`)}${context}</td>`;
-      }).join('');
-      return `<tr id="${rowId}">${label}${cells}</tr>`;
-    }).join('');
     const conditions = buildConditions[profile.id]?.[build.id] || [];
-    const scope = `목표 스탯${build.name ? ' · ' + build.name : ''}`;
-    const citations = references.cite((build.sources || []).filter(isPublicProfileSource), scope)
-      + statReferences.cite((build.sources || []).filter(source => !isPublicProfileSource(source)), scope);
+    references.add((build.sources || []).filter(isPublicProfileSource), '목표 스탯');
     return `${conditions.length ? `<ul class="build-conditions" aria-label="세팅 조건">${conditions.map(condition => `<li>${escape(condition)}</li>`).join('')}</ul>` : ''}
-${build.summary ? `      <p class="build-summary">${escape(build.summary)}</p>` : ''}
-      <table class="stat-tier-table">
-        <caption class="sr-only">${escape(profile.name)} ${escape(build.name || '')} 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody>${statRows}</tbody>
-      </table>
-      ${build.targetNote || citations ? `<details class="equipment-reason"><summary>세팅 기준·출처</summary>${build.targetNote ? `<p>${escape(build.targetNote)}</p>` : ''}${citations}</details>` : ''}
-${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol>${statNotes.map(note => `<li id="${idPrefix}stat-note-${note.number}" tabindex="-1"><strong>${escape(note.label)}</strong> ${escape(note.text)} <a href="#${note.target}" aria-label="${escape(note.label)} 스탯으로 돌아가기">↑</a></li>`).join('')}</ol></div>` : ''}`;
+      ${build.summary ? `<p class="build-summary">${escape(build.summary)}</p>` : ''}
+      ${targetTable({ rows: build.targetStats, caption: `${profile.name} ${build.name || ''}`,
+        prefix: idPrefix + 'stat', finalCondition: build.finalCondition }, escape)}
+      ${build.targetNote ? `<p class="profile-stat-condition">${escape(build.targetNote)}</p>` : ''}`;
   }
 
   function upgradeComparison(profile, doc, references) {
@@ -369,7 +343,7 @@ ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각
       after: [...section.paragraphs, ...section.bullets].join(' '),
     }] : data.changes;
     const label = affinitive ? '기연 성혼' : '정련된 새 빛 (AS)';
-    const citations = references.cite([
+    references.add([
       { label: '공식 업데이트 안내', url: upgrades.sources[data.version] },
       ...(!affinitive ? [{ label: '4.7 한국어 스킬·행적·성혼 원본', url: 'https://github.com/Mar-7th/StarRailRes/tree/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr' }] : []),
     ], `${label} 전후`);
@@ -382,7 +356,6 @@ ${statNotes.length ? `      <div class="stat-footnotes"><h3>스탯 조건과 각
         <details class="equipment-reason"><summary>변경 효과 자세히</summary>
 ${affinitive ? '' : '<p>일반 공격 Lv.6 · 전투 스킬·필살기·특성 Lv.10 기준</p>'}
           <dl>${changes.map(change => `<dt>${escape(change.label)}</dt><dd>${states(change.before, change.after)}</dd>`).join('')}</dl>
-          ${citations}
         </details>
       </div><p class="upgrade-before eyebrow">아래 육성 세팅과 추천 파티는 ${label} 적용 후 기준입니다.</p>
     </section>`;
@@ -393,10 +366,8 @@ ${affinitive ? '' : '<p>일반 공격 Lv.6 · 전투 스킬·필살기·특성 L
       const member = plan.members.find(entry => entry.id === step.member);
       const title = member.name + (step.cone ? ' 전광' : ' ' + step.eidolon + '돌');
       const artwork = step.cone ? image('cones', step.cone, prefix) : image('characters', member.id, prefix);
-      const sources = [step.source, ...(step.sources || [])];
-      const links = sources.map((url, i) => `<a href="${escape(url)}">${i ? '추가 근거' : '효과 근거'} ↗</a>`).join(' · ');
       return `<li><details class="cost-step"><summary><span class="cost-total">${step.total}코</span>${artwork}<strong>${escape(title)}</strong>${step.extra === 0 ? '<small>+0코</small>' : step.extra > 1 ? `<small>+${step.extra}코</small>` : ''}</summary>
-        <div class="cost-reason">${step.cone ? `<strong>${escape(assets.cones[step.cone].name)} · 1재</strong>` : ''}<p>${escape(step.reason)}</p>${links}</div></details></li>`;
+        <div class="cost-reason">${step.cone ? `<strong>${escape(assets.cones[step.cone].name)} · 1재</strong>` : ''}<p>${escape(step.reason)}</p></div></details></li>`;
     });
     return `<h3>추천 투자 순서</h3>
         ${rows.length ? `<ol class="cost-ladder" aria-label="${isVariant ? '선택' : '기본'} 편성 누적 코스트">${rows.slice(0, 3).join('')}</ol>` : '<p>명함 편성으로 시작하세요.</p>'}
@@ -405,8 +376,20 @@ ${rows.length > 3 ? `        <details class="cost-more"><summary>이후 투자 $
   }
 
   function partyInvestmentReferences(plan, isVariant = false) {
-    const links = (plan.sources || []).map(url => `<a href="${escape(url)}">${escape(new URL(url).hostname.replace(/^www\./, ''))} ↗</a>`).join(' · ');
-    return links ? `<p data-cost-${isVariant ? 'variant' : 'default'}-references>편성 근거 · ${links}</p>` : '';
+    const urls = new Map();
+    function register(url, label) {
+      if (!urls.has(url)) urls.set(url, new Set());
+      urls.get(url).add(label);
+    }
+    for (const url of plan.sources || []) register(url, '편성');
+    for (const step of plan.ladder) {
+      const member = plan.members.find(entry => entry.id === step.member);
+      const label = member.name + (step.cone ? ' 전광' : ' ' + step.eidolon + '돌');
+      for (const url of [step.source, ...(step.sources || [])]) register(url, label);
+    }
+    const links = [...urls].map(([url, labels]) =>
+      `<li><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape([...labels].join(' · '))} ↗</a></li>`).join('');
+    return links ? `<ul data-cost-${isVariant ? 'variant' : 'default'}-references>${links}</ul>` : '';
   }
 
   function partyCostGuide(doc, prefix) {
@@ -432,7 +415,7 @@ ${rows.length > 3 ? `        <details class="cost-more"><summary>이후 투자 $
       return `<li><button type="button" data-cost-variant-choice="${escape(variant.key)}" aria-pressed="false">${escape(label)}</button></li>`;
     }).join('')}</ul></details>` : '';
     const variantTemplates = variants.map(variant => `<template data-cost-variant-key="${escape(variant.key)}">${partyInvestmentPlan(variant, prefix, true)}${partyInvestmentReferences(variant, true)}</template>`).join('');
-    return `<section class="visual-section party-cost" data-party-costs="${escape(JSON.stringify(costs))}" data-party-goals="${escape(JSON.stringify(goals))}"><h2>파티 코스트</h2>
+    const html = `<section class="visual-section party-cost" data-party-costs="${escape(JSON.stringify(costs))}" data-party-goals="${escape(JSON.stringify(goals))}"><h2>파티 코스트</h2>
       <p class="cost-base">선택 편성 명함 <strong data-cost-base>${baseCost}</strong>코스트</p>
       <p class="cost-breakdown" data-cost-breakdown>${members.map(m => escape(m.name) + ' ' + costs[m.id]).join(' + ')}</p>
       <details class="cost-goal"><summary>전원 2돌 · 전광 1재 <strong data-cost-goal>${goal}</strong>코스트</summary>
@@ -442,11 +425,12 @@ ${variantChoices}
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default>${partyInvestmentPlan(base, prefix)}</div>${variants.length ? '<div data-cost-selected hidden></div>' : ''}</div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
-        <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
-        <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
+        <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
+        <p>4성·개척자·상시 5성·금빛 영혼 교환·픽뚫 선택 캐릭터는 모든 돌파 0코. 상점 교환 전광도 모든 재련 0코.</p>
         <p>금빛 영혼 교환 · ${escape(exchangeNames.join(', '))}<br>별빛 인연의 초대 추가 캐릭터 · ${escape(offBannerNames.join(', '))}</p>
-        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 편성별 역할과 효과 발동 조건을 고려한 권장안입니다.</p>
-        <p>${references}</p>${partyInvestmentReferences(base)}${variants.length ? '<div data-cost-selected-references hidden></div>' : ''}</details>${variantTemplates}</section>`;
+        <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
+      </details>${variantTemplates}</section>`;
+    return { html, references: `<p>${references}</p>${partyInvestmentReferences(base)}${variants.length ? '<div data-cost-selected-references hidden></div>' : ''}` };
   }
 
   function characterDetail(doc, prefix) {
@@ -456,7 +440,6 @@ ${variantChoices}
     const affinitive = upgrade?.kind === 'affinitive';
     const enhanced = upgrade?.kind === 'novaflare';
     const references = profileReferences(escape);
-    const statReferences = profileReferences(escape, 'profile-stat-source');
     references.add(publicProfileSources(doc, profile), '캐릭터 가이드');
     const operations = detailedSections(doc.sections.filter(section =>
       (!affinitive || !section.title.includes('기연 성혼')) && (section.paragraphs?.length || section.bullets?.length)));
@@ -519,8 +502,8 @@ ${variantChoices}
       }).join('')}</div></section>`
       : `<section class="visual-section" id="${sections.equipment.id}" data-choice-group data-relic-group><h2>${sections.equipment.label}</h2>${profile.relicBuilds.length > 1 ? `<div class="filter-chips build-choices" role="group" aria-label="유물 세팅">${profile.relicBuilds.map((build, index) => `<button type="button" data-choice="relic-${index}" data-relic-id="${escape(build.id)}" aria-controls="relic-${index}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>` : ''}<div id="substats" class="profile-substat-anchor">${profile.relicBuilds.map((build, index) => `<div id="relic-${index}" data-choice-panel>${relicContents(build)}</div>`).join('')}</div></section>`;
     const targetPanels = builds
-      ? `${buildChoices('target')}${builds.map(build => `<div id="build-target-${build.id}" data-build-panel="${build.id}">${statTable(profile, build, `build-${build.id}-`, references, statReferences)}</div>`).join('')}`
-      : statTable(profile, profile, '', references, statReferences);
+      ? `${buildChoices('target')}${builds.map(build => `<div id="build-target-${build.id}" data-build-panel="${build.id}">${statTable(profile, build, `build-${build.id}-`, references)}</div>`).join('')}`
+      : statTable(profile, profile, '', references);
     const role = upgrade?.commonRole || (profile.role.startsWith(classificationPrefix) ? profile.role.slice(classificationPrefix.length) : profile.role);
     return `<div class="character-guide">
       <a class="back-link" data-catalog-return href="${prefix}games/hsr/index.html?view=character">← 캐릭터 육성</a>
@@ -541,14 +524,11 @@ ${upgradeComparison(profile, doc, references)}
         ${relicSection}
         <section class="visual-section" id="${sections.stats.id}">
           <h2>${sections.stats.label}</h2>
-          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
 ${targetPanels}
-          ${statReferences.render({ heading: '목표 스탯 발동 조건의 근거' })}
         </section>
         ${profileOperations(sections.operations, `
           ${enhanced ? `<div class="operation-after">${visualGuide}</div><div class="operation-before">${basicGuide || `<p>${escape(upgrade.before)}</p>`}</div>` : visualGuide}
           ${operations ? `<details class="equipment-reason${enhanced ? ' operation-after' : ''}"><summary>운영 자세히</summary>${operations}</details>` : ''}
-          ${entry?.sources?.length ? '<a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>' : ''}
           ${CALCULATOR_SLOTS[profile.characterId] ? `<a class="text-link" href="${prefix}tools/aha/index.html">아하 속도 계산기 →</a>` : ''}
         `, '', Boolean(visualGuide))}
         <section class="visual-section" id="${sections.upgrades.id}"><h2>${sections.upgrades.label}</h2>
@@ -619,6 +599,7 @@ ${targetPanels}
         </details>` : '';
       return `<div class="roster-slot" data-member-id="${member.id}">${card}${previewCards}<small data-guide-fixed hidden>캐릭터 고정</small>${alternativesHtml}</div>`;
     }).join('');
+    const cost = partyCostGuide(doc, prefix);
     const calculator = calculatorForParty(party, prefix);
     const previewData = JSON.stringify({ members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds, ...(calculator && { calculator }) }).replace(/</g, '\\u003c');
     const unsupported = calculator ? party.members.filter(member => !calculator.slots[member.id]) : [];
@@ -639,7 +620,7 @@ ${targetPanels}
           <div class="roster-grid">${roster}</div>
           <p class="party-note" data-base-note>${escape(party.note)}</p>${calculatorCta}
         </section>
-        ${partyCostGuide(doc, prefix)}
+        ${cost.html}
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
@@ -647,7 +628,7 @@ ${targetPanels}
           <details class="equipment-reason"><summary>편성과 운영 자세히</summary>${detailedSections(doc.sections)}</details>` : ''}
           </div>
         </section>
-        ${sources(doc)}
+        ${partyReferences(doc, cost.references)}
       </article>`.replace(/^[ \t]+$/gm, '');
   }
   function partyGroupDetail(group, prefix) {

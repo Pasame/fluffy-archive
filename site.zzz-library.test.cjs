@@ -80,10 +80,11 @@ test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전�
       assert.match(kit.summary, /프리뷰/)
       assert.match(kit.summary, /2027년 1월 1일 13:00 KST/)
       assert.match(kit.cinemaNote, /프리뷰/)
-      assert.deepEqual([kit.teamIds, kit.discBuilds, kit.skills], [[], [], []])
+      assert.deepEqual([kit.teamIds, kit.skills], [[], []])
+      assert.deepEqual(kit.discBuilds.map(b => [b.id, b.fourPiece, b.twoPiece]), [['preview', '31300', '33400']])
       for (const target of kit.stats) {
-        assert.ok(!target.final && !target.recommended && !target.profileId)
-        assert.match(target.annotations.nearFinal, /출시 전 자체 계산/)
+        assert.ok(!target.final && !target.recommended && target.profileId === 'preview')
+        assert.match(target.breakpoint.note, /출시 전 자체 계산/)
       }
       assert.ok(kit.cinema.every(row => !row.recommended))
       assert.ok(kit.weaponOptions.length > 0 && kit.weaponOptions.every(e => e.condition.includes('프리뷰')))
@@ -104,14 +105,14 @@ test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전�
     for (const target of kit.stats) {
       if (target.condition) korean(target.condition)
       if (target.profileId) assert.ok(kit.discBuilds.some(b => b.id === target.profileId))
-      const tiers = ['recommended', 'nearFinal', 'final'].filter(tier => target[tier])
-      assert.ok(tiers.length, kit.name)
+      const tiers = ['recommended', 'final'].filter(tier => target[tier])
+      assert.ok(tiers.length || (target.breakpoint?.value && target.breakpoint.note), kit.name)
       for (const tier of tiers) assert.match(target[tier], /\d/)
       for (const [tier, note] of Object.entries(target.annotations || {})) {
         assert.ok(tiers.includes(tier), kit.name + ' ' + tier)
         korean(note)
       }
-      if (target.nearFinal) assert.ok(target.annotations?.nearFinal, '준종결에 별도의 근거가 필요합니다: ' + kit.name)
+      assert.equal(Object.hasOwn(target, 'nearFinal'), false)
     }
     assert.deepEqual(kit.cinema.map(c => c.level), [1, 2, 3, 4, 5, 6])
     for (const c of kit.cinema) {
@@ -136,23 +137,24 @@ test('한국 출시 ID, 한국어 이름, 육성·장비·범용 편성을 전�
   assert.notEqual(kits.get('1081').weaponOptions[0].id, kits.get('1531').weaponOptions[0].id)
 })
 
-test('종결은 출처 범위를 보존하고 준종결은 별도 조건이 있는 세팅에만 표시한다', () => {
+test('권장·종결에 세팅 조건을 보존하고 발동 수치와 실전 목표를 구분한다', () => {
   const stats = id => kits.get(id).stats
   const attack = stats('1311').find(row => row.name === '공격력')
-  assert.deepEqual([attack.recommended, attack.nearFinal, attack.final], ['3,429', '3,200 이상', '3,430+'])
+  assert.deepEqual([attack.recommended, attack.final], ['3,429', '3,430+'])
   assert.match(attack.annotations.recommended, /버프 상한/)
-  assert.match(attack.annotations.nearFinal, /에너지 자동 회복/)
+  assert.match(attack.annotations.recommended, /3,200 이상.*에너지 자동 회복/)
   assert.ok(attack.sources.some(s => s.url.includes('prydwen.gg/')) && attack.sources.some(s => s.url.includes('ejk.gg/')))
   assert.equal(stats('1121').some(row => row.profileId === 'default'), false, '반격용 방어력은 실드 세팅에 적용하지 않는다')
   assert.equal(stats('1121').find(row => row.profileId === 'counter').final, '1,400–2,600+')
   for (const id of ['monument-woodpecker', 'monument-inferno']) {
     const defense = stats('1601').find(row => row.profileId === id && row.name === '방어력')
-    assert.equal(defense.final, '2,300–2,600+')
+    assert.equal(defense.final, id === 'monument-inferno' ? '2,750+' : '2,300–2,600+')
+    if (id === 'monument-inferno') assert.match(defense.basis.final, /명함.*전용 W-엔진/)
     assert.equal(defense.nearFinal, undefined, '종결 범위의 하한을 준종결로 쓰지 않는다')
   }
   const kafka = stats('1651').find(row => row.name === '에너지 자동 회복')
-  assert.equal(kafka.nearFinal, '초당 ' + (1.2 + 0.12 * 14).toFixed(2))
-  assert.match(kafka.annotations.nearFinal, /지원 또는 다른 이상.*초당 1\.2.*카프카 자신.*30초/)
+  assert.equal(kafka.breakpoint.value, '초당 ' + (1.2 + 0.12 * 14).toFixed(2))
+  assert.match(kafka.breakpoint.note, /지원 또는 다른 이상.*초당 1\.2.*카프카 자신.*30초/)
   assert.equal(kafka.final, undefined)
 })
 

@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -322,32 +325,33 @@
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1013.png" alt="" loading="lazy" width="256" height="256"><strong>헤르타 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>체력 절반 이하인 적에 대한 일반 공격에 얼음 추가 피해가 붙습니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L578-L584">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1013.png" alt="" loading="lazy" width="256" height="256"><strong>헤르타 2돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>연쇄 추가 공격을 발동할 때마다 치명타 확률을 쌓습니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L589-L595">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비 1돌</strong></summary>
-        <div class="cost-reason"><p>결계 중 제이드·헤르타의 광역 공격으로 모은 피해를 결계 대상에게 확정 피해로 보탭니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5368-L5374">효과 근거 ↗</a></div></details></li></ol>
+        <div class="cost-reason"><p>체력 절반 이하인 적에 대한 일반 공격에 얼음 추가 피해가 붙습니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1013.png" alt="" loading="lazy" width="256" height="256"><strong>헤르타 2돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>연쇄 추가 공격을 발동할 때마다 치명타 확률을 쌓습니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비 1돌</strong></summary>
+        <div class="cost-reason"><p>결계 중 제이드·헤르타의 광역 공격으로 모은 피해를 결계 대상에게 확정 피해로 보탭니다.</p></div></details></li></ol>
         <details class="cost-more"><summary>이후 투자 3단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/cones/23028.png" alt="" loading="lazy" width="256" height="256"><strong>제이드 전광</strong></summary>
-        <div class="cost-reason"><strong>값을 매길 수 없는 건 희망뿐 · 1재</strong><p>치명타와 추가 공격 피해를 보강하고, 발동 조건 중 필살기·추가 공격이 방어력을 일부 무시합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3205-L3213">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1314.png" alt="" loading="lazy" width="256" height="256"><strong>제이드 1돌</strong></summary>
-        <div class="cost-reason"><p>특성 추가 공격 피해를 높이며 수금업자가 적 1~2명만 때릴 때 충전량을 보완합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L4924-L4930">효과 근거 ↗</a></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/cones/23038.png" alt="" loading="lazy" width="256" height="256"><strong>트리비 전광</strong></summary>
-        <div class="cost-reason"><strong>시간이 한 송이 꽃이라면 · 1재</strong><p>시작·추가 공격 에너지와 아군 치명타 피해로 결계 회전과 광역 공격을 보조합니다.</p><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3485-L3493">효과 근거 ↗</a></div></details></li></ol></details>
+        <div class="cost-reason"><strong>값을 매길 수 없는 건 희망뿐 · 1재</strong><p>치명타와 추가 공격 피해를 보강하고, 발동 조건 중 필살기·추가 공격이 방어력을 일부 무시합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1314.png" alt="" loading="lazy" width="256" height="256"><strong>제이드 1돌</strong></summary>
+        <div class="cost-reason"><p>특성 추가 공격 피해를 높이며 수금업자가 적 1~2명만 때릴 때 충전량을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/cones/23038.png" alt="" loading="lazy" width="256" height="256"><strong>트리비 전광</strong></summary>
+        <div class="cost-reason"><strong>시간이 한 송이 꽃이라면 · 1재</strong><p>시작·추가 공격 에너지와 아군 치명타 피해로 결계 회전과 광역 공격을 보조합니다.</p></div></details></li></ol></details>
         <p class="cost-note">헤르타 성혼은 0코스트입니다. 허구 이야기처럼 대상이 계속 많으면 제이드 1돌의 추가 충전보다 전광의 광역 피해를 먼저 봅니다. 영사는 치유와 광역 타격 역할로 명함부터 운용할 수 있습니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
-        <p>코스트는 이 가이드에서 세는 한정 픽업 사본 수입니다. 한정 캐릭터 명함 1코 · 추가 돌파당 +1코 · 한정 전광 1장당 +1코(1재 1코, 2재 2코).</p>
-        <p>4성·개척자·상시 5성, 금빛 영혼 교환 캐릭터와 픽뚫 선택 캐릭터는 명함부터 모든 돌파가 0코입니다. 상점 교환 전광은 모든 재련이 0코입니다.</p>
+        <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
+        <p>4성·개척자·상시 5성·금빛 영혼 교환·픽뚫 선택 캐릭터는 모든 돌파 0코. 상점 교환 전광도 모든 재련 0코.</p>
         <p>금빛 영혼 교환 · 히메코, 웰트, 브로냐, 게파드, 클라라, 연경, 백로, 나찰, 완•매, 토파즈&amp;복순이, 로빈, 곽향, 초구<br>별빛 인연의 초대 추가 캐릭터 · 제레, 블레이드, 부현, 운리, 아젠티, 은랑</p>
-        <p>4.7 기준. 일회성 배포 캐릭터는 원래 획득처로 계산합니다. 기연 성혼은 별도입니다. 투자 순서는 편성별 역할과 효과 발동 조건을 고려한 권장안입니다.</p>
-        <p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p></details></section>
+        <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
+      </details></section>
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
           <div data-base-operation><ol class="rotation-steps"><li>스킬로 가장 자주 광역 공격하는 동료를 수금업자로 지정합니다.</li><li>수금업자 공격과 제이드 추가 공격을 이어갑니다.</li><li>다음 광역 추가 공격 전에 필살기로 강화합니다.</li></ol>
           </div>
         </section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary><p>4.7 · 각 캐릭터의 장비·편성 분석과 행동 조건을 대조한 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/jade" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/the-herta" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/lingsha" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li></ul></details>
+        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>
+      <p>4.7 · 각 캐릭터의 장비·편성 분석과 행동 조건을 대조한 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/jade" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/the-herta" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/lingsha" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L578-L584" target="_blank" rel="noopener noreferrer">헤르타 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L589-L595" target="_blank" rel="noopener noreferrer">헤르타 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L5368-L5374" target="_blank" rel="noopener noreferrer">트리비 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3205-L3213" target="_blank" rel="noopener noreferrer">제이드 전광 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L4924-L4930" target="_blank" rel="noopener noreferrer">제이드 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L3485-L3493" target="_blank" rel="noopener noreferrer">트리비 전광 ↗</a></li></ul></details>
       </article></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

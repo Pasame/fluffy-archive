@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,7 +262,7 @@
       <p class="profile-role">의상공과 연계 공격을 하며 지고의 자태를 유지합니다.</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations">기본 운영</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties">추천 편성</a></nav>
 
       <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
@@ -398,25 +401,22 @@
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>키레네 편성에서 속도를 생략하고 공격력 신발을 사용합니다.</p></details></div></div></section>
         <section class="visual-section" id="targets">
           <h2>목표 스탯(이잘키)</h2>
-          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="sunday-fast" aria-controls="build-relic-sunday-fast build-target-sunday-fast" aria-pressed="true">선데이 고속 딜러</button><button type="button" data-build-choice="cyrene-low-speed" aria-controls="build-relic-cyrene-low-speed build-target-cyrene-low-speed" aria-pressed="false">키레네 속도 생략</button></div><div id="build-target-sunday-fast" data-build-panel="sunday-fast"><ul class="build-conditions" aria-label="세팅 조건"><li>종결 명함·전광</li><li>선데이 속도 134</li><li>키레네 미편성</li></ul>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="sunday-fast" aria-controls="build-relic-sunday-fast build-target-sunday-fast" aria-pressed="true">선데이 고속 딜러</button><button type="button" data-build-choice="cyrene-low-speed" aria-controls="build-relic-cyrene-low-speed build-target-cyrene-low-speed" aria-pressed="false">키레네 속도 생략</button></div><div id="build-target-sunday-fast" data-build-panel="sunday-fast"><ul class="build-conditions" aria-label="세팅 조건"><li>선데이 속도 134</li><li>키레네 미편성</li></ul>
       <p class="build-summary">키레네 없이 속도 134 선데이와 아글라이아의 행동 순서를 맞춥니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">아글라이아 선데이 고속 딜러 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-sunday-fast-stat-row-1"><th scope="row" id="build-sunday-fast-stat-row-1-label">속도</th><td id="build-sunday-fast-stat-row-1-value" data-tier="추천 스탯">159+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sunday-fast-stat-ref-1" href="#build-sunday-fast-stat-note-1" aria-label="속도 · 추천 스탯 각주 1" aria-describedby="build-sunday-fast-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sunday-fast-stat-tooltip-1" role="tooltip">선데이 134 기준 아글라이아·아글라이아·선데이·아글라이아 순서.</span></span></td><td id="build-sunday-fast-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-sunday-fast-stat-row-1-final" data-tier="종결">161+</td></tr><tr id="build-sunday-fast-stat-row-2"><th scope="row" id="build-sunday-fast-stat-row-2-label">치명타 확률</th><td id="build-sunday-fast-stat-row-2-value" data-tier="추천 스탯">100%</td><td id="build-sunday-fast-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-sunday-fast-stat-row-2-final" data-tier="종결">100%</td></tr><tr id="build-sunday-fast-stat-row-3"><th scope="row" id="build-sunday-fast-stat-row-3-label">치명타 피해</th><td id="build-sunday-fast-stat-row-3-value" data-tier="추천 스탯">—</td><td id="build-sunday-fast-stat-row-3-nearFinal" data-tier="준종결">—</td><td id="build-sunday-fast-stat-row-3-final" data-tier="종결">140%</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>별도 준종결 목표는 확인되지 않았습니다. 종결 표는 기본적으로 명함·전용 광추 기준입니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-6">붕스 세팅정리 · 종결 (2026-11-27 확인)</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-sunday-fast-stat-note-1" tabindex="-1"><strong>속도 · 추천 스탯</strong> 선데이 134 기준 아글라이아·아글라이아·선데이·아글라이아 순서. <a href="#build-sunday-fast-stat-ref-1" aria-label="속도 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-cyrene-low-speed" data-build-panel="cyrene-low-speed"><ul class="build-conditions" aria-label="세팅 조건"><li>키레네 편성</li></ul>
+    <caption class="sr-only">아글라이아 선데이 고속 딜러 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
+    <tbody><tr id="build-sunday-fast-stat-row-1"><th scope="row" id="build-sunday-fast-stat-row-1-label">속도</th><td id="build-sunday-fast-stat-row-1-value" data-tier="권장"><span class="stat-annotated">159+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-sunday-fast-stat-ref-1" href="#build-sunday-fast-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-sunday-fast-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-sunday-fast-stat-tooltip-1" role="tooltip">선데이 134 기준 아글라이아·아글라이아·선데이·아글라이아 순서.</span></span></span></td><td id="build-sunday-fast-stat-row-1-final" data-tier="종결">161+</td></tr><tr id="build-sunday-fast-stat-row-2"><th scope="row" id="build-sunday-fast-stat-row-2-label">치명타 확률</th><td id="build-sunday-fast-stat-row-2-value" data-tier="권장">100%</td><td id="build-sunday-fast-stat-row-2-final" data-tier="종결">100%</td></tr><tr id="build-sunday-fast-stat-row-3"><th scope="row" id="build-sunday-fast-stat-row-3-label">치명타 피해</th><td id="build-sunday-fast-stat-row-3-value" data-tier="권장">—</td><td id="build-sunday-fast-stat-row-3-final" data-tier="종결">140%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-sunday-fast-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 선데이 134 기준 아글라이아·아글라이아·선데이·아글라이아 순서. <a href="#build-sunday-fast-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-cyrene-low-speed" data-build-panel="cyrene-low-speed"><ul class="build-conditions" aria-label="세팅 조건"><li>키레네 편성</li></ul>
       <p class="build-summary">키레네 편성에서 속도를 생략하고 공격력 신발을 사용합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">아글라이아 키레네 속도 생략 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-cyrene-low-speed-stat-row-1"><th scope="row" id="build-cyrene-low-speed-stat-row-1-label">속도</th><td id="build-cyrene-low-speed-stat-row-1-value" data-tier="추천 스탯">투자 생략</td><td id="build-cyrene-low-speed-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-cyrene-low-speed-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-cyrene-low-speed-stat-row-2"><th scope="row" id="build-cyrene-low-speed-stat-row-2-label">치명타 확률</th><td id="build-cyrene-low-speed-stat-row-2-value" data-tier="추천 스탯">100%</td><td id="build-cyrene-low-speed-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-cyrene-low-speed-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>별도 준종결 목표는 확인되지 않았습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
-</div>
-
+    <caption class="sr-only">아글라이아 키레네 속도 생략 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-cyrene-low-speed-stat-row-1"><th scope="row" id="build-cyrene-low-speed-stat-row-1-label">속도</th><td id="build-cyrene-low-speed-stat-row-1-value" data-tier="권장">투자 생략</td><td id="build-cyrene-low-speed-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-cyrene-low-speed-stat-row-2"><th scope="row" id="build-cyrene-low-speed-stat-row-2-label">치명타 확률</th><td id="build-cyrene-low-speed-stat-row-2-value" data-tier="권장">100%</td><td id="build-cyrene-low-speed-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
+  </table>
+      </div>
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -430,7 +430,6 @@
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li class="skill-max"><span class="skill-icon"><img src="../../site/assets/skills/hsr/1402_skill.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">전투 스킬
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>의상공을 소환하고 필살기를 사용해 두 유닛의 연계 공격을 시작하세요. 다음 필살기 준비를 위해 선데이와 곽향의 에너지 지원을 아글라이아에게 맞추세요.</p><h3>행적 우선순위</h3><p>일반 공격 = 필살기 = 기억 정령 스킬·특성 &gt; 특성 &gt; 전투 스킬. 의상공의 공격과 속도 중첩을 우선 강화하세요.</p></details>
-          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
@@ -443,13 +442,13 @@
       <strong>아글라이아</strong><span>기본 멤버 · 대체 후보 5명</span>
       <span class="pinned-party-roster">아글라이아 · 선데이 · 로빈•서머레토 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/aglaea" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A102:P105" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 선데이 고속 딜러 · 목표 스탯 · 키레네 속도 생략</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A47:F50" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 선데이 고속 딜러</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/aglaea" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/aglaea" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A102:P105" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A47:F50" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/aglaea" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

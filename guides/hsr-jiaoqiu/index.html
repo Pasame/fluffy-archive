@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,7 +262,7 @@
       <p class="profile-role">훈작과 결계로 적이 받는 피해 및 필살기 피해를 늘립니다.</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones">추천 광추</a><a href="#relics">추천 유물</a><a href="#targets">목표 스탯(이잘키)</a><a href="#operations">기본 운영</a><a href="#eidolons">성혼과 추천 돌파</a><a href="#parties">추천 편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations">기본 운영</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties">추천 편성</a></nav>
 
       <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
@@ -413,25 +416,23 @@
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>매 4세트 → 필살기 후 행동 25% 당김. 바커 공 → 속도 120 이상 시 첫 턴 40% 당겨 적 행동 전 훈작 준비.</p></details></div></div></section>
         <section class="visual-section" id="targets">
           <h2>목표 스탯(이잘키)</h2>
-          <p class="profile-stat-condition">선택한 세팅 기준 · —는 확인된 수치 없음</p>
 <div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="acheron-eagle" aria-controls="build-relic-acheron-eagle build-target-acheron-eagle" aria-pressed="true">아케론 · 매+바커공</button><button type="button" data-build-choice="other" aria-controls="build-relic-other build-target-other" aria-pressed="false">다른 조합 · 효과 명중</button></div><div id="build-target-acheron-eagle" data-build-panel="acheron-eagle"><ul class="build-conditions" aria-label="세팅 조건"><li>아케론 편성</li><li>적 효과 저항 40%</li></ul>
       <p class="build-summary">아케론 편성에서 효과 저항 40% 적을 고려합니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">초구 아케론 · 매+바커공 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-acheron-eagle-stat-row-1"><th scope="row" id="build-acheron-eagle-stat-row-1-label">속도</th><td id="build-acheron-eagle-stat-row-1-value" data-tier="추천 스탯">166.7+</td><td id="build-acheron-eagle-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-acheron-eagle-stat-row-1-final" data-tier="종결">167</td></tr><tr id="build-acheron-eagle-stat-row-2"><th scope="row" id="build-acheron-eagle-stat-row-2-label">효과 명중</th><td id="build-acheron-eagle-stat-row-2-value" data-tier="추천 스탯">177.8%</td><td id="build-acheron-eagle-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-acheron-eagle-stat-row-2-final" data-tier="종결">178%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-acheron-eagle-stat-ref-1" href="#build-acheron-eagle-stat-note-1" aria-label="효과 명중 · 종결 각주 1" aria-describedby="build-acheron-eagle-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-acheron-eagle-stat-tooltip-1" role="tooltip">가이드의 표기상 반올림 목표입니다. 효과 저항 40% 기준.</span></span></td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트 추천과 공개 가이드의 매·바커공 종결입니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a> · <a class="text-link" href="#profile-source-6">영원한 주말 · 초구 세팅 가이드</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-acheron-eagle-stat-note-1" tabindex="-1"><strong>효과 명중 · 종결</strong> 가이드의 표기상 반올림 목표입니다. 효과 저항 40% 기준. <a href="#build-acheron-eagle-stat-ref-1" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li></ol></div></div><div id="build-target-other" data-build-panel="other"><ul class="build-conditions" aria-label="세팅 조건"><li>아케론 미편성</li></ul>
+    <caption class="sr-only">초구 아케론 · 매+바커공 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-acheron-eagle-stat-row-1"><th scope="row" id="build-acheron-eagle-stat-row-1-label">속도</th><td id="build-acheron-eagle-stat-row-1-value" data-tier="권장">166.7+</td><td id="build-acheron-eagle-stat-row-1-final" data-tier="종결">167</td></tr><tr id="build-acheron-eagle-stat-row-2"><th scope="row" id="build-acheron-eagle-stat-row-2-label">효과 명중</th><td id="build-acheron-eagle-stat-row-2-value" data-tier="권장">177.8%</td><td id="build-acheron-eagle-stat-row-2-final" data-tier="종결"><span class="stat-annotated">178%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-acheron-eagle-stat-ref-1" href="#build-acheron-eagle-stat-note-1" aria-label="효과 명중 · 종결 각주 1" aria-describedby="build-acheron-eagle-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-acheron-eagle-stat-tooltip-1" role="tooltip">가이드의 표기상 반올림 목표입니다. 효과 저항 40% 기준.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-acheron-eagle-stat-note-1" tabindex="-1"><strong>효과 명중 · 종결</strong> 가이드의 표기상 반올림 목표입니다. 효과 저항 40% 기준. <a href="#build-acheron-eagle-stat-ref-1" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-other" data-build-panel="other"><ul class="build-conditions" aria-label="세팅 조건"><li>아케론 미편성</li></ul>
       <p class="build-summary">아케론 이외 편성의 효과 명중 기준입니다.</p>
       <table class="stat-tier-table">
-        <caption class="sr-only">초구 다른 조합 · 효과 명중 추천 스탯·준종결·종결 비교</caption>
-        <thead><tr><th scope="col">스탯</th><th scope="col">추천 스탯</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-        <tbody><tr id="build-other-stat-row-1"><th scope="row" id="build-other-stat-row-1-label">속도</th><td id="build-other-stat-row-1-value" data-tier="추천 스탯">166.7+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-other-stat-ref-1" href="#build-other-stat-note-1" aria-label="속도 · 추천 스탯 각주 1" aria-describedby="build-other-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-other-stat-tooltip-1" role="tooltip">매 세트 기준.</span></span></td><td id="build-other-stat-row-1-nearFinal" data-tier="준종결">—</td><td id="build-other-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-other-stat-row-2"><th scope="row" id="build-other-stat-row-2-label">효과 명중</th><td id="build-other-stat-row-2-value" data-tier="추천 스탯">66.7%</td><td id="build-other-stat-row-2-nearFinal" data-tier="준종결">—</td><td id="build-other-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
-      </table>
-      <details class="equipment-reason"><summary>세팅 기준·출처</summary><p>4.7 시트가 아케론 이외 조합의 효과 명중을 별도로 제시했습니다. 확인한 자료에 독립적인 준종결 수치가 없습니다.</p><p class="profile-reference-links"><a class="text-link" href="#profile-source-5">붕스 세팅정리 · 세팅 (2026-11-27 확인)</a></p></details>
-      <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="build-other-stat-note-1" tabindex="-1"><strong>속도 · 추천 스탯</strong> 매 세트 기준. <a href="#build-other-stat-ref-1" aria-label="속도 · 추천 스탯 스탯으로 돌아가기">↑</a></li></ol></div></div>
-
+    <caption class="sr-only">초구 다른 조합 · 효과 명중 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-other-stat-row-1"><th scope="row" id="build-other-stat-row-1-label">속도</th><td id="build-other-stat-row-1-value" data-tier="권장"><span class="stat-annotated">166.7+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-other-stat-ref-1" href="#build-other-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-other-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-other-stat-tooltip-1" role="tooltip">매 세트 기준.</span></span></span></td><td id="build-other-stat-row-1-final" data-tier="종결">—</td></tr><tr id="build-other-stat-row-2"><th scope="row" id="build-other-stat-row-2-label">효과 명중</th><td id="build-other-stat-row-2-value" data-tier="권장">66.7%</td><td id="build-other-stat-row-2-final" data-tier="종결">—</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-other-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 매 세트 기준. <a href="#build-other-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
         </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
@@ -443,7 +444,6 @@
       <strong class="skill-goal">만렙 추천</strong></span></li></ul></li><li><span class="skill-tier">4순위</span><ul><li><span class="skill-icon"><img src="../../site/assets/skills/hsr/1218_basic_atk.png" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       </span></li></ul></li></ol></div></div>
           <details class="equipment-reason"><summary>운영 자세히</summary><h3>기본 운영</h3><p>전투 초반 훈작을 부여하고 필살기로 결계를 펼치세요. 결계가 남아 있을 때 적의 턴에도 훈작을 걸 수 있어 아케론의 꿈 조각 수급을 돕습니다.</p><h3>행적 우선순위</h3><p>특성 &gt; 필살기 &gt; 전투 스킬 &gt; 일반 공격. 효과 명중에 비례한 공격력 행적을 해금하세요.</p></details>
-          <a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
 
 
   </details>
@@ -476,13 +476,13 @@
       <strong>후크</strong><span>정운 대체 · 대체 후보 2명</span>
       <span class="pinned-party-roster">후크 · 아스타 · 초구 · 나타샤</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
-        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-11-27</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/jiaoqiu" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A266:P269" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-11-27 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯 · 아케론 · 매+바커공 · 목표 스탯 · 다른 조합 · 효과 명중</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/2205" target="_blank" rel="noopener noreferrer">영원한 주말 · 초구 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯 · 아케론 · 매+바커공</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/jiaoqiu" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
+        <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/jiaoqiu" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A266:P269" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/2205" target="_blank" rel="noopener noreferrer">영원한 주말 · 초구 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/jiaoqiu" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

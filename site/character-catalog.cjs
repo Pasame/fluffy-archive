@@ -5,6 +5,10 @@ function characterTrait({ label, category, icon }, escape) {
   return `<span class="character-facet-label">${icon ? `<span class="character-facet-icon" aria-hidden="true">${icon}</span>` : ''}<span class="sr-only">${escape(category)} </span><span>${escape(label)}</span></span>`;
 }
 
+function characterRarityStars(rarity) {
+  return `<span class="character-stars" role="img" aria-label="${rarity}성">${'★'.repeat(rarity)}</span>`;
+}
+
 function characterClassification({ rank, traits = [], reserveRank = false }, escape) {
   if (!rank && !traits.length) return '';
   const rankRow = rank ? `<span class="character-rank">${rank}</span>` : reserveRank ? '<span class="character-rank" aria-hidden="true"></span>' : '';
@@ -29,17 +33,19 @@ function characterFacet({ key, legend, choices }, escape) {
     </div></fieldset>`;
 }
 
-function characterCatalogContent({ queryId, facets = [], count, hasUpcoming, tiles }, escape) {
+function characterCatalogContent({ queryId, facets = [], count, hasUpcoming, previewsOnly = false, releaseSort = true, tiles }, escape) {
   return `<div class="search-box character-search"><label class="sr-only" for="${queryId}">${searchHint}</label><span aria-hidden="true">⌕</span><input id="${queryId}" type="search" placeholder="${searchHint}" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
     ${facets.length ? `<div class="character-filters" role="group" aria-label="캐릭터 필터">${facets.map(facet => characterFacet(facet, escape)).join('')}</div>` : ''}
     <div class="character-results"><p class="result-count" role="status" data-character-count>${count}명</p>
-      ${hasUpcoming ? '<label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>' : ''}
-      <label class="character-sort"><span>정렬</span><select data-character-sort>
-        <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
+      ${hasUpcoming && !previewsOnly ? '<label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>' : ''}
+      ${count > 1 ? `<label class="character-sort"><span>정렬</span><select data-character-sort>
+        ${releaseSort ? (previewsOnly
+          ? '<option value="release-asc">출시일 빠른 순</option><option value="release-desc">출시일 늦은 순</option>'
+          : '<option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>') : ''}
         <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
-      </select></label></div>
+      </select></label>` : ''}</div>
     <div class="character-grid" data-character-grid>${tiles.join('\n')}</div>
-    <p class="empty-state" data-character-empty hidden>${noResults}</p>`;
+    <p class="empty-state" data-character-empty hidden>${noResults}</p>`.replace(/^[ \t]+$/gm, '');
 }
 
-module.exports = { characterCard, characterCatalogContent, characterClassification, characterRelease };
+module.exports = { characterCard, characterCatalogContent, characterClassification, characterRelease, characterRarityStars };

@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>붕괴: 스타레일 · Fluffy Archive</title>
-    <meta name="description" content="붕괴: 스타레일 육성과 파티 가이드">
+    <meta name="description" content="붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="website">
     <meta property="og:title" content="붕괴: 스타레일 · Fluffy Archive">
-    <meta property="og:description" content="붕괴: 스타레일 육성과 파티 가이드">
+    <meta property="og:description" content="붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/hsr/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/hsr.jpg">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="붕괴: 스타레일 · Fluffy Archive">
-    <meta name="twitter:description" content="붕괴: 스타레일 육성과 파티 가이드">
+    <meta name="twitter:description" content="붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/hsr.jpg">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,9 +226,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -275,11 +278,11 @@
         <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
         <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
       </select></label></div>
-    <div class="character-grid" data-character-grid><a class="character-tile" href="../../guides/hsr-astra-yao/index.html" data-character data-search="아스트라 야오 아스트라 야오 Astra Yao 미출시 콜라보" data-name="아스트라 야오" data-release-date="" data-element="quantum" data-path="harmony" data-rarity="5" data-upcoming>
+    <div class="character-grid" data-character-grid><a class="character-tile" href="../../guides/hsr-astra-yao/index.html" data-character data-search="아스트라 야오 아스트라 야오 Astra Yao 미출시 콜라보 밝게 빛나는 그녀처럼" data-name="아스트라 야오" data-release-date="2026-12-23" data-element="quantum" data-path="harmony" data-rarity="5" data-upcoming>
       <img class="character-portrait" src="../../site/assets/hsr/characters/1515.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">아스트라 야오</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-quantum.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>양자</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-harmony.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>화합</span></span></span></span><small class="character-release">4.8 미출시</small>
     </a>
-<a class="character-tile" href="../../guides/hsr-ellen-joe/index.html" data-character data-search="엘렌 조 엘렌 조 Ellen Joe 미출시 콜라보" data-name="엘렌 조" data-release-date="" data-element="ice" data-path="destruction" data-rarity="5" data-upcoming>
-      <img class="character-portrait" src="../../site/assets/hsr/characters/1514.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">엘렌 조</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-ice.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>파멸</span></span></span></span><small class="character-release">4.8 미출시</small>
+<a class="character-tile" href="../../guides/hsr-ellen-joe/index.html" data-character data-search="엘렌 엘렌 엘렌 조 Ellen Joe 미출시 콜라보 비 오는 날엔 근무 배정 금지" data-name="엘렌" data-release-date="2026-12-23" data-element="ice" data-path="destruction" data-rarity="5" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/hsr/characters/1514.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">엘렌</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-ice.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>파멸</span></span></span></span><small class="character-release">4.8 미출시</small>
     </a>
 <a class="character-tile" href="../../guides/hsr-aha/index.html" data-character data-search="에이언즈★아하 에이언즈★아하 양자 환락 환락" data-name="에이언즈★아하" data-release-date="2026-11-11" data-element="quantum" data-path="elation" data-rarity="5">
       <img class="character-portrait" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">에이언즈★아하</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-quantum.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>양자</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-elation.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>환락</span></span></span></span>
@@ -773,8 +776,8 @@
         </div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

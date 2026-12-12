@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,8 +226,8 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54">
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653">
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -247,7 +250,7 @@
       </div>
     </header>
     <main id="main" tabindex="-1"><div class="character-guide registered-character-guide">
-      <a class="back-link" data-catalog-return href="../../../../games/wuwa/index.html?view=character">← 캐릭터 육성</a>
+      <a class="back-link" data-catalog-return href="../../../../games/wuwa/index.html?view=character">← 출시 예정 캐릭터</a>
       <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/wuwa/upcoming/wuwa-dec10-iya.jpg" alt="" width="100" height="100" loading="lazy" decoding="async">
     <div class="profile-heading-copy">
       <p class="eyebrow">캐릭터 육성</p>
@@ -265,8 +268,8 @@
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.youtube.com/watch?v=2DeewtXbStI" target="_blank" rel="noopener noreferrer">연간 대형 스토리 공식 예고편 · 4.x 공명자 소개 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://www.youtube.com/watch?v=oh-2B6mQSm8" target="_blank" rel="noopener noreferrer">명조 한국 공식 개별 소개 · UFO와 순진 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://nng-phinf.pstatic.net/MjAyNjExMThfMTU4/MDAxNzk0OTMwNzU4MDY3.N0H0CIgv1pEXDqwKnA7uBYpmDMeSw1sMVudUK79Ee5Ag.PdUO57BQIGAqxou26cyTlykSwM-6Msv7JNipjTsN-zUg.JPEG/IYA.jpg" target="_blank" rel="noopener noreferrer">명조 한국 공식 공개 일러스트 원본 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://new-federation.kurogames-global.com/?lang=kr&amp;source=x" target="_blank" rel="noopener noreferrer">쿠로게임즈 신 연방 사전예약 · 공식 공명자 공개 ↗</a><small>프로필</small></li></ul></details></article></div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

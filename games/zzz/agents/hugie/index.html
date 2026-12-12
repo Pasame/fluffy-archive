@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,13 +226,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--line);
@@ -290,9 +294,14 @@
   .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
+@media (max-width: 530px) {
+  .zzz-catalog-tabs { display: grid; grid-template-columns: 1.3fr .9fr .9fr 1.1fr; gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; white-space: nowrap; }
+  .catalog-tabs.zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"])::before { content: none; }
+  .zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+}
 @media (max-width: 400px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
+  .zzz-catalog-tabs .zzz-tab-suffix { display: none; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
@@ -355,7 +364,7 @@
   .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
 }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
-.zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
+.zzz-boss-links, .zzz-boss-index ul, .zzz-endgame-schedules {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -452,14 +461,13 @@
   .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
   .zzz-team-alternatives { margin-inline-start: 10px; }
 }
-.zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
+.zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.zzz-boss-links a, .zzz-boss-index a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   gap: 5px;
 }
-.zzz-recommendation-sources a { font-size: .8125rem; }
 .zzz-boss-page { max-width: 860px; margin: 0 auto; }
 .zzz-boss-index { margin: 0 0 14px; }
 .zzz-boss-index ul { gap: 8px; }
@@ -887,13 +895,7 @@
 }
 .zzz-profile-disclosure dt { font-weight: 650; }
 .zzz-profile-disclosure dd { margin: 0; }
-.zzz-stat-value { position: relative; display: inline-block; max-inline-size: 100%; padding-inline-end: 24px; }
-.zzz-stat-value > .stat-note { position: absolute; inset: -6px 0 auto auto; }
-.zzz-stat-value .stat-note-link { display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; }
-.zzz-stat-value .stat-note-link sup { transform: translateY(-2px); }
-.zzz-stat-table th, .zzz-stat-table td { vertical-align: top; }
-.zzz-stat-sources small { display: block; margin-bottom: 6px; color: var(--muted); }
-.zzz-profile-sources summary, .zzz-profile-disclosure > summary {
+.zzz-profile-disclosure > summary {
   width: fit-content;
   min-height: 44px;
   padding: 10px 0;
@@ -901,12 +903,11 @@
   color: var(--accent);
   font-weight: 650;
 }
-.zzz-profile-tips, .zzz-profile-sources ul {
+.zzz-profile-tips {
   margin: 4px 0 0;
   padding-inline-start: 1.2rem;
 }
 .zzz-profile-tips li { margin-bottom: 6px; }
-.zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
 
 .zzz-mindscape-advice h3 { font-size: 1rem; }
 .zzz-mindscape-advice dl { display: grid; gap: 6px; margin: 6px 0 0; }
@@ -997,7 +998,7 @@ small.zzz-bangboo-inline-condition { display: block; }
   .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
 }
 </style>
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1041,15 +1042,15 @@ small.zzz-bangboo-inline-condition { display: block; }
 
 
 
+
     <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://zenless.hoyoverse.com/ko-kr/news/167472" target="_blank" rel="noopener noreferrer">공식 한국어 에이전트 파일 ↗</a><small>공식 에이전트 공개</small></li><li id="profile-source-2"><a href="https://zenless.hoyoverse.com/ko-kr/character?id=167500" target="_blank" rel="noopener noreferrer">공식 한국어 에이전트 소개 ↗</a><small>공식 에이전트 공개</small></li><li id="profile-source-3"><a href="https://x.com/ZZZ_KO/status/2126511397378871708" target="_blank" rel="noopener noreferrer">공식 계정 에이전트 공개 ↗</a><small>공식 에이전트 공개</small></li></ul></details>
-
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

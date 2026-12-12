@@ -186,21 +186,32 @@
     const details = make('details', 'zzz-room-planner__evidence');
     details.dataset.zzzRoomEvidence = mode + ':' + round.id + ':' + key + ':' + team.id;
     details.open = openDetails.has(details.dataset.zzzRoomEvidence);
-    const summary = make('summary', '', team.evidence + ' 근거');
+    const summary = make('summary', '', '운용·조건');
     summary.dataset.zzzRoomControl = 'evidence-' + key;
     details.append(summary);
     if (team.from) details.append(make('p', '', team.from + '에서 교체'));
     if (team.reason) details.append(make('p', '', team.reason));
     if (bangboo?.reason) details.append(make('p', '', bangboo.name + ' · ' + bangboo.reason));
-    for (const [index, source] of team.sources.entries()) {
-      const link = make('a', '', source.label || '추천 근거');
+    return details;
+  }
+
+  function renderSources(picks) {
+    const details = root.querySelector('[data-zzz-room-sources]');
+    const sources = new Map();
+    for (const pick of picks) {
+      for (const source of pick?.team?.sources || []) sources.set(source.url, source);
+    }
+    details.hidden = !sources.size;
+    const links = [...sources.values()].map(source => {
+      const link = make('a', '', source.label || '편성 출처');
       link.href = source.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.dataset.zzzRoomControl = 'source-' + key + '-' + index;
-      details.append(link);
-    }
-    return details;
+      const item = make('li');
+      item.append(link);
+      return item;
+    });
+    details.querySelector('ul').replaceChildren(...links);
   }
 
   function renderRoom(room, picked, locked, openDetails, isDespair = false) {
@@ -285,6 +296,7 @@
     trialTitle.hidden = despair.hidden = mode !== 'trial' || !round;
     if (!round) {
       root.dataset.zzzRoomResult = 'no-round';
+      renderSources([]);
       rooms.replaceChildren();
       despairContent.replaceChildren();
       delete despair.dataset.zzzRoomDespairResult;
@@ -305,21 +317,24 @@
       'bangboo-overlap': () => '에이전트가 겹치지 않는 배치는 있지만, 등록된 방부가 중복됩니다.' + tryOther,
     };
     status.textContent = result.picks
-      ? (scope ? '시련에 ' : '') + '에이전트 9명과 서로 다른 방부 3마리를 배정했습니다.'
+      ? (scope ? '시련에 ' : '') + '9명 · 방부 3마리 · 중복 없음'
       : notices[result.failure]();
     root.dataset.zzzRoomResult = result.failure || 'ready';
     rooms.replaceChildren(...round.rooms.map((room, index) => renderRoom(room, result.picks?.[index], result.locked[index], openDetails)));
+    const activePicks = result.picks ? [...result.picks] : result.locked.filter(Boolean).map(team => ({ team }));
     if (mode === 'trial' && round.despair) {
       const selection = pickDespair(round.despair, state.trial.pins.despair);
+      if (selection) activePicks.push(selection);
       despair.dataset.zzzRoomDespairResult = selection ? 'ready' : 'no-teams';
       despairContent.replaceChildren(renderRoom(round.despair, selection, selection?.locked, openDetails, true));
     } else if (mode === 'trial') {
       despair.dataset.zzzRoomDespairResult = 'no-encounter';
-      despairContent.replaceChildren(make('p', 'zzz-room-planner__empty', '이번 회차의 절망 보스가 등록되지 않았습니다.'));
+      despairContent.replaceChildren(make('p', 'zzz-room-planner__empty', '이번 회차 절망 정보 없음'));
     } else {
       delete despair.dataset.zzzRoomDespairResult;
       despairContent.replaceChildren();
     }
+    renderSources(activePicks);
     if (focus) {
       const next = [...root.querySelectorAll('[data-zzz-room-control]')].find(control => control.dataset.zzzRoomControl === focus);
       if (next && !next.disabled) next.focus({ preventScroll: true });

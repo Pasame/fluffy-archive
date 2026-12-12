@@ -5,7 +5,7 @@ const dataPath = 'site/zzz-agent-profiles.json';
 const optionId = /^[a-z0-9][a-z0-9_-]*$/i;
 const assetPath = /^site\/assets\/(?:[\w-]+\/)*[\w-]+\.(?:avif|webp|png|jpe?g)$/i;
 const starterNames = new Map([['1081', '빌리'], ['1011', '엔비'], ['1031', '니콜']]);
-const statTiers = [['recommended', '추천'], ['nearFinal', '준종결'], ['final', '종결']];
+const statTiers = [['recommended', '권장'], ['final', '종결']];
 const engineRanks = new Set(['S', 'A', 'B']);
 
 function readOptional(file, fallback) {
@@ -82,7 +82,7 @@ function statAnnotations(value, values, at) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(at, '단계별 각주 객체가 필요합니다.');
   return Object.fromEntries(Object.entries(value).map(([key, note]) => {
     const where = `${at}.${key}`;
-    if (!Object.hasOwn(values, key)) fail(where, '추천·준종결·종결 단계만 각주를 붙일 수 있습니다.');
+    if (!Object.hasOwn(values, key)) fail(where, '권장·종결 단계만 각주를 붙일 수 있습니다.');
     if (!values[key] || values[key] === '—') fail(where, '값이 없는 단계에는 각주를 붙일 수 없습니다.');
     if (!text(note)) fail(where, '단계별 각주 설명이 필요합니다.');
     return [key, text(note)];
@@ -130,8 +130,15 @@ function normalizeProfile(record, { root, engines, discSets, catalogAssets, agen
       recommended: verified && item.recommended === true && Boolean(text(item.reason)), reason: verified ? text(item.reason) : '' };
   }, { allowUnverified: true }).sort((a, b) => a.level - b.level);
   const stats = sourced(record.stats, `${at}.stats`, (stat, where) => {
+    if (Object.hasOwn(stat, 'nearFinal')) fail(where, '권장·종결 단계만 사용할 수 있습니다.');
     const values = Object.fromEntries(statTiers.map(([key]) => [key, text(stat[key])]));
-    if (!text(stat.name) || !Object.values(values).some(value => value && value !== '—')) {
+    const hasTarget = Object.values(values).some(value => value && value !== '—');
+    const breakpoint = stat.breakpoint === undefined ? undefined
+      : { value: text(stat.breakpoint?.value), note: text(stat.breakpoint?.note) };
+    if (breakpoint && (hasTarget || !breakpoint.value || breakpoint.value === '—' || !breakpoint.note)) {
+      fail(`${where}.breakpoint`, '목표가 없는 스탯에만 발동 조건의 수치와 설명을 함께 적어 주세요.');
+    }
+    if (!text(stat.name) || (!hasTarget && !breakpoint)) {
       fail(where, '스탯 이름과 확인한 목표가 필요합니다.');
     }
     if (stat.profileId !== undefined && !discBuilds.some(build => build.id === stat.profileId)) fail(where, '목표 스탯과 연결된 디스크 세팅이 없습니다.');
@@ -139,7 +146,8 @@ function normalizeProfile(record, { root, engines, discSets, catalogAssets, agen
     if (calculated.some(key => !Object.hasOwn(values, key) || !values[key] || values[key] === '—')) {
       fail(where, '값이 있는 목표 스탯 단계만 자체 계산으로 표시할 수 있습니다.');
     }
-    return { name: text(stat.name), profileId: stat.profileId, ...values, condition: text(stat.condition), calculated,
+    return { name: text(stat.name), profileId: stat.profileId, ...values, breakpoint, condition: text(stat.condition), calculated,
+      basis: statAnnotations(stat.basis, values, `${where}.basis`),
       annotations: statAnnotations(stat.annotations, values, `${where}.annotations`),
       inlineConditions: statAnnotations(stat.inlineConditions, values, `${where}.inlineConditions`) };
   }, { keyOf: value => `${value.profileId ?? ''}/${value.name}` });
@@ -174,7 +182,9 @@ function loadAgentProfiles({ root = path.join(__dirname, '..'), roster, docs = [
     if (typeof id !== 'string' || !known.has(id)) fail(at, `도감에 없는 에이전트 ID ${id}`);
     if (record.name !== undefined && record.name !== known.get(id)) fail(at, `도감과 다른 에이전트 이름 ${record.name}`);
     if (profiles.has(id)) fail(at, `중복 에이전트 ID ${id}`);
-    profiles.set(id, normalizeProfile(record, catalog, at));
+    const profile = normalizeProfile(record, catalog, at);
+    if (data.guideReviewedOnKst) profile.reviewedOn = text(data.guideReviewedOnKst);
+    profiles.set(id, profile);
   }
 
   const guide = docs.find(doc => doc.id === 'zzz-first-squad' && doc.game === 'zzz');

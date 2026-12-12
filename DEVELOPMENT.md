@@ -71,7 +71,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 개별 페이지 주소는 `games/zzz/agents/<게임 ID>/index.html`입니다. `?w-engine=`와 `?disc=`에 선택한 장비 ID를 담을 수 있습니다. 도감 링크는 프로젝트 하위 경로와 로컬 파일에서 열리는 상대 경로를 씁니다. [도감 이동 코드](site/catalog-navigation.js)는 두 게임의 목록·상세 머리글에 인라인으로 포함됩니다. 링크를 누른 방문 기록에 카드의 화면 위치, 필터 줄의 스크롤과 초점을 기록합니다. [복귀 검사](qa/zzz-recommendations.cjs)는 외부 스크립트를 잠시 보류한 상태에서도 에이전트와 보스 사이를 왕복합니다.
 
-스타레일 4인 파티의 기본·대체 멤버는 파티 목록 색인과 개인 상세의 가능한 편성에 모두 연결합니다. 링크의 `member`는 현재 캐릭터 ID, 대체의 `slot`은 원래 멤버 ID이며, 환락 통합은 `party` 선택도 유지합니다. 초기화와 투자 순서 선택은 고정 슬롯을 보존합니다. 젠레스는 확인된 3인 전체를 운용별로 분류하고 `?formation=<편성ID>#recommended-teams`로 복원합니다. 로빈의 주력 선택과 레미엘의 풍화·혼돈·하이퍼캐리은 [편성 자료 계약](site/zzz-boss-teams.README.md)에 있습니다.
+스타레일 4인 파티의 기본·대체 멤버는 파티 목록 색인과 개인 상세의 가능한 편성에 모두 연결합니다. 링크의 `member`는 현재 캐릭터 ID, 대체의 `slot`은 원래 멤버 ID이며, 환락 통합은 `party` 선택도 유지합니다. 초기화와 투자 순서 선택은 고정 슬롯을 보존합니다. 젠레스는 확인된 3인 전체를 운용별로 분류하고 `?formation=<편성ID>#recommended-teams`로 복원합니다. 로빈의 주력 선택과 레미엘의 풍화·혼돈·하이퍼캐리는 [편성 자료 계약](site/zzz-boss-teams.README.md)에 있습니다.
 
 스타레일·젠레스 캐릭터 필터는 작은 화면에서도 세 분류를 모두 표시합니다. 각 줄이 독립적으로 가로 스크롤되며, 공유 주소의 선택 항목과 상세에서 돌아온 필터 위치를 검사합니다. 320×568에서 Tab 키로 각 줄의 마지막 버튼까지 이동할 수 있고 첫 캐릭터의 얼굴과 이름이 보여야 합니다.
 
@@ -79,11 +79,17 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 에이전트의 스킬·W-엔진·디스크·형상은 [육성 원본](site/zzz-agent-profiles.json), 보스·에이전트·장비의 그림과 원본 주소는 [이미지 목록](site/zzz-catalog-assets.json)에 있습니다. [등록 문서](site/zzz-library.README.md)에 고유 상성, 회차 효과, 개체별 초상을 구분하는 방법이 있습니다. `npm run test:zzz-library`는 도감 ID, 장비 연결, 로컬 파일의 해시와 이미지 보류 내역을 검사합니다.
 
-홈·자료실의 대표 아이콘은 [게임별 이미지](site/game-images.json)의 `local`로 정합니다. 검색은 캐릭터 초상, 편성의 대표 멤버, 공통 가이드의 게임 아이콘을 사용합니다. `node qa/game-catalog-atlas.cjs`는 로컬 파일에서, `node qa/game-catalog-atlas.cjs https://pasame.github.io/fluffy-archive/`는 공개 사이트에서 미출시 캐릭터 검색, 클라렛→쿠사리쿠 왕복, 시유 11개 전투를 검사합니다. 두 명령 모두 전체 브라우저 QA와 같은 Playwright 환경을 사용합니다.
+홈·자료실의 대표 아이콘은 [게임별 이미지](site/game-images.json)의 `local`로 정합니다. 검색은 캐릭터 초상, 편성의 대표 멤버, 공통 가이드의 게임 아이콘을 사용합니다. `node qa/game-catalog-atlas.cjs`는 로컬 파일에서, `node qa/game-catalog-atlas.cjs https://pasame.github.io/fluffy-archive/`는 공개 사이트에서 미출시 캐릭터 검색, 클라렛→쿠사리쿠 왕복, 시유 회차별 11개 전투를 검사합니다. 두 명령 모두 전체 브라우저 QA와 같은 Playwright 환경을 사용합니다.
+
+### 스탯과 출처
+
+[공통 표](site/character-guide.cjs)는 권장·종결 두 열을 사용합니다. 스타레일은 `targetBuilds[].targetStats[]`의 `value`와 `final`, 젠레스와 등록형 도감은 `recommended`와 `final`을 씁니다. 발동점의 값과 조건은 `breakpoint`에, 전용 광추·돌파처럼 종결 열 전체에 적용되는 조건은 스타레일 `finalCondition`에 둡니다. [스타레일 계산 검증](site.stat-calculations.test.cjs)은 해당 전제에서 행동 횟수와 효과 상한을 다시 계산합니다.
+
+상세의 `profileReferences`는 URL별로 한 번만 출력하고 근거 범위를 함께 표시합니다. 장비 전용 원문은 원본에 보존하고, 공통 하단 링크는 [자료 출처](docs/sources.md)로 연결합니다. 출시 예고 광추의 그림과 버전은 [차기 광추](site/hsr-upcoming-assets.json)에 두고 출시 명단·장비 역검색과 구분합니다.
 
 ### 새 게임 도감 등록
 
-원신(`genshin`)·이환(`nte`)·명조(`wuwa`)의 캐릭터 도감은 `site/game-catalogs/<게임ID>.json`, 입문 가이드는 `site/content.json`에서 관리합니다. [등록 스키마](site/registered-catalog.cjs)와 [캐릭터 도감 작성 기준](docs/character-guides.md)에 따라 공식 플레이어블 예고부터 등록하고 날짜·분류·육성 자료는 확인되는 시점에 채웁니다.
+원신(`genshin`)·이환(`nte`)·명조(`wuwa`)의 캐릭터 도감은 `site/game-catalogs/<게임ID>.json`, 입문 가이드는 `site/content.json`에서 관리합니다. [등록 스키마](site/registered-catalog.cjs)와 [캐릭터 도감 작성 기준](docs/character-guides.md)에 따라 공식 플레이어블 예고부터 등록하고 날짜·분류·육성 자료는 확인되는 시점에 채웁니다. 분류 아이콘은 [원본 및 해시](site/catalog-facet-assets.json)에 등록합니다.
 
 [fixture](qa/fixtures/catalog/fixture.cjs)는 명조 ID로 가상 데이터와 로컬 그림을 임시 루트에만 등록합니다. `node --test site.registered-catalog.test.cjs`는 검색·목록·상세·편성의 정적 출력과 잘못된 등록 거부를 검사합니다. 공개 자료나 운영 도감 데이터에 fixture를 넣지 않습니다.
 

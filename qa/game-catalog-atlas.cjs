@@ -186,7 +186,13 @@ async function verifyGameAtlas(browser, home) {
 
         await page.goto(home);
         const gameNames = await page.locator('.game-card').evaluateAll(links =>
-          Object.fromEntries(links.map(link => [link.href, link.querySelector('strong').textContent])));
+          Object.fromEntries(links.map(link => [link.href, link.querySelector('.game-full').textContent])));
+        assert.equal(Object.keys(gameNames).length, 5);
+        assert.ok(await page.locator('.game-card').evaluateAll(links => links.every(link =>
+          link.getAttribute('aria-label') === link.querySelector('.game-full').textContent
+            && link.querySelector('strong').scrollWidth <= link.clientWidth)));
+        if (width < 768) assert.equal(await page.locator('.game-card').evaluateAll(links =>
+          new Set(links.map(link => link.offsetTop)).size), 1, '모바일의 다섯 게임을 한 줄로 표시');
         let starRailLayout;
         for (const [game, art] of Object.entries(gameImages)) {
           await page.goto(address('games/' + game + '/index.html'));
@@ -213,12 +219,14 @@ async function verifyGameAtlas(browser, home) {
         if (width === 320 && colorScheme === 'light') await loadImages(cards.locator('img'));
         await page.locator('[data-game-filter]').selectOption('hsr');
         await page.locator('[data-query]').fill('엘렌 조');
-        const preview = page.locator('a[data-entry]:visible').filter({ has: page.getByRole('heading', { name: '엘렌 조', exact: true }) });
+        const preview = page.locator('a[data-entry]:visible').filter({ has: page.getByRole('heading', { name: '엘렌', exact: true }) });
         assert.equal(await preview.count(), 1);
         const [portrait] = await loadImages(preview.locator('img'));
         await activate(preview);
         const heading = page.locator('.profile-preview');
         assert.match(await heading.innerText(), /4\.8 미출시/);
+        assert.equal(await heading.locator('time').getAttribute('datetime'), '2026-12-23');
+        assert.equal((await loadImages(page.locator('#preview-cone img'))).length, 1);
         assert.deepEqual(await loadImages(heading.locator('.profile-portrait')), [portrait]);
         assert.equal((await loadImages(heading.locator('.character-classification img'))).length, 2);
         await profileClassificationRow(heading);
@@ -226,6 +234,14 @@ async function verifyGameAtlas(browser, home) {
 
         await page.clock.setFixedTime(new Date('2026-12-03T12:00:00+09:00'));
         await page.goto(address('games/zzz/index.html'));
+        const tabs = page.locator('[data-zzz-catalog-tab]');
+        assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(el => el.getAttribute('aria-label'))),
+          ['에이전트 도감', '보스 도감', '방부 도감', '입문 가이드']);
+        assert.ok(await tabs.evaluateAll(nodes => nodes.every(el => {
+          const text = el.querySelector('span').getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return box.height >= 44 && text.left >= box.left && text.right <= box.right && text.height < 36;
+        })), '좁은 화면에서도 네 탭 제목을 한 줄에 표시');
         const first = page.locator('[data-agent]').first();
         assert.deepEqual(await catalogLayout(page, '#catalog-agents'), starRailLayout, '두 도감의 열·간격·초상 크기');
         const bounds = await first.locator('.character-name').boundingBox();
@@ -347,9 +363,9 @@ async function verifyGameAtlas(browser, home) {
         assert.equal(await matches.and(page.locator('[data-zzz-boss-link="enemy-300061"]')).count(), 0, '출현 근거가 확인된 프라이데이 변형만 목록에 넣는다');
         const index = page.locator('.zzz-stage-index');
         await activate(index.locator('summary'));
-        const rotation = rotations.find(item => item.id === 'zzz-33-shiyu-defense-20261127');
-        assert.equal(rotation.battles.length, 11);
-        for (const battle of rotation.battles) {
+        const shiyu = rotations.filter(item => item.kind === 'shiyu-critical');
+        assert.equal(shiyu.find(item => item.id === 'zzz-34-shiyu-defense-20261211').battles.length, 11);
+        for (const battle of shiyu.flatMap(row => row.battles)) {
           if (!(await index.evaluate(node => node.open))) await activate(index.locator('summary'));
           const stage = index.locator('a[href$="#' + battle.id + '"]');
           const destination = await stage.evaluate(node => node.href);
@@ -375,7 +391,7 @@ async function verifyGameAtlas(browser, home) {
       }
     }
   }
-  console.log('PASS 공통 카드·필터, 두 도감 복귀, 캐릭터 고정·로빈 주력 전환, 다섯 게임 이미지, 미출시 검색, 클라렛·쿠사리쿠 복귀, 시유 11전', report.map(r => r.width + '/' + r.colorScheme + ' ' + r.firstNameBottom + 'px').join(', '));
+  console.log('PASS 공통 카드·필터, 두 도감 복귀, 캐릭터 고정·로빈 주력 전환, 다섯 게임 이미지, 미출시 검색, 클라렛·쿠사리쿠 복귀, 시유 전체 회차', report.map(r => r.width + '/' + r.colorScheme + ' ' + r.firstNameBottom + 'px').join(', '));
   console.log(report.every(item => item.equipmentChecked) ? 'PASS 실제 W-엔진·디스크 교체와 주소 복원' : 'INFO 두 가지 장비 세팅을 비교할 수 있는 육성 원본이 아직 없습니다.');
 }
 

@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,8 +226,8 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../site/styles.css?v=b036994ecd54">
-    <script src="../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../site/styles.css?v=26d664ad8653">
+    <script src="../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -248,8 +251,7 @@
     </header>
     <main id="main" tabindex="-1">
       <div class="page-heading">
-        <p class="eyebrow">복슬복슬호 자료실</p>
-        <h1>무엇을 찾으세요?</h1>
+        <h1>자료 검색</h1>
       </div>
       <section data-catalog class="search-page">
         <h2 class="sr-only">검색 결과</h2>
@@ -277,7 +279,7 @@
     <option value="bangboo">방부</option>
             </select></label>
         </div>
-        <p class="result-count" data-count role="status">자료 344개</p>
+        <p class="result-count" data-count role="status">자료 345개</p>
         <div class="doc-grid">
       <a class="doc-card" href="../guides/hsr-aha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에이언즈★아하" data-search-aliases="" data-search="에이언즈★아하 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 환락 「아하」가 처음 울리는 순간 슈룸 모험기 기본 세팅 꿈같은 유희 속 별을 밝히는 연극인 신의 순간의 조건별 대안 부러진 용골 사도 지정 → 원력 8pt 필살기 · 환락만상 3턴 동안 아군 승격 운영 주 딜러를 사도로 지정. 사도·자신의 행동과 웃음 40pt 달성으로 확보. 8pt에서 필살기, 승격은 3턴. 행적 순서 특성 전투 스킬 일반 공격. 승급 4단계 치유·실드 획득 먼저. 기초 속도 +12 팀 방어력 무시 16% 다른 단일 아군에게 사용 시 +10pt와 부여. 효과 1턴 재사용 대기. 환락도 +20% 후 적 받는 피해 +10% 2턴.">
         <div class="doc-top">
@@ -287,7 +289,7 @@
         <p>사도 지정 → 원력 8pt 필살기 · 환락만상 3턴 동안 아군 승격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-aventurine-waveflair/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="어벤츄린•웨이브" data-search-aliases="" data-search="어벤츄린•웨이브 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 환락 추가 공격 파도에 내던진 한여름 오늘의 행운 갤럭시 시티에 오신 것을 환영합니다 슈룸 모험기 기본 세팅 빛나는 공훈의 마법 소녀 0호 스테이지 펑크 로드 조건별 대안 별처럼 천재 질주하는 늑대의 도람 왕조 메인 딜러 동료 → 열의 · 소비로 타격 스킬 운영 필살기로 속도 확보. 공격으로 열의를 쌓아 스킬을 반복한다. 승격 중 아하가 유일한 동료라면 격랑의 향연 두 분기가 활성화된다. 행적 순서 특성 필살기 전투 스킬. 승급 4단계 편성 분기와 2단계 환락도. 속도와 화력 발동과 순환에 맞춘 전광. 치명타·환락 피해 치확과 속도부터 속도·환락 지원 광추 은랑 LV.999 전광 보유 시. 망각의 정원 무료 중첩 가능한 장비.">
+      <a class="doc-card" href="../guides/hsr-aventurine-waveflair/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="어벤츄린•웨이브" data-search-aliases="" data-search="어벤츄린•웨이브 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 환락 추가 공격 파도에 내던진 한여름 오늘의 행운 갤럭시 시티에 오신 것을 환영합니다 슈룸 모험기 짧은 휴가 기본 세팅 빛나는 공훈의 마법 소녀 0호 스테이지 펑크 로드 조건별 대안 별처럼 천재 질주하는 늑대의 도람 왕조 메인 딜러 동료 → 열의 · 소비로 타격 스킬 운영 필살기로 속도 확보. 공격으로 열의를 쌓아 스킬을 반복한다. 승격 중 아하가 유일한 동료라면 격랑의 향연 두 분기가 활성화된다. 행적 순서 특성 필살기 전투 스킬. 승급 4단계 편성 분기와 2단계 환락도. 속도와 화력 발동과 순환에 맞춘 전광. 치명타·환락 피해 치확과 속도부터 속도·환락 지원 광추 은랑 LV.999 전광 보유 시. 망각의 정원 무료 중첩 가능한 장비. 환락도 +40% 방어력 무시 발동하는 동안 목표의 방어력을 16% 무시합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1513.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -295,7 +297,7 @@
         <p>동료 공격 → 열의 · 열의 소비로 추가 타격 환락 스킬</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-robin-summeretto/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="로빈•서머레토" data-search-aliases="" data-search="로빈•서머레토 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 기억 정령 그대는 나아가 노래하리니 무지개가 영원히 하늘에 머물길 기억은 막을 내리지 않는다 불타는 그림자 기본 세팅 천지를 재창조한 구세주 영원의 땅 앰포리어스 조건별 대안 가상공간을 누비는 메신저 생명의 바커 공 공격력 딜러 지원 기억·환락 고속 무대 열기 → 맑은하늘 세션 전원 소환 · Fever 결계 운영 전투 스킬로 베시 소환. 주 딜러에게 필살기를 써 행동 게이지 +100%와 최대 에너지 20% 회복. 공격·치유로 열기를 쌓는다. 행적 순서 필살기 특성 스킬 스킬. 승급 2단계 아군 화력 및 4단계 비트 에너지. HP와 팀 로빈•서머레토의 HP 계수와 운영에 적합. 속도와 연계 추가 변동을 감당할 수 있는 파티에서. 속도·정령 효과 헤르타 상점에서 얻는 범용 대안. 첫 SP·에너지 초반 준비가 필요한 편성에서.">
+      <a class="doc-card" href="../guides/hsr-robin-summeretto/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="로빈•서머레토" data-search-aliases="" data-search="로빈•서머레토 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 기억 정령 그대는 나아가 노래하리니 무지개가 영원히 하늘에 머물길 기억은 막을 내리지 않는다 불타는 그림자 이야기의 다음 페이지 기본 세팅 천지를 재창조한 구세주 영원의 땅 앰포리어스 조건별 대안 가상공간을 누비는 메신저 생명의 바커 공 공격력 딜러 지원 기억·환락 고속 · 대체 광추 무대 열기 → 맑은하늘 세션 전원 소환 Fever 결계 운영 전투 스킬로 베시 소환. 주 딜러에게 필살기를 써 행동 게이지 +100%와 최대 에너지 20% 회복. 공격·치유로 열기를 쌓는다. 행적 순서 필살기 특성 스킬 스킬. 승급 2단계 아군 화력 및 4단계 비트 에너지. HP와 팀 로빈•서머레토의 HP 계수와 운영에 적합. 속도와 연계 추가 변동을 감당할 수 있는 파티에서. 속도·정령 효과 헤르타 상점에서 얻는 범용 대안. 첫 SP·에너지 초반 준비가 필요한 편성에서. +32% 공격 후 치유량 증가 정령이 공격하면 1턴 동안 로빈과 정령의 치유량이 24% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1512.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -303,7 +305,7 @@
         <p>무대 열기 → 맑은하늘 세션 전원 소환 · Fever 결계</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-himeko-nova/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="히메코•노바" data-search-aliases="" data-search="히메코•노바 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 지식 집중 지원 별이 밤하늘을 밝힐 때 추궁할 수 없는 곳을 향해 은하철도의 밤 느낌 있는 아침 식사 루틴 기본 세팅 별을 갈망하는 항법사 아집 추락한 별의 출항지 조건별 대안 지식의 바다에 빠진 학자 기묘한 나나 낙원 판결 딜러 섬멸 동행 프로토콜 스킬 · 코어 동력으로 궤도 펄스 운영 아군 필살기·지원 스킬로 프로토콜을 가동. 필살기에서 수와 대상 수를 보며 광선과 펄스를 배분한다. 행적 순서 특성 → 필살기 전투 일반 공격. 승급 2단계 자기 스킬, 4단계 보너스 턴 우선. 지원·필살기 화력 동력과 필살기를 중심으로 운용. 치확과 보강 중심 딜러의 대안. 다수 적 공격력과 격파 후 피해 적이 여러 명인 콘텐츠에서 효과가 커진다. 망각의 정원 피해·공격력 처치로 공격력 중첩.">
+      <a class="doc-card" href="../guides/hsr-himeko-nova/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="히메코•노바" data-search-aliases="" data-search="히메코•노바 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 지식 집중 지원 별이 밤하늘을 밝힐 때 추궁할 수 없는 곳을 향해 은하철도의 밤 느낌 있는 아침 식사 루틴 천재들의 휴식 기본 세팅 별을 갈망하는 항법사 아집 추락한 별의 출항지 조건별 대안 지식의 바다에 빠진 학자 기묘한 나나 낙원 판결 딜러 섬멸 동행 프로토콜 스킬 · 코어 동력으로 궤도 펄스 운영 아군 필살기·지원 스킬로 프로토콜을 가동. 필살기에서 수와 대상 수를 보며 광선과 펄스를 배분한다. 행적 순서 특성 → 필살기 전투 일반 공격. 승급 2단계 자기 스킬, 4단계 보너스 턴 우선. 지원·필살기 화력 동력과 필살기를 중심으로 운용. 치확과 보강 중심 딜러의 대안. 다수 적 공격력과 격파 후 피해 적이 여러 명인 콘텐츠에서 효과가 커진다. 망각의 정원 피해·공격력 처치로 공격력 중첩. +32% 처치 치명타 증가 적을 처치하면 3턴 동안 피해가 48% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1510.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -319,7 +321,7 @@
         <p>아군 필살기로 흥미·에너지 확보 · 세이버와 연계 추가 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-rin-tohsaka/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="토오사카 린" data-search-aliases="" data-search="토오사카 린 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 지식 집중 지원 고요히 빛나는 불티 생명은 불태워야 하는 것 추궁할 수 없는 곳을 향해 멈추지 않는 연산 기본 세팅 별처럼 천재 꿈의 땅 페나코니 조건별 대안 재와 뼈마저 불사르는 대공 천 개의 별이 모인 도시 아처 연계 딜러 지식의 바다에 빠진 학자 고속 밤낮의 경계를 나는 매 하이퍼캐리 텐고쿠@라이브스트리밍 SP 소모·회복 → 보석 에너지 · 추가 공격 운영 15pt 또는 7pt에서 강화 스킬. 아처와 함께면 아처의 연속 스킬 조건을 살리고 필살기로 SP를 되돌린다. 행적 순서 특성 필살기 전투 일반 공격. 승급 2단계 상한과 먼저. 치확과 연동 화력과 린의 스킬에 맞는 전광. 방어력 무시와 스킬을 여러 번 쓰는 선택. 후 피해 스킬·필살기 화력을 보강. 헤르타 상점 광역 적에게 공격을 하면 공격력·속도 활용.">
+      <a class="doc-card" href="../guides/hsr-rin-tohsaka/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="토오사카 린" data-search-aliases="" data-search="토오사카 린 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 지식 집중 지원 고요히 빛나는 불티 생명은 불태워야 하는 것 추궁할 수 없는 곳을 향해 멈추지 않는 연산 오늘도 평화로운 하루 기본 세팅 별처럼 천재 꿈의 땅 페나코니 조건별 대안 재와 뼈마저 불사르는 대공 천 개의 별이 모인 도시 아처 연계 딜러 지식의 바다에 빠진 학자 고속 밤낮의 경계를 나는 매 하이퍼캐리 텐고쿠@라이브스트리밍 SP 소모·회복 → 보석 에너지 · 추가 공격 운영 15pt 또는 7pt에서 강화 스킬. 아처와 함께면 아처의 연속 스킬 조건을 살리고 필살기로 SP를 되돌린다. 행적 순서 특성 필살기 전투 일반 공격. 승급 2단계 상한과 먼저. 치확과 연동 화력과 린의 스킬에 맞는 전광. 방어력 무시와 스킬을 여러 번 쓰는 선택. 후 피해 스킬·필살기 화력을 보강. 헤르타 상점 광역 적에게 공격을 하면 공격력·속도 활용. 최대치에 따라 증가 최대 1pt당 피해가 0.4% 증가합니다. 160pt까지 적용됩니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1508.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -327,7 +329,7 @@
         <p>SP 소모·회복 → 보석 에너지 · 아처 연계 추가 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-blade-mortenax/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="천야•블레이드" data-search-aliases="" data-search="천야•블레이드 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 공허 집중 지원 연옥을 불사른 새로운 몸 바람에 흩날리는 거짓말 초보자 임무 시작 전 땀방울처럼 빛나는 결심 기본 세팅 신공을 탐구하는 명장 생명의 바커 공 조건별 대안 밤낮의 경계를 나는 매 고요한 습골지 전용 광추 서브 딜러 고속 사이퍼 전신살화 결계 · 아군 공격의 충전 → 추가 전투 스킬 운영 필살기로 결계. 적이 없거나 HP가 위험할 때 스킬을 아낀다. 공격으로 9pt가 차면 스킬. 행적 순서 필살기 스킬·특성 일반 공격. 승급 2단계 에너지 보존과 4단계 피격 충전. HP와 공격 HP 비례 피해와 운용에 맞는 전광. 속도·방어력 감소 디버프와 빠른 행동 순서가 필요한 팀. 효과 명중 +40% 방어력 적 후 8pt 회복. 땀방울 함락 −16% 관리 필요. 결계와 조합.">
+      <a class="doc-card" href="../guides/hsr-blade-mortenax/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="천야•블레이드" data-search-aliases="" data-search="천야•블레이드 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 공허 집중 지원 연옥을 불사른 새로운 몸 바람에 흩날리는 거짓말 초보자 임무 시작 전 땀방울처럼 빛나는 결심 밤 인사와 잠든 얼굴 기본 세팅 신공을 탐구하는 명장 생명의 바커 공 조건별 대안 밤낮의 경계를 나는 매 고요한 습골지 전용 광추 서브 딜러 고속 사이퍼 전신살화 결계 · 아군 공격의 충전 → 추가 전투 스킬 운영 필살기로 결계. 적이 없거나 HP가 위험할 때 스킬을 아낀다. 공격으로 9pt가 차면 스킬. 행적 순서 필살기 스킬·특성 일반 공격. 승급 2단계 에너지 보존과 4단계 피격 충전. HP와 공격 HP 비례 피해와 운용에 맞는 전광. 속도·방어력 감소 디버프와 빠른 행동 순서가 필요한 팀. 효과 명중 +40% 방어력 적 후 8pt 회복. 땀방울 함락 −16% 관리 필요. 결계와 조합. 디버프마다 피해 +24% 적에게 걸린 디버프를 최대 3개까지 계산합니다. 지속 피해에도 적용됩니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1507.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -343,7 +345,7 @@
         <p>히든 스코어 60pt → 무적 플레이어 · SP 소모로 보급상자</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-evanescia/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에바네시아" data-search-aliases="" data-search="에바네시아 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 환락 다음 꽃피는 계절의 만남 오늘의 행운 눈부신 파키의 세상 슈룸 모험기 기본 세팅 빛나는 공훈의 마법 소녀 0호 스테이지 펑크 로드 아하 타임 연동 속도 134 유기 · 전광 대체 광추 에너지 ↔ 훌륭한 솜씨 상호 수급 여우 선생님 추가 공격 운영 효광 타임과 펄 저본으로 자원을 공급. 에너지가 차면 필살기. 승격 중에는 초과 에너지도 활용. 행적 순서 특성 → 스킬 전투 스킬·필살기. 승급 2단계 치확과 4단계 취약 우선. 치피와 보강 에너지와 솜씨를 축적하는 운용. 치명타와 화력 부옵에서 치확 상한을 확보. 대안 스파키 보유 시 보강. 망각의 정원 상점 무료 중첩 선택.">
+      <a class="doc-card" href="../guides/hsr-evanescia/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에바네시아" data-search-aliases="" data-search="에바네시아 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 환락 다음 꽃피는 계절의 만남 오늘의 행운 눈부신 파키의 세상 슈룸 모험기 미래엔 우리가 함께할 거야 기본 세팅 빛나는 공훈의 마법 소녀 0호 스테이지 펑크 로드 아하 타임 연동 속도 134 저속 · 전광 대체 광추 에너지 ↔ 훌륭한 솜씨 상호 수급 여우 선생님 추가 공격 운영 효광 타임과 펄 저본으로 자원을 공급. 에너지가 차면 필살기. 승격 중에는 초과 에너지도 활용. 행적 순서 특성 → 스킬 전투 스킬·필살기. 승급 2단계 치확과 4단계 취약 우선. 치피와 보강 에너지와 솜씨를 축적하는 운용. 치명타와 화력 부옵에서 치확 상한을 확보. 대안 스파키 보유 시 보강. 망각의 정원 상점 무료 중첩 선택. 치명타 피해 +24% 파티 환락도 지원 필살기 발동 후 1턴 동안 모든 아군의 환락도가 12% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1505.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -351,7 +353,7 @@
         <p>에너지 ↔ 훌륭한 솜씨 상호 수급 · 여우 선생님 추가 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-ashveil/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="애쉬베일" data-search-aliases="" data-search="애쉬베일 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 수렵 추가 공격 거짓말의 종막 순수 사유의 세례 고민, 그리고 행복 별바다 순항 기본 세팅 재와 뼈마저 불사르는 대공 천 개의 별이 모인 도시 조건별 대안 사수에 잠수한 선구자 질주하는 늑대의 도람 왕조 딜러 웨이브 지원 밤낮의 경계를 나는 매 생명의 바커 공 미끼 → 적 전체 방어력 감소 · 아군 공격에 연동하는 운영 내구 높은 대상을 미끼로 지정. 아군이 미끼를 때리면 공격과 탐닉을 확보하고 필살기로 강화 발동. 행적 순서 전투 스킬 특성·필살기 일반 공격. 승급 2단계 탐닉 및 6단계 팀 치피. 피해와 중심으로 연속 공격하는 세팅. 치피·디버프 연동 궁 이후 무시를 활용. 치확·추가 피해 표식으로 치명타 지원. 헤르타 상점 치확 저체력 대상 치확과 처치 후 공격력 효과를 확인.">
+      <a class="doc-card" href="../guides/hsr-ashveil/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="애쉬베일" data-search-aliases="" data-search="애쉬베일 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 수렵 추가 공격 거짓말의 종막 순수 사유의 세례 고민, 그리고 행복 별바다 순항 기본 세팅 재와 뼈마저 불사르는 대공 천 개의 별이 모인 도시 조건별 대안 사수에 잠수한 선구자 질주하는 늑대의 도람 왕조 딜러 웨이브 지원 밤낮의 경계를 나는 매 생명의 바커 공 · 미끼 → 적 전체 방어력 감소 아군 공격에 연동하는 운영 내구 높은 대상을 미끼로 지정. 아군이 미끼를 때리면 공격과 탐닉을 확보하고 필살기로 강화 발동. 행적 순서 전투 스킬 특성·필살기 일반 공격. 승급 2단계 탐닉 및 6단계 팀 치피. 피해와 중심으로 연속 공격하는 세팅. 치피·디버프 연동 궁 이후 무시를 활용. 치확·추가 피해 표식으로 치명타 지원. 헤르타 상점 치확 저체력 대상 치확과 처치 후 공격력 효과를 확인.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1504.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -359,7 +361,7 @@
         <p>미끼 → 적 전체 방어력 감소 · 아군 공격에 연동하는 추가 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-pearl/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="펄" data-search-aliases="" data-search="펄 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 환락 내일에 바치는 색채 그녀가 보기로 결심했을 때 다음 꽃피는 계절의 만남 슈룸 모험기 기본 세팅 꿈같은 유희 속 별을 밝히는 연극인 부러진 용골 조건별 대안 천명에 응해 먼 길을 떠난 점술가 신의 순간의 힐러 생명의 바커 공 매 행동 수 밤낮의 경계를 나는 상쇄 게이지로 아군 피해 60% · 미학의 저본 당김 팀 치유 운영 필살기를 주 딜러에게 지정. 4환락이면 보너스 턴을 활용하고, 회복이 필요할 스킬로 HP를 보강. 행적 순서 스킬 → 필살기 일반 공격 전투 스킬·특성. 6단계 필살기에 연동하는 에너지 우선. 방어력·치유 지원 방어력 환산 환락도와 생존을 함께 확보. 속도와 효광 전광이 남는 경우. 에바네시아 전광을 보유한 망각의 정원 상점 무료 중첩 선택.">
+      <a class="doc-card" href="../guides/hsr-pearl/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="펄" data-search-aliases="" data-search="펄 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 환락 내일에 바치는 색채 그녀가 보기로 결심했을 때 다음 꽃피는 계절의 만남 슈룸 모험기 넘치는 환락의 축복 기본 세팅 꿈같은 유희 속 별을 밝히는 연극인 부러진 용골 조건별 대안 천명에 응해 먼 길을 떠난 점술가 신의 순간의 힐러 생명의 바커 공 매 행동 수 밤낮의 경계를 나는 상쇄 게이지로 아군 피해 60% · 미학의 저본 당김 팀 치유 운영 필살기를 주 딜러에게 지정. 4환락이면 보너스 턴을 활용하고, 회복이 필요할 스킬로 HP를 보강. 행적 순서 스킬 → 필살기 일반 공격 전투 스킬·특성. 6단계 필살기에 연동하는 에너지 우선. 방어력·치유 지원 방어력 환산 환락도와 생존을 함께 확보. 속도와 효광 전광이 남는 경우. 에바네시아 전광을 보유한 망각의 정원 상점 무료 중첩 선택. 대상의 환락도 +24% 공격력 +40%. 펄이 필살기로 지정한 아군의 환락도가 2턴 동안 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1503.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -367,7 +369,7 @@
         <p>상쇄 게이지로 아군 피해 60% 상쇄 · 미학의 저본 행동 당김 · 팀 치유</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-yao-guang/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="효광" data-search-aliases="" data-search="효광 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 환락 그녀가 보기로 결심했을 때 슈룸 모험기 기본 세팅 천명에 응해 먼 길을 떠난 점술가 바다에 잠긴 루샤카 조건별 대안 신의 순간의 환락도 결계 · 필살기로 아하 보너스 턴과 저항 관통 운영 전투 스킬로 결계를 펼친 뒤 일반 공격으로 SP 수급. 주 딜러 자원에 맞춰 턴. 행적 순서 스킬·필살기 → 특성 공격. 승급 4단계 스킬의 회복과 2단계 속도 환산. 속도와 팀 지원 관리하고 타임을 앞당기는 선택. 망각의 정원 상점 전광이 없을 중첩 가능한 장비.">
+      <a class="doc-card" href="../guides/hsr-yao-guang/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="효광" data-search-aliases="" data-search="효광 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 환락 그녀가 보기로 결심했을 때 슈룸 모험기 기본 세팅 천명에 응해 먼 길을 떠난 점술가 바다에 잠긴 루샤카 조건별 대안 신의 순간의 매 · 바커 공 밤낮의 경계를 나는 생명의 환락도 결계 필살기로 아하 보너스 턴과 저항 관통 운영 전투 스킬로 결계를 펼친 뒤 일반 공격으로 SP 수급. 주 딜러 자원에 맞춰 턴. 행적 순서 스킬·필살기 → 특성 공격. 승급 4단계 스킬의 회복과 2단계 속도 환산. 속도와 팀 지원 관리하고 타임을 앞당기는 선택. 망각의 정원 상점 전광이 없을 중첩 가능한 장비.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1502.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -383,7 +385,7 @@
         <p>상호작용 함정 → 킬링 포인트로 SP 상쇄 · 강화 일반 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-cyrene/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="키레네" data-search-aliases="" data-search="키레네 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 기억 정령 이 순간처럼 영원한 사랑 무지개가 영원히 하늘에 머물길 기억은 막을 내리지 않는다 기본 세팅 천지를 재창조한 구세주 생명의 바커 공 조건별 대안 가상공간을 누비는 메신저 고행의 길에 다시 오른 사제 영원의 땅 앰포리어스 고속 지원 치피 상의 서브 딜러 비기억 매·바커공 밤낮의 경계를 나는 매 기억·황금의 후예가 추억 충전 → 데미우르고스의 개별 운영 소환과 동료 행동으로 추억을 채워 첫 필살기. 이후 데미우르고스 스킬 대상을 주 딜러와 후예 효과에 맞춘다. 행적 순서 전투 특성·필살기. 승급 4단계의 시작 추억과 6단계 속도 조건 우선. 속도와 팀 치명타 키레네의 조건을 맞추고 동료의 피해를 보강. 보강 임계값 달성용. HP 소모 효과는 생존 확인. 피해 증가 헤르타 상점에서 중첩 가능한 대안.">
+      <a class="doc-card" href="../guides/hsr-cyrene/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="키레네" data-search-aliases="" data-search="키레네 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 기억 정령 이 순간처럼 영원한 사랑 무지개가 영원히 하늘에 머물길 기억은 막을 내리지 않는다 찰나에 결정되는 승리 기본 세팅 천지를 재창조한 구세주 생명의 바커 공 조건별 대안 가상공간을 누비는 메신저 고행의 길에 다시 오른 사제 영원의 땅 앰포리어스 고속 지원 상의별 HP 조율 비기억 매·바커공 밤낮의 경계를 나는 매 기억·황금의 후예가 추억 충전 → 데미우르고스의 개별 운영 소환과 동료 행동으로 추억을 채워 첫 필살기. 이후 데미우르고스 스킬 대상을 주 딜러와 후예 효과에 맞춘다. 행적 순서 전투 특성·필살기. 승급 4단계의 시작 추억과 6단계 속도 조건 우선. 속도와 팀 치명타 키레네의 조건을 맞추고 동료의 피해를 보강. 보강 임계값 달성용. 소모 효과는 생존 확인. 피해 증가 헤르타 상점에서 중첩 가능한 대안. +24% · 파티 정령이 아군에게 스킬을 쓰면 3턴 동안 모든 아군의 피해가 16% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1415.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -399,7 +401,7 @@
         <p>전우 지정 → 공격력 비례 실드 · 용령의 보조 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-evernight/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에버나이트" data-search-aliases="" data-search="에버나이트 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 기억 정령 긴 밤의 별빛에게 이별이 더 아름답도록 땀은 많이, 눈물은 적게 이야기의 다음 페이지 기본 세팅 천지를 재창조한 구세주 고요한 습골지 조건별 대안 꿈을 엮는 요정의 낙원 서포터·서브 딜러 2돌 이상 HP 구체 메인 물질 → 광역 피해 · 치피 지원 운영 스킬로 밤 소환과 강화. 물질을 모은 뒤 필살기 상태에서 공격을 맞춘다. 행적 순서 필살기·기억 스킬·전투 스킬 특성·정령 특성. 승급 2와 4단계 먼저. HP와 공격 보강 HP를 소모하는 에버나이트와 밤에 맞는다. 화력 HP가 변한 하는 운용에 적합. 치명타 확률과 치확 상한에 도달하면 몸통·부옵을 치피로 옮긴다. 팀 버프 확인 후 선택.">
+      <a class="doc-card" href="../guides/hsr-evernight/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에버나이트" data-search-aliases="" data-search="에버나이트 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 기억 정령 긴 밤의 별빛에게 이별이 더 아름답도록 땀은 많이, 눈물은 적게 이야기의 다음 페이지 꽃은 잊지 않는다 기본 세팅 천지를 재창조한 구세주 고요한 습골지 조건별 대안 꿈을 엮는 요정의 낙원 서포터·서브 딜러 2돌 이상 HP 구체 메인 물질 → 광역 피해 · 치피 지원 운영 스킬로 밤 소환과 강화. 물질을 모은 뒤 필살기 상태에서 공격을 맞춘다. 행적 순서 필살기·기억 스킬·전투 스킬 특성·정령 특성. 승급 2와 4단계 먼저. HP와 공격 보강 HP를 소모하는 에버나이트와 밤에 맞는다. 화력 HP가 변한 하는 운용에 적합. 치명타 확률과 치확 상한에 도달하면 몸통·부옵을 치피로 옮긴다. 팀 버프 확인 후 선택. +40% 추가 강화 정령의 피해가 추가로 48% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1413.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -407,7 +409,7 @@
         <p>기억 물질 → 긴 밤의 광역 피해 · 기억 정령 치피 지원</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-cerydra/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="케리드라" data-search-aliases="" data-search="케리드라 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 화합 집중 지원 황금 피가 새긴 시대 찬란하게 빛나는 밤 영원한 미궁의 식사 행성과의 만남 기본 세팅 고행의 길에 다시 오른 사제 바다에 잠긴 루샤카 조건별 대안 밤낮의 경계를 나는 매 파이논 고속 범용 군공 충전 → 작위로 딜러 전투 스킬 복제 운영 스킬로 딜러에게 6pt에서 작위. 파이논의 4훼멸 기둥 또는 아낙사의 연속 스킬에 복제를 맞춘다. 행적 순서 특성·전투 필살기 일반 공격. 승급 6단계 속도·에너지, 4단계 첫 해금. 공격력 +64% 후 SP 회복. 단일 대상 피해를 보강. 에너지와 팀 반복 행동이 많은 팀에서 보조. 공격력과 보유형 무료 사용 시 자신의 공격력을 추가로 올린다. 같은 속성 아군 피해 +24% 딜러와 조합할 때.">
+      <a class="doc-card" href="../guides/hsr-cerydra/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="케리드라" data-search-aliases="" data-search="케리드라 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 화합 집중 지원 황금 피가 새긴 시대 찬란하게 빛나는 밤 영원한 미궁의 식사 행성과의 만남 거울 속 지난날의 나 기본 세팅 고행의 길에 다시 오른 사제 바다에 잠긴 루샤카 조건별 대안 밤낮의 경계를 나는 매 파이논 고속 범용 군공 충전 → 작위로 딜러 전투 스킬 복제 운영 스킬로 딜러에게 6pt에서 작위. 파이논의 4훼멸 기둥 또는 아낙사의 연속 스킬에 복제를 맞춘다. 행적 순서 특성·전투 필살기 일반 공격. 승급 6단계 속도·에너지, 4단계 첫 해금. 공격력 +64% 후 SP 회복. 단일 대상 피해를 보강. 에너지와 팀 반복 행동이 많은 팀에서 보조. 공격력과 보유형 무료 사용 시 자신의 공격력을 추가로 올린다. 같은 속성 아군 피해 +24% 딜러와 조합할 때. 웨이브 시작 에너지 회복 · 필살기로 파티 강화 격파 특수효과 +60%. 모든 +10pt. 3턴 동안 피해가 24% 증가하며 특수효과가 150% 이상이면 포인트를 1pt 회복합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1412.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -415,7 +417,7 @@
         <p>군공 충전 → 작위로 딜러 전투 스킬 복제</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-hysilens/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="히실렌스" data-search-aliases="" data-search="히실렌스 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 공허 지속 피해 바다는 왜 노래하는가 시간의 기억에 대한 재구성 필요한 건 기다림뿐 사냥감의 시선 기본 세팅 깊은 감옥에 수감된 죄수 즐거움에 취한 바다의 일각 조건별 대안 범은하 상사 공격력 신발 · 전용 광추 속도 대체 다종 부여 → 결계 피해와 카프카 기폭 운영 전투 시작 결계에서 피해를 먼저 부여하고 카프카로 기폭. 종료 전에 필살기로 갱신한다. 행적 순서 필살기 특성·전투 스킬 일반 공격. 승급 2단계 선결계와 6단계 효과 명중 환산 우선. 명중과 파티 보강 후 적의 받는 증가. +40% 서로 다른 피해로 예언을 쌓아 공격력·방어력 무시 +24% 공격 추가 감전 계열 타격수를 보강. +48% 120%부터 맞추기 좋은 4성.">
+      <a class="doc-card" href="../guides/hsr-hysilens/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="히실렌스" data-search-aliases="" data-search="히실렌스 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 공허 지속 피해 바다는 왜 노래하는가 시간의 기억에 대한 재구성 필요한 건 기다림뿐 사냥감의 시선 그 무수한 봄날 기본 세팅 깊은 감옥에 수감된 죄수 즐거움에 취한 바다의 일각 조건별 대안 범은하 상사 공격력 신발 · 전용 광추 속도 대체 다종 부여 → 결계 피해와 카프카 기폭 운영 전투 시작 결계에서 피해를 먼저 부여하고 카프카로 기폭. 종료 전에 필살기로 갱신한다. 행적 순서 필살기 특성·전투 스킬 일반 공격. 승급 2단계 선결계와 6단계 효과 명중 환산 우선. 명중과 파티 보강 후 적의 받는 증가. +40% 서로 다른 피해로 예언을 쌓아 공격력·방어력 무시 +24% 공격 추가 감전 계열 타격수를 보강. +48% 120%부터 맞추기 좋은 4성. +60% 대상 약화 공격·전투 스킬·필살기로 적을 공격하면 확률 60%로 2턴간 피해가 10% 증가합니다. 자신의 걸린 적은 14%가 추가됩니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1410.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -447,7 +449,7 @@
         <p>아군 HP 변동을 활용해 죽음의 용을 소환하고 광역 피해를 가합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-cipher/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="사이퍼" data-search-aliases="" data-search="사이퍼 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 공허 단골손님 확정 피해 취약 바람에 흩날리는 거짓말 땀방울처럼 빛나는 결심 고속 기록 가상공간을 누비는 메신저 고행의 길에 다시 오른 사제 바다에 잠긴 루샤카 추가 공격 사수에 잠수한 선구자 회전을 멈춘 살소토 땀방울 디버퍼 천재 치명타 종결 별처럼 팀 피해를 기록하고 필살기로 터뜨립니다. 기본 운영 오래 살아남을 보스를 단골손님으로 맞추세요. 공격으로 기록을 채운 뒤 라운드를 마무리합니다. 단골손님은 사이퍼의 변경됩니다. 행적 우선순위 특성 = 전투 스킬 &gt; 필살기 일반 공격. 속도에 따른 배율과 상시 행적을 열어 주세요. 속도와 적 방어력 감소 속도 +18%. 시 확률 120%로 −16%(2턴), 170 이상이면 별도 −8%(2턴). 부여 장착한 캐릭터는 명중 만일 해당 목표가 함락 상태가 아닐 경우 100%의 확률로 대상을 상태에 빠트린다. 상태의 적은 방어력이 16% 감소. 지속 1턴">
+      <a class="doc-card" href="../guides/hsr-cipher/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="사이퍼" data-search-aliases="" data-search="사이퍼 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 공허 단골손님 확정 피해 취약 바람에 흩날리는 거짓말 땀방울처럼 빛나는 결심 휴일의 목욕탕 대모험 고속 기록 가상공간을 누비는 메신저 고행의 길에 다시 오른 사제 바다에 잠긴 루샤카 추가 공격 사수에 잠수한 선구자 회전을 멈춘 살소토 땀방울 디버퍼 천재 치명타 종결 별처럼 명장 · 신공을 탐구하는 생명의 바커 공 팀 피해를 기록하고 필살기로 터뜨립니다. 기본 운영 오래 살아남을 보스를 단골손님으로 맞추세요. 공격으로 기록을 채운 뒤 라운드를 마무리합니다. 단골손님은 사이퍼의 변경됩니다. 행적 우선순위 특성 = 전투 스킬 &gt; 필살기 일반 공격. 속도에 따른 배율과 상시 행적을 열어 주세요. 속도와 적 방어력 감소 속도 +18%. 시 확률 120%로 −16%(2턴), 170 이상이면 별도 −8%(2턴). 부여 장착한 캐릭터는 명중 만일 해당 목표가 함락 상태가 아닐 경우 100%의 확률로 대상을 상태에 빠트린다. 상태의 적은 방어력이 16% 감소. 지속 1턴 +32% 후 100%로 적이 2턴 동안 받는 피해가 증가합니다. 같은 효과는 중첩되지 않습니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1406.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -455,7 +457,7 @@
         <p>팀 피해를 기록하고 필살기로 확정 피해를 터뜨립니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-anaxa/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아낙사" data-search-aliases="" data-search="아낙사 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 지식 약점 부여 바운스 생명은 불태워야 하는 것 추궁할 수 없는 곳을 향해 우주 대사업 오늘도 평화로운 하루 동트기 전 단독 딜러 지식의 바다에 빠진 학자 뭇별 경기장 2명과 연속 스킬 별을 갈망하는 항법사 아집 이즈모 현세와 타카마 신국 천재 메인 별처럼 빛나는 매 고속 서브 밤낮의 경계를 나는 여러 약점을 부여하고 5종에 도달한 적을 치면 추가 스킬을 발동합니다. 기본 운영 필살기로 모든 속성 열어 스킬의 발동 조건을 충족하세요. 더 헤르타와 함께라면 해독을 공급하고, 편성에서는 자신의 치명타 피해 행적을 활용합니다. 행적 우선순위 전투 &gt; 필살기 특성 일반 공격. 동료 수에 따른 효과를 해금하세요. 부여와 에너지·방어력 무시 턴 시작 에너지 +10pt. 자신이 부여한 적 대상 +60%. 명중한 방어력 −12%(2턴). 확률과 후 확률 +12%. 스킬·필살기 +60%(3턴). 140pt 이상 소모 → 포인트 +1pt. 비례한 공격력이 16% 증가. 적이 서로 다른 속성의 1개 보유할 때마다 대상에게 가하는 피해가 8% 증가하며, 최대 7개까지 계산한다 상한 기준 진입 최대치에 따라 증가: 1pt당 0.4% 160pt까지 피해와 +36%, +18%. 다음 공격 +48%.">
+      <a class="doc-card" href="../guides/hsr-anaxa/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아낙사" data-search-aliases="" data-search="아낙사 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 지식 약점 부여 바운스 생명은 불태워야 하는 것 추궁할 수 없는 곳을 향해 우주 대사업 오늘도 평화로운 하루 동트기 전 단독 딜러 지식의 바다에 빠진 학자 뭇별 경기장 2명과 연속 스킬 별을 갈망하는 항법사 아집 이즈모 현세와 타카마 신국 천재 · 메인 별처럼 빛나는 매 고속 서브 밤낮의 경계를 나는 여러 약점을 부여하고 5종에 도달한 적을 치면 추가 스킬을 발동합니다. 기본 운영 필살기로 모든 속성 열어 스킬의 발동 조건을 충족하세요. 더 헤르타와 함께라면 해독을 공급하고, 편성에서는 자신의 치명타 피해 행적을 활용합니다. 행적 우선순위 전투 &gt; 필살기 특성 일반 공격. 동료 수에 따른 효과를 해금하세요. 부여와 에너지·방어력 무시 턴 시작 에너지 +10pt. 자신이 부여한 적 대상 +60%. 명중한 방어력 −12%(2턴). 확률과 후 확률 +12%. 스킬·필살기 +60%(3턴). 140pt 이상 소모 → 포인트 +1pt. 비례한 공격력이 16% 증가. 적이 서로 다른 속성의 1개 보유할 때마다 대상에게 가하는 피해가 8% 증가하며, 최대 7개까지 계산한다 상한 기준 진입 최대치에 따라 증가: 1pt당 0.4% 160pt까지 피해와 +36%, +18%. 다음 공격 +48%.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1405.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -495,7 +497,7 @@
         <p>아군의 광역 공격으로 해독을 쌓고 강화 스킬로 소모합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-the-dahlia/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="달리아" data-search-aliases="" data-search="달리아 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 공허 슈퍼 격파 춤 파트너 강인성 감소 그녀의 불꽃을 잊지 말라 먼 길 끝의 귀로 바람에 흩날리는 거짓말 땀방울처럼 빛나는 결심 휴일의 목욕탕 대모험 지원 곤충 재앙을 잠재우는 철기군 아공간 이상 사물 수용소 결계 회전 밤낮의 경계를 나는 매 겁화 연등의 연마궁 철기군·연마궁 땀방울 방어력 미격파 적에게도 격파를 부여하는 지원입니다. 기본 운영 주 딜러가 행동하기 전 결계를 여세요. 필살기로 영락을 걸고, 파트너의 공격으로 달리아의 추가 공격을 이어갑니다. 행적 우선순위 특성·필살기 &gt; 전투 스킬·일반 공격. 결계·춤 파트너·에너지 행적을 먼저 해금하세요. 특수효과·파트너 피해·약점 부여 시 포인트 특수효과 +60%. 자신과 전투를 시작한 동료(없으면 최고)의 피해 +32%. 약점 → +1pt(필살기당 1회). 특수효과, 적 취약 중첩 특수효과가 60% 증가. 적의 약점이 격파될 100%의 확률로 대상을 타오름 상태에 빠트리고 받는 피해를 18% 증가시킨다, 지속 2턴. 해당 효과는 2스택 가능하다 첫 행동 가속과 속도 +18%. 공격 확률 120%로 −16%(2턴), 170 이상이면 별도 −8%(2턴). 감소로 딜러 화력 장착한 캐릭터는 명중 만일 목표가 함락 상태가 아닐 경우 빠트린다. 상태의 적은 방어력이 16% 감소. 1턴 후 취약과 자기 가하는 피해가 32% 피격된 목표를 같은 유형의 중첩되지 않는다">
+      <a class="doc-card" href="../guides/hsr-the-dahlia/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="달리아" data-search-aliases="" data-search="달리아 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 공허 슈퍼 격파 춤 파트너 강인성 감소 그녀의 불꽃을 잊지 말라 먼 길 끝의 귀로 바람에 흩날리는 거짓말 땀방울처럼 빛나는 결심 휴일의 목욕탕 대모험 지원 곤충 재앙을 잠재우는 철기군 아공간 이상 사물 수용소 결계 회전 밤낮의 경계를 나는 매 생명의 바커 공 철기군·연마궁 겁화 연등의 연마궁 땀방울 방어력 미격파 적에게도 격파를 부여하는 지원입니다. 기본 운영 주 딜러가 행동하기 전 결계를 여세요. 필살기로 영락을 걸고, 파트너의 공격으로 달리아의 추가 공격을 이어갑니다. 행적 우선순위 특성·필살기 &gt; 전투 스킬·일반 공격. 결계·춤 파트너·에너지 행적을 먼저 해금하세요. 특수효과·파트너 피해·약점 부여 시 포인트 특수효과 +60%. 자신과 전투를 시작한 동료(없으면 최고)의 피해 +32%. 약점 → +1pt(필살기당 1회). 특수효과, 적 취약 중첩 특수효과가 60% 증가. 적의 약점이 격파될 100%의 확률로 대상을 타오름 상태에 빠트리고 받는 피해를 18% 증가시킨다, 지속 2턴. 해당 효과는 2스택 가능하다 첫 행동 가속과 속도 +18%. 공격 확률 120%로 −16%(2턴), 170 이상이면 별도 −8%(2턴). 감소로 딜러 화력 장착한 캐릭터는 명중 만일 목표가 함락 상태가 아닐 경우 빠트린다. 상태의 적은 방어력이 16% 감소. 1턴 후 취약과 자기 가하는 피해가 32% 피격된 목표를 같은 유형의 중첩되지 않는다">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1321.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -535,7 +537,7 @@
         <p>딜러와 소환물을 함께 당기고 필살기로 에너지를 충전합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-misha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="미샤" data-search-aliases="" data-search="미샤 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 파멸 빙결 전투 스킬 포인트 바운스 이와 같이 타오르는 여명 어떤 에이언즈의 몰락 비밀 맹세 필살기·전투 지식의 바다에 빠진 학자 회전을 멈춘 살소토 필살기 후 피해 혹한 밀림의 사냥꾼 창공 전선 그라모스 파티가 사용한 포인트로 필살기의 공격 단수를 늘립니다. 기본 운영 동료가 포인트를 사용하면 단수와 에너지가 차오릅니다. 정예 한 명만 남았을 때 공격을 집중하거나, 첫 타격 빙결로 위협적인 적을 멈추세요. 행적 우선순위 = &gt; 특성 일반 공격. 확률을 높이는 행적을 해금하세요. 속도·방어력 무시, 이후 기초 속도 +12, 방어력 18% 무시. 자신의 다음 턴이 시작되기 전까지 +60%. 공격력 중첩과 약점 격파 증가 발동 시 이번 전투에서 공격력이 16% 증가. 해당 효과 최대 중첩수: 4스택. 장착한 캐릭터는 적의 약점을 격파한 가하는 피해가 24% 지속 2턴 증가, 자신보다 HP 비율이 높은 적에게 추가 40% 증가하며, 동시에 현재 백분율이 백분율 이상인 추가로">
+      <a class="doc-card" href="../guides/hsr-misha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="미샤" data-search-aliases="" data-search="미샤 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 파멸 빙결 전투 스킬 포인트 바운스 이와 같이 타오르는 여명 어떤 에이언즈의 몰락 비밀 맹세 과거의 핏자국 필살기·전투 지식의 바다에 빠진 학자 회전을 멈춘 살소토 필살기 후 피해 혹한 밀림의 사냥꾼 창공 전선 그라모스 파티가 사용한 포인트로 필살기의 공격 단수를 늘립니다. 기본 운영 동료가 포인트를 사용하면 단수와 에너지가 차오릅니다. 정예 한 명만 남았을 때 공격을 집중하거나, 첫 타격 빙결로 위협적인 적을 멈추세요. 행적 우선순위 = &gt; 특성 일반 공격. 확률을 높이는 행적을 해금하세요. 속도·방어력 무시, 이후 기초 속도 +12, 방어력 18% 무시. 자신의 다음 턴이 시작되기 전까지 +60%. 공격력 중첩과 약점 격파 증가 발동 시 이번 전투에서 공격력이 16% 증가. 해당 효과 최대 중첩수: 4스택. 장착한 캐릭터는 적의 약점을 격파한 가하는 피해가 24% 지속 2턴 증가, 자신보다 HP 비율이 높은 적에게 추가 40% 증가하며, 동시에 현재 백분율이 백분율 이상인 추가로 치명타 확률 +20% · 스킬과 강화 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1312.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -639,7 +641,7 @@
         <p>사부의 행동으로 충전해 강화 일반 공격을 쓰는 허수 수렵입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-moze/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="맥택" data-search-aliases="" data-search="맥택 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 수렵 추가 공격 사냥감 서브 딜러 고민, 그리고 행복 순수 사유의 세례 논검 별바다 순항 디버프 대상 사수에 잠수한 선구자 질주하는 늑대의 도람 왕조 공격·공격력 2+2 재와 뼈마저 불사르는 대공 들이삭과 동행하는 거너 회전을 멈춘 살소토 피해 구체 공격력 사냥감을 지정하고 아군의 공격을 따라 발동합니다. 기본 운영 가장 오래 남을 적에게 지정하세요. 맥택이 이탈 중 직접 포인트를 만들 수 없으므로 지정 전에 파티의 확보하세요. 행적 우선순위 특성 &gt; 필살기 전투 스킬 일반 공격. 대상이 받는 피해를 높이는 행적을 해금하세요. 피해와 표식의 치명타 지원 확률 +18%, +30%. 공격이 부여한 온순 스택당 아군 +12%(최대 2스택). 디버프와 필살기·추가 시너지 +20%, 적 디버프당 +8%(최대 3스택). 명중 후 +36%·추가 방어력 24% 무시(2턴). 한 대상에 누적 동일한 적을 여러 회 매번 가하는 피해가 16% 증가. 해당 효과 최대 중첩수: 5스택. 목표에 변화가 생길 경우 현재 버프 효과가 해제된다 보강 확률이 장착한 캐릭터는 HP 백분율이 50% 이하인 추가로 처치한 공격력이 40% 지속 2턴">
+      <a class="doc-card" href="../guides/hsr-moze/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="맥택" data-search-aliases="" data-search="맥택 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 수렵 추가 공격 사냥감 서브 딜러 고민, 그리고 행복 순수 사유의 세례 논검 별바다 순항 그 종착지에서 다시 만나자 디버프 대상 사수에 잠수한 선구자 질주하는 늑대의 도람 왕조 공격·공격력 2+2 재와 뼈마저 불사르는 대공 들이삭과 동행하는 거너 회전을 멈춘 살소토 피해 구체 공격력 사냥감을 지정하고 아군의 공격을 따라 발동합니다. 기본 운영 가장 오래 남을 적에게 지정하세요. 맥택이 이탈 중 직접 포인트를 만들 수 없으므로 지정 전에 파티의 확보하세요. 행적 우선순위 특성 &gt; 필살기 전투 스킬 일반 공격. 대상이 받는 피해를 높이는 행적을 해금하세요. 피해와 표식의 치명타 지원 확률 +18%, +30%. 공격이 부여한 온순 스택당 아군 +12%(최대 2스택). 디버프와 필살기·추가 시너지 +20%, 적 디버프당 +8%(최대 3스택). 명중 후 +36%·추가 방어력 24% 무시(2턴). 한 대상에 누적 동일한 적을 여러 회 매번 가하는 피해가 16% 증가. 해당 효과 최대 중첩수: 5스택. 목표에 변화가 생길 경우 현재 버프 효과가 해제된다 보강 확률이 장착한 캐릭터는 HP 백분율이 50% 이하인 추가로 처치한 공격력이 40% 지속 2턴 +40% · 스킬과 강화 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1223.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -647,7 +649,7 @@
         <p>사냥감을 지정하고 아군의 공격을 따라 추가 공격을 발동합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-lingsha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="영사" data-search-aliases="" data-search="영사 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 풍요 격파 치유 추가 공격 오직 향만이 변함없이 등가교환 수술 후의 대화 무엇이 진실인가 내일의 내일이 올 때까지 파티 곤충 재앙을 잠재우는 철기군 아공간 이상 사물 수용소 치유·치명타 지원 태양과 번개의 여전사 겁화 연등의 연마궁 · 매 다수 적 밤낮의 경계를 나는 범용 속도 조율 댄댄댄 5중첩 167 부원으로 전체 치유·해제·화염 강인성 감소를 제공합니다. 기본 운영 전투 스킬로 부원을 불러 행동을 앞당기세요. 직전 필살기를 사용하면 피해 취약을 걸고 부원이 즉시 움직입니다. 행적 우선순위 필살기 &gt; 특성 스킬 일반 공격. 공격력과 특수효과를 연결하는 행적을 해금하세요. 특수효과, 필살기로 적이 받는 증가 특수효과 +60%. 명중 → 취약 +10%(2턴), 자신의 150% 이상이면 +8%. 아군 에너지 턴 시작 시 랜덤으로 현재 백분율이 50% 미만인 다른 아군의 에너지를 16pt 회복 회전 회복효율이 16% 증가하고, 발동 치유량이 24% 특수효과와 후 자기 특수효과가 48% 증가. 후, 장착한 캐릭터는 HP 최대치의 4%+800pt만큼 HP를 치유량·HP 조건 이상일 가하는 피해가 20%">
+      <a class="doc-card" href="../guides/hsr-lingsha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="영사" data-search-aliases="" data-search="영사 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 풍요 격파 치유 추가 공격 오직 향만이 변함없이 등가교환 수술 후의 대화 무엇이 진실인가 내일의 내일이 올 때까지 파티 곤충 재앙을 잠재우는 철기군 아공간 이상 사물 수용소 치유·치명타 지원 태양과 번개의 여전사 겁화 연등의 연마궁 · 매 다수 적 밤낮의 경계를 나는 범용 속도 조율 댄댄댄 5재 167 부원으로 전체 치유·해제·화염 강인성 감소를 제공합니다. 기본 운영 전투 스킬로 부원을 불러 행동을 앞당기세요. 직전 필살기를 사용하면 피해 취약을 걸고 부원이 즉시 움직입니다. 행적 우선순위 필살기 &gt; 특성 스킬 일반 공격. 공격력과 특수효과를 연결하는 행적을 해금하세요. 특수효과, 필살기로 적이 받는 증가 특수효과 +60%. 명중 → 취약 +10%(2턴), 자신의 150% 이상이면 +8%. 아군 에너지 턴 시작 시 랜덤으로 현재 백분율이 50% 미만인 다른 아군의 에너지를 16pt 회복 회전 회복효율이 16% 증가하고, 발동 치유량이 24% 특수효과와 후 자기 특수효과가 48% 증가. 후, 장착한 캐릭터는 HP 최대치의 4%+800pt만큼 HP를 치유량·HP 조건 이상일 가하는 피해가 20%">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1222.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -679,7 +681,7 @@
         <p>훈작과 결계로 적이 받는 피해 및 필살기 피해를 늘립니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-huohuo/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="곽향" data-search-aliases="" data-search="곽향 육성 가이드 붕괴: 스타레일 HSR 캐릭터 풍요 바람 힐러 에너지 정련된 새 빛 섬뜩한 밤 수술 후의 대화 같은 심정 등가교환 내일의 내일이 올 때까지 치명타 파티 지원 태양과 번개의 여전사 부러진 용골 지속 피해 가상공간을 누비는 메신저 흔적을 남기지 않은 과객 불로인의 선주 강화 · 치유·디버프 해제·에너지와 공격력 전투 역할 「나부」 시왕사 견습 판관 5성 바람·풍요. 스킬 → 대상 디버프 해제·대상과 인접 아군 치유. 필살기 자신을 제외한 동료 회복·공격력 증가. 후 스킬·필살기 양명 갱신. 유지 중 턴 시작·필살기 사용 특성 치유·해제 불필요 일반 공격으로 포인트 수급 광추와 유물 광추 「섬뜩한 밤」 / 회복효율용 4성 「수술 대화」 「태양과 여전사」 4세트. 속도·치유 「가상공간을 메신저」·「흔적을 과객」 각 2세트. 「불로인의 선주」 장착자 속도 120 이상 몸통 치유량 보너스 신발 차원 구체 HP% 연결 매듭 회복효율 행적과 부옵션 스킬·특성. 속도·HP% 생존이 필요하면 방어력%·효과 저항. 편성 시작부터 양명이 적용됩니다. 필살기로 양명을 유지하고 공격 빈도가 높은 연계 공격·지속 파티의 에너지를 지원하세요. 추가 치유 1중첩 +12%. HP 비율 최저 곽향에게 치유받은 최대 +12%(2턴). 회전 갱신 +8%(1중첩)~16%(5중첩). 스킬로 팀 5중첩 +20%, 시 모든 +4pt. 시작 50% 미만인 다른 무작위 1명 +16pt. +24%, 현재 이상인 아군의 +20%.">
+      <a class="doc-card" href="../guides/hsr-huohuo/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="곽향" data-search-aliases="" data-search="곽향 육성 가이드 붕괴: 스타레일 HSR 캐릭터 풍요 바람 힐러 에너지 정련된 새 빛 섬뜩한 밤 수술 후의 대화 같은 심정 등가교환 내일의 내일이 올 때까지 치명타 파티 지원 태양과 번개의 여전사 부러진 용골 지속 피해 가상공간을 누비는 메신저 흔적을 남기지 않은 과객 불로인의 선주 고속 · 160+ 사색하는 거목 강화 치유·디버프 해제·에너지와 공격력 전투 역할 「나부」 시왕사 견습 판관 5성 바람·풍요. 스킬 → 대상 디버프 해제·대상과 인접 아군 치유. 필살기 자신을 제외한 동료 회복·공격력 증가. 후 스킬·필살기 양명 갱신. 유지 중 턴 시작·필살기 사용 특성 치유·해제 불필요 일반 공격으로 포인트 수급 광추와 유물 광추 「섬뜩한 밤」 / 회복효율용 4성 「수술 대화」 「태양과 여전사」 4세트. 속도·치유 「가상공간을 메신저」·「흔적을 과객」 각 2세트. 「불로인의 선주」 장착자 속도 120 이상 몸통 치유량 보너스 신발 차원 구체 HP% 연결 매듭 회복효율 행적과 부옵션 스킬·특성. 속도·HP% 생존이 필요하면 방어력%·효과 저항. 편성 시작부터 양명이 적용됩니다. 필살기로 양명을 유지하고 공격 빈도가 높은 연계 공격·지속 파티의 에너지를 지원하세요. 추가 치유 1중첩 +12%. HP 비율 최저 곽향에게 치유받은 최대 +12%(2턴). 회전 갱신 +8%(1중첩)~16%(5중첩). 스킬로 팀 5중첩 +20%, 시 모든 +4pt. 시작 50% 미만인 다른 무작위 1명 +16pt. +24%, 현재 이상인 아군의 +20%.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1217.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -695,7 +697,7 @@
         <p>부담을 공격해 전투 스킬 포인트를 수급하고 한 명의 속도와 공격력을 높입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-xueyi/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="설의" data-search-aliases="" data-search="설의 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 파멸 격파 업보 추가 공격 마음에 새긴 약속 어떤 에이언즈의 몰락 격파·치명타 별처럼 빛나는 천재 도적국 탈리아 슈퍼 지원과 조합 유성을 쫓는 괴도 회전을 멈춘 살소토 곤충 재앙을 잠재우는 철기군 강인성 감소로 업보를 쌓아 공격을 발동합니다. 기본 운영 자신과 아군이 적 강인성을 깎으면서 모으세요. 필살기는 약점 속성을 무시하므로 고강인성 표적의 격파에 사용하세요. 행적 우선순위 전투 스킬 = 특성 &gt; 필살기 일반 공격. 특수효과를 피해 보너스로 전환하는 행적을 해금하세요. 특수효과와 후 치명타 확률 특수효과가 56% 증가. 발동 시 확률이 30% 증가, 지속 2턴 공격력과 증가 이번 전투에서 공격력이 16% 해당 효과 최대 중첩수: 4스택. 장착한 캐릭터는 적의 약점을 격파한 가하는 피해가 24%">
+      <a class="doc-card" href="../guides/hsr-xueyi/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="설의" data-search-aliases="" data-search="설의 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 파멸 격파 업보 추가 공격 마음에 새긴 약속 어떤 에이언즈의 몰락 꿈은 어디로 돌아가야 하는가 이와 같이 타오르는 여명 격파·치명타 별처럼 빛나는 천재 도적국 탈리아 슈퍼 지원과 조합 유성을 쫓는 괴도 회전을 멈춘 살소토 곤충 재앙을 잠재우는 철기군 강인성 감소로 업보를 쌓아 공격을 발동합니다. 기본 운영 자신과 아군이 적 강인성을 깎으면서 모으세요. 필살기는 약점 속성을 무시하므로 고강인성 표적의 격파에 사용하세요. 행적 우선순위 전투 스킬 = 특성 &gt; 필살기 일반 공격. 특수효과를 피해 보너스로 전환하는 행적을 해금하세요. 특수효과와 후 치명타 확률 특수효과가 56% 증가. 발동 시 확률이 30% 증가, 지속 2턴 공격력과 증가 이번 전투에서 공격력이 16% 해당 효과 최대 중첩수: 4스택. 장착한 캐릭터는 적의 약점을 격파한 가하는 피해가 24% 특수효과 +60% · 강화 피해를 준 적은 동안 설의에게 받는 증가하고 속도가 20% 감소합니다. 같은 효과는 중첩되지 않습니다. 속도 +12 방어력 18% 무시 다음 턴 시작까지 60% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1214.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -735,7 +737,7 @@
         <p>연소와 불쇼로 지속 피해를 쌓고 적이 받는 피해를 높입니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-yanqing/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="연경" data-search-aliases="" data-search="연경 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 수렵 빙결 실드 단일 딜러 야경 속에서 논검 침묵만이 별바다 순항 전투 스킬·필살기 지식의 바다에 빠진 학자 창공 전선 그라모스 필살기 후 치명타 피해 혹한 밀림의 사냥꾼 뭇별 경기장 신검합일의 보너스로 적을 공격합니다. 기본 운영 실드를 먼저 두르고 스킬로 신검합일을 유지하세요. 연경이 피해를 받으면 신검합일이 풀립니다. 신검합일 상태에서 필살기를 써 보너스를 챙기세요. 행적 우선순위 스킬 &gt; 특성 일반 공격. 특성은 중 치명타와 추가 공격의 핵심입니다. 속도 100 초과분 → 피해·필살기 확률 +18%. 초과 10마다 공격·스킬 +6%, +12%(최대 6스택). 한 연속 공격 중첩 동일한 여러 회 명중 매번 가하는 피해가 16% 증가. 해당 효과 최대 중첩수: 5스택. 목표에 변화가 생길 경우 현재 버프 효과가 해제된다 적 2기 이하 보강 공격력이 32% 필드 위의 적이 2명 이하일 경우, 확률이 24% 증가 확률과 처치 공격력 장착한 캐릭터는 HP 백분율이 50% 이하인 적에게 추가로 처치한 40% 지속 2턴">
+      <a class="doc-card" href="../guides/hsr-yanqing/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="연경" data-search-aliases="" data-search="연경 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 수렵 빙결 실드 단일 딜러 야경 속에서 논검 침묵만이 별바다 순항 깊게 든 단잠 전투 스킬·필살기 지식의 바다에 빠진 학자 창공 전선 그라모스 필살기 후 치명타 피해 혹한 밀림의 사냥꾼 뭇별 경기장 신검합일의 보너스로 적을 공격합니다. 기본 운영 실드를 먼저 두르고 스킬로 신검합일을 유지하세요. 연경이 피해를 받으면 신검합일이 풀립니다. 신검합일 상태에서 필살기를 써 보너스를 챙기세요. 행적 우선순위 스킬 &gt; 특성 일반 공격. 특성은 중 치명타와 추가 공격의 핵심입니다. 속도 100 초과분 → 피해·필살기 확률 +18%. 초과 10마다 공격·스킬 +6%, +12%(최대 6스택). 한 연속 공격 중첩 동일한 여러 회 명중 매번 가하는 피해가 16% 증가. 해당 효과 최대 중첩수: 5스택. 목표에 변화가 생길 경우 현재 버프 효과가 해제된다 적 2기 이하 보강 공격력이 32% 필드 위의 적이 2명 이하일 경우, 확률이 24% 증가 확률과 처치 공격력 장착한 캐릭터는 HP 백분율이 50% 이하인 적에게 추가로 처치한 40% 지속 2턴 +30% · 조건부 공격이나 스킬이 치명타로 적중하지 않으면 1턴 동안 36% 증가합니다. 3턴에 번 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1209.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -743,7 +745,7 @@
         <p>신검합일의 치명타 보너스로 단일 적을 공격합니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-fu-xuan/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="부현" data-search-aliases="" data-search="부현 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 보존 피해 분담 치명타 확률 제어 저항 그녀는 두 눈을 감았네 승리의 순간 기억의 소재 여생의 첫날 랜도의 선택 내구 눈보라에 맞서는 철위대 장수를 원하는 제자 부러진 용골 팀 공격력 지원 불로인의 선주 궁관진으로 아군 · 치확·제어 제공 궁관진과 HP 전환 횟수 유지 전투 스킬로 궁관진 → 만료 전에 재시전 필살기로 특성 보충. 적의 광역 공격은 여러 아군의 피해가 부현에게 몰림. HP와 방어력을 함께 확보. 행적 순서 스킬 필살기·일반 공격 +24% 회복효율 +12% 자신 감소 전원 +9% 2턴. 웨이브 시작 시 각자 손실 80% 회복. 방어력·효과 명중 피격 증가 후 자신의 턴 종료까지 방어력 추가. 효저 +16% 자가 실드 없이 최대치 32% 2턴(재사용 3턴). 중 받는 −24%. 속성 진입 증가. 같은 유형은 중복 적용되지 않음. −24% 다른 피격을 줄이고 장착자의 보강.">
+      <a class="doc-card" href="../guides/hsr-fu-xuan/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="부현" data-search-aliases="" data-search="부현 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 보존 피해 분담 치명타 확률 제어 저항 그녀는 두 눈을 감았네 승리의 순간 기억의 소재 여생의 첫날 랜도의 선택 내구 장수를 원하는 제자 신공을 탐구하는 명장 부러진 용골 팀 공격력 지원 눈보라에 맞서는 철위대 불로인의 선주 궁관진으로 아군 · 치확·제어 제공 궁관진과 HP 전환 횟수 유지 전투 스킬로 궁관진 → 만료 전에 재시전 필살기로 특성 보충. 적의 광역 공격은 여러 아군의 피해가 부현에게 몰림. HP와 방어력을 함께 확보. 행적 순서 스킬 필살기·일반 공격 +24% 회복효율 +12% 자신 감소 전원 +9% 2턴. 웨이브 시작 시 각자 손실 80% 회복. 방어력·효과 명중 피격 증가 후 자신의 턴 종료까지 방어력 추가. 효저 +16% 자가 실드 없이 최대치 32% 2턴(재사용 3턴). 중 받는 −24%. 속성 진입 증가. 같은 유형은 중복 적용되지 않음. −24% 다른 피격을 줄이고 장착자의 보강.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1208.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -751,7 +753,7 @@
         <p>궁관진으로 아군 피해 분담 · 치확·제어 저항 제공</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-yukong/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="어공" data-search-aliases="" data-search="어공 육성 가이드 붕괴: 스타레일 HSR 캐릭터 허수 화합 치명타 지원 행동 순서 기억 속 모습 맞물린 톱니 아직 전투는 끝나지 않았다 행성과의 만남 딜러 앞 속도 조율 가상공간을 누비는 메신저 고행의 길에 다시 오른 사제 바다에 잠긴 루샤카 피해 꿈의 땅 페나코니 아군 순서에 맞추는 공격력·치명타 활시위 호령을 턴에 맞추기 바로 앞에서 전투 스킬 → 호령이 있는 동안 필살기 뒤따르는 딜러가 공격. 다른 턴 종료로 호령 스택 소모. 6돌은 사용 시 즉시 1스택. 행적 특성·일반 공격 격특 +56% · 후 에너지 +8pt 회복 턴당 1회. 또는 피격 턴마다 회복효율 +10% SP 반환 대상 2회마다 +1. 다음 +30% 1턴. 같은 속성 +24% 장착자와 피해를 주는 아군에게 적용.">
+      <a class="doc-card" href="../guides/hsr-yukong/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="어공" data-search-aliases="" data-search="어공 육성 가이드 붕괴: 스타레일 HSR 캐릭터 허수 화합 치명타 지원 행동 순서 기억 속 모습 맞물린 톱니 아직 전투는 끝나지 않았다 행성과의 만남 과거와 미래 딜러 앞 속도 조율 눈보라에 맞서는 철위대 가상공간을 누비는 메신저 바다에 잠긴 루샤카 피해 고행의 길에 다시 오른 사제 꿈의 땅 페나코니 아군 순서에 맞추는 공격력·치명타 활시위 호령을 턴에 맞추기 바로 앞에서 전투 스킬 → 호령이 있는 동안 필살기 뒤따르는 딜러가 공격. 다른 턴 종료로 호령 스택 소모. 6돌은 사용 시 즉시 1스택. 행적 특성·일반 공격 격특 +56% · 후 에너지 +8pt 회복 턴당 1회. 또는 피격 턴마다 회복효율 +10% SP 반환 대상 2회마다 +1. 다음 +30% 1턴. 같은 속성 +24% 장착자와 피해를 주는 아군에게 적용. 다음에 행동하는 아군의 +32% 어공이 스킬을 쓰면 아군이 1턴 강화됩니다. 직전에 행동하도록 맞춥니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1207.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -759,7 +761,7 @@
         <p>아군 행동 순서에 맞추는 공격력·치명타 지원</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-sushang/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="소상" data-search-aliases="" data-search="소상 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 수렵 격파 딜러 두 번째 생명을 향해 논검 별바다 순항 침묵만이 유성을 쫓는 괴도 도적국 탈리아 치명타 스트리트 격투왕 창공 전선 그라모스 약점 적에게 검세 · 필살기 후 즉시 행동 스킬·필살기·스킬로 구간 사용 격파된 전투 스킬 → 필살기로 추가 스킬. 1돌은 적에 스킬을 써야 SP 반환. 전에 먼저 맞히면 포인트를 소모. 행적 순서 특성 일반 공격 격특 +60% 방어력 무시 20% 150% 이상 속도 +12%. 같은 적 명중당 피해 +16% 최대 5스택 +80%. 대상을 바꾸면 초기화. 치확 처치 시 공격력 +40% HP 50% 이하 +16%. 증가 2턴. +32% +24% 치확은 필드의 2기 조건.">
+      <a class="doc-card" href="../guides/hsr-sushang/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="소상" data-search-aliases="" data-search="소상 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 수렵 격파 딜러 두 번째 생명을 향해 논검 별바다 순항 침묵만이 깊게 든 단잠 유성을 쫓는 괴도 도적국 탈리아 치명타 지식의 바다에 빠진 학자 뭇별 경기장 약점 적에게 검세 · 필살기 후 즉시 행동 스킬·필살기·스킬로 구간 사용 격파된 전투 스킬 → 필살기로 추가 스킬. 1돌은 적에 스킬을 써야 SP 반환. 전에 먼저 맞히면 포인트를 소모. 행적 순서 특성 일반 공격 격특 +60% 방어력 무시 20% 150% 이상 속도 +12%. 같은 적 명중당 피해 +16% 최대 5스택 +80%. 대상을 바꾸면 초기화. 치확 처치 시 공격력 +40% HP 50% 이하 +16%. 증가 2턴. +32% +24% 치확은 필드의 2기 조건. +30% 조건부 확률 공격이나 스킬이 치명타로 적중하지 않으면 1턴 동안 확률이 36% 증가합니다. 3턴에 한 번 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1206.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -783,7 +785,7 @@
         <p>신군 중심 번개 추가 공격 · 기연 성혼으로 최대 30단</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-luocha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="나찰" data-search-aliases="" data-search="나찰 육성 가이드 붕괴: 스타레일 HSR 캐릭터 허수 풍요 치유 정화 적 강화 해제 관의 울림 알맞은 타이밍 등가교환 내일의 내일이 올 때까지 증식 치유로 치피 지원 태양과 번개의 여전사 바다에 잠긴 루샤카 포인트 수급·치유 흔적을 남기지 않은 과객 부러진 용골 자동 단일 · 결계에서 아군 공격으로 회복 결계를 펴고 일반 SP 수급 스킬·필살기로 백화의 순간 중첩 → 2중첩 결계 중 회복. 대상 HP 50% 이하에서 스킬의 대기시간 확인. 필살기는 모든 적의 버프 1개 해제. 행적 순서 특성·전투 스킬 필살기·일반 공격 공격력 +24% 필살기로 팀 속도 +12 공격이 맞힌 적마다 에너지 +3pt(공격당 최대 3회). 증가 1턴. 효저 +32% 효과 저항 비례 치유량 효저의 45%만큼 증가, +27%로 60% 조건. 턴 시작 시 동료 +16pt 현재 미만인 다른 임의의 1명. 피해 +20% 이상인 아군에게 증가. 행동 게이지 다음 행동을 앞당겨 빈도">
+      <a class="doc-card" href="../guides/hsr-luocha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="나찰" data-search-aliases="" data-search="나찰 육성 가이드 붕괴: 스타레일 HSR 캐릭터 허수 풍요 치유 정화 적 강화 해제 관의 울림 알맞은 타이밍 등가교환 내일의 내일이 올 때까지 증식 치유로 치피 지원 태양과 번개의 여전사 사색하는 거목 포인트 수급·치유 흔적을 남기지 않은 과객 부러진 용골 자동 단일 · 결계에서 아군 공격으로 회복 결계를 펴고 일반 SP 수급 스킬·필살기로 백화의 순간 중첩 → 2중첩 결계 중 회복. 대상 HP 50% 이하에서 스킬의 대기시간 확인. 필살기는 모든 적의 버프 1개 해제. 행적 순서 특성·전투 스킬 필살기·일반 공격 공격력 +24% 필살기로 팀 속도 +12 공격이 맞힌 적마다 에너지 +3pt(공격당 최대 3회). 증가 1턴. 효저 +32% 효과 저항 비례 치유량 효저의 45%만큼 증가, +27%로 60% 조건. 턴 시작 시 동료 +16pt 현재 미만인 다른 임의의 1명. 피해 +20% 이상인 아군에게 증가. 행동 게이지 다음 행동을 앞당겨 빈도">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1203.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -815,7 +817,7 @@
         <p>부채 증명으로 추가 공격 취약 · 복순이 추가 공격</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-luka/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="루카" data-search-aliases="" data-search="루카 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 공허 열상 지속 피해 격파 바람에 흩날리는 거짓말 필요한 건 기다림뿐 밤 인사와 잠든 얼굴 사냥감의 시선 땀방울처럼 빛나는 결심 기폭 깊은 감옥에 수감된 죄수 즐거움에 취한 바다의 일각 유성을 쫓는 괴도 도적국 탈리아 · 꿈을 조작하는 시계공 공격력 중심 공개 공략 스트리트 격투왕 우주 봉인 정거장 단일 약점 열상과 투지를 함께 준비 전투 스킬로 → 투지 2스택 확보 강화 일반 공격으로 기폭. 필살기 취약을 치기 직전에 적용. 약점이 있으면 2돌 스킬 수급 활용. 행적 순서 특성 공격 속도 +18% 시 방깎 망연 방어력 −16% 170에서 도난 −8% 추가. 기본 확률 120%, 2턴. 상태별 최근 부여 효과 공격당 +4.8% 감전 추가 +24%. 3스택까지. 적중 100%, 60% 1턴. 디버프당 본인 +24% 대상 디버프 최대 3개 +72%. 피해에 명중 +40% +48% 목표와 피해를 보강. 함락 없는 적에게">
+      <a class="doc-card" href="../guides/hsr-luka/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="루카" data-search-aliases="" data-search="루카 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 공허 열상 지속 피해 격파 바람에 흩날리는 거짓말 필요한 건 기다림뿐 밤 인사와 잠든 얼굴 사냥감의 시선 땀방울처럼 빛나는 결심 기폭 깊은 감옥에 수감된 죄수 즐거움에 취한 바다의 일각 유성을 쫓는 괴도 도적국 탈리아 · 꿈을 조작하는 시계공 격투왕 공격력 집중 스트리트 우주 봉인 정거장 단일 약점 열상과 투지를 함께 준비 전투 스킬로 → 투지 2스택 확보 강화 일반 공격으로 기폭. 필살기 취약을 치기 직전에 적용. 약점이 있으면 2돌 스킬 수급 활용. 행적 순서 특성 공격 속도 +18% 시 방깎 망연 방어력 −16% 170에서 도난 −8% 추가. 기본 확률 120%, 2턴. 상태별 최근 부여 효과 공격당 +4.8% 감전 추가 +24%. 3스택까지. 적중 100%, 60% 1턴. 디버프당 본인 +24% 대상 디버프 최대 3개 +72%. 피해에 명중 +40% +48% 목표와 피해를 보강. 함락 없는 적에게">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1111.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -831,7 +833,7 @@
         <p>파티 정화·치유 · 보존·파멸 대상 피격 확률 증가</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-hook/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="후크" data-search-aliases="" data-search="후크 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 파멸 연소 메인 딜러 어떤 에이언즈의 몰락 멍! 산책 시간! 비밀 맹세 과거의 핏자국 연소·디버프 사수에 잠수한 선구자 창공 전선 그라모스 필살기 뒤 강화 스킬 지식의 바다에 빠진 학자 뭇별 경기장 부여 후 전투 스킬로 확산 공격 연소를 먼저 적용하기 → 적을 공격하며 특성 에너지 수급 필살기로 다음 강화. 인접 적이 있을 때 광역 처리. 4돌은 전파. 행적 순서 일반 공격마다 공격력 +16% 4스택 최대 +64%. 자신이 약점 격파 시 피해 +24% 2턴. +20% · 연소·열상 적 +32% 증가는 또는 열상 상태의 적에게 적용. 지속 포함. 상시 +40% 저HP 추가 적의 HP 비율이 장착자 이상이면 추가. 치확 스킬·필살기 증가 대상은 스킬과 필살기.">
+      <a class="doc-card" href="../guides/hsr-hook/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="후크" data-search-aliases="" data-search="후크 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 파멸 연소 메인 딜러 어떤 에이언즈의 몰락 멍! 산책 시간! 비밀 맹세 과거의 핏자국 대체할 수 없는 것 연소·디버프 사수에 잠수한 선구자 창공 전선 그라모스 필살기 뒤 강화 스킬 지식의 바다에 빠진 학자 뭇별 경기장 부여 후 전투 스킬로 확산 공격 연소를 먼저 적용하기 → 적을 공격하며 특성 에너지 수급 필살기로 다음 강화. 인접 적이 있을 때 광역 처리. 4돌은 전파. 행적 순서 일반 공격마다 공격력 +16% 4스택 최대 +64%. 자신이 약점 격파 시 피해 +24% 2턴. +20% · 연소·열상 적 +32% 증가는 또는 열상 상태의 적에게 적용. 지속 포함. 상시 +40% 저HP 추가 적의 HP 비율이 장착자 이상이면 추가. 치확 스킬·필살기 증가 대상은 스킬과 필살기. 피격 처치 회복 공격력의 8%만큼 HP를 회복하고 턴 종료까지 피해가 24% 증가합니다. 턴마다 한 번만 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1109.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -863,7 +865,7 @@
         <p>광역 방어력 감소 · 전투 스킬 적 버프 해제</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-natasha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="나타샤" data-search-aliases="" data-search="나타샤 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 풍요 치유 정화 섬뜩한 밤 수술 후의 대화 알맞은 타이밍 등가교환 증식 광역 치유·가속 태양과 번개의 여전사 불로인의 선주 첫 턴 SP 흔적을 남기지 않은 과객 부러진 용골 필살기 전원 회복 · 전투 스킬 단일 피해 직후 한꺼번에 평소 일반 공격으로 확보 → 위험한 디버프는 스킬로 팀 필살기. 승급 2단계 행적 선해금. 지속 치유는 대상 턴에 발동. 순서 특성 공격 회복효율 +12% 아군 최저 HP 비율 10% 회복. 공격력 +2.4%, 최대 2턴. +16% 치유량 +24% 이외의 치유에는 광추 증가가 적용되지 않음. 효저 +32% 효과 저항 비례 효저의 45%만큼 증가, +27%로 60% 조건. 시작 시 동료 에너지 +16pt 현재 50% 미만인 다른 중 임의의 1명. 행동 게이지 +20% 다음 행동을 앞당겨 수급 빈도 증가.">
+      <a class="doc-card" href="../guides/hsr-natasha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="나타샤" data-search-aliases="" data-search="나타샤 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 풍요 치유 정화 섬뜩한 밤 수술 후의 대화 알맞은 타이밍 등가교환 증식 광역 치유·가속 태양과 번개의 여전사 사색하는 거목 첫 턴 SP 흔적을 남기지 않은 과객 부러진 용골 필살기 전원 회복 · 전투 스킬 단일 피해 직후 한꺼번에 평소 일반 공격으로 확보 → 위험한 디버프는 스킬로 팀 필살기. 승급 2단계 행적 선해금. 지속 치유는 대상 턴에 발동. 순서 특성 공격 회복효율 +12% 아군 최저 HP 비율 10% 회복. 공격력 +2.4%, 최대 2턴. +16% 치유량 +24% 이외의 치유에는 광추 증가가 적용되지 않음. 효저 +32% 효과 저항 비례 효저의 45%만큼 증가, +27%로 60% 조건. 시작 시 동료 에너지 +16pt 현재 50% 미만인 다른 중 임의의 1명. 행동 게이지 +20% 다음 행동을 앞당겨 수급 빈도 증가.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1105.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -887,7 +889,7 @@
         <p>감전 유지 광역 딜러 · 더 헤르타 지원용 빠른 필살기</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-seele/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="제레" data-search-aliases="" data-search="제레 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 수렵 정련된 새 빛 메인 딜러 재현 야경 속에서 이상이 불타는 지옥 별바다 순항 그 종착지에서 다시 만나자 연속 스킬·필살기 별을 갈망하는 항법사 아집 뭇별 경기장 약점 별처럼 빛나는 천재 창공 전선 그라모스 · 명함전광 처치 후 보너스 턴 체력 50% 이하 적 추격 대상을 먼저 정하기 약한 적을 처치해 턴과 증폭 확보 → 중 주 대상에게 필살기. 동료 공격 HP 적에게 SP·에너지 변화 없는 자동 스킬 1회. 시작 시 횟수 초기화. 행적 순서 전투 특성·필살기 일반 치확 +18% 속도 비례 피해 100 초과 10마다 공격·스킬 +6% 필살기 치피 +12%, 최대 6스택. +16% 스킬마다 공격력 +10% 스킬로 4스택. 진입 파티 SP 최대치 6pt 이상이면 +40% 추가. 6 이상인 편성에서 조건 활성. 추가 +16%. 증가 2턴. 스킬과 피해에 적용.">
+      <a class="doc-card" href="../guides/hsr-seele/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="제레" data-search-aliases="" data-search="제레 육성 가이드 붕괴: 스타레일 HSR 캐릭터 양자 수렵 정련된 새 빛 메인 딜러 재현 야경 속에서 이상이 불타는 지옥 별바다 순항 그 종착지에서 다시 만나자 논검 연속 스킬·필살기 별을 갈망하는 항법사 아집 뭇별 경기장 약점 별처럼 빛나는 천재 창공 전선 그라모스 · 처치 후 보너스 턴 체력 50% 이하 적 추격 대상을 먼저 정하기 약한 적을 처치해 턴과 증폭 확보 → 중 주 대상에게 필살기. 동료 공격 HP 적에게 SP·에너지 변화 없는 자동 스킬 1회. 시작 시 횟수 초기화. 행적 순서 전투 특성·필살기 일반 치확 +18% 속도 비례 피해 100 초과 10마다 공격·스킬 +6% 필살기 치피 +12%, 최대 6스택. +16% 스킬마다 공격력 +10% 스킬로 4스택. 진입 파티 SP 최대치 6pt 이상이면 +40% 추가. 6 이상인 편성에서 조건 활성. 추가 +16%. 증가 2턴. 스킬과 피해에 적용. 같은 명중하면 명중할 때마다 피해가 16%씩 5회 증가합니다. 바꾸면 중첩이 사라집니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1102.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -911,7 +913,7 @@
         <p>스킬 포인트를 모아 한 턴에 연속 사용하는 양자 딜러</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-saber/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="세이버" data-search-aliases="" data-search="세이버 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 파멸 메인 딜러 필살기 에너지 보답 없는 왕관 보이는 것이 곧 나 어떤 에이언즈의 몰락 이와 같이 타오르는 여명 과거의 핏자국 집중 거친 파도를 헤치는 선장 우주 생명과학연구원 스킬·필살기 대안 지식의 바다에 빠진 학자 회전을 멈춘 살소토 · 연구원 명함전광 길가메시 선데이 노심 공명·300pt 에너지로 대형 광역 공명과 아군 맞추기 필살기로 공명 누적 → 전투 스킬로 수급 필살기·강화 일반 공격. 공명을 소모해 최대치를 채울 수 있을 때 스킬 강화. 승급 행적으로 초과 보존. 행적 순서 공격·특성 치피 +36% 후 공격력 +40% 2턴. 최대치 300 이상 10% 고정 회복·공격력 추가. +18% 회복효율 +10% 1pt당 피해 +0.2%(최대 72%). 시작과 사용 팀 +24% 3턴. 공격마다 +16% 4스택 최대 +64%. 자신이 약점 격파 시 기초 속도 +12 방어력 무시 18% 자신의 다음 턴 시작 전까지 +60%. 치확 +20% 증가 대상은 스킬과 필살기.">
+      <a class="doc-card" href="../guides/hsr-saber/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="세이버" data-search-aliases="" data-search="세이버 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 파멸 메인 딜러 필살기 에너지 보답 없는 왕관 보이는 것이 곧 나 어떤 에이언즈의 몰락 이와 같이 타오르는 여명 과거의 핏자국 집중 거친 파도를 헤치는 선장 우주 생명과학연구원 스킬·필살기 대안 지식의 바다에 빠진 학자 회전을 멈춘 살소토 · 연구원 길가메시 선데이 노심 공명·300pt 에너지로 대형 광역 공명과 아군 맞추기 필살기로 공명 누적 → 전투 스킬로 수급 필살기·강화 일반 공격. 공명을 소모해 최대치를 채울 수 있을 때 스킬 강화. 승급 행적으로 초과 보존. 행적 순서 공격·특성 치피 +36% 후 공격력 +40% 2턴. 최대치 300 이상 10% 고정 회복·공격력 추가. +18% 회복효율 +10% 1pt당 피해 +0.2%(최대 72%). 시작과 사용 팀 +24% 3턴. 공격마다 +16% 4스택 최대 +64%. 자신이 약점 격파 시 기초 속도 +12 방어력 무시 18% 자신의 다음 턴 시작 전까지 +60%. 치확 +20% 증가 대상은 스킬과 필살기.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1014.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -927,7 +929,7 @@
         <p>적 HP 50% 도달로 광역 추가 공격을 연쇄하는 얼음 딜러</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-asta/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아스타" data-search-aliases="" data-search="아스타 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 화합 속도 공격력 지원 댄스! 맞물린 톱니 아직 전투는 끝나지 않았다 행성과의 만남 파티 가속 가상공간을 누비는 메신저 생명의 바커 공 딜러 꿈의 땅 페나코니 전원 증가 · 충전 스택으로 다른 적을 맞혀 충전하기 가능하면 약점 대상으로 전투 스킬 → 중첩 행동 전 필살기. 서로 적 1기당 1스택 적은 추가. 두 번째 턴부터 감소. 행적 순서 특성·필살기 일반 공격 필살기 게이지 +24% 딜러가 다시 행동해야 하는 타이밍에 사용. 또는 피격 에너지 +8pt 턴마다 1회. 회복효율 +10% SP 반환 아군 대상 2회마다 +1. 후 다음 피해 +30% 1턴. 같은 속성 장착자와 피해를 주는 아군에게 적용.">
+      <a class="doc-card" href="../guides/hsr-asta/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아스타" data-search-aliases="" data-search="아스타 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 화합 속도 공격력 지원 댄스! 맞물린 톱니 아직 전투는 끝나지 않았다 행성과의 만남 기억 속 모습 파티 가속 가상공간을 누비는 메신저 생명의 바커 공 딜러 꿈의 땅 페나코니 전원 증가 · 충전 스택으로 다른 적을 맞혀 충전하기 가능하면 약점 대상으로 전투 스킬 → 중첩 행동 전 필살기. 서로 적 1기당 1스택 적은 추가. 두 번째 턴부터 감소. 행적 순서 특성·필살기 일반 공격 필살기 게이지 +24% 딜러가 다시 행동해야 하는 타이밍에 사용. 또는 피격 에너지 +8pt 턴마다 1회. 회복효율 +10% SP 반환 아군 대상 2회마다 +1. 후 다음 피해 +30% 1턴. 같은 속성 장착자와 피해를 주는 아군에게 적용. 격파 특수효과 +56% 회복 에너지를 8pt 회복합니다. 한 번만 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1009.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -935,7 +937,7 @@
         <p>전원 속도 증가 · 충전 스택으로 공격력 지원</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-arlan/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아를란" data-search-aliases="" data-search="아를란 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 파멸 HP 소모 메인 딜러 어떤 에이언즈의 몰락 닿을 수 없는 저편 비밀 맹세 과거의 핏자국 스킬·필살기 지식의 바다에 빠진 학자 뭇별 경기장 치확 장수를 원하는 제자 창공 전선 그라모스 · 공격력 구체 HP를 소모해 SP 없이 공격하는 실드로 낮은 유지 실드 확보 → 전투 스킬로 특성으로 잃은 비례 피해 확보. 실드가 유지되는 동안 HP에서 공격. 성혼 6은 50% 이하에서 필살기 확산 강화. 행적 순서 스킬 필살기·특성 일반 공격 공격마다 +16% 4스택 최대 +64%. 자신이 약점 격파 시 +24% 2턴. 치확·HP 최대치 +18% 피격·HP 다음 +24%. 상시 +40% 저HP 추가 적의 비율이 장착자 이상이면 추가. +20% 증가 대상은 스킬과 필살기.">
+      <a class="doc-card" href="../guides/hsr-arlan/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아를란" data-search-aliases="" data-search="아를란 육성 가이드 붕괴: 스타레일 HSR 캐릭터 번개 파멸 HP 소모 메인 딜러 어떤 에이언즈의 몰락 닿을 수 없는 저편 비밀 맹세 과거의 핏자국 대체할 것 스킬·필살기 지식의 바다에 빠진 학자 뭇별 경기장 치확 장수를 원하는 제자 창공 전선 그라모스 · 공격력 구체 HP를 소모해 SP 없이 공격하는 실드로 낮은 유지 실드 확보 → 전투 스킬로 특성으로 잃은 비례 피해 확보. 실드가 유지되는 동안 HP에서 공격. 성혼 6은 50% 이하에서 필살기 확산 강화. 행적 순서 스킬 필살기·특성 일반 공격 공격마다 +16% 4스택 최대 +64%. 자신이 약점 격파 시 +24% 2턴. 치확·HP 최대치 +18% 피격·HP 다음 +24%. 상시 +40% 저HP 추가 적의 비율이 장착자 이상이면 추가. +20% 증가 대상은 스킬과 필살기. 피격 또는 처치 회복 적 공격력의 8%만큼 회복하고 턴 종료까지 피해가 24% 증가합니다. 턴마다 한 번만 발동합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1008.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -975,7 +977,7 @@
         <p>동료의 약점 격파를 추가 공격으로 잇는 화염 광역 딜러</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-dan-heng/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="단항" data-search-aliases="" data-search="단항 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 수렵 메인 딜러 감속 야경 속에서 논검 별바다 순항 침묵만이 감속·디버프 사수에 잠수한 선구자 뭇별 경기장 스킬·필살기 지식의 바다에 빠진 학자 창공 전선 그라모스 뒤 필살기로 마무리하는 단일 감속과 저항 관통 맞추기 전투 스킬 치명타로 → 아군 버프를 받은 적에게 필살기. 특성은 단항이 스킬의 목표가 되면 다음 공격에 적용. 일반 공격으로 먼저 소모하지 않도록 순서 조정. 행적 특성 공격 치확 +18% · 속도 비례 피해 100 초과 10마다 공격·스킬 +6% 필살기 치피 +12%, 최대 6스택. 같은 적 명중당 +16% 5스택 +80%. 대상을 바꾸면 초기화. 여러 타격의 스킬로 중첩. 처치 시 공격력 +40% HP 50% 이하 추가 +16%. 증가 2턴. +32% +24% 치확은 필드의 2기 조건.">
+      <a class="doc-card" href="../guides/hsr-dan-heng/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="단항" data-search-aliases="" data-search="단항 육성 가이드 붕괴: 스타레일 HSR 캐릭터 바람 수렵 메인 딜러 감속 야경 속에서 논검 별바다 순항 침묵만이 감속·디버프 사수에 잠수한 선구자 뭇별 경기장 스킬·필살기 지식의 바다에 빠진 학자 창공 전선 그라모스 매 · 정거장 밤낮의 경계를 나는 우주 봉인 뒤 필살기로 마무리하는 단일 감속과 저항 관통 맞추기 전투 스킬 치명타로 → 아군 버프를 받은 적에게 필살기. 특성은 단항이 스킬의 목표가 되면 다음 공격에 적용. 일반 공격으로 먼저 소모하지 않도록 순서 조정. 행적 특성 공격 치확 +18% 속도 비례 피해 100 초과 10마다 공격·스킬 +6% 필살기 치피 +12%, 최대 6스택. 같은 적 명중당 +16% 5스택 +80%. 대상을 바꾸면 초기화. 여러 타격의 스킬로 중첩. 처치 시 공격력 +40% HP 50% 이하 추가 +16%. 증가 2턴. +32% +24% 치확은 필드의 2기 조건.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1002.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -983,7 +985,7 @@
         <p>감속 뒤 필살기로 마무리하는 단일 바람 딜러</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-march-7th/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="Mar. 7th" data-search-aliases="" data-search="Mar. 7th 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 보존 실드 빙결 추가 공격 언제나 여정이 평탄하기를 불공평한 운명 여생의 첫날 승리의 순간 실드와 치피 지원 별빛에 숨은 은둔자 부러진 용골 집중 보호 정토 교황의 팔라딘 축성가의 벨로보그 단일 실드·정화 · 광역 빙결과 반격 대상을 먼저 정하기 전투 스킬로 피격 위험이 큰 아군 → 시 반격. 대상 HP 30% 이상이면 확률 증가. 승급 2단계 해금 후 디버프 1개 해제. 행적 순서 스킬 필살기·특성 일반 정화와 지속 시간 행적부터 해금. 실드량 +24% 피해 +20% 아군이 실드를 보유하는 동안 실드가 걸린 아군만 방어력 +40% 취약 제공 본인 2턴. 적중 기본 100%, 적 받는 +10% 특성 반격으로 부여. 팀 속성 저항 +12% 진입 같은 유형은 중복 적용되지 않음. 방어력·효과 명중 증가 자신의 턴 종료까지 추가.">
+      <a class="doc-card" href="../guides/hsr-march-7th/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="Mar. 7th" data-search-aliases="" data-search="Mar. 7th 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 보존 실드 빙결 추가 공격 언제나 여정이 평탄하기를 불공평한 운명 여생의 첫날 승리의 순간 기억의 소재 실드와 치피 지원 별빛에 숨은 은둔자 부러진 용골 집중 보호 정토 교황의 팔라딘 축성가의 벨로보그 단일 실드·정화 · 광역 빙결과 반격 대상을 먼저 정하기 전투 스킬로 피격 위험이 큰 아군 → 시 반격. 대상 HP 30% 이상이면 확률 증가. 승급 2단계 해금 후 디버프 1개 해제. 행적 순서 스킬 필살기·특성 일반 정화와 지속 시간 행적부터 해금. 실드량 +24% 피해 +20% 아군이 실드를 보유하는 동안 실드가 걸린 아군만 방어력 +40% 취약 제공 본인 2턴. 적중 기본 100%, 적 받는 +10% 특성 반격으로 부여. 팀 속성 저항 +12% 진입 같은 유형은 중복 적용되지 않음. 방어력·효과 명중 증가 자신의 턴 종료까지 추가. 효과 +16% 없이 피격되면 최대 HP의 32%만큼 2턴 얻습니다. 3턴에 한 번 발동하며 있으면 피해가 24% 감소합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1001.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -999,7 +1001,7 @@
         <p>필살기 단일 치피·제어 해제 → 대상 환락 스킬 즉시 발동</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-trailblazer-remembrance/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(기억)" data-search-aliases="" data-search="개척자(기억) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 기억 정령 이 순간처럼 영원한 사랑 핑크빛 내일을 향해 기억은 영원히 막을 내리지 않는다 불타는 그림자 기본 세팅 천지를 재창조한 구세주 영원의 땅 앰포리어스 조건별 대안 밤낮의 경계를 나는 매 생명의 바커 공 카스토리스 · 습골지 고요한 속도 2+2 가상공간을 누비는 메신저 태양과 번개의 여전사 미미 충전 → 동료 즉시 행동 미미의 응원 확정 피해 운영 전투 스킬로 미미를 소환하고 아군 에너지 획득으로 충전. 응원을 주 딜러 전에 사용. 행적 순서 스킬 특성 필살기·전투 스킬·일반 공격. 승급 2단계 최초 우선. 속도·치명타 지원 다른 캐릭터가 사용하지 않을 때. 보상 팀 강화 일반 공격형 보조 및 지원. 헤르타 상점 뒤 증가. 첫 소환 SP와 초반 충전에 집중할">
+      <a class="doc-card" href="../guides/hsr-trailblazer-remembrance/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(기억)" data-search-aliases="" data-search="개척자(기억) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 얼음 기억 정령 이 순간처럼 영원한 사랑 핑크빛 내일을 향해 기억은 영원히 막을 내리지 않는다 불타는 그림자 찰나에 결정되는 승리 기본 세팅 천지를 재창조한 구세주 영원의 땅 앰포리어스 조건별 대안 밤낮의 경계를 나는 매 생명의 바커 공 카스토리스 · 습골지 고요한 속도 2+2 가상공간을 누비는 메신저 태양과 번개의 여전사 미미 충전 → 동료 즉시 행동 미미의 응원 확정 피해 운영 전투 스킬로 미미를 소환하고 아군 에너지 획득으로 충전. 응원을 주 딜러 전에 사용. 행적 순서 스킬 특성 필살기·전투 스킬·일반 공격. 승급 2단계 최초 우선. 속도·치명타 지원 다른 캐릭터가 사용하지 않을 때. 보상 팀 강화 일반 공격형 보조 및 지원. 헤르타 상점 뒤 증가. 첫 소환 SP와 초반 충전에 집중할 치명타 +24% 파티 정령이 아군에게 스킬을 쓰면 3턴 동안 모든 아군의 피해가 16% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/8008.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1007,7 +1009,7 @@
         <p>미미 충전 → 동료 즉시 행동 · 미미의 응원 확정 피해</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-trailblazer-harmony/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(화합)" data-search-aliases="" data-search="개척자(화합) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 허수 화합 격파 거울 속 지난날의 나 댄스! 기억 모습 맞물린 톱니 기본 세팅 꿈을 조작하는 시계공 아공간 이상 사물 수용소 조건별 대안 유성을 쫓는 괴도 겁화 연등의 연마궁 · 탈리아 도적국 댄스 파트너 부여 → 약점 적 공격으로 슈퍼 운영 전에 필살기로 부여. 약점인 적은 바운스 스킬로 강인성 감소. 이후 딜러 공격 연결. 행적 순서 필살기 특성 전투 스킬 일반 공격. 승급 2단계 수에 따른 배율과 6단계 행동 지연. 특수효과 +60% 팀 피해·SP 및 웨이브 에너지 제공. 아군 게이지 +24% 창에 행동을 추가할 때. +56% +8 격특·필살기 순환을 모두 보강. 공격·피격 시 8pt 턴당 1회, 저비용 선택.">
+      <a class="doc-card" href="../guides/hsr-trailblazer-harmony/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(화합)" data-search-aliases="" data-search="개척자(화합) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 허수 화합 격파 거울 속 지난날의 나 댄스! 기억 모습 맞물린 톱니 바람을 쫓을 때 기본 세팅 꿈을 조작하는 시계공 아공간 이상 사물 수용소 조건별 대안 유성을 쫓는 괴도 겁화 연등의 연마궁 · 탈리아 도적국 댄스 파트너 부여 → 약점 적 공격으로 슈퍼 운영 전에 필살기로 부여. 약점인 적은 바운스 스킬로 강인성 감소. 이후 딜러 공격 연결. 행적 순서 필살기 특성 전투 스킬 일반 공격. 승급 2단계 수에 따른 배율과 6단계 행동 지연. 특수효과 +60% 팀 피해·SP 및 웨이브 에너지 제공. 아군 게이지 +24% 창에 행동을 추가할 때. +56% +8 격특·필살기 순환을 모두 보강. 공격·피격 시 8pt 턴당 1회, 저비용 선택. 파티 피해 전투에 진입하면 모든 아군에게 적용됩니다. 같은 효과는 중첩되지 않습니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/8006.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1015,7 +1017,7 @@
         <p>댄스 파트너 부여 → 약점 격파 적 공격으로 슈퍼 격파</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-trailblazer-preservation/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(보존)" data-search-aliases="" data-search="개척자(보존) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 보존 집중 지원 승리의 순간 랜도의 선택 기억의 소재 우주 시장 동향 기본 세팅 정토 교황의 팔라딘 부러진 용골 조건별 대안 불로인의 선주 은둔자 · 벨로보그 별빛에 숨은 축성가의 도발로 단일 공격 유도 행동마다 팀 실드 갱신 운영 돌진·단일 표적 보스 전에 도발. 일반 공격으로 SP·실드 갱신, 위험할 때 필살기로 재적용. 행적 순서 필살기 → 특성 전투 스킬. 생존 우선 시 특성과 승급 2단계의 받는 피해 감소 먼저. 방어력·효과 명중 +24% 피격 가능성을 올리고 후 방어력 추가. 가능성 증가 −24% 도발과 탱킹 중심. 효과 저항 +16% 자신의 실드와 감소. 100% 확률 연소 아케론 자원에 연동. 명중과 적 저항을 확인.">
+      <a class="doc-card" href="../guides/hsr-trailblazer-preservation/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(보존)" data-search-aliases="" data-search="개척자(보존) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 화염 보존 집중 지원 승리의 순간 랜도의 선택 기억의 소재 우주 시장 동향 언제나 여정이 평탄하기를 기본 세팅 정토 교황의 팔라딘 부러진 용골 조건별 대안 불로인의 선주 은둔자 · 벨로보그 별빛에 숨은 축성가의 도발로 단일 공격 유도 행동마다 팀 실드 갱신 운영 돌진·단일 표적 보스 전에 도발. 일반 공격으로 SP·실드 갱신, 위험할 때 필살기로 재적용. 행적 순서 필살기 → 특성 전투 스킬. 생존 우선 시 특성과 승급 2단계의 받는 피해 감소 먼저. 방어력·효과 명중 +24% 피격 가능성을 올리고 후 방어력 추가. 가능성 증가 −24% 도발과 탱킹 중심. 효과 저항 +16% 자신의 실드와 감소. 100% 확률 연소 아케론 자원에 연동. 명중과 적 저항을 확인. 실드량 보유 아군 강화 실드를 보유한 아군이 가하는 피해가 20% 증가합니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/8004.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1023,7 +1025,7 @@
         <p>도발로 단일 공격 유도 · 행동마다 팀 실드 갱신</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-trailblazer-destruction/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(파멸)" data-search-aliases="" data-search="개척자(파멸) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 파멸 집중 지원 어떤 에이언즈의 몰락 비밀 맹세 마음에 새긴 약속 기본 세팅 지식의 바다에 빠진 학자 뭇별 경기장 조건별 대안 스트리트 격투왕 창공 전선 그라모스 · 정거장 우주 봉인 약점 격파로 특성 공격력 필살기 단일/확산 분기 운영 단일 적에는 필살기, 적이 밀집하면 확산 필살기와 전투 스킬. 특성을 쌓는다. 행적 순서 스킬 → 일반 공격. 승급 6단계 피해 먼저. 헤르타 상점 중첩 공격당 +16%, 최대 4스택. +40% 착용자보다 HP 비율이 높은 상대에게 추가 +40%. 격파 특수효과 +56% 격파와 후 치확을 활용.">
+      <a class="doc-card" href="../guides/hsr-trailblazer-destruction/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="개척자(파멸)" data-search-aliases="" data-search="개척자(파멸) 육성 가이드 붕괴: 스타레일 HSR 캐릭터 물리 파멸 집중 지원 어떤 에이언즈의 몰락 비밀 맹세 마음에 새긴 약속 대체할 수 없는 것 과거의 핏자국 기본 세팅 지식의 바다에 빠진 학자 뭇별 경기장 조건별 대안 스트리트 격투왕 창공 전선 그라모스 · 정거장 우주 봉인 약점 격파로 특성 공격력 필살기 단일/확산 분기 운영 단일 적에는 필살기, 적이 밀집하면 확산 필살기와 전투 스킬. 특성을 쌓는다. 행적 순서 스킬 → 일반 공격. 승급 6단계 피해 먼저. 헤르타 상점 중첩 공격당 +16%, 최대 4스택. +40% 착용자보다 HP 비율이 높은 상대에게 추가 +40%. 격파 특수효과 +56% 격파와 후 치확을 활용. +24% 피격 또는 처치 시 회복 적 공격력의 8%만큼 HP를 회복하고 다음 턴 종료까지 피해가 24% 증가합니다. 턴마다 한 번만 발동합니다. 치명타 확률 +20% 스킬과 강화 40%">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/8002.png" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1399,20 +1401,20 @@
         <p>물리 약점 격파로 특성 공격력 · 필살기 단일/확산 분기</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-ellen-joe/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="엘렌 조" data-search-aliases="" data-search="엘렌 조 출시 예고 붕괴: 스타레일 HSR 캐릭터 육성 Ellen Joe 미출시 콜라보 4.8에 합류할 젠레스 존 제로 캐릭터입니다. 소개 빅토리아 하우스키핑 소속의 조가 여행단의 경호원으로 합류합니다.">
+      <a class="doc-card" href="../guides/hsr-ellen-joe/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="엘렌" data-search-aliases="" data-search="엘렌 출시 예고 붕괴: 스타레일 HSR 캐릭터 육성 조 Ellen Joe 미출시 콜라보 비 오는 날엔 근무 배정 금지 12/23부터 4.8 종료까지 · 얼음 파멸 획득 방법 버전 내내 「심해, 방해 금지」 워프에서 획득.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1514.png" alt="" width="52" height="52" loading="lazy">
         </div>
-        <h3>엘렌 조</h3>
-        <p>스타레일 4.8에 합류할 젠레스 존 제로 콜라보 캐릭터입니다.</p>
+        <h3>엘렌</h3>
+        <p>12/23부터 4.8 종료까지 · 얼음 파멸</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../guides/hsr-astra-yao/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아스트라 야오" data-search-aliases="" data-search="아스트라 야오 출시 예고 붕괴: 스타레일 HSR 캐릭터 육성 Astra Yao 미출시 콜라보 4.8에 합류할 젠레스 존 제로 캐릭터입니다. 획득 방법 4.8 업데이트 후부터 5.0 버전 종료 전까지 로그인하면 한정 5성 야오와 60레벨까지의 재료를 받을 수 있습니다.">
+      <a class="doc-card" href="../guides/hsr-astra-yao/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="아스트라 야오" data-search-aliases="" data-search="아스트라 야오 출시 예고 붕괴: 스타레일 HSR 캐릭터 육성 Astra Yao 미출시 콜라보 밝게 빛나는 그녀처럼 12/23부터 5.0 종료 전까지 로그인 무료 획득 방법 4.8 업데이트부터 로그인하면 야오와 60레벨 재료를 받습니다. 「피어나는 찬란한 빛」 워프는 버전 내내 진행됩니다.">
         <div class="doc-top">
           <span class="eyebrow">붕괴: 스타레일 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/hsr/characters/1515.png" alt="" width="52" height="52" loading="lazy">
         </div>
         <h3>아스트라 야오</h3>
-        <p>스타레일 4.8에 합류할 젠레스 존 제로 콜라보 캐릭터입니다.</p>
+        <p>12/23부터 5.0 종료 전까지 로그인 무료 획득</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
       <a class="doc-card" href="../guides/hsr-elation-hypercarry/index.html" data-entry data-game="hsr" data-kind="party" data-search-name="환락 하이퍼캐리" data-search-aliases="" data-search="환락 하이퍼캐리 붕괴: 스타레일 HSR 파티 에바네시아 효광 에이언즈★아하 펄 개척자(환락) 곽향 키레네 트리비 천야•블레이드 웰트 은랑 LV.999 스파키 히아킨 스파클 어벤츄린•웨이브 단항•등황 메인 딜러를 선택하면 운영과 대체 후보가 함께 바뀝니다.">
@@ -1455,7 +1457,7 @@
         <p>2·3파티를 직접 짜거나 추천 편성에서 시작하세요.</p>
         <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1011/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="엔비 데마라" data-search-aliases="" data-search="엔비 데마라 젠레스 존 제로 ZZZ 캐릭터 육성 A 배터리 Ⅱ형 스팀오븐 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 전기 · 격파 교활한 토끼굴">
+      <a class="doc-card" href="../games/zzz/agents/1011/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="엔비 데마라" data-search-aliases="" data-search="엔비 데마라 젠레스 존 제로 ZZZ 캐릭터 육성 A 배터리 Ⅱ형 스팀오븐 헬파이어 기어 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 전기 · 격파 교활한 토끼굴">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1011.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1479,7 +1481,7 @@
         <p>에테르 · 지원 · 교활한 토끼굴</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1041/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="「11호」" data-search-aliases="" data-search="「11호」 젠레스 존 제로 ZZZ 캐릭터 육성 S 유황석 별빛 엔진 기본 세팅 복어 일렉트로 4세트 딱따구리 2세트 불 · 강공 오볼로스 소대">
+      <a class="doc-card" href="../games/zzz/agents/1041/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="「11호」" data-search-aliases="" data-search="「11호」 젠레스 존 제로 ZZZ 캐릭터 육성 S 유황석 별빛 엔진 기본 세팅 복어 일렉트로 4세트 딱따구리 2세트 연소 유지 불지옥 메탈 불 · 강공 오볼로스 소대">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1041.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1487,7 +1489,7 @@
         <p>불 · 강공 · 오볼로스 소대</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1051/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="이드하리" data-search-aliases="이드하리 머피" data-search="이드하리 젠레스 존 제로 ZZZ 캐릭터 육성 머피 S 크라켄의 요람 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 얼음 · 명파 괴담방">
+      <a class="doc-card" href="../games/zzz/agents/1051/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="이드하리" data-search-aliases="이드하리 머피" data-search="이드하리 젠레스 존 제로 ZZZ 캐릭터 육성 머피 S 크라켄의 요람 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 관입 피해 · 치명타 나뭇가지 검의 노래 얼음 명파 괴담방">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1051.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1495,7 +1497,7 @@
         <p>얼음 · 명파 · 괴담방</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1061/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="코린 위크스" data-search-aliases="" data-search="코린 위크스 젠레스 존 제로 ZZZ 캐릭터 육성 A 하우스키퍼 별빛 엔진 기본 세팅 복어 일렉트로 4세트 딱따구리 2세트 물리 · 강공 빅토리아 하우스키핑">
+      <a class="doc-card" href="../games/zzz/agents/1061/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="코린 위크스" data-search-aliases="" data-search="코린 위크스 젠레스 존 제로 ZZZ 캐릭터 육성 A 하우스키퍼 별빛 엔진 스틸 쿠션 기본 세팅 복어 일렉트로 4세트 딱따구리 2세트 물리 · 강공 빅토리아 하우스키핑">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1061.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1511,7 +1513,7 @@
         <p>물리 · 방어 · 칼리돈의 자손</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1081/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="빌리 키드" data-search-aliases="" data-search="빌리 키드 젠레스 존 제로 ZZZ 캐릭터 육성 A 별빛 엔진 레플리카 기본 세팅 딱따구리 일렉트로 4세트 나뭇가지 검의 노래 2세트 물리 · 강공 교활한 토끼굴">
+      <a class="doc-card" href="../games/zzz/agents/1081/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="빌리 키드" data-search-aliases="" data-search="빌리 키드 젠레스 존 제로 ZZZ 캐릭터 육성 A 별빛 엔진 레플리카 유황석 기본 세팅 딱따구리 일렉트로 4세트 나뭇가지 검의 노래 2세트 물리 · 강공 교활한 토끼굴">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1081.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1519,7 +1521,7 @@
         <p>물리 · 강공 · 교활한 토끼굴</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1091/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="호시미 미야비" data-search-aliases="" data-search="호시미 미야비 젠레스 존 제로 ZZZ 캐릭터 육성 S 얼음 싸락눈 내린 별각 감전 립글로스 쌍둥이의 눈물 기본 세팅 나뭇가지 검의 노래 4세트 극지 메탈 2세트 서리 · 이상 대공동 6과">
+      <a class="doc-card" href="../games/zzz/agents/1091/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="호시미 미야비" data-search-aliases="" data-search="호시미 미야비 젠레스 존 제로 ZZZ 캐릭터 육성 S 얼음 싸락눈 내린 별각 감전 립글로스 쌍둥이의 눈물 감입 컴파일러 기본 세팅 나뭇가지 검의 노래 4세트 극지 메탈 2세트 전용 · 관통률 복어 일렉트로 서리 이상 대공동 6과">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1091.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1527,7 +1529,7 @@
         <p>서리 · 이상 · 대공동 6과</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1101/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="콜레다 벨로보그" data-search-aliases="" data-search="콜레다 벨로보그 젠레스 존 제로 ZZZ 캐릭터 육성 S 헬파이어 기어 귀중한 화석 코어 스팀오븐 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 불 · 격파 중공업">
+      <a class="doc-card" href="../games/zzz/agents/1101/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="콜레다 벨로보그" data-search-aliases="" data-search="콜레다 벨로보그 젠레스 존 제로 ZZZ 캐릭터 육성 S 헬파이어 기어 귀중한 화석 코어 스팀오븐 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 단조 지원 붉은 날개의 야상곡 불 · 격파 중공업">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1101.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1535,7 +1537,7 @@
         <p>불 · 격파 · 벨로보그 중공업</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1111/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="앤톤 이바노프" data-search-aliases="" data-search="앤톤 이바노프 젠레스 존 제로 ZZZ 캐릭터 육성 A 굴착기-붉은 축 별빛 엔진 열망의 악센트 기본 세팅 썬더 메탈 4세트 딱따구리 일렉트로 2세트 전기 · 강공 벨로보그 중공업">
+      <a class="doc-card" href="../games/zzz/agents/1111/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="앤톤 이바노프" data-search-aliases="" data-search="앤톤 이바노프 젠레스 존 제로 ZZZ 캐릭터 육성 A 굴착기-붉은 축 별빛 엔진 열망의 악센트 기계 심장에 내린 씨앗 유황석 기본 세팅 썬더 메탈 4세트 딱따구리 일렉트로 2세트 빠른 지원 고요 속의 별 전기 · 강공 벨로보그 중공업">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1111.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1543,7 +1545,7 @@
         <p>전기 · 강공 · 벨로보그 중공업</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1121/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="벤 비거" data-search-aliases="" data-search="벤 비거 젠레스 존 제로 ZZZ 캐릭터 육성 A 빅 실린더 오리지널 변신 아이템 기본 세팅 원시 펑크 4세트 소울 록 2세트 반격 피해 불지옥 메탈 딱따구리 일렉트로 불 · 방어 벨로보그 중공업">
+      <a class="doc-card" href="../games/zzz/agents/1121/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="벤 비거" data-search-aliases="" data-search="벤 비거 젠레스 존 제로 ZZZ 캐릭터 육성 A 빅 실린더 오리지널 변신 아이템 진괘를 담은 함 기본 세팅 원시 펑크 4세트 소울 록 2세트 반격 피해 불지옥 메탈 딱따구리 일렉트로 불 · 방어 벨로보그 중공업">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1121.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1551,7 +1553,7 @@
         <p>불 · 방어 · 벨로보그 중공업</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1131/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="소우카쿠" data-search-aliases="" data-search="소우카쿠 젠레스 존 제로 ZZZ 캐릭터 육성 A 수줍은 악마 호전적인 꽝꽝이 시간의 파편 기본 세팅 자유의 블루스 4세트 파에톤의 노래 2세트 얼음 · 지원 대공동 6과">
+      <a class="doc-card" href="../games/zzz/agents/1131/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="소우카쿠" data-search-aliases="" data-search="소우카쿠 젠레스 존 제로 ZZZ 캐릭터 육성 A 수줍은 악마 호전적인 꽝꽝이 시간의 파편 기본 세팅 자유의 블루스 4세트 파에톤의 노래 2세트 공격력 지원 달빛 기사의 칭송 스윙 재즈 얼음 · 대공동 6과">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1131.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1559,7 +1561,7 @@
         <p>얼음 · 지원 · 대공동 6과</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1141/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="본 리카온" data-search-aliases="" data-search="본 리카온 젠레스 존 제로 ZZZ 캐릭터 육성 S 구속된 자 귀중한 화석 코어 스팀오븐 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 얼음 · 격파 빅토리아 하우스키핑">
+      <a class="doc-card" href="../games/zzz/agents/1141/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="본 리카온" data-search-aliases="" data-search="본 리카온 젠레스 존 제로 ZZZ 캐릭터 육성 S 구속된 자 귀중한 화석 코어 스팀오븐 화염의 월계관 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 단조 지원 붉은 날개의 야상곡 얼음 · 격파 빅토리아 하우스키핑">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1141.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1567,7 +1569,7 @@
         <p>얼음 · 격파 · 빅토리아 하우스키핑</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1151/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="루시" data-search-aliases="루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오" data-search="루시 젠레스 존 제로 ZZZ 캐릭터 육성 루시아나 드 몬테피오 옥세시스 테오도로 A 호전적인 꽝꽝이 시간의 파편 기본 세팅 달빛 기사의 칭송 4세트 복어 일렉트로 2세트 불 · 지원 칼리돈의 자손">
+      <a class="doc-card" href="../games/zzz/agents/1151/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="루시" data-search-aliases="루시아나 드 몬테피오|루시아나 옥세시스 테오도로 드 몬테피오" data-search="루시 젠레스 존 제로 ZZZ 캐릭터 육성 루시아나 드 몬테피오 옥세시스 테오도로 A 호전적인 꽝꽝이 시간의 파편 기본 세팅 달빛 기사의 칭송 4세트 스윙 재즈 2세트 콤보 지원 복어 일렉트로 불 · 칼리돈의 자손">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1151.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1583,7 +1585,7 @@
         <p>불 · 격파 · 칼리돈의 자손</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1171/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="버니스" data-search-aliases="버니스 화이트" data-search="버니스 젠레스 존 제로 ZZZ 캐릭터 육성 화이트 S 타오르는 셰이커 감전 립글로스 쌍둥이의 눈물 기본 세팅 자유의 블루스 4세트 스윙 재즈 2세트 대기 잿불 카오스 불 · 이상 칼리돈의 자손">
+      <a class="doc-card" href="../games/zzz/agents/1171/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="버니스" data-search-aliases="버니스 화이트" data-search="버니스 젠레스 존 제로 ZZZ 캐릭터 육성 화이트 S 타오르는 셰이커 감전 립글로스 쌍둥이의 눈물 뛰뛰빵빵 기본 세팅 자유의 블루스 4세트 스윙 재즈 2세트 대기 잿불 카오스 잠재력 · 에너지 회복 불 이상 칼리돈의 자손">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1171.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1599,7 +1601,7 @@
         <p>전기 · 이상 · 벨로보그 중공업</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1191/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="엘렌 조" data-search-aliases="" data-search="엘렌 조 젠레스 존 제로 ZZZ 캐릭터 육성 S 심해 방문객 별빛 엔진 기본 세팅 복어 일렉트로 4세트 딱따구리 2세트 얼음 · 강공 빅토리아 하우스키핑">
+      <a class="doc-card" href="../games/zzz/agents/1191/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="엘렌 조" data-search-aliases="" data-search="엘렌 조 젠레스 존 제로 ZZZ 캐릭터 육성 S 심해 방문객 별빛 엔진 천변하는 태양의 몰락 기본 세팅 복어 일렉트로 4세트 딱따구리 2세트 전용 · 일반 공격 얼음 강공 빅토리아 하우스키핑">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1191.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1607,7 +1609,7 @@
         <p>얼음 · 강공 · 빅토리아 하우스키핑</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1201/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="아사바 하루마사" data-search-aliases="" data-search="아사바 하루마사 젠레스 존 제로 ZZZ 캐릭터 육성 S 잔심의 청낭 별빛 엔진 기본 세팅 썬더 메탈 4세트 호르몬 펑크 2세트 전기 · 강공 대공동 6과">
+      <a class="doc-card" href="../games/zzz/agents/1201/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="아사바 하루마사" data-search-aliases="" data-search="아사바 하루마사 젠레스 존 제로 ZZZ 캐릭터 육성 S 잔심의 청낭 별빛 엔진 유황석 기본 세팅 썬더 메탈 4세트 호르몬 펑크 2세트 전용 · 대시 공격 나뭇가지 검의 노래 전기 강공 대공동 6과">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1201.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1631,7 +1633,7 @@
         <p>전기 · 이상 · 대공동 6과</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1241/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="주연" data-search-aliases="" data-search="주연 젠레스 존 제로 ZZZ 캐릭터 육성 S 서프레서 Ⅵ형 열망의 악센트 별빛 엔진 기본 세팅 카오스 메탈 4세트 딱따구리 일렉트로 2세트 에테르 · 강공 형사특수팀">
+      <a class="doc-card" href="../games/zzz/agents/1241/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="주연" data-search-aliases="" data-search="주연 젠레스 존 제로 ZZZ 캐릭터 육성 S 서프레서 Ⅵ형 열망의 악센트 별빛 엔진 유황석 기본 세팅 카오스 메탈 4세트 딱따구리 일렉트로 2세트 니콜 6돌 · 전용 나뭇가지 검의 노래 에테르 강공 형사특수팀">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1241.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1647,7 +1649,7 @@
         <p>전기 · 격파 · 형사특수팀</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1261/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="제인 도" data-search-aliases="" data-search="제인 도 젠레스 존 제로 ZZZ 캐릭터 육성 S 예리한 집게칼 쌍둥이의 눈물 기본 세팅 송곳니 메탈 4세트 복어 일렉트로 2세트 물리 · 이상 형사특수팀">
+      <a class="doc-card" href="../games/zzz/agents/1261/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="제인 도" data-search-aliases="" data-search="제인 도 젠레스 존 제로 ZZZ 캐릭터 육성 S 예리한 집게칼 쌍둥이의 눈물 완벽하게 단조된 별 기본 세팅 송곳니 메탈 4세트 복어 일렉트로 2세트 강타 · 이상 마스터리 자유의 블루스 물리 형사특수팀">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1261.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1663,7 +1665,7 @@
         <p>전기 · 방어 · 형사특수팀</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1281/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="파이퍼 휠" data-search-aliases="" data-search="파이퍼 휠 젠레스 존 제로 ZZZ 캐릭터 육성 A 뛰뛰빵빵 쌍둥이의 눈물 기본 세팅 송곳니 메탈 4세트 파에톤의 노래 2세트 물리 · 이상 칼리돈의 자손">
+      <a class="doc-card" href="../games/zzz/agents/1281/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="파이퍼 휠" data-search-aliases="" data-search="파이퍼 휠 젠레스 존 제로 ZZZ 캐릭터 육성 A 뛰뛰빵빵 쌍둥이의 눈물 기본 세팅 송곳니 메탈 4세트 파에톤의 노래 2세트 혼돈 지원 자유의 블루스 물리 · 이상 칼리돈의 자손">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1281.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1671,7 +1673,7 @@
         <p>물리 · 이상 · 칼리돈의 자손</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1291/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="휴고" data-search-aliases="휴고 블라드" data-search="휴고 젠레스 존 제로 ZZZ 캐릭터 육성 블라드 S 천변하는 태양의 몰락 열망의 악센트 기본 세팅 호르몬 펑크 4세트 극지 메탈 2세트 얼음 · 강공 모킹버드">
+      <a class="doc-card" href="../games/zzz/agents/1291/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="휴고" data-search-aliases="휴고 블라드" data-search="휴고 젠레스 존 제로 ZZZ 캐릭터 육성 블라드 S 천변하는 태양의 몰락 열망의 악센트 심금을 울리는 야상곡 기본 세팅 호르몬 펑크 4세트 극지 메탈 2세트 다이아린 · 궁극기 복어 일렉트로 딱따구리 얼음 강공 모킹버드">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1291.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1719,7 +1721,7 @@
         <p>얼음 · 방어 · 크람푸스의 검은 가지</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1351/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="펄크라 페리니" data-search-aliases="" data-search="펄크라 페리니 젠레스 존 제로 ZZZ 캐릭터 육성 A 커터칼 스팀오븐 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 물리 · 격파 칼리돈의 자손">
+      <a class="doc-card" href="../games/zzz/agents/1351/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="펄크라 페리니" data-search-aliases="" data-search="펄크라 페리니 젠레스 존 제로 ZZZ 캐릭터 육성 A 커터칼 스팀오븐 헬파이어 기어 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 물리 · 격파 칼리돈의 자손">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1351.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1727,7 +1729,7 @@
         <p>물리 · 격파 · 칼리돈의 자손</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1361/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="「트리거」" data-search-aliases="" data-search="「트리거」 젠레스 존 제로 ZZZ 캐릭터 육성 S 탐혼의 눈동자 스팀오븐 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 전기 · 격파 오볼로스 소대">
+      <a class="doc-card" href="../games/zzz/agents/1361/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="「트리거」" data-search-aliases="" data-search="「트리거」 젠레스 존 제로 ZZZ 캐릭터 육성 S 탐혼의 눈동자 스팀오븐 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 단조 지원 붉은 날개의 야상곡 전기 · 격파 오볼로스 소대">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1361.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1735,7 +1737,7 @@
         <p>전기 · 격파 · 오볼로스 소대</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1371/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="의현" data-search-aliases="" data-search="의현 젠레스 존 제로 ZZZ 캐릭터 육성 S 에테르 청명의 보금자리 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 현묵 · 명파 운규산">
+      <a class="doc-card" href="../games/zzz/agents/1371/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="의현" data-search-aliases="" data-search="의현 젠레스 존 제로 ZZZ 캐릭터 육성 S 에테르 청명의 보금자리 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 관입 피해 · 치명타 나뭇가지 검의 노래 현묵 명파 운규산">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1371.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1743,7 +1745,7 @@
         <p>현묵 · 명파 · 운규산</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1381/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="0호·엔비" data-search-aliases="" data-search="0호·엔비 젠레스 존 제로 ZZZ 캐릭터 육성 S 순결한 희생 열망의 악센트 별빛 엔진 기본 세팅 그림자처럼 함께 4세트 딱따구리 일렉트로 2세트 전기 · 강공 방위군·실버 소대">
+      <a class="doc-card" href="../games/zzz/agents/1381/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="0호·엔비" data-search-aliases="" data-search="0호·엔비 젠레스 존 제로 ZZZ 캐릭터 육성 S 순결한 희생 열망의 악센트 별빛 엔진 기본 세팅 그림자처럼 함께 4세트 딱따구리 일렉트로 2세트 여진 · 치명타 피해 나뭇가지 검의 노래 전기 강공 방위군·실버 소대">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1381.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1751,7 +1753,7 @@
         <p>전기 · 강공 · 방위군·실버 소대</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1391/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="귤복복" data-search-aliases="" data-search="귤복복 젠레스 존 제로 ZZZ 캐릭터 육성 S 복을 뿜는 맹호 귀중한 화석 코어 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 불 · 격파 운규산">
+      <a class="doc-card" href="../games/zzz/agents/1391/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="귤복복" data-search-aliases="" data-search="귤복복 젠레스 존 제로 ZZZ 캐릭터 육성 S 복을 뿜는 맹호 귀중한 화석 코어 화염의 월계관 기본 세팅 산림의 왕 4세트 쇼크스타 디스코 2세트 단조 지원 붉은 날개의 야상곡 불 · 격파 운규산">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1391.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1775,7 +1777,7 @@
         <p>물리 · 지원 · 괴담방</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1421/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="반인호" data-search-aliases="" data-search="반인호 젠레스 존 제로 ZZZ 캐릭터 육성 A 진괘를 담은 함 봄날의 포옹 기본 세팅 고요 속의 별 4세트 호르몬 펑크 2세트 물리 · 방어 운규산">
+      <a class="doc-card" href="../games/zzz/agents/1421/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="반인호" data-search-aliases="" data-search="반인호 젠레스 존 제로 ZZZ 캐릭터 육성 A 진괘를 담은 함 봄날의 포옹 기본 세팅 고요 속의 별 4세트 호르몬 펑크 2세트 명파 지원 이상한 나라의 눈토끼 스윙 재즈 물리 · 방어 운규산">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1421.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1807,7 +1809,7 @@
         <p>에테르 · 지원 · 괴담방</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1461/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="「시드」" data-search-aliases="" data-search="「시드」 젠레스 존 제로 ZZZ 캐릭터 육성 S 기계 심장에 내린 씨앗 열망의 악센트 기본 세팅 여명의 꽃 4세트 딱따구리 일렉트로 2세트 전기 · 강공 오볼로스 소대">
+      <a class="doc-card" href="../games/zzz/agents/1461/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="「시드」" data-search-aliases="" data-search="「시드」 젠레스 존 제로 ZZZ 캐릭터 육성 S 기계 심장에 내린 씨앗 열망의 악센트 기본 세팅 여명의 꽃 4세트 딱따구리 일렉트로 2세트 빠른 지원 고요 속의 별 전기 · 강공 오볼로스 소대">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1461.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1815,7 +1817,7 @@
         <p>전기 · 강공 · 오볼로스 소대</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1471/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="반악" data-search-aliases="" data-search="반악 젠레스 존 제로 ZZZ 캐릭터 육성 S 성난 눈의 금강 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 불 · 명파 크람푸스의 검은 가지">
+      <a class="doc-card" href="../games/zzz/agents/1471/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="반악" data-search-aliases="" data-search="반악 젠레스 존 제로 ZZZ 캐릭터 육성 S 성난 눈의 금강 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 관입 피해 · 치명타 나뭇가지 검의 노래 불 명파 크람푸스의 검은 가지">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1471.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1823,7 +1825,7 @@
         <p>불 · 명파 · 크람푸스의 검은 가지</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1481/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="다이아린" data-search-aliases="" data-search="다이아린 젠레스 존 제로 ZZZ 캐릭터 육성 S 지난밤의 전화 스팀오븐 기본 세팅 산림의 왕 4세트 딱따구리 일렉트로 2세트 물리 · 격파 크람푸스의 검은 가지">
+      <a class="doc-card" href="../games/zzz/agents/1481/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="다이아린" data-search-aliases="" data-search="다이아린 젠레스 존 제로 ZZZ 캐릭터 육성 S 지난밤의 전화 스팀오븐 헬파이어 기어 기본 세팅 산림의 왕 4세트 딱따구리 일렉트로 2세트 물리 · 격파 크람푸스의 검은 가지">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1481.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1847,7 +1849,7 @@
         <p>에테르 · 이상 · AOD</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1511/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="남궁우" data-search-aliases="" data-search="남궁우 젠레스 존 제로 ZZZ 캐릭터 육성 S 네온사인 망상 들끓는 가마솥 기본 세팅 파에톤의 노래 4세트 자유의 블루스 2세트 에테르 · 격파 AOD">
+      <a class="doc-card" href="../games/zzz/agents/1511/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="남궁우" data-search-aliases="" data-search="남궁우 젠레스 존 제로 ZZZ 캐릭터 육성 S 네온사인 망상 들끓는 가마솥 헬파이어 기어 기본 세팅 파에톤의 노래 4세트 자유의 블루스 2세트 에테르 · 격파 AOD">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1511.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1855,7 +1857,7 @@
         <p>에테르 · 격파 · AOD</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1521/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="시시아" data-search-aliases="" data-search="시시아 젠레스 존 제로 ZZZ 캐릭터 육성 S 추적하는 송곳니 별빛 엔진 기본 세팅 고요 속의 별 4세트 스윙 재즈 2세트 전기 · 강공 도시 관리부">
+      <a class="doc-card" href="../games/zzz/agents/1521/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="시시아" data-search-aliases="" data-search="시시아 젠레스 존 제로 ZZZ 캐릭터 육성 S 추적하는 송곳니 별빛 엔진 소란한 총성과 화염 기본 세팅 고요 속의 별 4세트 스윙 재즈 2세트 일반 공격 여명의 꽃 전기 · 강공 도시 관리부">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1521.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1863,7 +1865,7 @@
         <p>전기 · 강공 · 도시 관리부</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1531/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="스타라이트·빌리" data-search-aliases="스타라이트 빌리 키드" data-search="스타라이트·빌리 젠레스 존 제로 ZZZ 캐릭터 육성 스타라이트 빌리 키드 S 별빛 기사의 가면 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 물리 · 명파 교활한 토끼굴">
+      <a class="doc-card" href="../games/zzz/agents/1531/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="스타라이트·빌리" data-search-aliases="스타라이트 빌리 키드" data-search="스타라이트·빌리 젠레스 존 제로 ZZZ 캐릭터 육성 스타라이트 빌리 키드 S 별빛 기사의 가면 푸른 물결의 솥 일렉트로 워크 기본 세팅 운규 이야기 4세트 딱따구리 2세트 관입 피해 · 치명타 나뭇가지 검의 노래 물리 명파 교활한 토끼굴">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1531.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1879,7 +1881,7 @@
         <p>얼음 · 이상 · 크람푸스의 검은 가지</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1551/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="피로이스" data-search-aliases="" data-search="피로이스 젠레스 존 제로 ZZZ 캐릭터 육성 ∞ S 태양의 유체 별빛 엔진 기본 세팅 새벽녘 여행기 4세트 복어 일렉트로 2세트 에테르 · 강공 파에톤">
+      <a class="doc-card" href="../games/zzz/agents/1551/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="피로이스" data-search-aliases="" data-search="피로이스 젠레스 존 제로 ZZZ 캐릭터 육성 ∞ S 태양의 유체 별빛 엔진 기본 세팅 새벽녘 여행기 4세트 복어 일렉트로 2세트 니콜 6돌 나뭇가지 검의 노래 에테르 · 강공 파에톤">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1551.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1895,7 +1897,7 @@
         <p>바람 · 이상 · 외무전략국</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1571/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="노르마·할로웰" data-search-aliases="" data-search="노르마·할로웰 젠레스 존 제로 ZZZ 캐릭터 육성 S 수석 조수 스팀오븐 기본 세팅 산림의 왕 4세트 스윙 재즈 2세트 불 · 격파 외무전략국">
+      <a class="doc-card" href="../games/zzz/agents/1571/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="노르마·할로웰" data-search-aliases="" data-search="노르마·할로웰 젠레스 존 제로 ZZZ 캐릭터 육성 S 수석 조수 스팀오븐 헬파이어 기어 기본 세팅 산림의 왕 4세트 스윙 재즈 2세트 단조 지원 붉은 날개의 야상곡 불 · 격파 외무전략국">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1571.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1919,7 +1921,7 @@
         <p>얼음 · 강공 · 공역순찰국</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1601/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="태양을 가져온 자" data-search-aliases="선브링어|Sunbringer" data-search="태양을 가져온 자 젠레스 존 제로 ZZZ 캐릭터 육성 선브링어 Sunbringer S 불 몽환의 흑염 핏빛 갈망 묘운이 눈앞에 별의 비석 · 치명타 확률 4세트 딱따구리 일렉트로 2세트 피해 불지옥 메탈 요원 단조 로스캘리퍼">
+      <a class="doc-card" href="../games/zzz/agents/1601/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="태양을 가져온 자" data-search-aliases="선브링어|Sunbringer" data-search="태양을 가져온 자 젠레스 존 제로 ZZZ 캐릭터 육성 선브링어 Sunbringer S 불 몽환의 흑염 핏빛 갈망 묘운이 눈앞에 진혈의 비갑 촛불 트릭 별의 비석 · 치명타 확률 4세트 딱따구리 일렉트로 2세트 피해 불지옥 메탈 방어력 가시 돋친 장미 리나 관통률 복어 요원 단조 로스캘리퍼">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1601.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1935,7 +1937,7 @@
         <p>전기 · 단조 · 플린트 공방</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1621/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="록시·이프리타·프라이스" data-search-aliases="" data-search="록시·이프리타·프라이스 젠레스 존 제로 ZZZ 캐릭터 육성 S 진홍달의 은관 스팀오븐 기본 세팅 산림의 왕 4세트 달빛 기사의 칭송 2세트 바람 · 격파 플린트 공방">
+      <a class="doc-card" href="../games/zzz/agents/1621/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="록시·이프리타·프라이스" data-search-aliases="" data-search="록시·이프리타·프라이스 젠레스 존 제로 ZZZ 캐릭터 육성 S 진홍달의 은관 스팀오븐 헬파이어 기어 기본 세팅 산림의 왕 4세트 달빛 기사의 칭송 2세트 단조 지원 붉은 날개의 야상곡 바람 · 격파 플린트 공방">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1621.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1943,7 +1945,7 @@
         <p>바람 · 격파 · 플린트 공방</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1631/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="세베리안 로웰" data-search-aliases="" data-search="세베리안 로웰 젠레스 존 제로 ZZZ 캐릭터 육성 S 금단의 감옥 별빛 엔진 기본 세팅 여명의 꽃 4세트 복어 일렉트로 2세트 바람 · 강공 도시 관리부">
+      <a class="doc-card" href="../games/zzz/agents/1631/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="세베리안 로웰" data-search-aliases="" data-search="세베리안 로웰 젠레스 존 제로 ZZZ 캐릭터 육성 S 금단의 감옥 별빛 엔진 기계 심장에 내린 씨앗 기본 세팅 여명의 꽃 4세트 복어 일렉트로 2세트 바람 · 강공 도시 관리부">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1631.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -1959,7 +1961,7 @@
         <p>불 · 이상 · 크람푸스의 검은 가지</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/zzz/agents/1651/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="카프카" data-search-aliases="Kafka" data-search="카프카 젠레스 존 제로 ZZZ 캐릭터 육성 Kafka S 미출시 출시 예정 거미가 남긴 악장 전기 · 이상 미지의 영역 3.4">
+      <a class="doc-card" href="../games/zzz/agents/1651/index.html" data-entry data-game="zzz" data-kind="character" data-search-name="카프카" data-search-aliases="Kafka" data-search="카프카 젠레스 존 제로 ZZZ 캐릭터 육성 Kafka S 미출시 출시 예정 거미가 남긴 악장 쌍둥이의 눈물 전 · 혼돈 자유의 블루스 4세트 달빛 기사의 칭송 2세트 전기 이상 미지의 영역 3.4">
         <div class="doc-top">
           <span class="eyebrow">젠레스 존 제로 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/zzz/agents/1651.webp" alt="" width="52" height="52" loading="lazy">
         </div>
@@ -2293,6 +2295,14 @@
         </div>
         <h3>도플갱어·스타라이트·빌리</h3>
         <p>기이한 미궁 · 시유 방어전</p>
+        <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../games/zzz/bosses/enemy-30056/index.html" data-entry data-game="zzz" data-kind="boss" data-search-name="탈피·체페슈" data-search-aliases="탈피" data-search="탈피·체페슈 젠레스 존 제로 ZZZ 보스 탈피 · 시유 방어전">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 보스</span><img class="doc-avatar" src="../site/assets/zzz/bosses/30056.webp" alt="" width="52" height="52" loading="lazy">
+        </div>
+        <h3>탈피·체페슈</h3>
+        <p>탈피 · 시유 방어전</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
       <a class="doc-card" href="../games/zzz/bosses/enemy-40000/index.html" data-entry data-game="zzz" data-kind="boss" data-search-name="태초의 악몽·「창조주」" data-search-aliases="" data-search="태초의 악몽·「창조주」 젠레스 존 제로 ZZZ 보스 스토리 · 위험한 강습전">
@@ -2975,20 +2985,20 @@
         <p>드보르자크 가문 인물로 공개되었습니다. 추후 업데이트에서 무료로 획득할 수 있으며 출시 버전과 전투 분류는 아직 공개되지 않았습니다.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/wuwa/characters/anna/index.html" data-entry data-game="wuwa" data-kind="character" data-search-name="안나" data-search-aliases="Anna" data-search="안나 명조 WUWA 캐릭터 육성 용융 증폭기 5성 출시 예정 미출시 4.0 올드 에덴을 운영하는 신 연방의 공명자입니다. 선행 플레이와 5성·용융·증폭기가 공식 공개됐으며, 개별 튜닝 시작일은 미공개입니다.">
+      <a class="doc-card" href="../games/wuwa/characters/anna/index.html" data-entry data-game="wuwa" data-kind="character" data-search-name="안나" data-search-aliases="Anna" data-search="안나 명조 WUWA 캐릭터 육성 용융 증폭기 5성 출시 예정 미출시 4.0 올드 에덴을 운영하는 신 연방 공명자 · 전반 튜닝">
         <div class="doc-top">
           <span class="eyebrow">명조 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/wuwa/upcoming/wuwa-dec10-anna.jpg" alt="" width="52" height="52" loading="lazy">
         </div>
         <h3>안나</h3>
-        <p>올드 에덴을 운영하는 신 연방의 공명자입니다. 4.0 선행 플레이와 5성·용융·증폭기가 공식 공개됐으며, 개별 튜닝 시작일은 미공개입니다.</p>
+        <p>올드 에덴을 운영하는 신 연방 공명자 · 4.0 전반 튜닝</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="doc-card" href="../games/wuwa/characters/lucielle/index.html" data-entry data-game="wuwa" data-kind="character" data-search-name="루시엘" data-search-aliases="Lucielle" data-search="루시엘 명조 WUWA 캐릭터 육성 회절 권총 5성 출시 예정 미출시 4.0 버팔로 록의 골드러너입니다. 선행 플레이와 5성·회절·권총이 공식 공개됐으며, 개별 튜닝 시작일은 미공개입니다.">
+      <a class="doc-card" href="../games/wuwa/characters/lucielle/index.html" data-entry data-game="wuwa" data-kind="character" data-search-name="루시엘" data-search-aliases="Lucielle" data-search="루시엘 명조 WUWA 캐릭터 육성 회절 권총 5성 출시 예정 미출시 4.0 버팔로 록의 골드러너 · 후반 튜닝">
         <div class="doc-top">
           <span class="eyebrow">명조 · 캐릭터 육성</span><img class="doc-avatar" src="../site/assets/wuwa/upcoming/wuwa-dec10-lucielle.jpg" alt="" width="52" height="52" loading="lazy">
         </div>
         <h3>루시엘</h3>
-        <p>버팔로 록의 골드러너입니다. 4.0 선행 플레이와 5성·회절·권총이 공식 공개됐으며, 개별 튜닝 시작일은 미공개입니다.</p>
+        <p>버팔로 록의 골드러너 · 4.0 후반 튜닝</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a>
       <a class="doc-card" href="../games/wuwa/characters/cairn/index.html" data-entry data-game="wuwa" data-kind="character" data-search-name="케언" data-search-aliases="Cairn" data-search="케언 명조 WUWA 캐릭터 육성 출시 예정 미출시 「죄악의 피와 정화의 비」로 먼저 소개된 신 연방의 4.x 공명자입니다. 정확한 버전과 개별 튜닝 일정은 미공개입니다.">
@@ -3039,8 +3049,8 @@
       </section></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

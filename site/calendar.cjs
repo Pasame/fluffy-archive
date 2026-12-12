@@ -14,14 +14,12 @@ const EVENT_FIELDS = [
 ];
 const REWARD_FIELDS = ['name', 'quantity', 'image', 'note', 'maximum'];
 
-const hsrCharacterDocs = new Set(
-  docs.filter(doc => doc.game === 'hsr' && doc.kind === 'character').map(doc => doc.id)
-);
+const profileIds = new Map(profiles.map(profile => [profile.id, profile.characterId]));
 const hsrGuideByImage = new Map();
-for (const profile of profiles) {
-  if (!hsrCharacterDocs.has(profile.id)) continue;
-  const asset = assets.characters?.[profile.characterId];
-  if (asset?.path) hsrGuideByImage.set(asset.path, `guides/${profile.id}/index.html`);
+for (const doc of docs) {
+  if (doc.game !== 'hsr' || doc.kind !== 'character') continue;
+  const asset = assets.characters?.[doc.upcoming?.characterId || profileIds.get(doc.id)];
+  if (asset?.path) hsrGuideByImage.set(asset.path, `guides/${doc.id}/index.html`);
 }
 
 function pickFields(source, fields) {
@@ -76,12 +74,12 @@ function calendarSection(data, games, escape, scriptVersion, recommendations, ca
   const payload = {
     checkedAt: data.checkedAt,
     versionTimeline: data.versionTimeline,
-    games: games.map(game => ({ id: game.id, name: game.name, image: `site/assets/games/${game.id}.jpg` })),
+    games: games.map(({ id, name, image }) => ({ id, name, image })),
     events: calendarEvents(data.events, recommendations, catalogs),
   };
   return `<section class="home-section game-calendar" data-game-calendar aria-labelledby="calendar-title">
     <div class="section-heading horizontal"><h2 id="calendar-title">지금부터 6주</h2><span class="calendar-range" data-calendar-range></span></div>
-    <div class="calendar-controls"><div class="calendar-games" role="group" aria-label="게임 일정 표시">${games.map(game => `<button type="button" data-calendar-game="${game.id}" aria-pressed="true"><img src="site/assets/games/${game.id}.jpg" width="28" height="28" alt=""><span>${escape(game.name)}</span></button>`).join('')}</div><button type="button" class="calendar-reset" data-calendar-reset hidden>기본 필터</button></div>
+    <div class="calendar-controls"><div class="calendar-games" role="group" aria-label="게임 일정 표시">${games.map(game => `<button type="button" data-calendar-game="${game.id}" aria-pressed="true" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" width="28" height="28" alt=""><span class="game-full">${escape(game.name)}</span>${game.compact ? `<span class="game-abbr" aria-hidden="true">${escape(game.compact)}</span>` : ''}</button>`).join('')}</div><button type="button" class="calendar-reset" data-calendar-reset hidden>기본 필터</button></div>
     <div class="calendar-categories" role="group" aria-label="일정 유형 표시">${Object.entries(TYPES).map(([id, label]) => `<button type="button" data-calendar-type="${id}" data-kind="${id}" aria-pressed="${DEFAULT_TYPES.has(id)}" aria-label="${label}" title="${label}"><i aria-hidden="true"></i>${filterNames[id] || label}</button>`).join('')}</div>
     <details class="calendar-deadlines" data-calendar-deadlines><summary>72시간 내 마감 <span data-calendar-deadline-count></span></summary><div data-calendar-deadline-list role="region" aria-label="한국 시간 기준 마감 목록" tabindex="0"></div></details>
     <div class="calendar-scroll" tabindex="0" role="region" aria-label="6주 일정표. 상하좌우로 스크롤할 수 있습니다."><div class="calendar-head"><div class="calendar-axis" data-calendar-axis></div></div><div data-calendar-rows></div><p class="calendar-empty" data-calendar-empty hidden>선택한 항목의 확정 일정이 없습니다.</p></div>

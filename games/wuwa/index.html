@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>명조 · Fluffy Archive</title>
-    <meta name="description" content="명조 육성과 파티 가이드">
+    <meta name="description" content="명조 출시 예정 캐릭터와 입문 가이드">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="website">
     <meta property="og:title" content="명조 · Fluffy Archive">
-    <meta property="og:description" content="명조 육성과 파티 가이드">
+    <meta property="og:description" content="명조 출시 예정 캐릭터와 입문 가이드">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/wuwa/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/wuwa.jpg">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="명조 · Fluffy Archive">
-    <meta name="twitter:description" content="명조 육성과 파티 가이드">
+    <meta name="twitter:description" content="명조 출시 예정 캐릭터와 입문 가이드">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/wuwa.jpg">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
     <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,8 +226,8 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b036994ecd54">
-    <script src="../../site/app.js?v=6e25a633d8d3" defer></script>
+    <link rel="stylesheet" href="../../site/styles.css?v=26d664ad8653">
+    <script src="../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,32 +262,32 @@
         </div>
         <div class="game-page">
           <section class="visual-catalog registered-catalog" data-game-catalog data-default-kind="character" aria-label="명조 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">캐릭터 육성</button><button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">가이드</button></div>
+      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">출시 예정 캐릭터</button><button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button></div>
       <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="wuwa-character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="wuwa-character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
     <div class="character-filters" role="group" aria-label="캐릭터 필터"><fieldset class="character-facet"><legend>공명 속성</legend><div class="facet-options" data-character-filter-row="element">
-      <button type="button" data-character-element="fusion" aria-pressed="false"><span>용융</span></button><button type="button" data-character-element="spectro" aria-pressed="false"><span>회절</span></button>
+      <button type="button" data-character-element="fusion" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/fusion.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>용융</span></button><button type="button" data-character-element="spectro" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/spectro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>회절</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>무기 종류</legend><div class="facet-options" data-character-filter-row="path">
-      <button type="button" data-character-path="rectifier" aria-pressed="false"><span>증폭기</span></button><button type="button" data-character-path="pistols" aria-pressed="false"><span>권총</span></button>
+      <button type="button" data-character-path="rectifier" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/rectifier.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>증폭기</span></button><button type="button" data-character-path="pistols" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/pistols.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>권총</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>성급</legend><div class="facet-options" data-character-filter-row="rarity">
-      <button type="button" data-character-rarity="five" aria-pressed="false"><span>5성</span></button>
+      <button type="button" data-character-rarity="five" aria-pressed="false" aria-label="5성"><span class="character-filter-icon" aria-hidden="true"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span></button>
     </div></fieldset></div>
     <div class="character-results"><p class="result-count" role="status" data-character-count>7명</p>
-      <label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>
+
       <label class="character-sort"><span>정렬</span><select data-character-sort>
-        <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
+        <option value="release-asc">출시일 빠른 순</option><option value="release-desc">출시일 늦은 순</option>
         <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
       </select></label></div>
-    <div class="character-grid" data-character-grid><a class="character-tile" href="../../games/wuwa/characters/gordia/index.html" data-character data-registered-character="gordia" data-name="고르디아" data-search="고르디아|Gordia" data-element="" data-path="" data-rarity="" data-release-date="" data-upcoming>
-      <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-gordia.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">고르디아</span><small class="character-release">출시 예정</small>
+    <div class="character-grid" data-character-grid><a class="character-tile" href="../../games/wuwa/characters/anna/index.html" data-character data-registered-character="anna" data-name="안나" data-search="안나|Anna" data-element="fusion" data-path="rectifier" data-rarity="five" data-release-date="2026-12-22" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-anna.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">안나</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/fusion.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">공명 속성 </span><span>용융</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/rectifier.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>증폭기</span></span></span></span><small class="character-release">4.0 미출시</small>
     </a>
-<a class="character-tile" href="../../games/wuwa/characters/lucielle/index.html" data-character data-registered-character="lucielle" data-name="루시엘" data-search="루시엘|Lucielle" data-element="spectro" data-path="pistols" data-rarity="five" data-release-date="" data-upcoming>
-      <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-lucielle.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">루시엘</span><span class="character-classification"><span class="character-rank"><span class="character-rank-label">5성</span></span><span class="character-traits"><span class="character-facet-label"><span class="sr-only">공명 속성 </span><span>회절</span></span><span class="character-facet-label"><span class="sr-only">무기 종류 </span><span>권총</span></span></span></span><small class="character-release">4.0 미출시</small>
+<a class="character-tile" href="../../games/wuwa/characters/lucielle/index.html" data-character data-registered-character="lucielle" data-name="루시엘" data-search="루시엘|Lucielle" data-element="spectro" data-path="pistols" data-rarity="five" data-release-date="2027-01-14" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-lucielle.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">루시엘</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/spectro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">공명 속성 </span><span>회절</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/pistols.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>권총</span></span></span></span><small class="character-release">4.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/wuwa/characters/gordia/index.html" data-character data-registered-character="gordia" data-name="고르디아" data-search="고르디아|Gordia" data-element="" data-path="" data-rarity="" data-release-date="" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-gordia.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">고르디아</span><small class="character-release">출시 예정</small>
     </a>
 <a class="character-tile" href="../../games/wuwa/characters/simulsys/index.html" data-character data-registered-character="simulsys" data-name="시뮤시스" data-search="시뮤시스|Simulsys" data-element="" data-path="" data-rarity="" data-release-date="" data-upcoming>
       <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-simulsys.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">시뮤시스</span><small class="character-release">출시 예정</small>
-    </a>
-<a class="character-tile" href="../../games/wuwa/characters/anna/index.html" data-character data-registered-character="anna" data-name="안나" data-search="안나|Anna" data-element="fusion" data-path="rectifier" data-rarity="five" data-release-date="" data-upcoming>
-      <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-anna.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">안나</span><span class="character-classification"><span class="character-rank"><span class="character-rank-label">5성</span></span><span class="character-traits"><span class="character-facet-label"><span class="sr-only">공명 속성 </span><span>용융</span></span><span class="character-facet-label"><span class="sr-only">무기 종류 </span><span>증폭기</span></span></span></span><small class="character-release">4.0 미출시</small>
     </a>
 <a class="character-tile" href="../../games/wuwa/characters/april/index.html" data-character data-registered-character="april" data-name="에이프릴" data-search="에이프릴|April" data-element="" data-path="" data-rarity="" data-release-date="" data-upcoming>
       <img class="character-portrait" src="../../site/assets/wuwa/upcoming/wuwa-dec10-april.jpg" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">에이프릴</span><small class="character-release">출시 예정</small>
@@ -312,8 +315,8 @@
         </div></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>

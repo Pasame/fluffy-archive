@@ -64,7 +64,17 @@ for (const item of items) {
 assert.deepEqual(bakker.matches.find(match => match.character === tribbie).recommendations, [
   { name: '매·바커공 · 필살기 1회', detail: '2세트', suffix: '?build=eagle-one-ult#relics' },
 ]);
-assert.equal(bakker.matches.some(match => match.character === 'hsr-robin-summeretto'), false, 'unexposed original relic sets never appear');
+assert.deepEqual(bakker.matches.find(match => match.character === 'hsr-robin-summeretto').recommendations, [
+  { name: '기억·환락 · 대체 광추', detail: '2세트', suffix: '?build=fast-vonwacq#relics' },
+], 'only the verified Vonwacq setup links to the new replacement cone option');
+const unusedSet = profiles.find(profile => profile.targetBuilds && profile.relicBuilds.some(relic =>
+  !profile.targetBuilds.some(build => (build.relicBuild || profile.relicBuilds.find(row => row.id === build.relicBuildId))?.planarSet === relic.planarSet)));
+assert.ok(unusedSet);
+for (const relic of unusedSet.relicBuilds) {
+  if (unusedSet.targetBuilds.some(build => (build.relicBuild || unusedSet.relicBuilds.find(row => row.id === build.relicBuildId))?.planarSet === relic.planarSet)) continue;
+  assert.ok(!items.find(item => item.id === 'planar-' + relic.planarSet)?.matches.some(match => match.character === unusedSet.id),
+    'unexposed original relic sets never appear');
+}
 assert.deepEqual(eagle.matches.find(match => match.character === tribbie).recommendations.map(row => row.suffix), [
   '?build=eagle-two-ults#relics', '?build=eagle-one-ult#relics',
 ]);
@@ -79,7 +89,7 @@ const tribbieDoc = docs.find(doc => doc.id === tribbie);
 const tribbieGuide = createVisuals({ profiles, assets, docs, escape }).characterDetail(tribbieDoc, prefix);
 assert.match(tribbieGuide, /id="cones" data-choice-group data-cone-group/);
 assert.match(tribbieGuide, /data-choice="cone-1" data-cone-id="21018" aria-controls="cone-1"/);
-const legacyProfile = { ...tribbieProfile, targetBuilds: undefined };
+const legacyProfile = { ...tribbieProfile, targetStats: tribbieProfile.targetBuilds[0].targetStats, targetBuilds: undefined };
 const noProfile = { ...tribbieDoc, id: 'hsr-unreleased-test' };
 const noDoc = { ...tribbieProfile, id: 'hsr-no-guide-test' };
 const fixture = { profiles: [legacyProfile, noDoc], docs: [tribbieDoc, noProfile], assets, escape, prefix };

@@ -68,9 +68,11 @@ function zzzCatalogTabs({ active, prefix = '', interactive = false }) {
   ];
   return `<nav class="filter-chips catalog-tabs zzz-catalog-tabs" aria-label="자료 종류">${items.map(([key, title, path]) => {
     const current = key === active;
+    const [name, suffix] = title.split(' ');
+    const label = `<span>${name}<span class="zzz-tab-suffix"> ${suffix}</span></span>`;
     return interactive && (key === 'agents' || key === 'guide')
-      ? `<button type="button" data-zzz-catalog-tab="${key}" data-view="${key}" aria-controls="catalog-${key}" aria-pressed="${current}">${title}</button>`
-      : `<a data-zzz-catalog-tab="${key}" href="${prefix}${path}"${current ? ' aria-current="page"' : ''}>${title}</a>`;
+      ? `<button type="button" data-zzz-catalog-tab="${key}" aria-label="${title}" data-view="${key}" aria-controls="catalog-${key}" aria-pressed="${current}">${label}</button>`
+      : `<a data-zzz-catalog-tab="${key}" aria-label="${title}" href="${prefix}${path}"${current ? ' aria-current="page"' : ''}>${label}</a>`;
   }).join('')}</nav>`;
 }
 

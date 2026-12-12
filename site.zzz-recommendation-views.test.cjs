@@ -861,7 +861,7 @@ test('회차에서만 대체 가능한 노르마는 별도 링크로 정확한 �
 test('실전 스냅샷의 새 멤버만 직접·한 자리·두 자리 역링크로 이어진다', () => {
   const recommendations = loadRecommendations();
   const byTeam = new Map(recommendations.teams.map(team => [team.id, team]));
-  const uncovered = [];
+  const pairedLinks = new Map();
   for (const rotation of recommendations.rotations) for (const encounter of rotation.encounters) {
     const shown = encounter.recommendations.map(row => row.teamSnapshot ?? byTeam.get(row.teamId));
     const primary = new Set(shown.flatMap(team => team.members.map(member => member.agentId)));
@@ -880,16 +880,21 @@ test('실전 스냅샷의 새 멤버만 직접·한 자리·두 자리 역링크
         assert.ok(['pair', 'reorder'].includes(row.kind));
         assert.ok(row.target.members.some(member => member.agentId === id));
         assert.ok(row.team.variants.some(option => option.teamId === row.teamId));
-        uncovered.push(encounter.id + '/' + id);
+        if (!pairedLinks.has(rotation.id)) pairedLinks.set(rotation.id, new Set());
+        pairedLinks.get(rotation.id).add(encounter.id + '/' + id);
       }
     }
   }
-  assert.equal(new Set(uncovered).size, 18);
+  assert.equal(pairedLinks.get('zzz-33-deadly-assault-20261120').size, 3);
+  assert.equal(pairedLinks.get('zzz-33-shiyu-defense-20261127').size, 9);
+  assert.equal(pairedLinks.get('zzz-34-deadly-assault-20261202').size, 6);
+  assert.equal(pairedLinks.get('zzz-34-shiyu-defense-20261211').size, 26);
   for (const id of ['1011', '1031']) {
     const agent = roster.agents.find(row => row.id === id);
     const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
     assert.match(html, /newborn-chain\/index\.html\?team=sunbringer-roxy-robin&amp;replace=sunbringer-anby-nicole#da-20261202-trial-1"[^>]*data-agent-boss-kind="pair"/);
     assert.match(html, /integrated-kusarikku\/index\.html\?team=sunbringer-roxy-robin&amp;replace=sunbringer-anby-nicole#da-20261202-despair-1"[^>]*data-agent-boss-kind="pair"/);
+    assert.ok(pairedLinks.get('zzz-34-shiyu-defense-20261211').has('sd-20261211-5-1/' + id));
     assert.match(html, /두 자리 함께 교체/);
   }
 });
@@ -923,12 +928,16 @@ test('현재 회차는 KST 경계에서 교체되며 정확한 팀·교체 링�
   assert.deepEqual([...activeRotations(intervals, end - 1).ids], ['zzz-33-deadly-assault-20261120', 'zzz-33-shiyu-defense-20261127']);
   assert.equal(activeRotations(intervals, end - 1).next, end);
   assert.deepEqual([...activeRotations(intervals, end).ids], ['zzz-33-shiyu-defense-20261127', 'zzz-34-deadly-assault-20261202']);
-  assert.equal(activeRotations(intervals, Date.parse('2026-12-18T05:00:00+09:00')).ids.size, 0);
+  const change = Date.parse('2026-12-11T05:00:00+09:00');
+  assert.deepEqual([...activeRotations(intervals, change).ids], ['zzz-34-deadly-assault-20261202', 'zzz-34-shiyu-defense-20261211']);
+  assert.deepEqual([...activeRotations(intervals, Date.parse('2026-12-18T05:00:00+09:00')).ids], ['zzz-34-shiyu-defense-20261211']);
+  assert.equal(activeRotations(intervals, Date.parse('2026-12-25T05:00:00+09:00')).ids.size, 0);
   const agent = roster.agents.find(row => row.id === '1631');
   const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
   assert.match(html, /data-zzz-agent-current hidden><h4>현재 회차/);
   assert.match(html, /<details class="zzz-other-battles" data-zzz-agent-history><summary>전체 회차/, '정적 문서에서는 날짜 판정 전 모든 전투가 한 목록에 있다');
   assert.match(html, /conqueror\/index\.html\?team=severian-norma#sd-20261127-5-1"[^>]*data-agent-boss-kind="direct"/);
+  assert.match(html, /airspace-sentinel\/index\.html\?team=severian-roxy#sd-20261211-5-3"[^>]*data-agent-boss-kind="direct"/);
   assert.match(html, /infernal-revenant\/index\.html\?team=severian-roxy#da-20261120-trial-1/);
   assert.deepEqual(encounterTarget(new URL('file:///boss/index.html?team=sunbringer-roxy-robin&replace=sunbringer-anby-nicole#da-20261202-despair-1')),
     { hash: 'da-20261202-despair-1', team: 'sunbringer-roxy-robin', replacement: 'sunbringer-anby-nicole' });

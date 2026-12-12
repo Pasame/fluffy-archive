@@ -32,10 +32,11 @@ let simulated = 0;
 for (const profile of profiles) {
   for (const build of profile.targetBuilds || []) {
     for (const stat of build.targetStats) {
-      if (!stat.calculated?.includes('nearFinal')) continue;
+      assert.ok(!Object.hasOwn(stat, 'nearFinal'));
+      if (!stat.breakpoint) continue;
       calculated++;
-      assert.notEqual(stat.nearFinal, '—');
-      assert.match(stat.notes?.nearFinal || '', /자체 (계산|분류|산정)/, `${profile.id}/${build.id}: explain the derived target`);
+      assert.notEqual(stat.breakpoint.value, '—');
+      assert.match(stat.breakpoint.note || '', /자체 (계산|분류|산정)/, `${profile.id}/${build.id}: explain the derived target`);
       assert.ok(build.sources.length, 'derived targets retain sources for their conditions');
       const calculation = stat.calculation;
       if (!calculation) continue;
@@ -53,14 +54,14 @@ for (const profile of profiles) {
         }
       } else if (calculation.kind === 'additive-threshold') {
         assert.equal(calculation.base + calculation.bonus, calculation.total);
-        assert.equal(parseFloat(stat.nearFinal), calculation.base);
+        assert.equal(parseFloat(stat.breakpoint.value), calculation.base);
       } else if (calculation.kind === 'linear-cap') {
         assert.equal(calculation.base + calculation.step * calculation.stacks, calculation.threshold);
         assert.equal(calculation.startingBonus + calculation.stacks, calculation.cap);
-        assert.equal(parseFloat(stat.nearFinal), calculation.threshold);
+        assert.equal(parseFloat(stat.breakpoint.value), calculation.threshold);
       }
     }
   }
 }
 assert.ok(calculated > 0 && simulated > 0, 'real researched milestones are covered');
-console.log(`PASS ${calculated} explained near-final targets, including ${simulated} independent engine action replays`);
+console.log(`PASS ${calculated} explained condition thresholds, including ${simulated} independent engine action replays`);

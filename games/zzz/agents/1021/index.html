@@ -99,7 +99,10 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
-      : { agent: '← 에이전트 육성', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -223,13 +226,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b036994ecd54"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=26d664ad8653"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--line);
@@ -290,9 +294,14 @@
   .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
   .zzz-catalog .catalog-tabs { margin-bottom: 6px; }
 }
+@media (max-width: 530px) {
+  .zzz-catalog-tabs { display: grid; grid-template-columns: 1.3fr .9fr .9fr 1.1fr; gap: 4px; }
+  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; white-space: nowrap; }
+  .catalog-tabs.zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"])::before { content: none; }
+  .zzz-catalog-tabs > :is([aria-current="page"], [aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+}
 @media (max-width: 400px) {
-  .zzz-catalog-tabs { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, .9fr)) minmax(0, 1fr); gap: 4px; }
-  .zzz-catalog-tabs > :is(a, button) { min-width: 0; padding-inline: 2px; text-align: center; word-break: keep-all; line-height: 1.25; }
+  .zzz-catalog-tabs .zzz-tab-suffix { display: none; }
   .header-inner { padding-block: 6px; row-gap: 4px; }
   main { padding-top: 4px; }
   .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
@@ -355,7 +364,7 @@
   .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
 }
 .zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
-.zzz-boss-links, .zzz-boss-index ul, .zzz-recommendation-sources, .zzz-endgame-schedules {
+.zzz-boss-links, .zzz-boss-index ul, .zzz-endgame-schedules {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -452,14 +461,13 @@
   .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
   .zzz-team-alternatives { margin-inline-start: 10px; }
 }
-.zzz-recommendation-sources, .zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.zzz-boss-links a, .zzz-boss-index a, .zzz-recommendation-sources a {
+.zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.zzz-boss-links a, .zzz-boss-index a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   gap: 5px;
 }
-.zzz-recommendation-sources a { font-size: .8125rem; }
 .zzz-boss-page { max-width: 860px; margin: 0 auto; }
 .zzz-boss-index { margin: 0 0 14px; }
 .zzz-boss-index ul { gap: 8px; }
@@ -887,13 +895,7 @@
 }
 .zzz-profile-disclosure dt { font-weight: 650; }
 .zzz-profile-disclosure dd { margin: 0; }
-.zzz-stat-value { position: relative; display: inline-block; max-inline-size: 100%; padding-inline-end: 24px; }
-.zzz-stat-value > .stat-note { position: absolute; inset: -6px 0 auto auto; }
-.zzz-stat-value .stat-note-link { display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; }
-.zzz-stat-value .stat-note-link sup { transform: translateY(-2px); }
-.zzz-stat-table th, .zzz-stat-table td { vertical-align: top; }
-.zzz-stat-sources small { display: block; margin-bottom: 6px; color: var(--muted); }
-.zzz-profile-sources summary, .zzz-profile-disclosure > summary {
+.zzz-profile-disclosure > summary {
   width: fit-content;
   min-height: 44px;
   padding: 10px 0;
@@ -901,12 +903,11 @@
   color: var(--accent);
   font-weight: 650;
 }
-.zzz-profile-tips, .zzz-profile-sources ul {
+.zzz-profile-tips {
   margin: 4px 0 0;
   padding-inline-start: 1.2rem;
 }
 .zzz-profile-tips li { margin-bottom: 6px; }
-.zzz-profile-sources ul a { display: inline-block; min-height: 44px; padding-block: 8px; }
 
 .zzz-mindscape-advice h3 { font-size: 1rem; }
 .zzz-mindscape-advice dl { display: grid; gap: 6px; margin: 6px 0 0; }
@@ -998,7 +999,7 @@ small.zzz-bangboo-inline-condition { display: block; }
 }
 </style>
     <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
-    <script src="../../../../site/app.js?v=6e25a633d8d3" defer></script>
+    <script src="../../../../site/app.js?v=fe12d73113cf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1036,13 +1037,13 @@ small.zzz-bangboo-inline-condition { display: block; }
     </div>
   </header>
 
-    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#w-engines">추천 W-엔진</a><a href="#drive-discs">추천 드라이브 디스크</a><a href="#setup">목표 스탯(이잘키)</a><a href="#zzz-profile-operations">기본 운영</a><a href="#mindscape">형상 시네마</a><a href="#recommended-teams">추천 편성</a></nav>
+    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#w-engines" aria-label="추천 W-엔진">W-엔진</a><a href="#drive-discs" aria-label="추천 드라이브 디스크">디스크</a><a href="#setup" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#zzz-profile-operations">기본 운영</a><a href="#mindscape" aria-label="형상 시네마">형상</a><a href="#recommended-teams">추천 편성</a></nav>
     <section class="upgrade-comparison visual-section" aria-label="잠재력 전후 비교">
     <div class="section-heading"><h2>잠재력 활성화 (AS)</h2>
       <label class="upgrade-switch"><input type="checkbox" role="switch" checked aria-controls="upgrade-effects zzz-profile-operations"> 잠재력 적용</label></div>
     <div id="upgrade-effects"><p class="eyebrow">3.1 버전 · <span class="upgrade-before">적용 전</span><span class="upgrade-after">적용 후 · 잠재력 6단계</span></p>
       <p><span class="upgrade-before">회피 반격이나 빠른 지원을 적에게 맞히면 네코마타가 6초 동안 피해 증가 효과를 얻습니다.</span><span class="upgrade-after">골골골 에너지로 관통하는 솜주먹을 쓰면 40초간 젤리 어택에 진입합니다. 공격이 후면 명중으로 처리되고, 명중 시 추가 물리 피해가 발동하며 6단계에서는 젤리 어택 중 치명타 피해도 증가합니다.</span></p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-7">공식 안내</a> · <a class="text-link" href="#profile-source-3">기본 스킬 한국어 원문</a> · <a class="text-link" href="#profile-source-4">잠재력 6단계 한국어 원문</a></p>
+
       <p class="upgrade-before eyebrow">장비·목표 스탯·편성은 현재 공략 기준이며 잠재력 보너스를 포함할 수 있습니다.</p>
     </div></section>
     <section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
@@ -1142,8 +1143,8 @@ small.zzz-bangboo-inline-condition { display: block; }
   </div>
     <details class="zzz-profile-disclosure" data-disc-reason>
       <summary>이 조합을 추천하는 이유</summary>
-      <p>딱따구리 일렉트로 4세트 효과는 일반 공격·회피 반격·강화 특수의 치명타가 각각 6초간 공격력 9%를 제공한다. 복어 일렉트로 2세트 효과는 관통률+8%.</p>
-      <p class="zzz-profile-condition">범용 추천 파티에서 빠른 지원 후 공격 역할로 운용할 때.</p>
+      <p>일반 공격·회피 반격·강화 특수의 치명타가 각각 6초간 공격력 9%를 제공한다. 복어 일렉트로 2세트는 관통률+8%.</p>
+      <p class="zzz-profile-condition">빠른 지원 후 공격</p>
       <dl class="zzz-profile-disc-sets"><div data-disc-set="31000">
         <dt>딱따구리 일렉트로 4세트</dt><dd>일반 공격·회피 반격·강화 특수의 치명타가 각각 6초간 공격력 9%를 제공한다.</dd>
       </div><div data-disc-set="31100">
@@ -1154,22 +1155,12 @@ small.zzz-bangboo-inline-condition { display: block; }
   </div>
     </section><section class="zzz-profile-section" id="setup" aria-labelledby="heading-setup">
       <h2 id="heading-setup">목표 스탯(이잘키)</h2>
-      <p class="profile-stat-condition">—는 확인된 수치 없음</p><table class="stat-tier-table zzz-stat-table" role="table">
-      <caption class="sr-only">추천 스탯·준종결·종결 비교</caption>
-      <thead role="rowgroup"><tr role="row"><th scope="col">스탯</th><th scope="col">추천</th><th scope="col">준종결</th><th scope="col">종결</th></tr></thead>
-      <tbody role="rowgroup"><tr role="row">
-          <th scope="row">공격력</th>
-          <td data-tier="추천"><span class="zzz-stat-value">2,800<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-stat-note-1" id="zzz-target-stat-ref-1" aria-label="공격력 · 추천 각주 1" aria-describedby="zzz-target-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-stat-tooltip-1">5번 관통률 기준입니다. 5번을 공격력%로 바꾼 이잘키 목표는 3,300입니다.</span></span></span><small class="stat-value-context">5번 관통률 기준</small></td><td data-tier="준종결">—</td><td data-tier="종결"><span class="zzz-stat-value">2,500–3,100+<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-stat-note-2" id="zzz-target-stat-ref-2" aria-label="공격력 · 종결 각주 2" aria-describedby="zzz-target-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-stat-tooltip-2">공략이 선택 사항으로 둔 딜 세팅 수치입니다.</span></span></span></td>
-        </tr><tr role="row">
-          <th scope="row">치명타 확률</th>
-          <td data-tier="추천"><span class="zzz-stat-value">95%<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-stat-note-3" id="zzz-target-stat-ref-3" aria-label="치명타 확률 · 추천 각주 3" aria-describedby="zzz-target-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-stat-tooltip-3">3돌 이하 목표입니다. 4돌 이상은 치명타 확률 86%·치명타 피해 140%를 따로 제시합니다.</span></span></span></td><td data-tier="준종결">—</td><td data-tier="종결">70–80%+</td>
-        </tr><tr role="row">
-          <th scope="row">치명타 피해</th>
-          <td data-tier="추천"><span class="zzz-stat-value">120%<span class="stat-note" data-stat-note><a class="stat-note-link" href="#zzz-target-stat-note-4" id="zzz-target-stat-ref-4" aria-label="치명타 피해 · 추천 각주 4" aria-describedby="zzz-target-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" role="tooltip" id="zzz-target-stat-tooltip-4">3돌 이하 기준으로 추천 치명타 확률 95%와 한 쌍입니다.</span></span></span></td><td data-tier="준종결">—</td><td data-tier="종결">140–160%+</td>
-        </tr></tbody>
-    </table>
-    <a class="text-link" href="#profile-source-list">목표 스탯 출처 ↓</a>
-    <div class="stat-footnotes"><h3>스탯 조건과 각주</h3><ol><li id="zzz-target-stat-note-1" tabindex="-1"><strong>공격력 · 추천</strong> 5번 관통률 기준입니다. 5번을 공격력%로 바꾼 이잘키 목표는 3,300입니다. <a href="#zzz-target-stat-ref-1" aria-label="공격력 · 추천 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-2" tabindex="-1"><strong>공격력 · 종결</strong> 공략이 선택 사항으로 둔 딜 세팅 수치입니다. <a href="#zzz-target-stat-ref-2" aria-label="공격력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-3" tabindex="-1"><strong>치명타 확률 · 추천</strong> 3돌 이하 목표입니다. 4돌 이상은 치명타 확률 86%·치명타 피해 140%를 따로 제시합니다. <a href="#zzz-target-stat-ref-3" aria-label="치명타 확률 · 추천 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-4" tabindex="-1"><strong>치명타 피해 · 추천</strong> 3돌 이하 기준으로 추천 치명타 확률 95%와 한 쌍입니다. <a href="#zzz-target-stat-ref-4" aria-label="치명타 피해 · 추천 스탯으로 돌아가기">↑</a></li></ol></div>
+      <table class="stat-tier-table zzz-stat-table">
+    <caption class="sr-only">목표 스탯 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">60레벨</small></th></tr></thead>
+    <tbody><tr id="zzz-target-stat-row-1"><th scope="row" id="zzz-target-stat-row-1-name">공격력</th><td id="zzz-target-stat-row-1-recommended" data-tier="권장"><span class="stat-annotated">2,800<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-1" href="#zzz-target-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="zzz-target-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-1" role="tooltip">5번 공격력%를 쓰면 3,300입니다. · 마을 · 명함 · 전용 W-엔진</span></span></span></td><td id="zzz-target-stat-row-1-final" data-tier="종결"><span class="stat-annotated">2,500–3,100+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-2" href="#zzz-target-stat-note-2" aria-label="공격력 · 종결 각주 2" aria-describedby="zzz-target-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-2" role="tooltip">개인 피해를 위한 선택 목표입니다.</span></span></span></td></tr><tr id="zzz-target-stat-row-2"><th scope="row" id="zzz-target-stat-row-2-name">치명타 확률</th><td id="zzz-target-stat-row-2-recommended" data-tier="권장"><span class="stat-annotated">95%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-3" href="#zzz-target-stat-note-3" aria-label="치명타 확률 · 권장 각주 3" aria-describedby="zzz-target-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-3" role="tooltip">3돌 이하 기준입니다. 4돌부터 치명타 확률 86%, 치명타 피해 140%를 맞춥니다. · 마을 · 3돌 이하 · 전용 W-엔진</span></span></span></td><td id="zzz-target-stat-row-2-final" data-tier="종결">70–80%+</td></tr><tr id="zzz-target-stat-row-3"><th scope="row" id="zzz-target-stat-row-3-name">치명타 피해</th><td id="zzz-target-stat-row-3-recommended" data-tier="권장"><span class="stat-annotated">120%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-4" href="#zzz-target-stat-note-4" aria-label="치명타 피해 · 권장 각주 4" aria-describedby="zzz-target-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-4" role="tooltip">3돌 이하에서 치명타 확률 95%와 함께 맞춥니다. · 마을 · 3돌 이하 · 전용 W-엔진</span></span></span></td><td id="zzz-target-stat-row-3-final" data-tier="종결">140–160%+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 4</summary>
+    <ol><li id="zzz-target-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 5번 공격력%를 쓰면 3,300입니다. · 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-2" tabindex="-1"><strong>공격력 · 종결</strong> 개인 피해를 위한 선택 목표입니다. <a href="#zzz-target-stat-ref-2" aria-label="공격력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-3" tabindex="-1"><strong>치명타 확률 · 권장</strong> 3돌 이하 기준입니다. 4돌부터 치명타 확률 86%, 치명타 피해 140%를 맞춥니다. · 마을 · 3돌 이하 · 전용 W-엔진 <a href="#zzz-target-stat-ref-3" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-4" tabindex="-1"><strong>치명타 피해 · 권장</strong> 3돌 이하에서 치명타 확률 95%와 함께 맞춥니다. · 마을 · 3돌 이하 · 전용 W-엔진 <a href="#zzz-target-stat-ref-4" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">
     <summary>기본 운영</summary>
     <div class="operation-after"><div class="skill-guide"><div class="guide-flow"><h3>관통하는 솜주먹으로 젤리 어택 시작</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/core.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>골골골 에너지 확보</strong><small>전장 진입 시 40pt 획득</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/dodge.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>관통하는 솜주먹</strong><small>40pt 이상이면 일반 공격 홀드</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/core.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>젤리 어택 유지</strong><small>솜주먹 시전 시 자동 진입</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/ex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>강화 특수 스킬로 에너지 보충</strong><small>시전 시 5pt 회복</small></span></li></ol>
@@ -1184,7 +1175,7 @@ small.zzz-bangboo-inline-condition { display: block; }
       </div><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/core.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">핵심 스킬
       <strong class="skill-goal">F 단계</strong></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/chain.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">콤보 스킬
       </span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/special.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">특수 스킬
-      </span></li></ul></li></ol></div><p class="profile-stat-condition">잠재력 미적용 우선순위는 확인된 스킬만 표시했습니다.</p></div></div><a class="text-link" href="#profile-source-list">스킬·운용 근거 ↓</a>
+      </span></li></ul></li></ol></div><p class="profile-stat-condition">잠재력 미적용 우선순위는 확인된 스킬만 표시했습니다.</p></div></div>
   </details><section class="zzz-profile-section" id="mindscape" aria-labelledby="heading-mindscape">
       <h2 id="heading-mindscape">형상 시네마</h2>
       <div class="investment-note zzz-mindscape-advice">
@@ -1200,7 +1191,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>새 사냥 기술</strong> · 기습 시 물리 저항을 무시하고 그로기 중에는 어느 방향에서 쳐도 후면 판정이다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">한국어 스킬·형상</a> · <a class="text-link" href="#profile-source-2">육성 공략</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="2">
       <summary>
         <span class="eidolon-number">M2</span><span>필드에서 단일 적을 상대할 때 에너지 획득이 빨라진다.</span>
@@ -1209,7 +1200,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>쥐와 고양이</strong> · 필드에서 단일 적을 상대할 때 에너지 획득이 빨라진다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">한국어 스킬·형상</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="3">
       <summary>
         <span class="eidolon-number">M3</span><span>핵심을 제외한 일반·회피·지원·특수·콤보 스킬 레벨이 2 오른다.</span>
@@ -1218,7 +1209,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>호기심 많은 왼쪽 꼬리</strong> · 핵심을 제외한 일반·회피·지원·특수·콤보 스킬 레벨이 2 오른다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">한국어 스킬·형상</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="4">
       <summary>
         <span class="eidolon-number">M4</span><span>강화 특수로 자신의 치명타 확률을 중첩한다.</span>
@@ -1227,7 +1218,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>발톱 갈기</strong> · 강화 특수로 자신의 치명타 확률을 중첩한다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">한국어 스킬·형상</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="5">
       <summary>
         <span class="eidolon-number">M5</span><span>핵심을 제외한 일반·회피·지원·특수·콤보 스킬 레벨이 2 오른다.</span>
@@ -1236,7 +1227,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>행운의 오른쪽 꼬리</strong> · 핵심을 제외한 일반·회피·지원·특수·콤보 스킬 레벨이 2 오른다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">한국어 스킬·형상</a></p>
+
     </details><details class="zzz-mindscape-step" data-mindscape="6">
       <summary>
         <span class="eidolon-number">M6</span><span>콤보·궁극기로 치명타 피해를 중첩하고 처치하면 즉시 최대가 된다.</span>
@@ -1245,7 +1236,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         <span class="zzz-mindscape-toggle" aria-hidden="true"></span>
       </summary>
       <p><strong>포식자의 혈통</strong> · 콤보·궁극기로 치명타 피해를 중첩하고 처치하면 즉시 최대가 된다.</p>
-      <p class="profile-reference-links"><a class="text-link" href="#profile-source-1">한국어 스킬·형상</a></p>
+
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <h2 id="heading-recommended-teams">추천 편성</h2>
@@ -1727,9 +1718,9 @@ small.zzz-bangboo-inline-condition { display: block; }
     </article></template><noscript><details class="zzz-formation-static"><summary>다른 추천 편성 보기</summary><ul><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1351/index.html">펄크라 페리니</a> · <a class="text-link" href="../../../../games/zzz/agents/1311/index.html">아스트라</a></li><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1391/index.html">귤복복</a> · <a class="text-link" href="../../../../games/zzz/agents/1311/index.html">아스트라</a></li><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · <a class="text-link" href="../../../../games/zzz/agents/1031/index.html">니콜 데마라</a></li><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1481/index.html">다이아린</a> · <a class="text-link" href="../../../../games/zzz/agents/1491/index.html">수나</a></li><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1031/index.html">니콜 데마라</a></li><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a> · <a class="text-link" href="../../../../games/zzz/agents/1071/index.html">카이사르 킹</a></li><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · <a class="text-link" href="../../../../games/zzz/agents/1031/index.html">니콜 데마라</a></li><li><strong>네코마타 그로기 집중</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1011/index.html">엔비 데마라</a> · <a class="text-link" href="../../../../games/zzz/agents/1071/index.html">카이사르 킹</a></li><li><strong>네코마타 강타</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1281/index.html">파이퍼 휠</a> · <a class="text-link" href="../../../../games/zzz/agents/1071/index.html">카이사르 킹</a></li><li><strong>네코마타 시드 교대 강공</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1461/index.html">「시드」</a> · <a class="text-link" href="../../../../games/zzz/agents/1311/index.html">아스트라</a></li><li><strong>네코마타와 루시</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1281/index.html">파이퍼 휠</a> · <a class="text-link" href="../../../../games/zzz/agents/1151/index.html">루시</a></li><li><strong>네코마타 시드 교대 강공</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1461/index.html">「시드」</a> · <a class="text-link" href="../../../../games/zzz/agents/1361/index.html">「트리거」</a></li><li><strong>네코마타 시드 교대 강공</strong> · 네코미야 마나 · <a class="text-link" href="../../../../games/zzz/agents/1461/index.html">「시드」</a> · <a class="text-link" href="../../../../games/zzz/agents/1031/index.html">니콜 데마라</a></li></ul></details></noscript></div>
     </section>
 
-    <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1021.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 ↗</a><small>육성 개요 · 형상 시네마 · M1 · 형상 시네마 · M2 · 형상 시네마 · M3 · 형상 시네마 · M4 · 형상 시네마 · M5 · 형상 시네마 · M6</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/nekomata" target="_blank" rel="noopener noreferrer">육성 공략 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 공격력 · 목표 스탯 · 치명타 확률 · 목표 스탯 · 치명타 피해 · 형상 시네마 · M1</small></li><li id="profile-source-3"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1021.json" target="_blank" rel="noopener noreferrer">기본 스킬 한국어 원문 ↗</a><small>스킬·운용 · 잠재력 전후</small></li><li id="profile-source-4"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1021-6.json" target="_blank" rel="noopener noreferrer">잠재력 6단계 한국어 원문 ↗</a><small>스킬·운용 · 잠재력 전후</small></li><li id="profile-source-5"><a href="https://www.icy-veins.com/zenless-zone-zero/nekomata-guide-best-builds" target="_blank" rel="noopener noreferrer">잠재력 미적용 육성 공략 ↗</a><small>스킬·운용</small></li><li id="profile-source-6"><a href="https://www.ejk.gg/zzz/characters/nekomata" target="_blank" rel="noopener noreferrer">이잘키 · 목표 스탯·세팅 조건 ↗</a><small>목표 스탯 · 공격력 · 목표 스탯 · 치명타 확률 · 목표 스탯 · 치명타 피해</small></li><li id="profile-source-7"><a href="https://www.hoyolab.com/article/46018353" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a><small>잠재력 전후</small></li></ul></details>
 
+    <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1021.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 ↗</a><small>육성 개요 · 형상 시네마</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/nekomata" target="_blank" rel="noopener noreferrer">육성 공략 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 형상 시네마</small></li><li id="profile-source-3"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1021.json" target="_blank" rel="noopener noreferrer">기본 스킬 한국어 원문 ↗</a><small>스킬·운용 · 잠재력 전후</small></li><li id="profile-source-4"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1021-6.json" target="_blank" rel="noopener noreferrer">잠재력 6단계 한국어 원문 ↗</a><small>스킬·운용 · 잠재력 전후</small></li><li id="profile-source-5"><a href="https://www.icy-veins.com/zenless-zone-zero/nekomata-guide-best-builds" target="_blank" rel="noopener noreferrer">잠재력 미적용 육성 공략 ↗</a><small>스킬·운용</small></li><li id="profile-source-6"><a href="https://www.ejk.gg/zzz/characters/nekomata" target="_blank" rel="noopener noreferrer">이잘키 · 권장 세팅과 장비 조건 ↗</a><small>목표 스탯</small></li><li id="profile-source-7"><a href="https://www.hoyolab.com/article/46018353" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a><small>잠재력 전후</small></li></ul></details>
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
 <script src="../../../../site/zzz-formation-selector.js?v=4e028018c29c" defer></script>
@@ -1739,8 +1730,8 @@ small.zzz-bangboo-inline-condition { display: block; }
 <script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
-      <p>좋아하는 게임을 오래, 즐겁게.</p>
-      <small>게임 팬이 만드는 비공식 자료실입니다. 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
     </footer>
   </body>
 </html>
