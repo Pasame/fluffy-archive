@@ -20,9 +20,11 @@
 | --- | --- | --- |
 | 붕괴: 스타레일 | [출시 명단](../site/hsr-roster.json) · [정련·기연](../site/character-upgrades.json) · [스킬](../site/skill-guides/hsr.json) | [세팅·광추·유물](../site/profiles.json) · [세팅 조건](../site/build-conditions.json) · [편성](../site/content.json) · [투자 순서](../site/party-costs.json) |
 | 젠레스 존 제로 | [에이전트](../site/zzz-agents.json) · [첫 획득일](../site/zzz-agent-releases.json) · [스킬](../site/skill-guides/zzz.json) · [잠재력](../site/zzz-potential.json) | [세팅·W-엔진·디스크](../site/zzz-agent-profiles.json) · [추가 능력](../site/zzz-additional-abilities.json) · [방부](../site/zzz-bangboo.json) · [추천 동료](../site/zzz-bangboo-partners.json) |
-| 원신 | [캐릭터별 공식 발표](../site/game-catalogs/genshin.json) | [입문 가이드](https://pasame.github.io/fluffy-archive/games/genshin/?view=guide) |
-| 이환 | [캐릭터별 공식 발표](../site/game-catalogs/nte.json) | [입문 가이드](https://pasame.github.io/fluffy-archive/games/nte/?view=guide) |
-| 명조 | [캐릭터별 공식 발표](../site/game-catalogs/wuwa.json) | [입문 가이드](https://pasame.github.io/fluffy-archive/games/wuwa/?view=guide) |
+| 원신 | [캐릭터·예고·스킬](../site/game-catalogs/genshin.json) · [이미지와 해시](../site/catalog-assets/genshin.json) | [무기·세팅·편성 원문 목록](../site/game-catalogs/genshin.json) · [입문 가이드](https://pasame.github.io/fluffy-archive/games/genshin/?view=guide) |
+| 이환 | [캐릭터·예고·스킬](../site/game-catalogs/nte.json) · [이미지와 해시](../site/catalog-assets/nte.json) | [무기·세팅·편성 원문 목록](../site/game-catalogs/nte.json) · [입문 가이드](https://pasame.github.io/fluffy-archive/games/nte/?view=guide) |
+| 명조 | [캐릭터·예고·스킬](../site/game-catalogs/wuwa.json) · [이미지와 해시](../site/catalog-assets/wuwa.json) | [무기·세팅·편성 원문 목록](../site/game-catalogs/wuwa.json) · [입문 가이드](https://pasame.github.io/fluffy-archive/games/wuwa/?view=guide) |
+
+[스타레일·젠레스 세팅별 확인표](stat-gaps.md)에서 권장 또는 종결 수치가 비어 있는 이유와 대조한 자료를 확인할 수 있습니다.
 
 [Prydwen 스타레일](https://www.prydwen.gg/star-rail/characters/)과 [Prydwen 젠레스](https://www.prydwen.gg/zenless/characters/)의 종결 범위는 해당 장비와 운용 방식이 맞는 경우에만 반영했습니다. [보존 개척자](https://riragamehub.com/gallery/hsr/character/trailblazer_preservation/guide)는 속도 신발·방어력 매듭 기준입니다.
 

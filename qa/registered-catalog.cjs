@@ -158,9 +158,11 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
         await memberLink.scrollIntoViewIfNeeded();
         const before = await memberLink.boundingBox();
         assert.ok(before);
-        await open(memberLink, address(profilePath(teammate.id)));
+        await open(memberLink, address(profilePath(teammate.id) + `?formation=${scenario.id}`));
         await fit('동료 프로필');
         assert.equal(await page.locator('h1').innerText(), teammate.name);
+        assert.equal(await page.locator('[data-registered-team]:visible').getAttribute('data-registered-team'), scenario.id);
+        assert.equal(await page.locator('[data-registered-team]:visible [data-formation-current]').getAttribute('data-registered-member'), teammate.id);
         const back = page.locator('[data-catalog-return]');
         await page.waitForFunction(() => document.querySelector('[data-catalog-return]')?.textContent.includes('편성으로 돌아가기'));
         await open(back, share);
@@ -192,12 +194,16 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
         assert.equal(await hit.count(), 1);
         const searchURL = page.url();
         await fit('통합 검색');
-        await open(hit, address(profilePath(testLead.id)));
+        assert.match(await hit.innerText(), /추천 장비 보기/);
+        await open(hit, address(profilePath(testLead.id) + `?weapon=${alternateWeapon.id}#weapons`));
+        assert.equal(await page.locator('#weapons [data-choice-id][aria-pressed="true"]').getAttribute('data-choice-id'), alternateWeapon.id);
         await page.waitForFunction(() => document.querySelector('[data-catalog-return]')?.textContent.includes('검색 결과로'));
         await open(back, searchURL);
         assert.equal(await search.inputValue(), alternateWeapon.name);
         assert.equal(await page.locator('[data-game-filter]').inputValue(), 'wuwa');
         await page.waitForFunction(name => document.activeElement?.dataset.searchName === name, testLead.name);
+        await search.fill(testLead.name);
+        assert.equal(await hit.evaluate(entry => entry.href), address(profilePath(testLead.id)));
         assert.deepEqual(errors, []);
         result.push(width);
 
@@ -220,6 +226,8 @@ if (require.main === module) {
     const { chromium } = require('playwright');
     const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROME_PATH });
     try {
+      const { verifyRosters } = require('./catalog-rosters.cjs');
+      await verifyRosters(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
       const widths = await verifyRegisteredCatalog(browser, { screenshots: process.env.QA_SCREENSHOTS_DIR });
       console.log(`PASS 등록형 가상 도감 · 필터/초성, 두 장비·스탯 세팅, 편성/무기 공유, 동료·목록 복귀, 통합 검색 · ${widths.join('/')}px 오프라인`);
     } finally {

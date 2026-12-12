@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>로자리아 · Fluffy Archive</title>
+    <meta name="description" content="얼음 창으로 지속 피해를 주고 원소폭발 시 자신의 치명타 확률 일부를 파티에 제공합니다.">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="로자리아 · Fluffy Archive">
+    <meta property="og:description" content="얼음 창으로 지속 피해를 주고 원소폭발 시 자신의 치명타 확률 일부를 파티에 제공합니다.">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/genshin/characters/rosaria/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/genshin/portraits/rosaria.webp">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="로자리아 · Fluffy Archive">
+    <meta name="twitter:description" content="얼음 창으로 지속 피해를 주고 원소폭발 시 자신의 치명타 확률 일부를 파티에 제공합니다.">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/genshin/portraits/rosaria.webp">
+    <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../../../" data-catalog-game="genshin">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=21d01df042b4">
+    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../../../index.html#games" aria-current="page">게임</a>
+          <a href="../../../../index.html#tools">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="character-guide registered-character-guide">
+      <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 캐릭터 육성</a>
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
+    <div class="profile-heading-copy">
+      <p class="eyebrow">캐릭터 육성</p>
+      <h1>로자리아</h1>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/cryo.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/polearm.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>장병기</span></span></span></span>
+
+      <p class="profile-release-date">출시일 <time datetime="2021-04-06">2021-04-06</time></p>
+      <p class="profile-role">얼음 창으로 지속 피해를 주고 원소폭발 시 자신의 치명타 확률 일부를 파티에 제공합니다.</p>
+    </div>
+  </header>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#targets">목표 스탯</a><a href="#operations">특성 우선순위</a><a href="#parties">추천 파티</a></nav><article class="visual-article character-guide-sections">
+      <section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
+      <div class="weapon-grid" role="group" aria-label="추천 무기"><button type="button" class="weapon-choice" data-choice="weapon-0" data-choice-id="favoniuslance" aria-controls="weapon-0" aria-pressed="true"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13407.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">페보니우스 장창</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>추천</small></span>
+
+  </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="deathmatch" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13405.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">결투의 창</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
+
+  </span></span></button></div>
+      <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13407.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">페보니우스 장창</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>추천</small></span>
+
+  </span></span></h3><p>치명타를 내면 일정 확률로 원소 입자를 생성해 파티의 에너지 충전을 돕습니다.</p>
+        </div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13405.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">결투의 창</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
+
+  </span></span></h3><p>치명타 확률을 확보하고 주변 적의 수에 따라 공격력 보너스를 받습니다.</p>
+        </div></div></section><section class="visual-section" id="equipment"><h2>추천 성유물</h2><div class="filter-chips build-choices" role="group" aria-label="추천 성유물 세팅"><button type="button" data-build-choice="noblesseoblige" aria-controls="build-equipment-noblesseoblige build-target-noblesseoblige" aria-pressed="true">옛 왕실의 의식 4세트</button><button type="button" data-build-choice="emblemofseveredfate" aria-controls="build-equipment-emblemofseveredfate build-target-emblemofseveredfate" aria-pressed="false">절연의 기치 4세트</button></div><div id="build-equipment-noblesseoblige" data-build-panel="noblesseoblige"><h3 class="sr-only">옛 왕실의 의식 4세트</h3>
+      <p>원소폭발을 사용하면 12초 동안 파티 전체의 공격력이 20% 증가합니다. 같은 효과는 중첩되지 않습니다. 다섯 부위 중 한 곳은 다른 세트로 바꿔도 됩니다.</p>
+      <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 성유물 주옵션"><li data-registered-slot="flower">
+    <span class="profile-gear-slot-label">생명의 꽃</span>
+    <img src="../../../../site/assets/genshin/artifacts/15007-flower.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">왕실의 꽃</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>HP</strong>
+  </li><li data-registered-slot="plume">
+    <span class="profile-gear-slot-label">죽음의 깃털</span>
+    <img src="../../../../site/assets/genshin/artifacts/15007-plume.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">왕실의 깃털</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력</strong>
+  </li><li data-registered-slot="sands">
+    <span class="profile-gear-slot-label">시간의 모래</span>
+    <img src="../../../../site/assets/genshin/artifacts/15007-sands.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">왕실의 시계</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력% / 원소 충전 효율</strong>
+  </li><li data-registered-slot="goblet">
+    <span class="profile-gear-slot-label">공간의 성배</span>
+    <img src="../../../../site/assets/genshin/artifacts/15007-goblet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">왕실의 은항아리</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>얼음 원소 피해 보너스</strong>
+  </li><li data-registered-slot="circlet">
+    <span class="profile-gear-slot-label">이성의 왕관</span>
+    <img src="../../../../site/assets/genshin/artifacts/15007-circlet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">왕실의 가면 (자유 부위 예시)</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>치명타 확률 / 치명타 피해</strong>
+  </li></ul>
+      <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-registered-substat-priority>치명타 확률 → 치명타 피해 → 공격력% → 원소 충전 효율</p>
+
+  </div></div><div id="build-equipment-emblemofseveredfate" data-build-panel="emblemofseveredfate"><h3 class="sr-only">절연의 기치 4세트</h3>
+      <p>원소 충전 효율의 25%만큼 원소폭발 피해가 증가합니다. 피해 보너스 상한은 75%입니다. 다섯 부위 중 한 곳은 다른 세트로 바꿔도 됩니다.</p>
+      <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 성유물 주옵션"><li data-registered-slot="flower">
+    <span class="profile-gear-slot-label">생명의 꽃</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-flower.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">위엄의 날밑</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>HP</strong>
+  </li><li data-registered-slot="plume">
+    <span class="profile-gear-slot-label">죽음의 깃털</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-plume.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">떨어진 깃털</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력</strong>
+  </li><li data-registered-slot="sands">
+    <span class="profile-gear-slot-label">시간의 모래</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-sands.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">뇌운의 함</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력% / 원소 충전 효율</strong>
+  </li><li data-registered-slot="goblet">
+    <span class="profile-gear-slot-label">공간의 성배</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-goblet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">진홍의 주전자</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>얼음 원소 피해 보너스</strong>
+  </li><li data-registered-slot="circlet">
+    <span class="profile-gear-slot-label">이성의 왕관</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-circlet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">화려한 투구 (자유 부위 예시)</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>치명타 확률 / 치명타 피해</strong>
+  </li></ul>
+      <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-registered-substat-priority>치명타 확률 → 치명타 피해 → 공격력% → 원소 충전 효율</p>
+
+  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="noblesseoblige" aria-controls="build-equipment-noblesseoblige build-target-noblesseoblige" aria-pressed="true">옛 왕실의 의식 4세트</button><button type="button" data-build-choice="emblemofseveredfate" aria-controls="build-equipment-emblemofseveredfate build-target-emblemofseveredfate" aria-pressed="false">절연의 기치 4세트</button></div><div id="build-target-noblesseoblige" data-build-panel="noblesseoblige">
+        <h3 class="sr-only">옛 왕실의 의식 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">옛 왕실의 의식 4세트 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-noblesseoblige-stat-1"><th scope="row" id="build-noblesseoblige-stat-1-name">원소 충전 효율</th><td id="build-noblesseoblige-stat-1-recommended" data-tier="권장"><span class="stat-annotated">140~180%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-noblesseoblige-stat-ref-1" href="#build-noblesseoblige-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-noblesseoblige-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-noblesseoblige-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-noblesseoblige-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-noblesseoblige-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-noblesseoblige-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div><div id="build-target-emblemofseveredfate" data-build-panel="emblemofseveredfate">
+        <h3 class="sr-only">절연의 기치 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">절연의 기치 4세트 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-emblemofseveredfate-stat-1"><th scope="row" id="build-emblemofseveredfate-stat-1-name">원소 충전 효율</th><td id="build-emblemofseveredfate-stat-1-recommended" data-tier="권장"><span class="stat-annotated">140~180%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-emblemofseveredfate-stat-ref-1" href="#build-emblemofseveredfate-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-emblemofseveredfate-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-emblemofseveredfate-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-emblemofseveredfate-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-emblemofseveredfate-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-emblemofseveredfate-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div></section><details open class="profile-operations" id="operations">
+    <summary>특성 우선순위</summary>
+    <div class="skill-guide"><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-e-rosaria-01-hd.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소폭발
+      <small>죽음의 성례</small></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-rosaria-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소전투 스킬
+      <small>죄를 삼키는 고해</small></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-03.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
+      <small>성당 창술</small></span></li></ul></li></ol></div></div>
+  </details><section class="visual-section" id="parties"><h2>추천 파티</h2><div data-choice-group data-choice-param="formation"><details data-team-picker>
+      <summary>편성 선택 <small>5개</small></summary><div class="registered-team-choices" role="group" aria-label="추천 파티">
+      <button type="button" data-choice="team-0" data-choice-id="party-eula" aria-controls="team-0" aria-pressed="true">
+          <span>유라 · 베넷 초전도</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/eula.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/raiden-shogun.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-1" data-choice-id="party-kaeya" aria-controls="team-1" aria-pressed="false">
+          <span>로자리아 · 케이아 융해</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaeya.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-2" data-choice-id="party-qiqi" aria-controls="team-2" aria-pressed="false">
+          <span>유라 · 치치 초전도</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/eula.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/raiden-shogun.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/qiqi.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-3" data-choice-id="party-razor" aria-controls="team-3" aria-pressed="false">
+          <span>레이저 물리 공격</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/razor.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/zhongli.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-4" data-choice-id="party-xinyan" aria-controls="team-4" aria-pressed="false">
+          <span>신염 물리 공격</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/xinyan.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/fischl.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button></div></details><article class="registered-team" data-registered-team="party-eula" data-formation-scope="general" id="team-0" data-choice-panel>
+      <h3>유라 · 베넷 초전도</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="eula"><a class="text-link" href="../../../../games/genshin/characters/eula/index.html?formation=party-eula" data-party-member="party-eula:1:eula"><img src="../../../../site/assets/genshin/portraits/eula.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>유라</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="raiden-shogun"><a class="text-link" href="../../../../games/genshin/characters/raiden-shogun/index.html?formation=party-eula" data-party-member="party-eula:2:raiden-shogun"><img src="../../../../site/assets/genshin/portraits/raiden-shogun.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>라이덴 쇼군</strong><span class="sr-only"> 육성 보기</span></a><p>원소 충전</p></li><li data-registered-member="rosaria" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로자리아</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-eula" data-party-member="party-eula:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>라이덴 쇼군의 협동 공격과 로자리아의 얼음 공격으로 초전도를 일으킨 뒤 베넷의 장판에서 유라의 빛의 검 에너지를 쌓습니다.</p>
+      </article><article class="registered-team" data-registered-team="party-kaeya" data-formation-scope="general" id="team-1" data-choice-panel>
+      <h3>로자리아 · 케이아 융해</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="rosaria" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로자리아</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="xiangling"><a class="text-link" href="../../../../games/genshin/characters/xiangling/index.html?formation=party-kaeya" data-party-member="party-kaeya:2:xiangling"><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-kaeya" data-party-member="party-kaeya:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="kaeya"><a class="text-link" href="../../../../games/genshin/characters/kaeya/index.html?formation=party-kaeya" data-party-member="party-kaeya:4:kaeya"><img src="../../../../site/assets/genshin/portraits/kaeya.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>케이아</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li></ol><p>베넷 장판 안에서 향릉과 로자리아의 원소폭발을 켜고 케이아의 얼음 기둥이 닿도록 적에게 붙습니다.</p>
+      </article><article class="registered-team" data-registered-team="party-qiqi" data-formation-scope="general" id="team-2" data-choice-panel>
+      <h3>유라 · 치치 초전도</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="eula"><a class="text-link" href="../../../../games/genshin/characters/eula/index.html?formation=party-qiqi" data-party-member="party-qiqi:1:eula"><img src="../../../../site/assets/genshin/portraits/eula.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>유라</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="raiden-shogun"><a class="text-link" href="../../../../games/genshin/characters/raiden-shogun/index.html?formation=party-qiqi" data-party-member="party-qiqi:2:raiden-shogun"><img src="../../../../site/assets/genshin/portraits/raiden-shogun.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>라이덴 쇼군</strong><span class="sr-only"> 육성 보기</span></a><p>원소 충전</p></li><li data-registered-member="rosaria" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로자리아</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="qiqi"><a class="text-link" href="../../../../games/genshin/characters/qiqi/index.html?formation=party-qiqi" data-party-member="party-qiqi:4:qiqi"><img src="../../../../site/assets/genshin/portraits/qiqi.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>치치</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>치치의 부적으로 공격 중 회복할 수 있게 하고 라이덴 쇼군의 번개 공격과 얼음 원소로 초전도를 일으킵니다.</p>
+      </article><article class="registered-team" data-registered-team="party-razor" data-formation-scope="general" id="team-3" data-choice-panel>
+      <h3>레이저 물리 공격</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="razor"><a class="text-link" href="../../../../games/genshin/characters/razor/index.html?formation=party-razor" data-party-member="party-razor:1:razor"><img src="../../../../site/assets/genshin/portraits/razor.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>레이저</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="rosaria" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로자리아</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-razor" data-party-member="party-razor:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="zhongli"><a class="text-link" href="../../../../games/genshin/characters/zhongli/index.html?formation=party-razor" data-party-member="party-razor:4:zhongli"><img src="../../../../site/assets/genshin/portraits/zhongli.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>종려</strong><span class="sr-only"> 육성 보기</span></a><p>보호막</p></li></ol><p>종려의 보호막을 두르고 로자리아로 얼음을 부착한 뒤 레이저의 원소폭발 중 초전도를 일으킵니다.</p>
+      </article><article class="registered-team" data-registered-team="party-xinyan" data-formation-scope="general" id="team-4" data-choice-panel>
+      <h3>신염 물리 공격</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="xinyan"><a class="text-link" href="../../../../games/genshin/characters/xinyan/index.html?formation=party-xinyan" data-party-member="party-xinyan:1:xinyan"><img src="../../../../site/assets/genshin/portraits/xinyan.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>신염</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="fischl"><a class="text-link" href="../../../../games/genshin/characters/fischl/index.html?formation=party-xinyan" data-party-member="party-xinyan:2:fischl"><img src="../../../../site/assets/genshin/portraits/fischl.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>피슬</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="rosaria" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로자리아</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-xinyan" data-party-member="party-xinyan:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>피슬과 로자리아로 초전도를 일으켜 적의 물리 내성을 낮춘 뒤 베넷의 장판에서 신염의 원소폭발을 사용합니다.</p>
+      </article></div></section>
+      <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/rosaria.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/rosaria/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://genshin.build/ko/characters/eula/#teams" target="_blank" rel="noopener noreferrer">유라 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/kaeya/#teams" target="_blank" rel="noopener noreferrer">케이아 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-6"><a href="https://genshin.build/ko/characters/qiqi/#teams" target="_blank" rel="noopener noreferrer">치치 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-7"><a href="https://genshin.build/ko/characters/razor/#teams" target="_blank" rel="noopener noreferrer">레이저 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-8"><a href="https://genshin.build/ko/characters/xinyan/#teams" target="_blank" rel="noopener noreferrer">신염 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

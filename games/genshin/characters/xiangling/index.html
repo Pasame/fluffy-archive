@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>향릉 · Fluffy Archive</title>
+    <meta name="description" content="원소폭발로 화륜을 소환해 교체 후에도 동료 주변에 불 피해를 줍니다.">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="향릉 · Fluffy Archive">
+    <meta property="og:description" content="원소폭발로 화륜을 소환해 교체 후에도 동료 주변에 불 피해를 줍니다.">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/genshin/characters/xiangling/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/genshin/portraits/xiangling.webp">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="향릉 · Fluffy Archive">
+    <meta name="twitter:description" content="원소폭발로 화륜을 소환해 교체 후에도 동료 주변에 불 피해를 줍니다.">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/genshin/portraits/xiangling.webp">
+    <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../../../" data-catalog-game="genshin">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=21d01df042b4">
+    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../../../index.html#games" aria-current="page">게임</a>
+          <a href="../../../../index.html#tools">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="character-guide registered-character-guide">
+      <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 캐릭터 육성</a>
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
+    <div class="profile-heading-copy">
+      <p class="eyebrow">캐릭터 육성</p>
+      <h1>향릉</h1>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/pyro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>불</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/polearm.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>장병기</span></span></span></span>
+
+      <p class="profile-release-date">출시일 <time datetime="2020-09-28">2020-09-28</time></p>
+      <p class="profile-role">원소폭발로 화륜을 소환해 교체 후에도 동료 주변에 불 피해를 줍니다.</p>
+    </div>
+  </header>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#targets">목표 스탯</a><a href="#operations">특성 우선순위</a><a href="#parties">추천 파티</a></nav><article class="visual-article character-guide-sections">
+      <section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
+      <div class="weapon-grid" role="group" aria-label="추천 무기"><button type="button" class="weapon-choice" data-choice="weapon-0" data-choice-id="thecatch" aria-controls="weapon-0" aria-pressed="true"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13415.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">「어획」</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>추천</small></span>
+
+  </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="dragonsbane" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13401.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">용학살창</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
+
+  </span></span></button></div>
+      <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13415.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">「어획」</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>추천</small></span>
+
+  </span></span></h3><p>원소 충전 효율과 원소폭발의 피해·치명타 확률을 함께 확보합니다.</p>
+        </div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/13401.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">용학살창</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
+
+  </span></span></h3><p>원소 마스터리를 확보하며, 물이나 불 원소가 부착된 적에게 추가 피해 보너스를 받습니다.</p>
+        </div></div></section><section class="visual-section" id="equipment"><h2>추천 성유물</h2><div id="build-equipment-emblemofseveredfate" data-build-panel="emblemofseveredfate"><h3>절연의 기치 4세트</h3>
+      <p>원소 충전 효율의 25%만큼 원소폭발 피해가 증가합니다. 피해 보너스 상한은 75%입니다. 다섯 부위 중 한 곳은 다른 세트로 바꿔도 됩니다.</p>
+      <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 성유물 주옵션"><li data-registered-slot="flower">
+    <span class="profile-gear-slot-label">생명의 꽃</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-flower.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">위엄의 날밑</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>HP</strong>
+  </li><li data-registered-slot="plume">
+    <span class="profile-gear-slot-label">죽음의 깃털</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-plume.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">떨어진 깃털</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력</strong>
+  </li><li data-registered-slot="sands">
+    <span class="profile-gear-slot-label">시간의 모래</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-sands.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">뇌운의 함</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>원소 충전 효율 / 원소 마스터리 / 공격력%</strong>
+  </li><li data-registered-slot="goblet">
+    <span class="profile-gear-slot-label">공간의 성배</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-goblet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">진홍의 주전자</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>불 원소 피해 보너스</strong>
+  </li><li data-registered-slot="circlet">
+    <span class="profile-gear-slot-label">이성의 왕관</span>
+    <img src="../../../../site/assets/genshin/artifacts/15020-circlet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">화려한 투구 (자유 부위 예시)</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>치명타 확률 / 치명타 피해</strong>
+  </li></ul>
+      <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-registered-substat-priority>원소 충전 효율 → 치명타 확률 → 치명타 피해 → 원소 마스터리 → 공격력%</p>
+
+  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div id="build-target-emblemofseveredfate" data-build-panel="emblemofseveredfate">
+        <h3 class="sr-only">절연의 기치 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">절연의 기치 4세트 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-emblemofseveredfate-stat-1"><th scope="row" id="build-emblemofseveredfate-stat-1-name">원소 충전 효율</th><td id="build-emblemofseveredfate-stat-1-recommended" data-tier="권장"><span class="stat-annotated">200~250%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-emblemofseveredfate-stat-ref-1" href="#build-emblemofseveredfate-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-emblemofseveredfate-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-emblemofseveredfate-stat-tooltip-1" role="tooltip">일반적인 권장 범위입니다. 「어획」·용학살창에 라이덴 쇼군이 에너지를 22 회복하면 195~205%가 예시입니다. 20~21초에 향릉 스킬 1회, 누룽지 3회 명중, 베넷 스킬 2회의 입자를 향릉이 받는 조건입니다.</span></span></span></td><td id="build-emblemofseveredfate-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-emblemofseveredfate-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 일반적인 권장 범위입니다. 「어획」·용학살창에 라이덴 쇼군이 에너지를 22 회복하면 195~205%가 예시입니다. 20~21초에 향릉 스킬 1회, 누룽지 3회 명중, 베넷 스킬 2회의 입자를 향릉이 받는 조건입니다. <a href="#build-emblemofseveredfate-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div></section><details open class="profile-operations" id="operations">
+    <summary>특성 우선순위</summary>
+    <div class="skill-guide"><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-e-xiangling-01-hd.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소폭발
+      <small>화륜</small></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-xiangling-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소전투 스킬
+      <small>누룽지 출격</small></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-03.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
+      <small>밀가루 음식 솜씨</small></span></li></ul></li></ol></div></div>
+  </details><section class="visual-section" id="parties"><h2>추천 파티</h2><div data-choice-group data-choice-param="formation"><details data-team-picker>
+      <summary>편성 선택 <small>17개</small></summary><div class="registered-team-choices" role="group" aria-label="추천 파티">
+      <button type="button" data-choice="team-0" data-choice-id="party-chongyun" aria-controls="team-0" aria-pressed="true">
+          <span>중운 · 향릉 융해</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/chongyun.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-1" data-choice-id="party-ganyu" aria-controls="team-1" aria-pressed="false">
+          <span>감우 · 향릉 융해</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/ganyu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/zhongli.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-2" data-choice-id="party-kachina" aria-controls="team-2" aria-pressed="false">
+          <span>나비아 · 카치나 결정</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/navia.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kachina.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-3" data-choice-id="party-kaeya" aria-controls="team-3" aria-pressed="false">
+          <span>로자리아 · 케이아 융해</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaeya.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-4" data-choice-id="party-kamisato-ayato" aria-controls="team-4" aria-pressed="false">
+          <span>아야토 · 향릉 증발</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/kamisato-ayato.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-5" data-choice-id="party-lyney" aria-controls="team-5" aria-pressed="false">
+          <span>리니 · 향릉 불 원소</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/lyney.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-6" data-choice-id="party-navia" aria-controls="team-6" aria-pressed="false">
+          <span>나비아 · 실로닌 결정</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/navia.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xilonen.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-7" data-choice-id="party-ningguang" aria-controls="team-7" aria-pressed="false">
+          <span>응광 · 종려 바위</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/ningguang.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/zhongli.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-8" data-choice-id="party-raiden-shogun" aria-controls="team-8" aria-pressed="false">
+          <span>라이덴 · 향릉 증발</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/raiden-shogun.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-9" data-choice-id="party-sayu" aria-controls="team-9" aria-pressed="false">
+          <span>사유 · 향릉 확산</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/sayu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-10" data-choice-id="party-shikanoin-heizou" aria-controls="team-10" aria-pressed="false">
+          <span>헤이조 · 향릉 확산</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/shikanoin-heizou.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-11" data-choice-id="party-sucrose" aria-controls="team-11" aria-pressed="false">
+          <span>타르탈리아 · 설탕 증발</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/tartaglia.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/sucrose.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-12" data-choice-id="party-tartaglia" aria-controls="team-12" aria-pressed="false">
+          <span>타르탈리아 · 카즈하 증발</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/tartaglia.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-13" data-choice-id="party-traveler-anemo" aria-controls="team-13" aria-pressed="false">
+          <span>바람 여행자 확산</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-14" data-choice-id="party-traveler-electro" aria-controls="team-14" aria-pressed="false">
+          <span>번개 여행자 원소 충전</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-15" data-choice-id="party-traveler-geo" aria-controls="team-15" aria-pressed="false">
+          <span>응광 · 바위 여행자</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/ningguang.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-16" data-choice-id="party-traveler-hydro" aria-controls="team-16" aria-pressed="false">
+          <span>물 여행자 증발</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/sucrose.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button></div></details><article class="registered-team" data-registered-team="party-chongyun" data-formation-scope="general" id="team-0" data-choice-panel>
+      <h3>중운 · 향릉 융해</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="chongyun"><a class="text-link" href="../../../../games/genshin/characters/chongyun/index.html?formation=party-chongyun" data-party-member="party-chongyun:1:chongyun"><img src="../../../../site/assets/genshin/portraits/chongyun.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>중운</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-chongyun" data-party-member="party-chongyun:2:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-chongyun" data-party-member="party-chongyun:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>중운의 영역에서 근접 무기에 얼음 원소를 부여하고 행추의 검의 비와 향릉의 화륜을 함께 사용합니다.</p>
+      </article><article class="registered-team" data-registered-team="party-ganyu" data-formation-scope="general" id="team-1" data-choice-panel>
+      <h3>감우 · 향릉 융해</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="ganyu"><a class="text-link" href="../../../../games/genshin/characters/ganyu/index.html?formation=party-ganyu" data-party-member="party-ganyu:1:ganyu"><img src="../../../../site/assets/genshin/portraits/ganyu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>감우</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-ganyu" data-party-member="party-ganyu:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="zhongli"><a class="text-link" href="../../../../games/genshin/characters/zhongli/index.html?formation=party-ganyu" data-party-member="party-ganyu:4:zhongli"><img src="../../../../site/assets/genshin/portraits/zhongli.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>종려</strong><span class="sr-only"> 육성 보기</span></a><p>보호막</p></li></ol><p>종려의 보호막을 유지하고 화륜이 닿는 거리에서 감우의 2단 차지 사격으로 융해를 노립니다.</p>
+      </article><article class="registered-team" data-registered-team="party-kachina" data-formation-scope="general" id="team-2" data-choice-panel>
+      <h3>나비아 · 카치나 결정</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="navia"><a class="text-link" href="../../../../games/genshin/characters/navia/index.html?formation=party-kachina" data-party-member="party-kachina:1:navia"><img src="../../../../site/assets/genshin/portraits/navia.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>나비아</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="kachina"><a class="text-link" href="../../../../games/genshin/characters/kachina/index.html?formation=party-kachina" data-party-member="party-kachina:2:kachina"><img src="../../../../site/assets/genshin/portraits/kachina.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>카치나</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-kachina" data-party-member="party-kachina:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>카치나의 쌩쌩이와 향릉의 화륜으로 결정 조각을 만들고 나비아의 원소전투 스킬을 홀드해 조각을 모읍니다.</p>
+      </article><article class="registered-team" data-registered-team="party-kaeya" data-formation-scope="general" id="team-3" data-choice-panel>
+      <h3>로자리아 · 케이아 융해</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="rosaria"><a class="text-link" href="../../../../games/genshin/characters/rosaria/index.html?formation=party-kaeya" data-party-member="party-kaeya:1:rosaria"><img src="../../../../site/assets/genshin/portraits/rosaria.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로자리아</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-kaeya" data-party-member="party-kaeya:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="kaeya"><a class="text-link" href="../../../../games/genshin/characters/kaeya/index.html?formation=party-kaeya" data-party-member="party-kaeya:4:kaeya"><img src="../../../../site/assets/genshin/portraits/kaeya.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>케이아</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li></ol><p>베넷 장판 안에서 향릉과 로자리아의 원소폭발을 켜고 케이아의 얼음 기둥이 닿도록 적에게 붙습니다.</p>
+      </article><article class="registered-team" data-registered-team="party-kamisato-ayato" data-formation-scope="general" id="team-4" data-choice-panel>
+      <h3>아야토 · 향릉 증발</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="kamisato-ayato"><a class="text-link" href="../../../../games/genshin/characters/kamisato-ayato/index.html?formation=party-kamisato-ayato" data-party-member="party-kamisato-ayato:1:kamisato-ayato"><img src="../../../../site/assets/genshin/portraits/kamisato-ayato.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>카미사토 아야토</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-kamisato-ayato" data-party-member="party-kamisato-ayato:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="kaedehara-kazuha"><a class="text-link" href="../../../../games/genshin/characters/kaedehara-kazuha/index.html?formation=party-kamisato-ayato" data-party-member="party-kamisato-ayato:4:kaedehara-kazuha"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>카에데하라 카즈하</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>베넷의 장판에서 향릉의 원소폭발을 켜고 아야토의 순수검으로 물을 부착해 화륜의 증발을 유도합니다.</p>
+      </article><article class="registered-team" data-registered-team="party-lyney" data-formation-scope="general" id="team-5" data-choice-panel>
+      <h3>리니 · 향릉 불 원소</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="lyney"><a class="text-link" href="../../../../games/genshin/characters/lyney/index.html?formation=party-lyney" data-party-member="party-lyney:1:lyney"><img src="../../../../site/assets/genshin/portraits/lyney.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>리니</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-lyney" data-party-member="party-lyney:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="kaedehara-kazuha"><a class="text-link" href="../../../../games/genshin/characters/kaedehara-kazuha/index.html?formation=party-lyney" data-party-member="party-lyney:4:kaedehara-kazuha"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>카에데하라 카즈하</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>향릉의 화륜으로 불 부착을 유지하고 불 원소의 영향을 받는 적에게 리니의 강공격을 맞힙니다.</p>
+      </article><article class="registered-team" data-registered-team="party-navia" data-formation-scope="general" id="team-6" data-choice-panel>
+      <h3>나비아 · 실로닌 결정</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="navia"><a class="text-link" href="../../../../games/genshin/characters/navia/index.html?formation=party-navia" data-party-member="party-navia:1:navia"><img src="../../../../site/assets/genshin/portraits/navia.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>나비아</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-navia" data-party-member="party-navia:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="xilonen"><a class="text-link" href="../../../../games/genshin/characters/xilonen/index.html?formation=party-navia" data-party-member="party-navia:4:xilonen"><img src="../../../../site/assets/genshin/portraits/xilonen.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>실로닌</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>실로닌으로 적의 바위 내성을 낮추고 향릉의 화륜과 나비아의 포격으로 결정 조각을 확보합니다.</p>
+      </article><article class="registered-team" data-registered-team="party-ningguang" data-formation-scope="general" id="team-7" data-choice-panel>
+      <h3>응광 · 종려 바위</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="ningguang"><a class="text-link" href="../../../../games/genshin/characters/ningguang/index.html?formation=party-ningguang" data-party-member="party-ningguang:1:ningguang"><img src="../../../../site/assets/genshin/portraits/ningguang.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>응광</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-ningguang" data-party-member="party-ningguang:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="zhongli"><a class="text-link" href="../../../../games/genshin/characters/zhongli/index.html?formation=party-ningguang" data-party-member="party-ningguang:4:zhongli"><img src="../../../../site/assets/genshin/portraits/zhongli.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>종려</strong><span class="sr-only"> 육성 보기</span></a><p>보호막</p></li></ol><p>종려의 보호막을 두르고 응광의 선기 병풍을 통과해 바위 원소 피해 보너스를 얻은 뒤 원소폭발을 사용합니다.</p>
+      </article><article class="registered-team" data-registered-team="party-raiden-shogun" data-formation-scope="general" id="team-8" data-choice-panel>
+      <h3>라이덴 · 향릉 증발</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="raiden-shogun"><a class="text-link" href="../../../../games/genshin/characters/raiden-shogun/index.html?formation=party-raiden-shogun" data-party-member="party-raiden-shogun:1:raiden-shogun"><img src="../../../../site/assets/genshin/portraits/raiden-shogun.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>라이덴 쇼군</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-raiden-shogun" data-party-member="party-raiden-shogun:2:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-raiden-shogun" data-party-member="party-raiden-shogun:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>베넷의 장판 위에서 향릉의 화륜을 켜고 행추의 검의 비와 라이덴 쇼군의 원소폭발로 공격을 이어갑니다.</p>
+      </article><article class="registered-team" data-registered-team="party-sayu" data-formation-scope="general" id="team-9" data-choice-panel>
+      <h3>사유 · 향릉 확산</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="sayu"><a class="text-link" href="../../../../games/genshin/characters/sayu/index.html?formation=party-sayu" data-party-member="party-sayu:1:sayu"><img src="../../../../site/assets/genshin/portraits/sayu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>사유</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-sayu" data-party-member="party-sayu:3:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-sayu" data-party-member="party-sayu:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>향릉의 화륜을 두르고 사유로 굴러 확산을 일으킵니다. 행추의 검의 비를 발동하려면 일반 공격을 섞습니다.</p>
+      </article><article class="registered-team" data-registered-team="party-shikanoin-heizou" data-formation-scope="general" id="team-10" data-choice-panel>
+      <h3>헤이조 · 향릉 확산</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="shikanoin-heizou"><a class="text-link" href="../../../../games/genshin/characters/shikanoin-heizou/index.html?formation=party-shikanoin-heizou" data-party-member="party-shikanoin-heizou:1:shikanoin-heizou"><img src="../../../../site/assets/genshin/portraits/shikanoin-heizou.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>시카노인 헤이조</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-shikanoin-heizou" data-party-member="party-shikanoin-heizou:3:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-shikanoin-heizou" data-party-member="party-shikanoin-heizou:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>행추의 검의 비와 향릉의 화륜을 준비하고 헤이조가 일반 공격으로 확산을 일으켜 원소전투 스킬을 강화합니다.</p>
+      </article><article class="registered-team" data-registered-team="party-sucrose" data-formation-scope="general" id="team-11" data-choice-panel>
+      <h3>타르탈리아 · 설탕 증발</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="tartaglia"><a class="text-link" href="../../../../games/genshin/characters/tartaglia/index.html?formation=party-sucrose" data-party-member="party-sucrose:1:tartaglia"><img src="../../../../site/assets/genshin/portraits/tartaglia.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>타르탈리아</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-sucrose" data-party-member="party-sucrose:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="sucrose"><a class="text-link" href="../../../../games/genshin/characters/sucrose/index.html?formation=party-sucrose" data-party-member="party-sucrose:4:sucrose"><img src="../../../../site/assets/genshin/portraits/sucrose.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>설탕</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>설탕으로 원소 마스터리를 높이고 타르탈리아의 근접 공격으로 물을 부착해 향릉의 화륜으로 증발을 일으킵니다.</p>
+      </article><article class="registered-team" data-registered-team="party-tartaglia" data-formation-scope="general" id="team-12" data-choice-panel>
+      <h3>타르탈리아 · 카즈하 증발</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="tartaglia"><a class="text-link" href="../../../../games/genshin/characters/tartaglia/index.html?formation=party-tartaglia" data-party-member="party-tartaglia:1:tartaglia"><img src="../../../../site/assets/genshin/portraits/tartaglia.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>타르탈리아</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-tartaglia" data-party-member="party-tartaglia:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="kaedehara-kazuha"><a class="text-link" href="../../../../games/genshin/characters/kaedehara-kazuha/index.html?formation=party-tartaglia" data-party-member="party-tartaglia:4:kaedehara-kazuha"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>카에데하라 카즈하</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>카즈하로 적을 모은 뒤 베넷 장판에서 향릉의 화륜을 켜고 타르탈리아의 근접 공격으로 단류를 터뜨립니다.</p>
+      </article><article class="registered-team" data-registered-team="party-traveler-anemo" data-formation-scope="general" id="team-13" data-choice-panel>
+      <h3>바람 여행자 확산</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="traveler-anemo"><a class="text-link" href="../../../../games/genshin/characters/traveler-anemo/index.html?formation=party-traveler-anemo" data-party-member="party-traveler-anemo:1:traveler-anemo"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>여행자(바람)</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-traveler-anemo" data-party-member="party-traveler-anemo:3:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-traveler-anemo" data-party-member="party-traveler-anemo:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>향릉과 행추로 원소를 부착한 뒤 여행자의 회오리로 확산을 일으킵니다. 작은 적이 멀리 밀리지 않도록 방향을 잡습니다.</p>
+      </article><article class="registered-team" data-registered-team="party-traveler-electro" data-formation-scope="general" id="team-14" data-choice-panel>
+      <h3>번개 여행자 원소 충전</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="traveler-electro"><a class="text-link" href="../../../../games/genshin/characters/traveler-electro/index.html?formation=party-traveler-electro" data-party-member="party-traveler-electro:1:traveler-electro"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>여행자(번개)</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-traveler-electro" data-party-member="party-traveler-electro:3:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-traveler-electro" data-party-member="party-traveler-electro:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>향릉으로 교체해 여행자가 남긴 풍요의 곡옥을 줍고 원소 에너지를 회복한 뒤 화륜과 검의 비를 함께 사용합니다.</p>
+      </article><article class="registered-team" data-registered-team="party-traveler-geo" data-formation-scope="general" id="team-15" data-choice-panel>
+      <h3>응광 · 바위 여행자</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="ningguang"><a class="text-link" href="../../../../games/genshin/characters/ningguang/index.html?formation=party-traveler-geo" data-party-member="party-traveler-geo:1:ningguang"><img src="../../../../site/assets/genshin/portraits/ningguang.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>응광</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="traveler-geo"><a class="text-link" href="../../../../games/genshin/characters/traveler-geo/index.html?formation=party-traveler-geo" data-party-member="party-traveler-geo:2:traveler-geo"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>여행자(바위)</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-traveler-geo" data-party-member="party-traveler-geo:4:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>베넷의 장판에서 향릉의 화륜을 켜고 여행자의 바위 창조물이 응광의 투사체를 가로막지 않도록 배치합니다.</p>
+      </article><article class="registered-team" data-registered-team="party-traveler-hydro" data-formation-scope="general" id="team-16" data-choice-panel>
+      <h3>물 여행자 증발</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="traveler-hydro"><a class="text-link" href="../../../../games/genshin/characters/traveler-hydro/index.html?formation=party-traveler-hydro" data-party-member="party-traveler-hydro:1:traveler-hydro"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>여행자(물)</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li><li data-registered-member="xiangling" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/xiangling.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>향릉</strong><small>현재 캐릭터</small></span><p>서브 딜러</p></li><li data-registered-member="bennett"><a class="text-link" href="../../../../games/genshin/characters/bennett/index.html?formation=party-traveler-hydro" data-party-member="party-traveler-hydro:3:bennett"><img src="../../../../site/assets/genshin/portraits/bennett.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>베넷</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="sucrose"><a class="text-link" href="../../../../games/genshin/characters/sucrose/index.html?formation=party-traveler-hydro" data-party-member="party-traveler-hydro:4:sucrose"><img src="../../../../site/assets/genshin/portraits/sucrose.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>설탕</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>베넷의 장판에서 향릉의 화륜을 켜고 물 여행자의 원소전투 스킬을 홀드해 적에게 물을 부착합니다.</p>
+      </article></div></section>
+      <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/xiangling.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/xiangling/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://keqingmains.com/q/xiangling-quickguide/" target="_blank" rel="noopener noreferrer">KQM · 향릉 권장 옵션과 운용 조건 ↗</a><small>목표 스탯</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/chongyun/#teams" target="_blank" rel="noopener noreferrer">중운 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-6"><a href="https://genshin.build/ko/characters/ganyu/#teams" target="_blank" rel="noopener noreferrer">감우 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-7"><a href="https://genshin.build/ko/characters/kachina/#teams" target="_blank" rel="noopener noreferrer">카치나 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-8"><a href="https://genshin.build/ko/characters/kaeya/#teams" target="_blank" rel="noopener noreferrer">케이아 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-9"><a href="https://genshin.build/ko/characters/kamisato-ayato/#teams" target="_blank" rel="noopener noreferrer">카미사토 아야토 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-10"><a href="https://genshin.build/ko/characters/lyney/#teams" target="_blank" rel="noopener noreferrer">리니 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-11"><a href="https://genshin.build/ko/characters/navia/#teams" target="_blank" rel="noopener noreferrer">나비아 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-12"><a href="https://genshin.build/ko/characters/ningguang/#teams" target="_blank" rel="noopener noreferrer">응광 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-13"><a href="https://genshin.build/ko/characters/raiden-shogun/#teams" target="_blank" rel="noopener noreferrer">라이덴 쇼군 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-14"><a href="https://genshin.build/ko/characters/sayu/#teams" target="_blank" rel="noopener noreferrer">사유 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-15"><a href="https://genshin.build/ko/characters/shikanoin-heizou/#teams" target="_blank" rel="noopener noreferrer">시카노인 헤이조 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-16"><a href="https://genshin.build/ko/characters/sucrose/#teams" target="_blank" rel="noopener noreferrer">설탕 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-17"><a href="https://genshin.build/ko/characters/tartaglia/#teams" target="_blank" rel="noopener noreferrer">타르탈리아 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-18"><a href="https://genshin.build/ko/characters/traveler-anemo/#teams" target="_blank" rel="noopener noreferrer">여행자(바람) 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-19"><a href="https://genshin.build/ko/characters/traveler-electro/#teams" target="_blank" rel="noopener noreferrer">여행자(번개) 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-20"><a href="https://genshin.build/ko/characters/traveler-geo/#teams" target="_blank" rel="noopener noreferrer">여행자(바위) 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-21"><a href="https://genshin.build/ko/characters/traveler-hydro/#teams" target="_blank" rel="noopener noreferrer">여행자(물) 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

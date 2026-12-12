@@ -144,7 +144,10 @@ test('권장·종결에 세팅 조건을 보존하고 발동 수치와 실전 �
   assert.match(attack.annotations.recommended, /버프 상한/)
   assert.match(attack.annotations.recommended, /3,200 이상.*에너지 자동 회복/)
   assert.ok(attack.sources.some(s => s.url.includes('prydwen.gg/')) && attack.sources.some(s => s.url.includes('ejk.gg/')))
-  assert.equal(stats('1121').some(row => row.profileId === 'default'), false, '반격용 방어력은 실드 세팅에 적용하지 않는다')
+  const shield = stats('1121').find(row => row.profileId === 'default' && row.name === '방어력')
+  assert.equal(shield.recommended, '2,000+')
+  assert.ok(shield.sources.some(source => source.url === 'https://game8.jp/zenless/607796'))
+  assert.equal(shield.final, undefined, '반격용 방어력은 실드 세팅에 적용하지 않는다')
   assert.equal(stats('1121').find(row => row.profileId === 'counter').final, '1,400–2,600+')
   for (const id of ['monument-woodpecker', 'monument-inferno']) {
     const defense = stats('1601').find(row => row.profileId === id && row.name === '방어력')

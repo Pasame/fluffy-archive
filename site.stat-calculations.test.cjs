@@ -65,3 +65,54 @@ for (const profile of profiles) {
 }
 assert.ok(calculated > 0 && simulated > 0, 'real researched milestones are covered');
 console.log(`PASS ${calculated} explained condition thresholds, including ${simulated} independent engine action replays`);
+
+// StarDB Master explicitly subtracts in-combat set effects from these four targets.
+for (const [name, build, label, target, bonus] of [
+  ['castorice', 'poet-high-crit', '치명타 확률', [95, 100], 32],
+  ['castorice', 'poet-high-crit', '치명타 피해', [200], 28],
+  ['mydei', 'scholar', '치명타 피해', [250], 28],
+  ['dr-ratio', 'sheet-final', '치명타 확률', [85], 8],
+]) {
+  const plan = profiles.find(p => p.id === 'hsr-' + name).targetBuilds.find(b => b.id === build);
+  const row = plan.targetStats.find(r => r.label === label);
+  assert.equal(row.value, target.map(value => value - bonus).join('~') + (target.length > 1 ? '%' : '%+'));
+  assert.deepEqual(row.calculated, ['value']);
+  assert.ok(row.notes.value.includes(bonus + '%p'));
+  assert.ok(plan.sources.some(item => item.url.includes('gid=112366291')));
+}
+
+// Lv.60 / core F. Energy is stored in hundredths. Use integer arithmetic before truncating the in-game display.
+const agents = require('./site/zzz-agent-profiles.json').profiles;
+const baseAndCore = {
+  1161: [119, 18], 1361: [113, 18], 1391: [118, 0],
+  1171: [118, 0], 1181: [115, 36], 1221: [112, 36], 1261: [112, 36],
+  1281: [116, 0], 1511: [90, 36], 1541: [112, 36],
+};
+const energyByAgent = { 1171: 156, 1301: 156, 1311: 120, 1561: 120, 1621: 120 };
+const fixedStats = {
+  '충격력': { slot: 18, sets: { 31200: 6 }, engines: { 14116: 18 } },
+  '이상 장악력': { slot: 30, sets: { 33000: 8 }, engines: { 14151: 30, 14154: 30 } },
+  '에너지 자동 회복': { slot: 60, sets: { 31600: 20, 33400: 20 }, engines: { 14130: 60, 14156: 60, 14162: 60 } },
+};
+let fixedChecks = 0;
+for (const { agentId, discBuilds, weaponOptions, stats } of agents) {
+  for (const row of stats.filter(stat => stat.calculated?.length)) {
+    const build = discBuilds.find(option => option.id === row.profileId);
+    const main = build.slots.find(item => item.slot === 6).mainStat;
+    const signature = weaponOptions.find(option => option.kind === '전용');
+    assert.ok(signature, agentId + ' 전용 엔진 확인');
+    const { slot, sets, engines } = fixedStats[main];
+    const bonus = slot + (sets[build.fourPiece] || 0) + (sets[build.twoPiece] || 0) + (engines[signature.id] || 0);
+    const isEnergy = main === '에너지 자동 회복';
+    const base = isEnergy ? energyByAgent[agentId] : baseAndCore[agentId].reduce((a, b) => a + b);
+    const value = Math.floor(base * (100 + bonus) / 100);
+    const expected = row.name === '에너지 자동 회복 보너스' ? bonus + '%' : isEnergy ? '초당 ' + value / 100 : String(value);
+    for (const tier of row.calculated) {
+      assert.equal(row[tier], expected, `${agentId} ${build.id} ${row.name} ${tier}`);
+      assert.ok(row.annotations[tier] && row.sources.some(s => s.url.includes('/store/zzz/avatars.json')));
+      fixedChecks++;
+    }
+  }
+}
+assert.equal(fixedChecks, 19);
+console.log(`PASS 4 HSR set adjustments and ${fixedChecks} ZZZ fixed stat checks`);

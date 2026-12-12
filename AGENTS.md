@@ -1,6 +1,6 @@
 # Fluffy Archive에서 작업하기
 
-새 게임 도감이나 캐릭터 상세를 맡으면 [캐릭터 도감 작성 기준](docs/character-guides.md)의 등록 경로·한국어 용어·왕복 검수표부터 확인하세요. 스타레일과 젠레스는 전용 원본을 유지하며, 원신·이환·명조의 입문 자료를 도감으로 확장할 때만 [공통 등록 스키마](site/registered-catalog.cjs)를 사용합니다.
+새 게임 도감이나 캐릭터 상세를 맡으면 [캐릭터 도감 작성 기준](docs/character-guides.md)의 등록 경로·한국어 용어·왕복 검수표부터 확인하세요. 스타레일과 젠레스는 전용 원본을 유지하며, 원신·이환·명조 캐릭터와 편성은 [공통 등록 스키마](site/registered-catalog.cjs)를 사용합니다.
 
 [README](README.md)에서 사용법을, [변경 이력](versions.md)에서 담당 기능의 최근 변경과 유지할 사항을 먼저 읽으세요. 원본 위치·실행 명령·테스트는 [개발 안내](DEVELOPMENT.md), 화면·에셋은 [디자인](DESIGN.md), 일정은 [일정 데이터 규칙](site/calendar.README.md)을 확인하세요.
 

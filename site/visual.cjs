@@ -319,6 +319,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
   function statTable(profile, build, idPrefix, references) {
     for (const stat of build.targetStats) {
       if (Object.hasOwn(stat, 'nearFinal') || [stat.value, stat.final].some(value => typeof value !== 'string' || !value.trim())
+        || stat.calculated?.some(tier => !['value', 'final'].includes(tier) || stat[tier] === '—' || !stat.notes?.[tier])
         || (stat.breakpoint && (!stat.breakpoint.value || !stat.breakpoint.note))) {
         throw new Error(`Missing stat tier: ${profile.id}/${stat.label}`);
       }

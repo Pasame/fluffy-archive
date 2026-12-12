@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>잔홍 · Fluffy Archive</title>
+    <meta name="description" content="바이레일 스킬로 전투 형태를 바꾸고 스코치가 걸린 적에게 지속 피해를 줍니다.">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="잔홍 · Fluffy Archive">
+    <meta property="og:description" content="바이레일 스킬로 전투 형태를 바꾸고 스코치가 걸린 적에게 지속 피해를 줍니다.">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/nte/characters/zankou/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/nte/characters/zankou.webp">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="잔홍 · Fluffy Archive">
+    <meta name="twitter:description" content="바이레일 스킬로 전투 형태를 바꾸고 스코치가 걸린 적에게 지속 피해를 줍니다.">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/nte/characters/zankou.webp">
+    <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../../../" data-catalog-game="nte">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=21d01df042b4">
+    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../../../index.html#games" aria-current="page">게임</a>
+          <a href="../../../../index.html#tools">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="character-guide registered-character-guide">
+      <a class="back-link" data-catalog-return href="../../../../games/nte/index.html?view=character">← 캐릭터 육성</a>
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/nte/characters/zankou.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
+    <div class="profile-heading-copy">
+      <p class="eyebrow">캐릭터 육성</p>
+      <h1>잔홍</h1>
+      <span class="character-classification"><span class="character-rank"><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/incantation.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>주</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/gas.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">아크 유형 </span><span>기체</span></span></span></span>
+
+      <p class="profile-release-date">출시일 <time datetime="2026-08-19">2026-08-19</time></p>
+      <p class="profile-role">지속 피해 딜러</p>
+    </div>
+  </header>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 아크">아크</a><a href="#equipment" aria-label="카트리지와 드라이브 모듈">카트리지</a><a href="#targets">목표 스탯</a><a href="#operations">기본 운영</a><a href="#upgrades">각성 효과</a><a href="#parties">추천 편성</a></nav><article class="visual-article character-guide-sections">
+      <section class="visual-section" id="weapons"><h2>추천 아크</h2><div data-choice-group data-choice-param="weapon">
+      <div class="weapon-grid" role="group" aria-label="추천 아크"><button type="button" class="weapon-choice" data-choice="weapon-0" data-choice-id="arc-48" aria-controls="weapon-0" aria-pressed="true"><span class="weapon-identity"><img src="../../../../site/assets/nte/arcs/48.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">심장을 좀먹는 칼</span>
+    <span class="weapon-meta"><span class="weapon-grade">S급</span><small>기체 아크</small></span>
+    <span class="weapon-owner">잔홍 아크</span>
+  </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="arc-41" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/nte/arcs/41.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">기민의 솜뭉치</span>
+    <span class="weapon-meta"><span class="weapon-grade">S급</span><small>기체 아크</small></span>
+
+  </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-2" data-choice-id="arc-39" aria-controls="weapon-2" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/nte/arcs/39.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">머리 조심</span>
+    <span class="weapon-meta"><span class="weapon-grade">A급</span><small>기체 아크</small></span>
+
+  </span></span></button></div>
+      <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/nte/arcs/48.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">심장을 좀먹는 칼</span>
+    <span class="weapon-meta"><span class="weapon-grade">S급</span><small>기체 아크</small></span>
+    <span class="weapon-owner">잔홍 아크</span>
+  </span></span></h3><p>치명 확률을 높이고 주속성 피해를 줄 때마다 치명 피해 증가 효과를 최대 7중첩까지 쌓습니다.</p>
+        </div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/nte/arcs/41.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">기민의 솜뭉치</span>
+    <span class="weapon-meta"><span class="weapon-grade">S급</span><small>기체 아크</small></span>
+
+  </span></span></h3><p>극한 회피를 성공할 때마다 주는 피해가 오릅니다. 공격 타이밍을 읽기 쉬운 적에게 유리합니다.</p>
+        </div><div class="weapon-panel" id="weapon-2" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/nte/arcs/39.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">머리 조심</span>
+    <span class="weapon-meta"><span class="weapon-grade">A급</span><small>기체 아크</small></span>
+
+  </span></span></h3><p>바이레일 스킬 직후의 공격력 증가와 치명 피해 옵션을 활용합니다. 상속성 피해 증가는 잔홍에게 적용되지 않습니다.</p>
+        </div></div></section><section class="visual-section" id="equipment"><h2>카트리지와 드라이브 모듈</h2><div id="build-equipment-console" data-build-panel="console"><h3>진홍: 쌍둥이 나비 · 메인 딜러</h3>
+      <p>근처 적이 주속성 피해를 받을 때마다 공격력이 6%씩 최대 6중첩까지 오릅니다. Ⅲ형 모듈 1개당 치명 피해 +16%. 선택 각성 5번으로 붕괴에 집중한다면 붕괴 강도도 우선할 수 있습니다.</p>
+      <ul class="profile-gear-slots" style="--gear-columns:2" role="list" aria-label="카트리지와 드라이브 모듈 주옵션"><li data-registered-slot="cartridge">
+    <span class="profile-gear-slot-label">카트리지</span>
+    <img src="../../../../site/assets/nte/cartridges/1.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">진홍: 쌍둥이 나비</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>치명 피해 → 사이클 강도 → 주속성 피해 증강 → 치명 확률 → 공격력%</strong>
+  </li><li data-registered-slot="modules">
+    <span class="profile-gear-slot-label">드라이브 모듈</span>
+    <img src="../../../../site/assets/nte/consoles/zankou.png" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">Ⅱ형 2개 · Ⅲ형 4개 · Ⅳ형 1개</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력 · HP 고정</strong>
+  </li></ul>
+      <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-registered-substat-priority>치명 피해 → 사이클 강도 = 치명 확률 → 통용 피해 증강 → 공격력% → 붕괴 강도</p>
+
+  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div id="build-target-console" data-build-panel="console">
+        <h3 class="sr-only">진홍: 쌍둥이 나비 · 메인 딜러 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">진홍: 쌍둥이 나비 · 메인 딜러 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-console-stat-1"><th scope="row" id="build-console-stat-1-name">HP</th><td id="build-console-stat-1-recommended" data-tier="권장" class="stat-unlisted" aria-label="HP 권장 수치 미확인">—</td><td id="build-console-stat-1-final" data-tier="종결">20,000+</td></tr><tr id="build-console-stat-2"><th scope="row" id="build-console-stat-2-name">공격력</th><td id="build-console-stat-2-recommended" data-tier="권장" class="stat-unlisted" aria-label="공격력 권장 수치 미확인">—</td><td id="build-console-stat-2-final" data-tier="종결">2,000+</td></tr><tr id="build-console-stat-3"><th scope="row" id="build-console-stat-3-name">치명 확률</th><td id="build-console-stat-3-recommended" data-tier="권장" class="stat-unlisted" aria-label="치명 확률 권장 수치 미확인">—</td><td id="build-console-stat-3-final" data-tier="종결">60%+</td></tr><tr id="build-console-stat-4"><th scope="row" id="build-console-stat-4-name">치명 피해</th><td id="build-console-stat-4-recommended" data-tier="권장" class="stat-unlisted" aria-label="치명 피해 권장 수치 미확인">—</td><td id="build-console-stat-4-final" data-tier="종결">200%+</td></tr><tr id="build-console-stat-5"><th scope="row" id="build-console-stat-5-name">사이클 강도</th><td id="build-console-stat-5-recommended" data-tier="권장" class="stat-unlisted" aria-label="사이클 강도 권장 수치 미확인">—</td><td id="build-console-stat-5-final" data-tier="종결">200+</td></tr><tr id="build-console-stat-6"><th scope="row" id="build-console-stat-6-name">통용 피해 증강</th><td id="build-console-stat-6-recommended" data-tier="권장" class="stat-unlisted" aria-label="통용 피해 증강 권장 수치 미확인">—</td><td id="build-console-stat-6-final" data-tier="종결">10%+</td></tr><tr id="build-console-stat-7"><th scope="row" id="build-console-stat-7-name">주속성 피해 증강</th><td id="build-console-stat-7-recommended" data-tier="권장" class="stat-unlisted" aria-label="주속성 피해 증강 권장 수치 미확인">—</td><td id="build-console-stat-7-final" data-tier="종결">10%+</td></tr></tbody>
+  </table></div></section><details open class="profile-operations" id="operations">
+    <summary>기본 운영</summary>
+    <div class="skill-guide"><div class="guide-flow"><h3>지속 피해를 쌓고 마무리</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-0.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>강공격</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-1.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>강화 바이레일 스킬</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-0.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>일반 공격 또는 강공격</strong><small>두 번째 강화 스킬이 준비될 때까지</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-1.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>갈라진 영혼</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-2.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>강화 울티메이트</strong></span></li></ol>
+      </div><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-2.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">울티메이트
+      </span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-0.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
+      </span></li><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-1.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">바이레일 스킬
+      </span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/nte/skills/zankou-3.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">서포트 스킬
+      </span></li></ul></li></ol></div></div>
+  </details><section class="visual-section" id="upgrades"><h2>각성 효과</h2><div class="eidolon-list"><details><summary><span class="eidolon-number">선택 2</span>
+      <span>스코치나 헥스 발동에 참여하면 축염을 1중첩 저장합니다. 다음 타버린 종말의 춤은 최종 피해가 150% 증가합니다.</span><span class="recommend-tag">추천</span></summary>
+      <p><strong>심연의 입맞춤</strong></p></details><details><summary><span class="eidolon-number">3회</span>
+      <span>두 전투 형태의 일반 공격, 바이레일 스킬, 울티메이트가 각각 1레벨 오릅니다. 두 형태에서 모두 울티메이트의 피해 배율이 20% 증가합니다.</span></summary>
+      <p><strong>핏빛 연회</strong></p></details><details><summary><span class="eidolon-number">6회</span>
+      <span>피해를 주면 20초 동안 공격력이 40% 증가합니다. 스코치 상태의 적이 쓰러지면 60초 동안 지속 피해를 부여할 때 스코치가 즉시 최대 중첩이 됩니다. 반복 발동 시 지속 시간이 갱신됩니다.</span></summary>
+      <p><strong>파고드는 독염</strong></p></details></div></section><section class="visual-section" id="parties"><h2>추천 편성</h2><div data-choice-group data-choice-param="formation"><div class="registered-team-choices" role="group" aria-label="추천 편성">
+      <button type="button" data-choice="team-0" data-choice-id="team-zankou-lacrimosa-sakiri-raven" aria-controls="team-0" aria-pressed="true">
+          <span>잔홍 · 스코치와 악몽</span><span class="registered-companions"><img src="../../../../site/assets/nte/characters/lacrimosa.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/nte/characters/sakiri.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/nte/characters/raven.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-1" data-choice-id="team-zankou-daffodill-sakiri-iroi" aria-controls="team-1" aria-pressed="false">
+          <span>잔홍 · 스코치와 붕괴</span><span class="registered-companions"><img src="../../../../site/assets/nte/characters/daffodill.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/nte/characters/sakiri.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/nte/characters/iroi.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-2" data-choice-id="team-linko-zankou-lacrimosa-sakiri" aria-controls="team-2" aria-pressed="false">
+          <span>링코 · 협공과 지속 피해</span><span class="registered-companions"><img src="../../../../site/assets/nte/characters/linko.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/nte/characters/lacrimosa.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/nte/characters/sakiri.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button></div><article class="registered-team" data-registered-team="team-zankou-lacrimosa-sakiri-raven" data-formation-scope="general" id="team-0" data-choice-panel>
+      <h3>잔홍 · 스코치와 악몽</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="zankou" data-formation-current><span><img src="../../../../site/assets/nte/characters/zankou.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>잔홍</strong><small>현재 캐릭터</small></span><p>지속 피해</p></li><li data-registered-member="lacrimosa"><a class="text-link" href="../../../../games/nte/characters/lacrimosa/index.html?formation=team-zankou-lacrimosa-sakiri-raven" data-party-member="team-zankou-lacrimosa-sakiri-raven:2:lacrimosa"><img src="../../../../site/assets/nte/characters/lacrimosa.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>라크리모사</strong><span class="sr-only"> 육성 보기</span></a><p>지속 피해</p></li><li data-registered-member="sakiri"><a class="text-link" href="../../../../games/nte/characters/sakiri/index.html?formation=team-zankou-lacrimosa-sakiri-raven" data-party-member="team-zankou-lacrimosa-sakiri-raven:3:sakiri"><img src="../../../../site/assets/nte/characters/sakiri.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>사키리</strong><span class="sr-only"> 육성 보기</span></a><p>적 제어·공격 지원</p></li><li data-registered-member="raven"><a class="text-link" href="../../../../games/nte/characters/raven/index.html?formation=team-zankou-lacrimosa-sakiri-raven" data-party-member="team-zankou-lacrimosa-sakiri-raven:4:raven"><img src="../../../../site/assets/nte/characters/raven.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>레이븐</strong><span class="sr-only"> 육성 보기</span></a><p>교대 딜러</p></li></ol><p>잔홍과 라크리모사가 지속 피해를 쌓습니다. 사키리가 적을 한곳에 묶고 레이븐이 노바 반응을 돕습니다.</p>
+      </article><article class="registered-team" data-registered-team="team-zankou-daffodill-sakiri-iroi" data-formation-scope="general" id="team-1" data-choice-panel>
+      <h3>잔홍 · 스코치와 붕괴</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="zankou" data-formation-current><span><img src="../../../../site/assets/nte/characters/zankou.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>잔홍</strong><small>현재 캐릭터</small></span><p>지속 피해</p></li><li data-registered-member="daffodill"><a class="text-link" href="../../../../games/nte/characters/daffodill/index.html?formation=team-zankou-daffodill-sakiri-iroi" data-party-member="team-zankou-daffodill-sakiri-iroi:2:daffodill"><img src="../../../../site/assets/nte/characters/daffodill.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>다포딜</strong><span class="sr-only"> 육성 보기</span></a><p>붕괴</p></li><li data-registered-member="sakiri"><a class="text-link" href="../../../../games/nte/characters/sakiri/index.html?formation=team-zankou-daffodill-sakiri-iroi" data-party-member="team-zankou-daffodill-sakiri-iroi:3:sakiri"><img src="../../../../site/assets/nte/characters/sakiri.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>사키리</strong><span class="sr-only"> 육성 보기</span></a><p>적 제어·공격 지원</p></li><li data-registered-member="iroi"><a class="text-link" href="../../../../games/nte/characters/iroi/index.html?formation=team-zankou-daffodill-sakiri-iroi" data-party-member="team-zankou-daffodill-sakiri-iroi:4:iroi"><img src="../../../../site/assets/nte/characters/iroi.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>일로이</strong><span class="sr-only"> 육성 보기</span></a><p>회복·피해 증가</p></li></ol><p>다포딜로 붕괴를 앞당기고 잔홍이 지속 피해를 넣습니다. 사키리의 제어와 일로이의 회복으로 공격 시간을 확보하세요.</p>
+      </article><article class="registered-team" data-registered-team="team-linko-zankou-lacrimosa-sakiri" data-formation-scope="general" id="team-2" data-choice-panel>
+      <h3>링코 · 협공과 지속 피해</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="linko"><a class="text-link" href="../../../../games/nte/characters/linko/index.html?formation=team-linko-zankou-lacrimosa-sakiri" data-party-member="team-linko-zankou-lacrimosa-sakiri:1:linko"><img src="../../../../site/assets/nte/characters/linko.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>링코</strong><span class="sr-only"> 육성 보기</span></a><p>동기화 협공</p></li><li data-registered-member="zankou" data-formation-current><span><img src="../../../../site/assets/nte/characters/zankou.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>잔홍</strong><small>현재 캐릭터</small></span><p>지속 피해</p></li><li data-registered-member="lacrimosa"><a class="text-link" href="../../../../games/nte/characters/lacrimosa/index.html?formation=team-linko-zankou-lacrimosa-sakiri" data-party-member="team-linko-zankou-lacrimosa-sakiri:3:lacrimosa"><img src="../../../../site/assets/nte/characters/lacrimosa.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>라크리모사</strong><span class="sr-only"> 육성 보기</span></a><p>지속 피해</p></li><li data-registered-member="sakiri"><a class="text-link" href="../../../../games/nte/characters/sakiri/index.html?formation=team-linko-zankou-lacrimosa-sakiri" data-party-member="team-linko-zankou-lacrimosa-sakiri:4:sakiri"><img src="../../../../site/assets/nte/characters/sakiri.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>사키리</strong><span class="sr-only"> 육성 보기</span></a><p>적 제어·공격 지원</p></li></ol><p>링코가 공명 영역을 열고 잔홍과 라크리모사가 적에게 지속 피해를 남깁니다. 사키리가 흩어진 적을 모읍니다.</p>
+      </article></div></section>
+      <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://nte.perfectworld.com/kr/article/news/gamenews/20260817/263607.html" target="_blank" rel="noopener noreferrer">이환 공식 · 잔홍 한정 보드와 아크 일정 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://nte.inven.co.kr/db/esper/22" target="_blank" rel="noopener noreferrer">이환 인벤 · 잔홍 아크와 콘솔 ↗</a><small>프로필 · 기본 운영 · 각성 효과 · 추천 편성</small></li><li id="profile-source-3"><a href="https://alkapa.gg/neverness-to-everness/characters/zankou" target="_blank" rel="noopener noreferrer">ALKAPA · 잔홍 한국어 스킬 및 각성 ↗</a><small>프로필 · 기본 운영 · 각성 효과</small></li><li id="profile-source-4"><a href="https://www.prydwen.gg/neverness-to-everness/characters/zankou" target="_blank" rel="noopener noreferrer">Prydwen · 잔홍 육성 및 편성 ↗</a><small>프로필 · 목표 스탯 · 기본 운영 · 각성 효과</small></li><li id="profile-source-5"><a href="https://nte-db.pages.dev/ko/characters/1036/" target="_blank" rel="noopener noreferrer">NTE DB · 잔홍 이능력 상세 ↗</a><small>기본 운영</small></li><li id="profile-source-6"><a href="https://nte.inven.co.kr/db/esper/23" target="_blank" rel="noopener noreferrer">이환 인벤 · 링코 아크와 콘솔 ↗</a><small>추천 편성</small></li></ul></details></article></div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

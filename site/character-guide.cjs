@@ -32,11 +32,12 @@ function profileHeading({ name, portrait, classification, status = '', facts = '
   </${tag}>`.replace(/^[ \t]+$/gm, '');
 }
 
-function profileNavigation(sections, extraClass = '') {
-  const compact = { '추천 광추': '광추', '추천 유물': '유물', '목표 스탯(이잘키)': '목표 스탯',
+function profileNavigation(sections, extraClass = '', escape = String) {
+  const compact = { '추천 무기': '무기', '추천 성유물': '성유물', '추천 에코': '에코', '추천 아크': '아크', '카트리지와 드라이브 모듈': '카트리지',
+    '추천 광추': '광추', '추천 유물': '유물', '목표 스탯(이잘키)': '목표 스탯',
     '성혼과 추천 돌파': '성혼', '추천 W-엔진': 'W-엔진', '추천 드라이브 디스크': '디스크', '형상 시네마': '형상' };
   return `<nav class="profile-nav${extraClass ? ` ${extraClass}` : ''}" aria-label="육성 상세 바로가기">${Object.values(sections).map(({ id, label }) =>
-    `<a href="#${id}"${compact[label] ? ` aria-label="${label}"` : ''}>${compact[label] || label}</a>`).join('')}</nav>`;
+    `<a href="#${id}"${compact[label] ? ` aria-label="${escape(label)}"` : ''}>${escape(compact[label] || label)}</a>`).join('')}</nav>`;
 }
 
 function profileOperations({ id, label }, content, extraClass = '', open = false) {
@@ -81,14 +82,23 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
   };
   const context = (text, className = 'stat-value-context') => text ? `<small class="${className}">${escape(text)}</small>` : '';
   const combine = (...texts) => [...new Set(texts.filter(Boolean))].join(' · ');
-  const basis = (row, key) => (row.basis?.[key] || '').replace(/^(세팅표|Prydwen|게임 내 효과) · /, '');
+  const basis = (row, key) => (row.basis?.[key] || '').replace(/^(세팅표|Prydwen|Game8|GameWith|게임 내 효과) · /, '');
+  const annotation = (row, key) => (row.annotations || row.notes)?.[key] || '';
   const columns = Object.entries(tierLabels).map(([tier, title]) => {
     const key = tier === 'recommended' && Object.hasOwn(rows[0], 'value') ? 'value' : tier;
-    const bases = new Set(rows.filter(row => row[key] && row[key] !== '—').map(row => basis(row, key)));
+    const populated = rows.filter(row => row[key] && row[key] !== '—');
+    const bases = new Set(populated.map(row => basis(row, key)));
     const common = key === 'final' && finalCondition || (bases.size === 1 ? [...bases][0] : '');
-    return { key, title, common };
+    const shared = populated.length > 1 && populated.every(row => annotation(row, key) === annotation(populated[0], key))
+      ? annotation(populated[0], key) : '';
+    return { key, title, common, shared };
   });
   const triggerOnly = rows.every(row => row.breakpoint && !columns.some(({ key }) => row[key] && row[key] !== '—'));
+  const headings = triggerOnly ? '<th scope="col" colspan="2">발동 조건</th>' : columns.map(({ title, common, shared }) => {
+    const long = common.length > 18;
+    const note = combine(long && common, shared);
+    return `<th scope="col">${title}${annotate('', note, title + ' 공통')}${context(long ? '' : common)}</th>`;
+  }).join('');
   const contents = rows.map((row, index) => {
     const name = row.label || row.name;
     const id = `${prefix}-${registered ? '' : 'row-'}${index + 1}`;
@@ -101,18 +111,19 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
     const heading = `<th scope="row" id="${id}-${row.label ? 'label' : 'name'}">${annotate(name, combine(condition, tip), name)}</th>`;
     const cells = !hasTarget && point
       ? `<td colspan="2" class="stat-trigger">${annotate(point.value, point.note, name)}${context(upcoming ? '출시 전 자체 계산' : '발동 조건', 'calculated-stat')}</td>`
-      : columns.map(({ key, title, common }) => {
+      : columns.map(({ key, title, common, shared }) => {
         const value = row[key] || '—';
+        if (value === '—') return `<td id="${id}-${key}" data-tier="${title}" class="stat-unlisted" aria-label="${escape(name)} ${title} 수치 미확인">—</td>`;
         const calculation = row.calculated?.includes(key) ? (upcoming ? '출시 전 자체 계산' : '자체 계산') : '';
-        const extra = !common && value !== '—' ? basis(row, key) : '';
-        const detail = combine(annotations[key], extra);
+        const extra = basis(row, key);
+        const detail = combine(!shared && annotations[key], extra !== common && extra);
         return `<td id="${id}-${key}" data-tier="${title}">${annotate(value, detail, `${name} · ${title}`)}${context(row.inlineConditions?.[key])}${context(calculation, 'calculated-stat')}</td>`;
       }).join('');
     return `<tr id="${id}">${heading}${cells}</tr>`;
   }).join('');
   return `<table class="stat-tier-table${extraClass ? ' ' + extraClass : ''}">
     <caption class="sr-only">${escape(caption)} ${triggerOnly ? '발동 조건' : '권장·종결 비교'}</caption>
-    <thead><tr><th scope="col">스탯</th>${triggerOnly ? '<th scope="col" colspan="2">발동 조건</th>' : columns.map(({ title, common }) => `<th scope="col">${title}${context(common)}</th>`).join('')}</tr></thead>
+    <thead><tr><th scope="col">스탯</th>${headings}</tr></thead>
     <tbody>${contents}</tbody>
   </table>${notes.length ? `<details class="stat-footnotes"><summary>조건·각주 ${notes.length}</summary>
     <ol>${notes.map(({ ref, note, text, label }) => `<li id="${note}" tabindex="-1"><strong>${escape(label)}</strong> ${escape(text)} <a href="#${ref}" aria-label="${escape(label)} 스탯으로 돌아가기">↑</a></li>`).join('')}</ol></details>` : ''}`;

@@ -635,6 +635,29 @@ for (const [id, game, character] of [
   const otherGame = game === 'wuwa' ? 'genshin' : 'wuwa';
   assert.doesNotMatch(renderDetails({ ...event, game: otherGame }, games, window), /href=/);
 }
+// 등록형 도감의 신규 초상과 픽업 일러스트는 다르다. 게임, 캐릭터 ID와 이름이 모두 맞을 때만 연결한다.
+const namedRoster = new Map([['nte', { entries: [
+  { id: 'nte-character-exe', title: 'Exe', searchAliases: ['EXE'], portrait: 'portrait.webp', href: 'games/nte/characters/exe/index.html' },
+] }]]);
+const namedPickup = (name, characterId) => compactEvent({
+  game: 'nte', pickups: [{ name, image: 'banner.webp', characterId }],
+}, null, namedRoster).pickups[0].guideHref;
+assert.equal(namedPickup('EXE', 'exe'), 'games/nte/characters/exe/index.html');
+assert.equal(namedPickup('Exe', 'other'), undefined);
+assert.equal(namedPickup('다른 캐릭터', 'exe'), undefined);
+assert.equal(namedPickup('Exe', undefined), undefined);
+for (const [id, featured] of Object.entries(pickups)) {
+  const event = embeddedCalendar.events.find(event => event.id === id);
+  if (!['genshin', 'nte', 'wuwa'].includes(event?.game)) continue;
+  for (const [index, row] of featured.entries()) {
+    const href = row.characterId ? `games/${event.game}/characters/${row.characterId}/index.html` : undefined;
+    assert.equal(event.pickups[index].guideHref, href, `${id} / ${row.name}`);
+    if (href) {
+      assert.ok(fs.existsSync(href), href);
+      assert.ok(renderDetails(event, games, window).includes(`href="${href}"`), href);
+    }
+  }
+}
 const bogus = compactEvent({ game: 'zzz', pickups: [{ name: '장비', agentId: '99999', guideHref: 'https://example.com' }] });
 assert.equal(bogus.pickups[0].guideHref, undefined);
 const roundId = 'zzz-34-deadly-assault-20261202';

@@ -111,4 +111,4 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
   </div>`;
 }
 
-module.exports = { equipmentPage, renderEquipmentPage };
+module.exports = { equipmentIndex, equipmentPage, renderEquipmentPage };
