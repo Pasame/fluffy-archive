@@ -55,8 +55,8 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
       await page.waitForURL(url => url.pathname.endsWith('silverpalace/index.html'));
       await page.waitForFunction(() => document.activeElement?.dataset.registeredCharacter === 'cinderella');
       assert.equal(await search.inputValue(), 'ㅅㄷㄹㄹ');
-      await activate(page.locator('.catalog-tabs a[href*="silverpalace-draws"]'));
-      await page.waitForURL('**/tools/silverpalace-draws/**');
+      await activate(page.locator('.catalog-tabs a[href*="gacha/index.html?game=silverpalace"]'));
+      await page.waitForURL('**/tools/gacha/**');
       const tool = page.locator('[data-draw-planner]');
       const total = tool.locator('[data-shortfall]');
       const field = id => tool.locator('#draw-' + id);

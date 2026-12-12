@@ -172,7 +172,7 @@ test('보스 목록의 현재 줄과 출현 기록 사이에만 조합판과 유
   assert.ok(!bossDetailPage({ ...options, bossId: 'newborn-chain' }).includes('data-zzz-room-planner'));
 });
 
-function createPlanner({ input = data, clock = now, storage = new Map(), history = {}, hash = '' } = {}) {
+function createPlanner({ input = data, clock = now, storage = new Map(), history = {}, hash = '', search = '' } = {}) {
   let timer, focused, frame, scrolled = null;
   const childrenOf = node => node.children.flatMap(child => [child, ...childrenOf(child)]);
   class Element {
@@ -228,14 +228,14 @@ function createPlanner({ input = data, clock = now, storage = new Map(), history
   doc.createElement = tag => new Element(tag);
   Object.defineProperty(doc, 'activeElement', { get: () => focused });
   doc.querySelector = selector => selector === '[data-zzz-room-planner]' ? root : undefined;
-  const win = new Element('window'), location = { hash };
+  const win = new Element('window'), location = { hash, search };
   win.requestAnimationFrame = fn => { frame = fn; };
   const historyApi = { state: history, replaceState(value) { this.state = value; } };
   class CustomEvent {
     constructor(type, options) { this.type = type; this.bubbles = options.bubbles; }
   }
   vm.runInNewContext(readFileSync(require.resolve('./site/zzz-room-planner.js'), 'utf8'), {
-    document: doc, Option, CustomEvent, window: win, location, history: historyApi, Date: { now: () => clock },
+    document: doc, Option, CustomEvent, URLSearchParams, window: win, location, history: historyApi, Date: { now: () => clock },
     clearTimeout: () => { timer = undefined; }, setTimeout: (fn, delay) => { timer = { fn, delay }; return 1; },
     sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
   });
@@ -247,6 +247,15 @@ function createPlanner({ input = data, clock = now, storage = new Map(), history
     flushFrame() { frame?.(); frame = undefined; }, markTime(next) { clock = next; timer?.fn(); },
   };
 }
+
+test('엔드 콘텐츠의 직접 링크는 선택한 모드를 우선하며 잘못된 값은 무시한다', () => {
+  const ui = createPlanner({ search: '?mode=trial', hash: '#zzz-room-planner' });
+  assert.equal(ui.trialMode.attributes['aria-pressed'], 'true');
+  assert.equal(ui.despair.hidden, false);
+  const shiyu = createPlanner({ search: '?mode=shiyu', hash: '#zzz-room-planner', storage: ui.storage });
+  assert.equal(shiyu.shiyuMode.attributes['aria-pressed'], 'true');
+  assert.equal(createPlanner({ search: '?mode=constructor' }).shiyuMode.attributes['aria-pressed'], 'true');
+});
 
 test('기본 접힘, 직접 주소, 전투 상세에서 복귀할 때 공개 상태와 고정을 복원한다', () => {
   const initial = createPlanner();

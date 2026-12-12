@@ -4,6 +4,7 @@ const { characterCard, characterCatalogContent, characterClassification, charact
 const { profileHeading, profileNavigation, profileOperations, profileEquipmentSlot, profileSubstats, profileReferences, targetTable, tierLabels } = require('./character-guide.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
 const { skillGuide } = require('./skill-guide.cjs');
+const { partyBrowser } = require('./party-browser.cjs');
 
 const facetsInOrder = ['element', 'path', 'rarity'];
 const sections = {
@@ -225,12 +226,23 @@ function normalize(file, game, root) {
         const piece = named(slot, label);
         if (slot.cost !== undefined && (!Number.isInteger(slot.cost) || slot.cost < 0)) invalid(label, '장비 코스트는 0 이상의 정수여야 합니다.');
         return { ...piece, image: image(slot.image, label), mainStat: text(slot.mainStat, label),
-          substats: snippets(slot.substats, label), cost: slot.cost };
+          substats: snippets(slot.substats, label), cost: slot.cost, harmony: text(slot.harmony, label, true) };
       }), label);
       if (changes.length !== slots.length || !slots.every(slot => changes.some(piece => slot.id === piece.id))) {
         invalid(label, `지정한 장비 부위를 정확히 한 번씩 사용해야 합니다: ${identity.id}`);
       }
-      return { ...identity, reason: text(build.reason, label), substats: snippets(build.substats, label),
+      let echoPattern = '';
+      if (game.id === 'wuwa') {
+        const costs = changes.map(slot => slot.cost);
+        if (costs.some(n => ![1, 3, 4].includes(n)) || costs.reduce((a, b) => a + b, 0) > 12) {
+          invalid(label, `에코 코스트는 각각 1·3·4, 합계는 12 이하여야 합니다: ${identity.id}`);
+        }
+        if (new Set(changes.map(slot => slot.image)).size !== costs.length) invalid(label, `중복 에코: ${identity.id}`);
+        // 코스트 표기만 큰 값부터 정렬합니다. 장착 순서는 메인 에코가 항상 첫 칸입니다.
+        echoPattern = costs.sort((a, b) => b - a).join('');
+      }
+      return { ...identity, echoPattern, usage: text(build.usage, label, true), reason: text(build.reason, label), substats: snippets(build.substats, label),
+        targetStatsNote: text(build.targetStatsNote, label, true),
         slots: slots.map(slot => ({ ...changes.find(piece => piece.id === slot.id), label: slot.label })),
         targetStats: statRows(build.targetStats, label), sources: references(build.sources, label) };
     }), `${at}.builds`);
@@ -300,7 +312,7 @@ function createCatalog(file, game, root) {
     equipmentLinks: [
       ...character.weapons.map(weapon => [weapon.name, `?weapon=${weapon.id}#weapons`]),
       ...character.builds.flatMap(build => [
-        build.name, ...build.name.split(' + ').flatMap(part => / \d세트$/.test(part) ? [part.replace(/ \d세트$/, '')] : []),
+        build.name, ...(build.echoPattern ? [build.echoPattern] : []), ...build.name.split(' + ').flatMap(part => / \d세트$/.test(part) ? [part.replace(/ \d세트$/, '')] : []),
         ...build.slots.map(slot => slot.name),
       ].map(name => [name, `?build=${build.id}#equipment`])),
     ],
@@ -311,7 +323,15 @@ function createCatalog(file, game, root) {
   for (const entry of entries) entry.equipmentNames = [...new Set(entry.equipmentLinks.map(([name]) => name))];
 
   function hub({ prefix, escape, guideCards = [], tools = [] }) {
-    const toolLinks = tools.map(tool => `<a href="${escape(prefix + tool.href)}">${escape(tool.shortTitle || tool.title)}</a>`).join('');
+    const parties = partyBrowser(game.id, teams, prefix, escape, profilePath);
+    const partyTab = parties ? '<button type="button" data-view="party" aria-controls="catalog-party" aria-pressed="false">파티</button>' : '';
+    const gearTab = tools.some(tool => tool.module === 'equipment');
+    const tabTitle = label => {
+      const [first, ...suffix] = label.split(' ');
+      return gearTab && suffix.length ? `${escape(first)}<span class="guide-suffix"> ${escape(suffix.join(' '))}</span>` : escape(label);
+    };
+    const toolLinks = tools.map(tool => `<a href="${escape(prefix + tool.href)}"${tool.module === 'equipment' ? ' data-gear-tool' : ''}
+      aria-label="${escape(tool.title)}">${tabTitle(tool.shortTitle || tool.title)}</a>`).join('');
     const guides = Array.isArray(guideCards) ? guideCards.join('') : guideCards;
     const tiles = [...roster].sort((a, b) => Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
       Number(Boolean(b.released)) - Number(Boolean(a.released)) ||
@@ -327,7 +347,7 @@ function createCatalog(file, game, root) {
       upcomingVersion: character.releaseStatus === 'upcoming' ? character.releaseVersion : undefined,
     }, escape));
     return `<section class="visual-catalog registered-catalog" data-game-catalog data-default-kind="character" aria-label="${escape(game.name)} 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">${escape(catalogLabel)}</button>${toolLinks}${guides ? '<button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button>' : ''}</div>
+      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true" aria-label="${escape(catalogLabel)}">${tabTitle(catalogLabel)}</button>${partyTab}${toolLinks}${guides ? '<button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false" aria-label="입문 가이드">입문<span class="guide-suffix"> 가이드</span></button>' : ''}</div>
       <div id="catalog-character" data-view-panel="character">${characterCatalogContent({
         queryId: `${game.id}-character-query`, count: roster.length, tiles,
         previewsOnly, hasUpcoming: roster.some(character => character.releaseStatus === 'upcoming'),
@@ -337,7 +357,7 @@ function createCatalog(file, game, root) {
             const rank = key === 'rarity' && stars(item);
             return { value: item.id, label: item.label, icon: rank || (item.icon && iconTag(item.icon, prefix, escape, 16)), iconOnly: Boolean(rank) };
           }) })),
-      }, escape)}</div>${guides ? `<div id="catalog-guide" data-view-panel="guide" class="doc-grid">${guides}</div>` : ''}
+      }, escape)}</div>${parties}${guides ? `<div id="catalog-guide" data-view-panel="guide" class="doc-grid">${guides}</div>` : ''}
     </section>`;
   }
 
@@ -349,7 +369,7 @@ function createCatalog(file, game, root) {
     const hasTargets = character.builds.some(build => build.targetStats.length);
     const buttonGroup = label => character.builds.length > 1
       ? `<div class="filter-chips build-choices" role="group" aria-label="${escape(label)} 세팅">${character.builds.map((build, index) =>
-        `<button type="button" data-build-choice="${build.id}" aria-controls="build-equipment-${build.id}${hasTargets ? ` build-target-${build.id}` : ''}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>` : '';
+        `<button type="button" data-build-choice="${build.id}" aria-controls="build-equipment-${build.id}${hasTargets ? ` build-target-${build.id}` : ''}" aria-pressed="${index === 0}">${build.echoPattern ? `<b class="echo-pattern">${build.echoPattern}</b> ` : ''}<span>${escape(build.usage || build.name)}</span></button>`).join('')}</div>` : '';
     const weaponRows = character.weapons.map((weapon, index) => ({
       id: `weapon-${index}`, weapon,
       identity: weaponIdentity({ name: weapon.name, imageHtml: iconTag(weapon.image, prefix, escape, 64),
@@ -362,13 +382,23 @@ function createCatalog(file, game, root) {
         `<button type="button" class="weapon-choice" data-choice="${id}" data-choice-id="${weapon.id}" aria-controls="${id}" aria-pressed="${index === 0}">${identity}</button>`).join('')}</div>` : ''}
       ${weaponRows.map(({ id, identity, weapon }) => `<div class="weapon-panel" id="${id}" data-choice-panel><h3>${identity}</h3><p>${escape(weapon.reason)}</p>
         ${weapon.detail && weapon.detail !== weapon.reason ? `<details class="equipment-reason"><summary>효과 자세히</summary><p>${escape(weapon.detail)}</p></details>` : ''}</div>`).join('')}</div>` : '';
+    const buildInfo = build => {
+      const total = build.slots.reduce((sum, slot) => sum + (slot.cost ?? 0), 0);
+      if (!build.echoPattern) {
+        return `<p>${escape(build.reason)}${build.slots.some(slot => slot.cost !== undefined) ? ` <small>${escape(costLabel)} 합계 ${total}</small>` : ''}</p>`;
+      }
+      return `<div class="echo-summary" data-echo-pattern="${build.echoPattern}">
+        ${character.builds.length > 1 ? '' : `<b class="echo-pattern">${build.echoPattern}</b>`}
+        <small>${escape(costLabel)} 합계 ${total}/12</small><span>${escape(build.reason)}</span></div>`;
+    };
     const equipmentPanels = character.builds.map(build =>
-      `<div id="build-equipment-${build.id}" data-build-panel="${build.id}"><h3${character.builds.length > 1 ? ' class="sr-only"' : ''}>${escape(build.name)}</h3>
-      <p>${escape(build.reason)}${build.slots.some(slot => slot.cost !== undefined) ? ` <small>${escape(costLabel)} 합계 ${build.slots.reduce((sum, slot) => sum + (slot.cost ?? 0), 0)}</small>` : ''}</p>
-      <ul class="profile-gear-slots" style="--gear-columns:${build.slots.length}" role="list" aria-label="${escape(equipment.label)} 주옵션">${build.slots.map(slot =>
-        profileEquipmentSlot({ slotLabel: slot.label, mainStat: slot.mainStat, attrs: `data-registered-slot="${slot.id}"`,
+      `<div id="build-equipment-${build.id}" data-build-panel="${build.id}"><h3${character.builds.length > 1 && !build.usage ? ' class="sr-only"' : ''}>${escape(build.name)}</h3>
+      ${buildInfo(build)}
+      <ul class="profile-gear-slots${build.echoPattern ? ' echo-slots' : ''}" style="--gear-columns:${build.slots.length}" role="list" aria-label="${escape(equipment.label)} 주옵션">${build.slots.map((slot, index) =>
+        profileEquipmentSlot({ slotLabel: build.echoPattern ? `${index ? '' : '메인 · '}${slot.cost}코` : slot.label,
+          labelContext: build.echoPattern ? slot.label : '', mainStat: slot.mainStat, attrs: `data-registered-slot="${slot.id}"`,
           image: iconTag(slot.image, prefix, escape, 80) +
-            `<small class="registered-slot-name">${escape(slot.name)}${slot.cost === undefined ? '' : ` · ${escape(costLabel)} ${slot.cost}`}</small>`,
+            `<small class="registered-slot-name">${escape(slot.name)}${slot.harmony ? `<span class="echo-harmony">${escape(slot.harmony)}</span>` : ''}${slot.cost === undefined || build.echoPattern ? '' : ` · ${escape(costLabel)} ${slot.cost}`}</small>`,
         }, escape)).join('')}</ul>
       ${profileSubstats({ general: build.substats, slots: build.slots.map(slot => ({ ...slot, stats: slot.substats })).filter(slot => slot.stats.length),
         attrsPrefix: 'registered', separator: ' → ', escape })}</div>`).join('');
@@ -377,7 +407,7 @@ function createCatalog(file, game, root) {
       return `<div id="build-target-${build.id}" data-build-panel="${build.id}">
         <h3 class="sr-only">${escape(build.name)} 목표 스탯</h3>
         ${build.targetStats.length ? targetTable({ rows: build.targetStats, caption: build.name, registered: true,
-          prefix: `build-${build.id}-stat` }, escape) : '<p class="profile-guide-empty">확인된 목표 스탯이 없습니다.</p>'}</div>`;
+          prefix: `build-${build.id}-stat` }, escape) : `<p class="profile-guide-empty">${escape(build.targetStatsNote || '확인된 목표 스탯이 없습니다.')}</p>`}</div>`;
     }).join('') : '';
     if (character.skills) sources.add([...character.skills.sources,
       ...character.skills.skills.flatMap(skill => skill.maxSource ? [{ label: '만렙 추천 근거', url: skill.maxSource }] : []),
@@ -408,10 +438,11 @@ function createCatalog(file, game, root) {
       }).join('')}</div>`;
     const picker = relevant.length > 4 ? `<details data-team-picker>
       <summary>편성 선택 <small>${relevant.length}개</small></summary>${choices}</details>` : choices;
+    const browse = relevant.length ? `<a class="text-link party-browse-link" href="${prefix}games/${game.id}/index.html?view=party&amp;with=${character.id}">${escape(character.name)} 파티 모아보기 →</a>` : '';
     const teamHtml = choices ? `<div data-choice-group data-choice-param="formation">${picker}${teamSelection}</div>` : teamSelection;
     const content = { weapons, equipment: equipmentPanels ? buttonGroup(equipment.label) + equipmentPanels : '',
       stats: statPanels ? buttonGroup(stats.label) + statPanels : '', operations,
-      upgrades: upgrades ? `<div class="eidolon-list">${upgrades}</div>` : '', teams: teamHtml };
+      upgrades: upgrades ? `<div class="eidolon-list">${upgrades}</div>` : '', teams: teamHtml + browse };
     const upcoming = character.releaseStatus === 'upcoming';
     const visible = Object.fromEntries(Object.entries(guideSections).filter(([key]) => content[key]));
     const nav = Object.keys(visible).length ? profileNavigation(visible, '', escape) : '';
@@ -436,7 +467,7 @@ function createCatalog(file, game, root) {
       ${sources.render()}</article></div>`;
   }
 
-  return { entries, hub, previewsOnly, profiles: roster.map(character => ({
+  return { entries, hub, previewsOnly, roster, teams, weaponName, profiles: roster.map(character => ({
     path: profilePath(game.id, character.id), title: character.name, description: character.summary,
     portrait: character.portrait, render: options => profile(character, options),
   })) };

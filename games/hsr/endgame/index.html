@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>붕괴: 스타레일 엔드 콘텐츠 · Fluffy Archive</title>
+    <meta name="description" content="혼돈의 기억 · 허구 이야기 · 종말의 환영 · 이상 중재">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="붕괴: 스타레일 엔드 콘텐츠 · Fluffy Archive">
+    <meta property="og:description" content="혼돈의 기억 · 허구 이야기 · 종말의 환영 · 이상 중재">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/hsr/endgame/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/hsr.jpg">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="붕괴: 스타레일 엔드 콘텐츠 · Fluffy Archive">
+    <meta name="twitter:description" content="혼돈의 기억 · 허구 이야기 · 종말의 환영 · 이상 중재">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/hsr.jpg">
+    <link rel="icon" href="../../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../../" data-catalog-game="hsr">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../../site/styles.css?v=9b662b100d29"><style>
+.endgame { max-width: 1060px; margin: 0 auto; padding-block: 18px 42px; word-break: keep-all; overflow-wrap: anywhere; }
+.endgame [hidden] { display: none; }
+.endgame :where(h1,h2,h4,p,ul) { margin: 0; }
+.endgame :where(p,li) { line-height: 1.55; }
+.eg-heading, .eg-menu, .eg-lead, .eg-room h4, .eg-room h4 a, .eg-affinity,
+.eg-elements, .eg-elements span, .eg-members, .eg-rewards, .eg-rewards span, .eg-round-label {
+  display: flex; align-items: center; gap: 8px;
+}
+.eg-heading { gap: 12px; margin: 0 0 18px; }
+.eg-heading img { width: 45px; height: 45px; border-radius: 14px; }
+.eg-heading h1 { font-size: clamp(1.4rem, 4vw, 2rem); }
+.eg-heading > span, .eg-period, .eg-party > div:first-child, .eg-room small { color: var(--muted); font-size: .875rem; }
+.eg-menu, .eg-lead, .eg-members, .eg-affinity, .eg-rewards, .eg-elements, .eg-round-label { flex-wrap: wrap; }
+.eg-menu { margin-bottom: 14px; }
+.eg-menu a, .eg-action { border: 1px solid var(--line); border-radius: 30px; padding: 10px 16px; min-height: 44px; font-weight: 700; background: var(--surface); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.eg-menu [aria-current], .eg-action { color: var(--accent-text); border-color: var(--accent); background: var(--accent); }
+.eg-menu a:hover, .eg-action:hover { border-color: var(--accent); text-decoration: underline; }
+.eg-panel { padding: clamp(12px,2.3vw,24px); background: var(--surface); border: 1px solid var(--line); border-radius: 24px; }
+.eg-lead h2 { font-size: clamp(1.18rem, 3vw, 1.55rem); }
+.eg-lead p { width: 100%; color: var(--muted); }
+.eg-action { margin-left: auto; background: var(--pink); color: var(--accent); font-size: .93rem; }
+.eg-lead small, .eg-party-more { font-size: .875rem; color: var(--accent); }
+.eg-actions { display: flex; flex-wrap: wrap; column-gap: 20px; margin-top: 4px; }
+.eg-actions details[open] { width: 100%; }
+.eg-actions summary, .eg-round summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
+.eg-actions summary { color: var(--accent); }
+.eg-actions ul { padding: 0 0 10px 22px; }
+.eg-actions li + li { margin-top: 6px; }
+.eg-track-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px; background: var(--soft); border-radius: 14px; }
+.eg-track-fields :is(input,select) { border: 1px solid var(--field-border); border-radius: 10px; padding: 8px; min-height: 44px; background: var(--surface); color: var(--text); font: inherit; max-width: 100%; }
+.eg-track-fields select { min-width: 0; }
+.eg-inputs { display: flex; gap: 8px; flex: 1 1 235px; }
+.eg-inputs label { flex: 1; min-width: 0; font-size: .875rem; }
+.eg-inputs input { display: block; width: 100%; font-size: 1rem; margin-top: 4px; }
+.eg-track-fields output { flex: 1 0 100%; color: var(--accent); font-weight: 700; }
+.eg-rounds { display: flex; flex-direction: column; margin-top: 4px; }
+.eg-round { border-top: 1px solid var(--line); }
+.eg-round summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.eg-round summary::-webkit-details-marker { display: none; }
+.eg-round summary::before { content: ''; width: 8px; height: 8px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); margin: 0 2px; }
+.eg-round[open] summary::before { transform: rotate(45deg); }
+.eg-round-label { flex: 0 1 auto; }
+.eg-round-label strong { border-radius: 8px; background: var(--soft); padding: 4px 8px; color: var(--muted); font-size: .875rem; }
+.eg-round[data-state="진행 중"] strong { color: var(--accent); background: var(--pink); }
+.eg-period { font-weight: 500; font-variant-numeric: tabular-nums; }
+.eg-rewards { margin-left: auto; font-size: .92rem; }
+.eg-rewards span, .eg-elements span { gap: 3px; }
+.eg-round-body { padding-bottom: 16px; }
+.eg-round-body > p, .eg-round-body > .eg-party { margin-bottom: 12px; }
+.eg-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+.eg-room { display: flex; flex-direction: column; padding: 14px; border: 1px solid var(--line); border-radius: 18px; gap: 10px; }
+.eg-room h4, .eg-room h4 a { font-size: 1.04rem; line-height: 1.35; gap: 12px; }
+.eg-room h4 img { width: 58px; height: 58px; border-radius: 14px; background: var(--soft); object-fit: contain; flex-shrink: 0; }
+.eg-room small { display: block; margin-bottom: 4px; }
+.eg-elements { gap: 4px 7px; font-size: .875rem; color: var(--muted); }
+.eg-elements span { color: var(--text); }
+.eg-elements img { width: 20px; height: 20px; background: #433e4c; border-radius: 50%; }
+.eg-room p { font-size: .96rem; }
+.eg-room .eg-party { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.eg-members { margin-top: 5px; gap: 4px; align-items: start; }
+.eg-members a { flex: 1 1 38px; max-width: 110px; min-width: 0; display: grid; justify-items: center; gap: 5px; color: var(--text); font-size: .875rem; line-height: 1.4; text-align: center; text-decoration: none; }
+.eg-members a:is(:hover,:focus-visible) { color: var(--accent); text-decoration: underline; }
+.eg-members img { width: 38px; height: 38px; display: block; border-radius: 50%; object-fit: cover; background: var(--soft); }
+.eg-members span { min-width: 0; max-width: 100%; }
+@media (max-width: 660px) {
+  .endgame { padding-top: 0; }
+  .endgame .back-link { min-height: 40px; margin-bottom: 6px; }
+  main:has(.endgame) { padding-top: 8px; }
+  .eg-heading > span { display: none; }
+  .eg-menu { gap: 4px; }
+  .eg-menu a { flex: 1 1 auto; padding: 7px; font-size: .91rem; }
+  .eg-action { padding: 6px 10px; }
+  .eg-room { padding: 12px; }
+  .eg-round summary { gap: 8px; }
+  .eg-round-label { flex: 1 0 calc(100% - 24px); }
+  .eg-rewards { margin-left: 0; }
+  .eg-period { width: 100%; }
+  .eg-heading { margin-bottom: 12px; }
+  .eg-round-body > .eg-party .eg-members { display: grid; grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 379px) {
+  .eg-menu a { padding-inline: 5px; font-size: .875rem; }
+  .eg-panel { padding: 10px; }
+  .eg-lead { gap: 5px; }
+  .eg-action { padding-inline: 7px; font-size: .875rem; }
+}
+</style>
+    <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
+
+    <script src="../../../site/app.js?v=d9f496476435" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../../index.html#games" aria-current="page">게임</a>
+          <a href="../../../tools/index.html">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="endgame" data-endgame>
+    <a class="back-link" href="../index.html" data-catalog-return>← 붕괴: 스타레일</a>
+    <div class="eg-heading"><img src="../../../site/assets/games/hsr.jpg" width="45" height="45" alt="" loading="lazy" decoding="async"><h1>엔드 콘텐츠</h1><span>붕괴: 스타레일</span></div>
+    <nav class="eg-menu" aria-label="콘텐츠 선택"><a href="#memory" data-eg-tab="memory" aria-controls="memory">혼돈</a><a href="#fiction" data-eg-tab="fiction" aria-controls="fiction">허구</a><a href="#shadow" data-eg-tab="shadow" aria-controls="shadow">종말</a><a href="#arbitration" data-eg-tab="arbitration" aria-controls="arbitration">이상 중재</a></nav>
+    <section class="eg-panel" data-mode="memory" id="memory" aria-labelledby="eg-memory">
+      <div class="eg-lead">
+        <h2 id="eg-memory">혼돈의 기억</h2>
+
+        <a class="eg-action" href="../../../tools/hsr-teams/index.html">2·3파티 편성 ↗</a>
+        <p>12층 · 전원 생존 + 두 전투 합계 10라운드 이내</p>
+      </div>
+      <div class="eg-actions">
+        <details class="eg-tracker" data-budget="rounds" data-cap="30">
+      <summary>남은 라운드 계산</summary>
+      <div class="eg-track-fields">
+        <select aria-label="혼돈의 기억 목표">
+          <option value="10" data-size="2">일반 ★★★ · 10라운드</option><option value="15" data-size="3">스타라이즈 ★★★ · 15라운드</option><option value="12" data-size="3">스타라이즈 프리즘 · 12라운드</option>
+        </select>
+        <div class="eg-inputs"><label>1전 사용<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label><label>2전 사용<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label><label hidden>3전 사용<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label></div>
+        <output aria-live="polite"></output>
+      </div>
+    </details>
+        <details class="eg-rules"><summary>도전 방법과 보상</summary>
+          <ul><li>일반 12층은 30라운드를 공유합니다. 10라운드와 20라운드 이상 남길 때 각각 1별, 전원 생존 시 1별입니다.</li><li>스타라이즈 12층은 3파티가 45라운드를 공유합니다. 전원 생존 시 남은 라운드가 30 이상이면 3별, 33 이상이면 프리즘 별입니다.</li><li>6주마다 갱신됩니다. 36별로 성옥 800개, 프리즘 별로 100개를 더 얻습니다.</li></ul></details>
+      </div>
+      <div class="eg-rounds"><details class="eg-round" data-event="hsr-46-memory-of-chaos-survival" data-start="1793563200000" data-end="1797192000000">
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 적자생존</span>
+        <span class="eg-period">11/2 05:00 → 12/14 04:59</span>
+        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/hsr-item-1.png" width="22" height="22" alt="" loading="lazy" decoding="async">성옥 ×900</span></span></summary>
+      <div class="eg-round-body">
+        <p>필살기를 쓸 때마다 웃음 포인트를 5pt 얻습니다. 라운드가 시작되면 아하가 포인트를 소모하지 않고 20pt 기준으로 추가 행동합니다.</p>
+
+        <div class="eg-rooms"><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-2034010.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>12층 전반</small>보리인 수장·호뢰</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-physical.png" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span><span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-wind.png" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span></span></div>
+      <p>「달의 광기」가 시작되면 호뢰를 자주 공격해 「분노」를 낮추세요. 부하는 반디의 확산 공격으로 함께 격파하세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-firefly/index.html" title="반디"><img src="../../../site/assets/hsr/characters/1310.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>반디</span></a><a href="../../../guides/hsr-the-dahlia/index.html" title="달리아"><img src="../../../site/assets/hsr/characters/1321.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>달리아</span></a><a href="../../../guides/hsr-tingyun-fugue/index.html" title="망귀인"><img src="../../../site/assets/hsr/characters/1225.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>망귀인</span></a><a href="../../../guides/hsr-lingsha/index.html" title="영사"><img src="../../../site/assets/hsr/characters/1222.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>영사</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-5034010.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>12층 후반</small>타락한 신의 피·야불리</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-ice.png" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/hsr/filters/element-quantum.png" width="20" height="20" alt="" loading="lazy" decoding="async">양자</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>「혈뇌 배리어」는 환락 피해로 빠르게 깰 수 있습니다. 기억 파티는 「광수의 배아」를 처치해 「항상성 균형 상실」을 충전하세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-castorice/index.html" title="카스토리스"><img src="../../../site/assets/hsr/characters/1407.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>카스토리스</span></a><a href="../../../guides/hsr-evernight/index.html" title="에버나이트"><img src="../../../site/assets/hsr/characters/1413.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에버나이트</span></a><a href="../../../guides/hsr-robin-summeretto/index.html" title="로빈•서머레토"><img src="../../../site/assets/hsr/characters/1512.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>로빈•서머레토</span></a><a href="../../../guides/hsr-hyacine/index.html" title="히아킨"><img src="../../../site/assets/hsr/characters/1409.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>히아킨</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-4064010.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>스타라이즈 3전</small>황금 피 기억 정령·망각을 재정하는 형태</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-physical.png" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span><span><img src="../../../site/assets/hsr/filters/element-ice.png" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>꿩 형태의 소환물을 처치하면 보스 강인성이 줄어듭니다. 탐식으로 부활한 뒤에도 공격을 이어갈 수 있게 필살기를 남겨 두세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-evanescia/index.html" title="에바네시아"><img src="../../../site/assets/hsr/characters/1505.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에바네시아</span></a><a href="../../../guides/hsr-yao-guang/index.html" title="효광"><img src="../../../site/assets/hsr/characters/1502.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>효광</span></a><a href="../../../guides/hsr-trailblazer-elation/index.html" title="개척자(환락)"><img src="../../../site/assets/hsr/characters/8010.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>개척자(환락)</span></a><a href="../../../guides/hsr-pearl/index.html" title="펄"><img src="../../../site/assets/hsr/characters/1503.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>펄</span></a></div></div>
+    </article></div>
+      </div>
+    </details><details class="eg-round" data-event="hsr-47-memory-of-chaos" data-start="1797192000000" data-end="1800820800000">
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 칠흑의 잔음</span>
+        <span class="eg-period">12/14 05:00 → 1/25 04:59</span>
+        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/hsr-item-1.png" width="22" height="22" alt="" loading="lazy" decoding="async">성옥 ×900</span></span></summary>
+      <div class="eg-round-body">
+        <p>일반 공격 피해가 50% 증가합니다. 일반 공격마다 「기억의 와류」의 공격이 최대 15단까지 추가되고, 라운드가 시작되면 각 단이 무작위 적에게 확정 피해를 줍니다.</p>
+
+
+      </div>
+    </details></div>
+    </section><section class="eg-panel" data-mode="fiction" id="fiction" aria-labelledby="eg-fiction">
+      <div class="eg-lead">
+        <h2 id="eg-fiction">허구 이야기</h2>
+
+        <a class="eg-action" href="../../../tools/hsr-teams/index.html">2·3파티 편성 ↗</a>
+        <p>4단계 · 전후반 60,000점 이상</p>
+      </div>
+      <div class="eg-actions">
+        <details class="eg-tracker" data-budget="score" data-cap="40000">
+      <summary>필요 점수 계산</summary>
+      <div class="eg-track-fields">
+        <select aria-label="허구 이야기 목표">
+          <option value="60000" data-size="2">일반 ★★★ · 60,000점</option><option value="90000" data-size="3">스타라이즈 ★★★ · 90,000점</option><option value="99000" data-size="3">스타라이즈 프리즘 · 99,000점</option>
+        </select>
+        <div class="eg-inputs"><label>1전 점수<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label><label>2전 점수<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label><label hidden>3전 점수<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label></div>
+        <output aria-live="polite"></output>
+      </div>
+    </details>
+        <details class="eg-rules"><summary>도전 방법과 보상</summary>
+          <ul><li>4단계는 전후반 각각 4라운드, 합계 30,000점부터 통과합니다. 2·3웨이브에서 주변 적을 처치하면 보스 HP도 줄어듭니다.</li><li>일반 1·2·3별은 합계 40,000·50,000·60,000점입니다. 한쪽이 만점이면 다른 쪽은 20,000점으로 충분합니다.</li><li>3단계를 깨면 스타라이즈가 열립니다. 3파티 합계 45,000점에 통과, 90,000점에 3별, 99,000점에 프리즘 별을 받습니다.</li><li>6주마다 갱신됩니다. 12별로 성옥 800개, 프리즘 별로 100개를 더 얻습니다.</li></ul></details>
+      </div>
+      <div class="eg-rounds"><details class="eg-round" data-event="hsr-47-pure-fiction" data-start="1795982400000" data-end="1799611200000">
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 허구의 이치화</span>
+        <span class="eg-period">11/30 05:00 → 1/11 04:59</span>
+        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/hsr-item-1.png" width="22" height="22" alt="" loading="lazy" decoding="async">성옥 ×900</span></span></summary>
+      <div class="eg-round-body">
+        <p>적을 처치하면 웃음 포인트를 1pt 얻습니다. 웃음 포인트를 얻을 때마다 전의가 2pt 더 쌓이고, 「용솟음치는 전의」 동안 적이 받는 피해가 50% 늘어납니다.</p>
+
+        <div class="eg-rooms"><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-1004020.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>4단계 전반</small>게파드</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-physical.png" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span><span><img src="../../../site/assets/hsr/filters/element-lightning.png" width="20" height="20" alt="" loading="lazy" decoding="async">번개</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>「광연」을 고르세요. 게파드가 첫 타를 막는 장벽을 두르면 광역 공격으로 걷어낸 뒤 필살기를 쓰세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-evanescia/index.html" title="에바네시아"><img src="../../../site/assets/hsr/characters/1505.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에바네시아</span></a><a href="../../../guides/hsr-trailblazer-elation/index.html" title="개척자(환락)"><img src="../../../site/assets/hsr/characters/8010.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>개척자(환락)</span></a><a href="../../../guides/hsr-tingyun/index.html" title="정운"><img src="../../../site/assets/hsr/characters/1202.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>정운</span></a><a href="../../../guides/hsr-huohuo/index.html" title="곽향"><img src="../../../site/assets/hsr/characters/1217.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>곽향</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-1004010.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>4단계 후반</small>쿠쿠리아</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-physical.png" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span><span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-lightning.png" width="20" height="20" alt="" loading="lazy" decoding="async">번개</span><span><img src="../../../site/assets/hsr/filters/element-quantum.png" width="20" height="20" alt="" loading="lazy" decoding="async">양자</span></span></div>
+      <p>미성숙 칩충을 먼저 터뜨리세요. 「수수께끼 광」을 고르면 기억 정령의 공격마다 웃음 포인트를 2pt 얻습니다.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-castorice/index.html" title="카스토리스"><img src="../../../site/assets/hsr/characters/1407.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>카스토리스</span></a><a href="../../../guides/hsr-evernight/index.html" title="에버나이트"><img src="../../../site/assets/hsr/characters/1413.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에버나이트</span></a><a href="../../../guides/hsr-robin-summeretto/index.html" title="로빈•서머레토"><img src="../../../site/assets/hsr/characters/1512.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>로빈•서머레토</span></a><a href="../../../guides/hsr-hyacine/index.html" title="히아킨"><img src="../../../site/assets/hsr/characters/1409.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>히아킨</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-5024010.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>스타라이즈 3전</small>뒤틀린 극락·악원연화주</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-physical.png" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span><span><img src="../../../site/assets/hsr/filters/element-lightning.png" width="20" height="20" alt="" loading="lazy" decoding="async">번개</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>악원연화를 광역 공격으로 먼저 없애세요. 보스의 HP 흡수를 막으면서 웃음 포인트도 얻습니다.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-silver-wolf-lv-999/index.html" title="은랑 LV.999"><img src="../../../site/assets/hsr/characters/1506.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>은랑 LV.999</span></a><a href="../../../guides/hsr-yao-guang/index.html" title="효광"><img src="../../../site/assets/hsr/characters/1502.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>효광</span></a><a href="../../../guides/hsr-aha/index.html" title="에이언즈★아하"><img src="../../../site/assets/hsr/characters/1511.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에이언즈★아하</span></a><a href="../../../guides/hsr-pearl/index.html" title="펄"><img src="../../../site/assets/hsr/characters/1503.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>펄</span></a></div></div>
+    </article></div>
+      </div>
+    </details></div>
+    </section><section class="eg-panel" data-mode="shadow" id="shadow" aria-labelledby="eg-shadow">
+      <div class="eg-lead">
+        <h2 id="eg-shadow">종말의 환영</h2>
+
+        <a class="eg-action" href="../../../tools/hsr-teams/index.html">2·3파티 편성 ↗</a>
+        <p>난이도 4 · 보스 둘 처치 + 합계 6,600점 이상</p>
+      </div>
+      <div class="eg-actions">
+        <details class="eg-tracker" data-budget="score" data-cap="4000">
+      <summary>필요 점수 계산</summary>
+      <div class="eg-track-fields">
+        <select aria-label="종말의 환영 목표">
+          <option value="6600" data-size="2">일반 ★★★ · 6,600점</option><option value="9900" data-size="3">스타라이즈 ★★★ · 9,900점</option><option value="10200" data-size="3">스타라이즈 프리즘 · 10,200점</option>
+        </select>
+        <div class="eg-inputs"><label>1전 점수<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label><label>2전 점수<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label><label hidden>3전 점수<input inputmode="numeric" type="text" placeholder="—" autocomplete="off" maxlength="7"></label></div>
+        <output aria-live="polite"></output>
+      </div>
+    </details>
+        <details class="eg-rules"><summary>도전 방법과 보상</summary>
+          <ul><li>각 노드에서 보스 HP를 깎아 최대 2,000점을 얻고, 처치하면 남은 행동 수치가 더해집니다. 노드당 최대 4,000점입니다.</li><li>일반 1·2·3별은 합계 4,000·5,200·6,600점입니다. 점수가 낮은 노드만 다시 도전할 수 있습니다.</li><li>난이도 3을 깨면 스타라이즈가 열립니다. 3파티로 보스 셋을 처치하고 합계 9,900점에 3별, 10,200점에 프리즘 별을 받습니다.</li><li>6주마다 갱신됩니다. 12별로 성옥 800개, 프리즘 별로 100개를 더 얻습니다.</li></ul></details>
+      </div>
+      <div class="eg-rounds"><details class="eg-round" data-event="hsr-47-apocalyptic-shadow" data-start="1794772800000" data-end="1798401600000">
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 항법과 어둠</span>
+        <span class="eg-period">11/16 05:00 → 12/28 04:59</span>
+        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/hsr-item-1.png" width="22" height="22" alt="" loading="lazy" decoding="async">성옥 ×900</span></span></summary>
+      <div class="eg-round-body">
+        <p>「견고한 수비」 상태의 적을 약점 격파하면 아군 전체의 제어가 풀리고 필살기가 활성화됩니다. 적이 받는 전투 스킬 피해는 25%, 환락 피해는 15% 늘어납니다.</p>
+
+        <div class="eg-rooms"><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-5014024.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>난이도 4 · 노드 1</small>고생이 많은 차장님</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-physical.png" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span><span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-quantum.png" width="20" height="20" alt="" loading="lazy" decoding="async">양자</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>「마법 시간」을 고르고 데이브레이크 스쿼드에 환락 공격을 집중하세요. 필드가 풀리면 보스의 속성 피해 면역도 사라집니다.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-evanescia/index.html" title="에바네시아"><img src="../../../site/assets/hsr/characters/1505.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에바네시아</span></a><a href="../../../guides/hsr-yao-guang/index.html" title="효광"><img src="../../../site/assets/hsr/characters/1502.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>효광</span></a><a href="../../../guides/hsr-aha/index.html" title="에이언즈★아하"><img src="../../../site/assets/hsr/characters/1511.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에이언즈★아하</span></a><a href="../../../guides/hsr-pearl/index.html" title="펄"><img src="../../../site/assets/hsr/characters/1503.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>펄</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-4014036.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>난이도 4 · 노드 2</small>부패한 뼈의 길잡이</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-ice.png" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/hsr/filters/element-wind.png" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span><span><img src="../../../site/assets/hsr/filters/element-quantum.png" width="20" height="20" alt="" loading="lazy" decoding="async">양자</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>「부하 HP」가 쌓이면 피해와 격파 효율이 떨어집니다. 2단계 처단 공격 전에 히아킨으로 전원을 회복하세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-castorice/index.html" title="카스토리스"><img src="../../../site/assets/hsr/characters/1407.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>카스토리스</span></a><a href="../../../guides/hsr-evernight/index.html" title="에버나이트"><img src="../../../site/assets/hsr/characters/1413.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에버나이트</span></a><a href="../../../guides/hsr-robin-summeretto/index.html" title="로빈•서머레토"><img src="../../../site/assets/hsr/characters/1512.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>로빈•서머레토</span></a><a href="../../../guides/hsr-hyacine/index.html" title="히아킨"><img src="../../../site/assets/hsr/characters/1409.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>히아킨</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-3024013.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>스타라이즈 · 노드 3</small>고결한 은빛 기사</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-physical.png" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span><span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-ice.png" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>「비옥한 땅」을 고르고 히메코•노바를 첫 칸에 두세요. 「영혼 해방」 상태의 조각상을 처치하면 아군 전체의 피해가 늘어납니다.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-himeko-nova/index.html" title="히메코•노바"><img src="../../../site/assets/hsr/characters/1510.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>히메코•노바</span></a><a href="../../../guides/hsr-sunday/index.html" title="선데이"><img src="../../../site/assets/hsr/characters/1313.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>선데이</span></a><a href="../../../guides/hsr-sparkle/index.html" title="스파클"><img src="../../../site/assets/hsr/characters/1306.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>스파클</span></a><a href="../../../guides/hsr-dan-heng-permansor-terrae/index.html" title="단항•등황"><img src="../../../site/assets/hsr/characters/1414.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>단항•등황</span></a></div></div>
+    </article></div>
+      </div>
+    </details></div>
+    </section><section class="eg-panel" data-mode="arbitration" id="arbitration" aria-labelledby="eg-arbitration">
+      <div class="eg-lead">
+        <h2 id="eg-arbitration">이상 중재</h2>
+
+        <a class="eg-action" href="../../../tools/hsr-teams/index.html">2·3파티 편성 ↗</a>
+        <p>나이트 3곳 9별 → 체크메이트 3별</p>
+      </div>
+      <div class="eg-actions">
+
+        <details class="eg-rules"><summary>도전 방법과 보상</summary>
+          <ul><li>균형 레벨 6과 혼돈 12층·허구 4단계·종말 난이도 4의 3별 기록이 필요합니다.</li><li>나이트는 캐릭터·광추·유물 중복 없이 각 6라운드 안에 깨세요. 4라운드 이내·2라운드 이내·전원 생존에 각 1별입니다.</li><li>나이트 3곳을 깨면 일반 체크메이트가 열립니다. 한 파티로 6·4·2라운드 안에 이기면 각각 1·2·3별입니다.</li><li>버전마다 론스타 더스트 최대 1,200개와 한정 프로필창을 줍니다. 나이트 누적 3·6·9별마다 자가 변형성 레진 1개, 체크메이트 1별에 간섭 암호키 1개를 받습니다.</li></ul></details>
+      </div>
+      <div class="eg-rounds"><details class="eg-round" data-event="hsr-47-anomaly-arbitration" data-start="1794322800000" data-end="1797976800000">
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 히든 스테이지</span>
+        <span class="eg-period">11/11 → 12/23 06:59</span>
+        <span class="eg-rewards"><span>론스타 더스트 ×1,200</span><span><img src="../../../site/assets/calendar/audit-hz/hsr-resin.png" width="22" height="22" alt="" loading="lazy" decoding="async">자가 변형성 레진 ×3</span><span><img src="../../../site/assets/calendar/audit-hz/hsr-interference-key.png" width="22" height="22" alt="" loading="lazy" decoding="async">간섭 암호키 ×1</span></span></summary>
+      <div class="eg-round-body">
+        <p>첫 라운드의 행동 수치 300은 다음 웨이브에도 이어집니다. 체크메이트·절망부터 2라운드 안에 깨면 나이트 9별과 일반 체크메이트 0라운드로 인정됩니다.</p>
+
+        <div class="eg-rooms"><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-5034010.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>나이트 1</small>타락한 신의 피·야불리</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-ice.png" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/hsr/filters/element-quantum.png" width="20" height="20" alt="" loading="lazy" decoding="async">양자</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>턴이 시작될 때 HP를 500 잃어 전투 불능이 될 수 있습니다. HP가 500 이하인 아군은 턴이 오기 전에 펄로 회복하세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-silver-wolf-lv-999/index.html" title="은랑 LV.999"><img src="../../../site/assets/hsr/characters/1506.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>은랑 LV.999</span></a><a href="../../../guides/hsr-sparxie/index.html" title="스파키"><img src="../../../site/assets/hsr/characters/1501.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>스파키</span></a><a href="../../../guides/hsr-aha/index.html" title="에이언즈★아하"><img src="../../../site/assets/hsr/characters/1511.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에이언즈★아하</span></a><a href="../../../guides/hsr-pearl/index.html" title="펄"><img src="../../../site/assets/hsr/characters/1503.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>펄</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-5014030.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>나이트 2</small>창시의 화가, 무라타 그래피아</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-lightning.png" width="20" height="20" alt="" loading="lazy" decoding="async">번개</span><span><img src="../../../site/assets/hsr/filters/element-quantum.png" width="20" height="20" alt="" loading="lazy" decoding="async">양자</span></span></div>
+      <p>적은 공격을 받을 때마다 피해 감소 20스택 중 하나를 잃습니다. 단계가 바뀌면 스택이 다시 쌓이니 추가 공격으로 먼저 걷어내세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-aventurine-waveflair/index.html" title="어벤츄린•웨이브"><img src="../../../site/assets/hsr/characters/1513.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>어벤츄린•웨이브</span></a><a href="../../../guides/hsr-blade-mortenax/index.html" title="천야•블레이드"><img src="../../../site/assets/hsr/characters/1507.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>천야•블레이드</span></a><a href="../../../guides/hsr-ashveil/index.html" title="애쉬베일"><img src="../../../site/assets/hsr/characters/1504.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>애쉬베일</span></a><a href="../../../guides/hsr-hyacine/index.html" title="히아킨"><img src="../../../site/assets/hsr/characters/1409.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>히아킨</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-3004020.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>나이트 3</small>기묘한 숲속의 나나교무진</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-ice.png" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/hsr/filters/element-lightning.png" width="20" height="20" alt="" loading="lazy" decoding="async">번개</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>적의 강인성이 줄지 않고 치유량은 70% 감소합니다. 단항•등황의 실드로 버티며 광역 공격을 이어가세요.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-himeko-nova/index.html" title="히메코•노바"><img src="../../../site/assets/hsr/characters/1510.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>히메코•노바</span></a><a href="../../../guides/hsr-sparkle/index.html" title="스파클"><img src="../../../site/assets/hsr/characters/1306.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>스파클</span></a><a href="../../../guides/hsr-dan-heng-permansor-terrae/index.html" title="단항•등황"><img src="../../../site/assets/hsr/characters/1414.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>단항•등황</span></a><a href="../../../guides/hsr-welt/index.html" title="웰트"><img src="../../../site/assets/hsr/characters/1004.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>웰트</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-8015030.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>체크메이트</small>만색회공의 주인, 아삿 프라마드</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-wind.png" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>시작 시 최대 HP의 50%를 잃으니 펄의 회복을 준비하세요. 「무상의 희열」은 캐릭터마다 첫 필살기에 웃음 포인트를 30pt 줍니다.</p>
+      <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../guides/hsr-evanescia/index.html" title="에바네시아"><img src="../../../site/assets/hsr/characters/1505.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에바네시아</span></a><a href="../../../guides/hsr-yao-guang/index.html" title="효광"><img src="../../../site/assets/hsr/characters/1502.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>효광</span></a><a href="../../../guides/hsr-aha/index.html" title="에이언즈★아하"><img src="../../../site/assets/hsr/characters/1511.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>에이언즈★아하</span></a><a href="../../../guides/hsr-pearl/index.html" title="펄"><img src="../../../site/assets/hsr/characters/1503.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>펄</span></a></div></div>
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/hsr-8015030.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>체크메이트·절망</small>만색회공의 주인, 아삿 프라마드</span></h4>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/hsr/filters/element-fire.png" width="20" height="20" alt="" loading="lazy" decoding="async">화염</span><span><img src="../../../site/assets/hsr/filters/element-wind.png" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span><span><img src="../../../site/assets/hsr/filters/element-imaginary.png" width="20" height="20" alt="" loading="lazy" decoding="async">허수</span></span></div>
+      <p>시작 시 최대 HP의 70%를 잃고 피격 시 행동이 최대 20% 지연됩니다. 첫 공격 전에 실드나 회복을 준비하세요.</p>
+
+    </article></div>
+      </div>
+    </details></div>
+    </section>
+  </div>
+<script src="../../../site/endgame.js?v=c204cb57be47" defer></script></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

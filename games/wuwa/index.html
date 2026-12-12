@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,8 +232,60 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
-    <script src="../../site/app.js?v=5270421f591e" defer></script>
+    <link rel="stylesheet" href="../../site/styles.css?v=9b662b100d29"><style>
+[data-squad-explorer] [hidden], [data-squad-explorer][hidden] { display: none !important; }
+.squad-search, .squad-tags, .squad-members, .squad-choices { display: flex; gap: 7px; align-items: center; }
+.squad-tags, .squad-members, .squad-choices { flex-wrap: wrap; }
+[data-squad-explorer] button { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-height: 44px; padding: 6px 12px; font-weight: 600; font-size: .9rem; color: var(--text); line-height: 1.4; }
+[data-squad-explorer] button[aria-pressed=true] { background: var(--pink); color: var(--accent); border-color: currentColor; }
+[data-squad-explorer] button:hover:not(:disabled) { border-color: var(--accent); }
+[data-squad-explorer] button:disabled { color: var(--muted); opacity: .62; }
+.squad-search label { flex: 1; min-width: 0; }
+.squad-search input { width: 100%; min-height: 46px; padding: 8px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--field-border); border-radius: 14px; font-size: 1rem; }
+.squad-tags { margin-block: 10px; }
+.squad-members { padding-block: 11px; border-block: 1px solid var(--line); }
+.squad-members button, .squad-choices button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; }
+.squad-members button[aria-pressed=true]::after { content: '×'; font-size: 1.1rem; }
+.squad-members button[data-squad-more-people], [data-squad-clear] { color: var(--accent); }
+.squad-counter { margin: 15px 0 10px; color: var(--muted); font-size: .9rem; }
+.squad-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,355px),1fr)); }
+.squad-family { min-width: 0; border-radius: 20px; border: 1px solid var(--line); padding: 16px; background: var(--surface); }
+.squad-family h3 { margin: 0; font-size: 1rem; line-height: 1.45; }
+.squad-family ol { padding: 0; margin: 12px 0; list-style: none; display: grid; align-items: start; gap: 6px; grid-template-columns: repeat(var(--squad-size), minmax(0, 1fr)); text-align: center; }
+.squad-members button[aria-pressed=true] { order: -1; }
+.squad-members:has([data-squad-more-people]:only-child), .squad-tags:not(:has(button:not([hidden]))) { display: none; }
+.squad-family li, .squad-family a { display: grid; justify-items: center; gap: 5px; font-size: .9rem; line-height: 1.4; }
+.squad-family a { padding-block: 3px; width: 100%; border-radius: 12px; }
+.squad-family a:hover { text-decoration: underline; color: var(--accent); }
+[data-squad-explorer] img { aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: center 25%; background: var(--soft); }
+.squad-family li img { height: 54px; }
+.squad-members button img { height: 30px; }
+.squad-choices button img { height: 28px; }
+.squad-fixed img { outline: 2px solid var(--accent); outline-offset: 2px; }
+.squad-family p, .squad-family small { font-size: .875rem; margin: 0; line-height: 1.55; color: var(--muted); }
+.squad-family li small { line-height: 1.35; font-size: .825rem; }
+.squad-choices { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.squad-choices::before { content: attr(data-variant-count); color: var(--muted); font-size: .875rem; }
+.squad-choices button { gap: 2px; }
+.squad-choices img + img { margin-left: -6px; }
+[data-squad-more] { display: block; margin: 16px auto; }
+@media (max-width: 560px) {
+  .squad-members, .squad-tags { flex-wrap: nowrap; overflow-x: auto; padding: 5px 3px; scroll-padding: 6px; scrollbar-width: thin; }
+  .squad-tags { margin: 5px 0; }
+  .squad-members button, .squad-tags button { flex-shrink: 0; }
+  .squad-members [data-squad-more-people]:not([aria-expanded=true]) { position: sticky; right: 0; box-shadow: -5px 0 8px var(--bg); }
+  .squad-members:has([aria-expanded=true]) { flex-wrap: wrap; max-height: 245px; overflow-y: auto; }
+  .squad-members:has([aria-expanded=true]) button { max-width: 100%; }
+  .squad-family { padding: 13px 10px; }
+  .squad-family li { overflow-wrap: anywhere; }
+  .squad-family li small { word-break: keep-all; font-size: .8125rem; }
+  .squad-family li img { width: min(52px,95%); height: auto; aspect-ratio: 1; }
+  .squad-family ol { gap: 4px; }
+}
+</style>
+
+<script src="../../site/party-browser.js?v=8d75962be32d" defer></script>
+    <script src="../../site/app.js?v=d9f496476435" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -241,7 +296,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../index.html#tools">도구</a>
+          <a href="../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -254,7 +309,10 @@
     </header>
     <main id="main" tabindex="-1">
         <div class="page-heading catalog-page-heading">
-          <a class="back-link" href="../../index.html#games">← 모든 게임</a>
+          <div class="catalog-actions">
+            <a href="endgame/index.html" class="catalog-endgame" data-endgame-link>엔드<span> 콘텐츠</span></a>
+            <a class="back-link" href="../../index.html#games" aria-label="모든 게임">← <span>모든 게임</span></a>
+          </div>
           <div class="game-title">
             <img class="game-symbol" src="../../site/assets/games/wuwa.jpg" alt="" width="64" height="64">
             <div>
@@ -265,7 +323,9 @@
         </div>
         <div class="game-page">
           <section class="visual-catalog registered-catalog" data-game-catalog data-default-kind="character" aria-label="명조 자료">
-      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true">캐릭터 육성</button><button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false">입문 가이드</button></div>
+      <div class="filter-chips catalog-tabs" role="group" aria-label="자료 종류"><button type="button" data-view="character" aria-controls="catalog-character" aria-pressed="true" aria-label="캐릭터 육성">캐릭터<span class="guide-suffix"> 육성</span></button><button type="button" data-view="party" aria-controls="catalog-party" aria-pressed="false">파티</button><a href="../../tools/wuwa-equipment/index.html" data-gear-tool
+      aria-label="명조 장비 역검색">장비</a><a href="../../tools/gacha/index.html?game=wuwa"
+      aria-label="통합 가챠 계산기">뽑기<span class="guide-suffix"> 계산</span></a><button type="button" data-view="guide" aria-controls="catalog-guide" aria-pressed="false" aria-label="입문 가이드">입문<span class="guide-suffix"> 가이드</span></button></div>
       <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="wuwa-character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="wuwa-character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
     <div class="character-filters" role="group" aria-label="캐릭터 필터"><fieldset class="character-facet"><legend>공명 속성</legend><div class="facet-options" data-character-filter-row="element">
       <button type="button" data-character-element="glacio" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/glacio.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>응결</span></button><button type="button" data-character-element="fusion" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/fusion.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>용융</span></button><button type="button" data-character-element="electro" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/electro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>전도</span></button><button type="button" data-character-element="aero" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/aero.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>기류</span></button><button type="button" data-character-element="spectro" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/spectro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>회절</span></button><button type="button" data-character-element="havoc" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/havoc.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>인멸</span></button>
@@ -484,7 +544,707 @@
 <a class="character-tile" href="../../games/wuwa/characters/calcharo/index.html" data-character data-registered-character="calcharo" data-name="카카루" data-search="카카루|Calcharo" data-element="electro" data-path="broadblade" data-rarity="five" data-release-date="2024-05-23">
       <img class="character-portrait" src="../../site/assets/wuwa/characters/calcharo.webp" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">카카루</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/electro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">공명 속성 </span><span>전도</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/wuwa/facets/broadblade.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>대검</span></span></span></span>
     </a></div>
-    <p class="empty-state" data-character-empty hidden>이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.</p></div><div id="catalog-guide" data-view-panel="guide" class="doc-grid">
+    <p class="empty-state" data-character-empty hidden>이 조건에 맞는 캐릭터가 없어요. 검색어나 필터를 바꿔 주세요.</p></div><section id="catalog-party" data-view-panel="party" data-squad-explorer="3" aria-label="추천 파티">
+    <div class="squad-search"><label><span class="sr-only">파티 이름 또는 캐릭터 검색</span>
+      <input type="search" placeholder="캐릭터·파티 검색" data-squad-query maxlength="80" autocomplete="off"></label>
+      <button type="button" data-squad-clear>초기화</button></div>
+    <div class="squad-tags" role="group" aria-label="파티 유형"><button type="button" data-squad-type="공명 스킬" aria-pressed="false">공명 스킬</button><button type="button" data-squad-type="강공격" aria-pressed="false">강공격</button><button type="button" data-squad-type="공명 해방" aria-pressed="false">공명 해방</button><button type="button" data-squad-type="에코" aria-pressed="false">에코</button><button type="button" data-squad-type="조화 밀집" aria-pressed="false">조화 밀집</button><button type="button" data-squad-type="풍식" aria-pressed="false">풍식</button><button type="button" data-squad-type="일반·공중" aria-pressed="false">일반·공중</button><button type="button" data-squad-type="협동 공격" aria-pressed="false">협동 공격</button></div>
+    <div class="squad-members" role="group" aria-label="함께할 캐릭터 선택"><button type="button" data-squad-person="shorekeeper" data-names="파수인|Shorekeeper|The Shorekeeper" aria-pressed="false"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="30" height="30">파수인</button><button type="button" data-squad-person="mornye" data-names="모니에|Mornye" aria-pressed="false"><img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="30" height="30">모니에</button><button type="button" data-squad-person="lynae" data-names="린네|Lynae" aria-pressed="false"><img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="30" height="30">린네</button><button type="button" data-squad-person="chisa" data-names="치사|Chisa" aria-pressed="false"><img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="30" height="30">치사</button><button type="button" data-squad-person="iuno" data-names="유노|Iuno" aria-pressed="false"><img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="30" height="30">유노</button><button type="button" data-squad-person="lupa" data-names="루파|Lupa" aria-pressed="false"><img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="30" height="30">루파</button><button type="button" data-squad-person="hsin" data-names="여우의 별자리|Hsin" aria-pressed="false"><img src="../../site/assets/wuwa/characters/hsin.webp" alt="" loading="lazy" width="30" height="30">여우의 별자리</button><button type="button" data-squad-person="yangyang-xuanling" data-names="양양 · 현령|Yangyang Xuanling|양양·현령|양양현령|양양 현령|현령|Yangyang: Xuanling" aria-pressed="false"><img src="../../site/assets/wuwa/characters/yangyang-xuanling.webp" alt="" loading="lazy" width="30" height="30">양양 · 현령</button><button type="button" data-squad-person="phrolova" data-names="플로로|Phrolova" aria-pressed="false"><img src="../../site/assets/wuwa/characters/phrolova.webp" alt="" loading="lazy" width="30" height="30">플로로</button><button type="button" data-squad-person="ciaccona" data-names="샤콘|Ciaccona" aria-pressed="false"><img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" loading="lazy" width="30" height="30">샤콘</button><button type="button" data-squad-person="carlotta" data-names="카를로타|Carlotta" aria-pressed="false"><img src="../../site/assets/wuwa/characters/carlotta.webp" alt="" loading="lazy" width="30" height="30">카를로타</button><button type="button" data-squad-person="changli" data-names="장리|Changli" aria-pressed="false"><img src="../../site/assets/wuwa/characters/changli.webp" alt="" loading="lazy" width="30" height="30">장리</button><button type="button" data-squad-person="qingxiao" data-names="청초|Qingxiao" aria-pressed="false"><img src="../../site/assets/wuwa/characters/qingxiao.webp" alt="" loading="lazy" width="30" height="30">청초</button><button type="button" data-squad-person="suisui" data-names="수수|Suisui" aria-pressed="false"><img src="../../site/assets/wuwa/characters/suisui.webp" alt="" loading="lazy" width="30" height="30">수수</button><button type="button" data-squad-person="denia" data-names="데니아|Denia" aria-pressed="false"><img src="../../site/assets/wuwa/characters/denia.webp" alt="" loading="lazy" width="30" height="30">데니아</button><button type="button" data-squad-person="zhezhi" data-names="절지|Zhezhi" aria-pressed="false"><img src="../../site/assets/wuwa/characters/zhezhi.webp" alt="" loading="lazy" width="30" height="30">절지</button><button type="button" data-squad-person="jinhsi" data-names="금희|Jinhsi" aria-pressed="false"><img src="../../site/assets/wuwa/characters/jinhsi.webp" alt="" loading="lazy" width="30" height="30">금희</button><button type="button" data-squad-person="jingran" data-names="경연|Jingran" aria-pressed="false"><img src="../../site/assets/wuwa/characters/jingran.webp" alt="" loading="lazy" width="30" height="30">경연</button><button type="button" data-squad-person="rover-electro" data-names="방랑자 · 전도|Rover Electro|방랑자·전도|방랑자전도|방랑자 전도|방랑자|전도 방랑자|전도랑자|전랑자|Rover (Electro)" aria-pressed="false"><img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="30" height="30">방랑자 · 전도</button><button type="button" data-squad-person="rebecca" data-names="레베카|Rebecca" aria-pressed="false"><img src="../../site/assets/wuwa/characters/rebecca.webp" alt="" loading="lazy" width="30" height="30">레베카</button><button type="button" data-squad-person="sigrika" data-names="시그리카|Sigrika" aria-pressed="false"><img src="../../site/assets/wuwa/characters/sigrika.webp" alt="" loading="lazy" width="30" height="30">시그리카</button><button type="button" data-squad-person="buling" data-names="복링|Buling" aria-pressed="false"><img src="../../site/assets/wuwa/characters/buling.webp" alt="" loading="lazy" width="30" height="30">복링</button><button type="button" data-squad-person="qiuyuan" data-names="구원|Qiuyuan" aria-pressed="false"><img src="../../site/assets/wuwa/characters/qiuyuan.webp" alt="" loading="lazy" width="30" height="30">구원</button><button type="button" data-squad-person="galbrena" data-names="갈브레나|Galbrena" aria-pressed="false"><img src="../../site/assets/wuwa/characters/galbrena.webp" alt="" loading="lazy" width="30" height="30">갈브레나</button><button type="button" data-squad-person="cartethyia" data-names="카르티시아|Cartethyia|플뢰르 드 리스|Fleurdelys" aria-pressed="false"><img src="../../site/assets/wuwa/characters/cartethyia.webp" alt="" loading="lazy" width="30" height="30">카르티시아</button><button type="button" data-squad-person="zani" data-names="젠니|Zani" aria-pressed="false"><img src="../../site/assets/wuwa/characters/zani.webp" alt="" loading="lazy" width="30" height="30">젠니</button><button type="button" data-squad-person="cantarella" data-names="칸타렐라|Cantarella" aria-pressed="false"><img src="../../site/assets/wuwa/characters/cantarella.webp" alt="" loading="lazy" width="30" height="30">칸타렐라</button><button type="button" data-squad-person="brant" data-names="브렌트|Brant" aria-pressed="false"><img src="../../site/assets/wuwa/characters/brant.webp" alt="" loading="lazy" width="30" height="30">브렌트</button><button type="button" data-squad-person="roccia" data-names="로코코|Roccia" aria-pressed="false"><img src="../../site/assets/wuwa/characters/roccia.webp" alt="" loading="lazy" width="30" height="30">로코코</button><button type="button" data-squad-person="xiangli-yao" data-names="상리요|Xiangli Yao" aria-pressed="false"><img src="../../site/assets/wuwa/characters/xiangli-yao.webp" alt="" loading="lazy" width="30" height="30">상리요</button><button type="button" data-squad-person="yinlin" data-names="음림|Yinlin" aria-pressed="false"><img src="../../site/assets/wuwa/characters/yinlin.webp" alt="" loading="lazy" width="30" height="30">음림</button><button type="button" data-squad-person="rover-spectro" data-names="방랑자 · 회절|Rover Spectro|방랑자·회절|방랑자회절|방랑자 회절|방랑자|회절 방랑자|회절랑자|회랑자|Rover (Spectro)" aria-pressed="false"><img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="30" height="30">방랑자 · 회절</button><button type="button" data-squad-person="jiyan" data-names="기염|Jiyan" aria-pressed="false"><img src="../../site/assets/wuwa/characters/jiyan.webp" alt="" loading="lazy" width="30" height="30">기염</button><button type="button" data-squad-person="baizhi" data-names="설지|Baizhi" aria-pressed="false"><img src="../../site/assets/wuwa/characters/baizhi.webp" alt="" loading="lazy" width="30" height="30">설지</button><button type="button" data-squad-person="lily" data-names="릴리|Lily" aria-pressed="false"><img src="../../site/assets/wuwa/characters/lily.webp" alt="" loading="lazy" width="30" height="30">릴리</button><button type="button" data-squad-person="suoming" data-names="쇄명|Suoming|Suo Ming" aria-pressed="false"><img src="../../site/assets/wuwa/characters/suoming.webp" alt="" loading="lazy" width="30" height="30">쇄명</button><button type="button" data-squad-person="lucilla" data-names="루실라|Lucilla" aria-pressed="false"><img src="../../site/assets/wuwa/characters/lucilla.webp" alt="" loading="lazy" width="30" height="30">루실라</button><button type="button" data-squad-person="lucy" data-names="루시|Lucy" aria-pressed="false"><img src="../../site/assets/wuwa/characters/lucy.webp" alt="" loading="lazy" width="30" height="30">루시</button><button type="button" data-squad-person="hiyuki" data-names="히유키|Hiyuki" aria-pressed="false"><img src="../../site/assets/wuwa/characters/hiyuki.webp" alt="" loading="lazy" width="30" height="30">히유키</button><button type="button" data-squad-person="luuk-herssen" data-names="루크 · 헤르센|Luuk Herssen|루크·헤르센|루크헤르센|루크 헤르센|루크|Luuk" aria-pressed="false"><img src="../../site/assets/wuwa/characters/luuk-herssen.webp" alt="" loading="lazy" width="30" height="30">루크 · 헤르센</button><button type="button" data-squad-person="aemeath" data-names="에이메스|Aemeath" aria-pressed="false"><img src="../../site/assets/wuwa/characters/aemeath.webp" alt="" loading="lazy" width="30" height="30">에이메스</button><button type="button" data-squad-person="augusta" data-names="아우구스타|Augusta" aria-pressed="false"><img src="../../site/assets/wuwa/characters/augusta.webp" alt="" loading="lazy" width="30" height="30">아우구스타</button><button type="button" data-squad-person="rover-aero" data-names="방랑자 · 기류|Rover Aero|방랑자·기류|방랑자기류|방랑자 기류|방랑자|기류 방랑자|기류랑자|기랑자|Rover (Aero)" aria-pressed="false"><img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="30" height="30">방랑자 · 기류</button><button type="button" data-squad-person="phoebe" data-names="페비|Phoebe" aria-pressed="false"><img src="../../site/assets/wuwa/characters/phoebe.webp" alt="" loading="lazy" width="30" height="30">페비</button><button type="button" data-squad-person="lumi" data-names="루미|Lumi" aria-pressed="false"><img src="../../site/assets/wuwa/characters/lumi.webp" alt="" loading="lazy" width="30" height="30">루미</button><button type="button" data-squad-person="camellya" data-names="카멜리아|Camellya" aria-pressed="false"><img src="../../site/assets/wuwa/characters/camellya.webp" alt="" loading="lazy" width="30" height="30">카멜리아</button><button type="button" data-squad-person="youhu" data-names="유호|Youhu" aria-pressed="false"><img src="../../site/assets/wuwa/characters/youhu.webp" alt="" loading="lazy" width="30" height="30">유호</button><button type="button" data-squad-person="jianxin" data-names="감심|Jianxin" aria-pressed="false"><img src="../../site/assets/wuwa/characters/jianxin.webp" alt="" loading="lazy" width="30" height="30">감심</button><button type="button" data-squad-person="lingyang" data-names="능양|Lingyang" aria-pressed="false"><img src="../../site/assets/wuwa/characters/lingyang.webp" alt="" loading="lazy" width="30" height="30">능양</button><button type="button" data-squad-person="rover-havoc" data-names="방랑자 · 인멸|Rover Havoc|방랑자·인멸|방랑자인멸|방랑자 인멸|방랑자|인멸 방랑자|인멸랑자|인랑자|Rover (Havoc)" aria-pressed="false"><img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="30" height="30">방랑자 · 인멸</button><button type="button" data-squad-person="verina" data-names="벨리나|Verina" aria-pressed="false"><img src="../../site/assets/wuwa/characters/verina.webp" alt="" loading="lazy" width="30" height="30">벨리나</button><button type="button" data-squad-person="encore" data-names="앙코|Encore" aria-pressed="false"><img src="../../site/assets/wuwa/characters/encore.webp" alt="" loading="lazy" width="30" height="30">앙코</button><button type="button" data-squad-person="calcharo" data-names="카카루|Calcharo" aria-pressed="false"><img src="../../site/assets/wuwa/characters/calcharo.webp" alt="" loading="lazy" width="30" height="30">카카루</button><button type="button" data-squad-person="danjin" data-names="단근|Danjin" aria-pressed="false"><img src="../../site/assets/wuwa/characters/danjin.webp" alt="" loading="lazy" width="30" height="30">단근</button><button type="button" data-squad-person="taoqi" data-names="도기|Taoqi" aria-pressed="false"><img src="../../site/assets/wuwa/characters/taoqi.webp" alt="" loading="lazy" width="30" height="30">도기</button><button type="button" data-squad-person="mortefi" data-names="모르테피|Mortefi" aria-pressed="false"><img src="../../site/assets/wuwa/characters/mortefi.webp" alt="" loading="lazy" width="30" height="30">모르테피</button><button type="button" data-squad-person="sanhua" data-names="산화|Sanhua" aria-pressed="false"><img src="../../site/assets/wuwa/characters/sanhua.webp" alt="" loading="lazy" width="30" height="30">산화</button><button type="button" data-squad-person="aalto" data-names="알토|Aalto" aria-pressed="false"><img src="../../site/assets/wuwa/characters/aalto.webp" alt="" loading="lazy" width="30" height="30">알토</button><button type="button" data-squad-person="yangyang" data-names="양양|Yangyang" aria-pressed="false"><img src="../../site/assets/wuwa/characters/yangyang.webp" alt="" loading="lazy" width="30" height="30">양양</button><button type="button" data-squad-person="yuanwu" data-names="연무|Yuanwu" aria-pressed="false"><img src="../../site/assets/wuwa/characters/yuanwu.webp" alt="" loading="lazy" width="30" height="30">연무</button><button type="button" data-squad-person="chixia" data-names="치샤|Chixia" aria-pressed="false"><img src="../../site/assets/wuwa/characters/chixia.webp" alt="" loading="lazy" width="30" height="30">치샤</button>
+      <button type="button" data-squad-more-people aria-expanded="false">더 보기</button>
+    </div>
+    <p class="squad-counter" data-squad-count role="status">49개 파티</p>
+    <div class="squad-list"><div class="squad-family" data-squad-tag="공명 스킬"><article id="squad-team-lily" data-squad-id="team-lily" data-members="hsin suoming lily" data-title="여우의 별자리 / 쇄명 / 릴리">
+      <h3>여우의 별자리 / 쇄명 / 릴리</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/hsin/index.html?formation=team-lily#parties" data-squad-link="hsin">
+          <img src="../../site/assets/wuwa/characters/hsin.webp" alt="" loading="lazy" width="54" height="54"><strong>여우의 별자리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/suoming/index.html?formation=team-lily#parties" data-squad-link="suoming">
+          <img src="../../site/assets/wuwa/characters/suoming.webp" alt="" loading="lazy" width="54" height="54"><strong>쇄명</strong>
+        </a><small>협주·합일 지원</small></li><li>
+        <a href="../../games/wuwa/characters/lily/index.html?formation=team-lily#parties" data-squad-link="lily">
+          <img src="../../site/assets/wuwa/characters/lily.webp" alt="" loading="lazy" width="54" height="54"><strong>릴리</strong>
+        </a><small>회복·합일 지원</small></li></ol>
+      <p>쇄명과 여우의 별자리가 합일을 주고받는 동안 릴리가 회복과 공격력 지원을 맡습니다.</p>
+      </article><article id="squad-team-rover-electro" data-squad-id="team-rover-electro" data-members="hsin rover-electro suisui" data-title="여우의 별자리 / 방랑자 · 전도 / 수수">
+      <h3>여우의 별자리 / 방랑자 · 전도 / 수수</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/hsin/index.html?formation=team-rover-electro#parties" data-squad-link="hsin">
+          <img src="../../site/assets/wuwa/characters/hsin.webp" alt="" loading="lazy" width="54" height="54"><strong>여우의 별자리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/rover-electro/index.html?formation=team-rover-electro#parties" data-squad-link="rover-electro">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="54" height="54"><strong>방랑자 · 전도</strong>
+        </a><small>전자 효과 지원</small></li><li>
+        <a href="../../games/wuwa/characters/suisui/index.html?formation=team-rover-electro#parties" data-squad-link="suisui">
+          <img src="../../site/assets/wuwa/characters/suisui.webp" alt="" loading="lazy" width="54" height="54"><strong>수수</strong>
+        </a><small>회복·서리 지원</small></li></ol>
+      <p>방랑자의 전자 효과를 여우의 별자리가 활용하고 수수가 체력과 피해 버프를 관리합니다.</p>
+      </article><article id="squad-team-buling" data-squad-id="team-buling" data-members="hsin rover-electro buling" data-title="여우의 별자리 / 방랑자 · 전도 / 복링">
+      <h3>여우의 별자리 / 방랑자 · 전도 / 복링</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/hsin/index.html?formation=team-buling#parties" data-squad-link="hsin">
+          <img src="../../site/assets/wuwa/characters/hsin.webp" alt="" loading="lazy" width="54" height="54"><strong>여우의 별자리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/rover-electro/index.html?formation=team-buling#parties" data-squad-link="rover-electro">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="54" height="54"><strong>방랑자 · 전도</strong>
+        </a><small>전자 효과 지원</small></li><li>
+        <a href="../../games/wuwa/characters/buling/index.html?formation=team-buling#parties" data-squad-link="buling">
+          <img src="../../site/assets/wuwa/characters/buling.webp" alt="" loading="lazy" width="54" height="54"><strong>복링</strong>
+        </a><small>회복·전자 지원</small></li></ol>
+      <p>전도 방랑자와 복링이 전자 효과를 보충하고 복링이 회복까지 담당합니다.</p>
+      </article><article id="squad-team-jinhsi" data-squad-id="team-jinhsi" data-members="hsin jinhsi shorekeeper" data-title="여우의 별자리 / 금희 / 파수인">
+      <h3>여우의 별자리 / 금희 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/hsin/index.html?formation=team-jinhsi#parties" data-squad-link="hsin">
+          <img src="../../site/assets/wuwa/characters/hsin.webp" alt="" loading="lazy" width="54" height="54"><strong>여우의 별자리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/jinhsi/index.html?formation=team-jinhsi#parties" data-squad-link="jinhsi">
+          <img src="../../site/assets/wuwa/characters/jinhsi.webp" alt="" loading="lazy" width="54" height="54"><strong>금희</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-jinhsi#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>여우의 별자리의 협동 공격을 금희의 자원 충전에 활용하고 파수인으로 크리티컬을 보강합니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="공명 스킬 조합 선택">
+      <button type="button" data-squad-choice="team-lily" aria-controls="squad-team-lily" aria-pressed="true" title="쇄명 · 릴리" aria-label="쇄명 · 릴리 편성">
+          <img src="../../site/assets/wuwa/characters/suoming.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/lily.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-rover-electro" aria-controls="squad-team-rover-electro" aria-pressed="false" title="방랑자 · 전도 · 수수" aria-label="방랑자 · 전도 · 수수 편성">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/suisui.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-buling" aria-controls="squad-team-buling" aria-pressed="false" title="방랑자 · 전도 · 복링" aria-label="방랑자 · 전도 · 복링 편성">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/buling.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-jinhsi" aria-controls="squad-team-jinhsi" aria-pressed="false" title="금희 · 파수인" aria-label="금희 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/jinhsi.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="강공격"><article id="squad-team-jingran" data-squad-id="team-jingran" data-members="jingran iuno shorekeeper" data-title="경연 / 유노 / 파수인">
+      <h3>경연 / 유노 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/jingran/index.html?formation=team-jingran#parties" data-squad-link="jingran">
+          <img src="../../site/assets/wuwa/characters/jingran.webp" alt="" loading="lazy" width="54" height="54"><strong>경연</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/iuno/index.html?formation=team-jingran#parties" data-squad-link="iuno">
+          <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="54" height="54"><strong>유노</strong>
+        </a><small>강공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-jingran#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>유노의 강공격 버프와 파수인의 크리티컬 지원을 경연의 강화 강공격에 맞춥니다.</p>
+      </article><article id="squad-team-lupa" data-squad-id="team-lupa" data-members="jingran lupa mornye" data-title="경연 / 루파 / 모니에">
+      <h3>경연 / 루파 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/jingran/index.html?formation=team-lupa#parties" data-squad-link="jingran">
+          <img src="../../site/assets/wuwa/characters/jingran.webp" alt="" loading="lazy" width="54" height="54"><strong>경연</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lupa/index.html?formation=team-lupa#parties" data-squad-link="lupa">
+          <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="54" height="54"><strong>루파</strong>
+        </a><small>용융 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-lupa#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>루파가 경연의 용융 피해를 높이고 모니에가 회복과 파티 버프를 유지합니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="강공격 조합 선택">
+      <button type="button" data-squad-choice="team-jingran" aria-controls="squad-team-jingran" aria-pressed="true" title="유노 · 파수인" aria-label="유노 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-lupa" aria-controls="squad-team-lupa" aria-pressed="false" title="루파 · 모니에" aria-label="루파 · 모니에 편성">
+          <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="조화 밀집"><article id="squad-team-qingxiao" data-squad-id="team-qingxiao" data-members="qingxiao denia mornye" data-title="청초 / 데니아 / 모니에">
+      <h3>청초 / 데니아 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/qingxiao/index.html?formation=team-qingxiao#parties" data-squad-link="qingxiao">
+          <img src="../../site/assets/wuwa/characters/qingxiao.webp" alt="" loading="lazy" width="54" height="54"><strong>청초</strong>
+        </a><small>조화 밀집 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/denia/index.html?formation=team-qingxiao#parties" data-squad-link="denia">
+          <img src="../../site/assets/wuwa/characters/denia.webp" alt="" loading="lazy" width="54" height="54"><strong>데니아</strong>
+        </a><small>조화·불꽃 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-qingxiao#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>데니아를 조화 밀집 모드로 맞추고 모니에로 부조화 수치를 쌓아 청초의 피해를 높입니다.</p>
+      </article><article id="squad-team-lynae" data-squad-id="team-lynae" data-members="qingxiao lynae mornye" data-title="청초 / 린네 / 모니에">
+      <h3>청초 / 린네 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/qingxiao/index.html?formation=team-lynae#parties" data-squad-link="qingxiao">
+          <img src="../../site/assets/wuwa/characters/qingxiao.webp" alt="" loading="lazy" width="54" height="54"><strong>청초</strong>
+        </a><small>조화 밀집 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lynae/index.html?formation=team-lynae#parties" data-squad-link="lynae">
+          <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="54" height="54"><strong>린네</strong>
+        </a><small>공명 해방 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-lynae#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>모니에가 조화도 파괴를 돕고 린네가 파티에 피해 버프를 제공해 청초가 공격을 이어 갑니다.</p>
+      </article><article id="squad-team-sanhua" data-squad-id="team-sanhua" data-members="qingxiao sanhua mornye" data-title="청초 / 산화 / 모니에">
+      <h3>청초 / 산화 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/qingxiao/index.html?formation=team-sanhua#parties" data-squad-link="qingxiao">
+          <img src="../../site/assets/wuwa/characters/qingxiao.webp" alt="" loading="lazy" width="54" height="54"><strong>청초</strong>
+        </a><small>조화 밀집 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/sanhua/index.html?formation=team-sanhua#parties" data-squad-link="sanhua">
+          <img src="../../site/assets/wuwa/characters/sanhua.webp" alt="" loading="lazy" width="54" height="54"><strong>산화</strong>
+        </a><small>일반 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-sanhua#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>산화가 얼음을 깨고 빠르게 교대해 청초의 일반 공격을 강화합니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="조화 밀집 조합 선택">
+      <button type="button" data-squad-choice="team-qingxiao" aria-controls="squad-team-qingxiao" aria-pressed="true" title="데니아" aria-label="데니아 편성">
+          <img src="../../site/assets/wuwa/characters/denia.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-lynae" aria-controls="squad-team-lynae" aria-pressed="false" title="린네" aria-label="린네 편성">
+          <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-sanhua" aria-controls="squad-team-sanhua" aria-pressed="false" title="산화" aria-label="산화 편성">
+          <img src="../../site/assets/wuwa/characters/sanhua.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="강공격"><article id="squad-team-suisui" data-squad-id="team-suisui" data-members="yangyang-xuanling chisa suisui" data-title="양양 · 현령 / 치사 / 수수">
+      <h3>양양 · 현령 / 치사 / 수수</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/yangyang-xuanling/index.html?formation=team-suisui#parties" data-squad-link="yangyang-xuanling">
+          <img src="../../site/assets/wuwa/characters/yangyang-xuanling.webp" alt="" loading="lazy" width="54" height="54"><strong>양양 · 현령</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/chisa/index.html?formation=team-suisui#parties" data-squad-link="chisa">
+          <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="54" height="54"><strong>치사</strong>
+        </a><small>이상 효과 지원</small></li><li>
+        <a href="../../games/wuwa/characters/suisui/index.html?formation=team-suisui#parties" data-squad-link="suisui">
+          <img src="../../site/assets/wuwa/characters/suisui.webp" alt="" loading="lazy" width="54" height="54"><strong>수수</strong>
+        </a><small>회복·서리 지원</small></li></ol>
+      <p>치사가 암흑 중첩 상한을 늘리고 수수가 회복과 반주를 맡아 양양의 강화 강공격을 지원합니다.</p>
+      </article><article id="squad-team-rebecca" data-squad-id="team-rebecca" data-members="yangyang-xuanling rebecca chisa" data-title="양양 · 현령 / 레베카 / 치사">
+      <h3>양양 · 현령 / 레베카 / 치사</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/yangyang-xuanling/index.html?formation=team-rebecca#parties" data-squad-link="yangyang-xuanling">
+          <img src="../../site/assets/wuwa/characters/yangyang-xuanling.webp" alt="" loading="lazy" width="54" height="54"><strong>양양 · 현령</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/rebecca/index.html?formation=team-rebecca#parties" data-squad-link="rebecca">
+          <img src="../../site/assets/wuwa/characters/rebecca.webp" alt="" loading="lazy" width="54" height="54"><strong>레베카</strong>
+        </a><small>강공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/chisa/index.html?formation=team-rebecca#parties" data-squad-link="chisa">
+          <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="54" height="54"><strong>치사</strong>
+        </a><small>이상 효과 지원</small></li></ol>
+      <p>레베카의 강공격 지원과 치사의 암흑 지원을 양양의 두 검술에 맞춥니다.</p>
+      </article><article id="squad-team-phrolova" data-squad-id="team-phrolova" data-members="yangyang-xuanling phrolova shorekeeper" data-title="양양 · 현령 / 플로로 / 파수인">
+      <h3>양양 · 현령 / 플로로 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/yangyang-xuanling/index.html?formation=team-phrolova#parties" data-squad-link="yangyang-xuanling">
+          <img src="../../site/assets/wuwa/characters/yangyang-xuanling.webp" alt="" loading="lazy" width="54" height="54"><strong>양양 · 현령</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/phrolova/index.html?formation=team-phrolova#parties" data-squad-link="phrolova">
+          <img src="../../site/assets/wuwa/characters/phrolova.webp" alt="" loading="lazy" width="54" height="54"><strong>플로로</strong>
+        </a><small>에코·인멸 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-phrolova#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>플로로의 인멸·강공격 버프를 양양이 이어받고 파수인이 두 공명자의 크리티컬을 보강합니다.</p>
+      </article><article id="squad-team-mortefi" data-squad-id="team-mortefi" data-members="yangyang-xuanling mortefi chisa" data-title="양양 · 현령 / 모르테피 / 치사">
+      <h3>양양 · 현령 / 모르테피 / 치사</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/yangyang-xuanling/index.html?formation=team-mortefi#parties" data-squad-link="yangyang-xuanling">
+          <img src="../../site/assets/wuwa/characters/yangyang-xuanling.webp" alt="" loading="lazy" width="54" height="54"><strong>양양 · 현령</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/mortefi/index.html?formation=team-mortefi#parties" data-squad-link="mortefi">
+          <img src="../../site/assets/wuwa/characters/mortefi.webp" alt="" loading="lazy" width="54" height="54"><strong>모르테피</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/chisa/index.html?formation=team-mortefi#parties" data-squad-link="chisa">
+          <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="54" height="54"><strong>치사</strong>
+        </a><small>이상 효과 지원</small></li></ol>
+      <p>모르테피의 협동 사격과 강공격 지원을 양양에게 넘기고 치사로 암흑 상한을 늘립니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="강공격 조합 선택">
+      <button type="button" data-squad-choice="team-suisui" aria-controls="squad-team-suisui" aria-pressed="true" title="치사 · 수수" aria-label="치사 · 수수 편성">
+          <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/suisui.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-rebecca" aria-controls="squad-team-rebecca" aria-pressed="false" title="레베카 · 치사" aria-label="레베카 · 치사 편성">
+          <img src="../../site/assets/wuwa/characters/rebecca.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-phrolova" aria-controls="squad-team-phrolova" aria-pressed="false" title="플로로 · 파수인" aria-label="플로로 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/phrolova.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-mortefi" aria-controls="squad-team-mortefi" aria-pressed="false" title="모르테피 · 치사" aria-label="모르테피 · 치사 편성">
+          <img src="../../site/assets/wuwa/characters/mortefi.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="공명 해방"><article id="squad-team-lucilla" data-squad-id="team-lucilla" data-members="hiyuki lucilla suisui" data-title="히유키 / 루실라 / 수수">
+      <h3>히유키 / 루실라 / 수수</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/hiyuki/index.html?formation=team-lucilla#parties" data-squad-link="hiyuki">
+          <img src="../../site/assets/wuwa/characters/hiyuki.webp" alt="" loading="lazy" width="54" height="54"><strong>히유키</strong>
+        </a><small>공명 해방 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lucilla/index.html?formation=team-lucilla#parties" data-squad-link="lucilla">
+          <img src="../../site/assets/wuwa/characters/lucilla.webp" alt="" loading="lazy" width="54" height="54"><strong>루실라</strong>
+        </a><small>서리·에코 지원</small></li><li>
+        <a href="../../games/wuwa/characters/suisui/index.html?formation=team-lucilla#parties" data-squad-link="suisui">
+          <img src="../../site/assets/wuwa/characters/suisui.webp" alt="" loading="lazy" width="54" height="54"><strong>수수</strong>
+        </a><small>회복·서리 지원</small></li></ol>
+      <p>루실라와 수수가 서리 효과를 쌓고 히유키의 공명 해방에 피해를 집중합니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="강공격"><article id="squad-team-lucy" data-squad-id="team-lucy" data-members="lucy rebecca mornye" data-title="루시 / 레베카 / 모니에">
+      <h3>루시 / 레베카 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/lucy/index.html?formation=team-lucy#parties" data-squad-link="lucy">
+          <img src="../../site/assets/wuwa/characters/lucy.webp" alt="" loading="lazy" width="54" height="54"><strong>루시</strong>
+        </a><small>해킹·강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/rebecca/index.html?formation=team-lucy#parties" data-squad-link="rebecca">
+          <img src="../../site/assets/wuwa/characters/rebecca.webp" alt="" loading="lazy" width="54" height="54"><strong>레베카</strong>
+        </a><small>강공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-lucy#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>레베카로 루시의 강공격을 강화하고 모니에의 회복을 받으며 해킹 공격을 이어 갑니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="일반·공중"><article id="squad-team-luuk-herssen" data-squad-id="team-luuk-herssen" data-members="luuk-herssen denia mornye" data-title="루크 · 헤르센 / 데니아 / 모니에">
+      <h3>루크 · 헤르센 / 데니아 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/luuk-herssen/index.html?formation=team-luuk-herssen#parties" data-squad-link="luuk-herssen">
+          <img src="../../site/assets/wuwa/characters/luuk-herssen.webp" alt="" loading="lazy" width="54" height="54"><strong>루크 · 헤르센</strong>
+        </a><small>일반 공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/denia/index.html?formation=team-luuk-herssen#parties" data-squad-link="denia">
+          <img src="../../site/assets/wuwa/characters/denia.webp" alt="" loading="lazy" width="54" height="54"><strong>데니아</strong>
+        </a><small>조화·불꽃 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-luuk-herssen#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>조화 밀집을 지원하는 데니아와 부조화 수치를 쌓는 모니에가 루크의 일반 공격을 뒷받침합니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="공명 해방"><article id="squad-team-aemeath" data-squad-id="team-aemeath" data-members="aemeath denia chisa" data-title="에이메스 / 데니아 / 치사">
+      <h3>에이메스 / 데니아 / 치사</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/aemeath/index.html?formation=team-aemeath#parties" data-squad-link="aemeath">
+          <img src="../../site/assets/wuwa/characters/aemeath.webp" alt="" loading="lazy" width="54" height="54"><strong>에이메스</strong>
+        </a><small>공명 해방 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/denia/index.html?formation=team-aemeath#parties" data-squad-link="denia">
+          <img src="../../site/assets/wuwa/characters/denia.webp" alt="" loading="lazy" width="54" height="54"><strong>데니아</strong>
+        </a><small>조화·불꽃 지원</small></li><li>
+        <a href="../../games/wuwa/characters/chisa/index.html?formation=team-aemeath#parties" data-squad-link="chisa">
+          <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="54" height="54"><strong>치사</strong>
+        </a><small>이상 효과 지원</small></li></ol>
+      <p>에이메스와 데니아를 불꽃 모드로 맞추고 치사로 이상 효과의 중첩 상한을 높입니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="에코"><article id="squad-team-sigrika" data-squad-id="team-sigrika" data-members="sigrika qiuyuan shorekeeper" data-title="시그리카 / 구원 / 파수인">
+      <h3>시그리카 / 구원 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/sigrika/index.html?formation=team-sigrika#parties" data-squad-link="sigrika">
+          <img src="../../site/assets/wuwa/characters/sigrika.webp" alt="" loading="lazy" width="54" height="54"><strong>시그리카</strong>
+        </a><small>에코 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/qiuyuan/index.html?formation=team-sigrika#parties" data-squad-link="qiuyuan">
+          <img src="../../site/assets/wuwa/characters/qiuyuan.webp" alt="" loading="lazy" width="54" height="54"><strong>구원</strong>
+        </a><small>에코 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-sigrika#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>구원이 에코 어빌리티 피해를 높이고 파수인의 별의 영역에서 시그리카가 공격합니다.</p>
+      </article><article id="squad-team-ciaccona" data-squad-id="team-ciaccona" data-members="sigrika qiuyuan ciaccona" data-title="시그리카 / 구원 / 샤콘">
+      <h3>시그리카 / 구원 / 샤콘</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/sigrika/index.html?formation=team-ciaccona#parties" data-squad-link="sigrika">
+          <img src="../../site/assets/wuwa/characters/sigrika.webp" alt="" loading="lazy" width="54" height="54"><strong>시그리카</strong>
+        </a><small>에코 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/qiuyuan/index.html?formation=team-ciaccona#parties" data-squad-link="qiuyuan">
+          <img src="../../site/assets/wuwa/characters/qiuyuan.webp" alt="" loading="lazy" width="54" height="54"><strong>구원</strong>
+        </a><small>에코 지원</small></li><li>
+        <a href="../../games/wuwa/characters/ciaccona/index.html?formation=team-ciaccona#parties" data-squad-link="ciaccona">
+          <img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" loading="lazy" width="54" height="54"><strong>샤콘</strong>
+        </a><small>풍식 지원</small></li></ol>
+      <p>구원의 에코 어빌리티 지원과 샤콘의 기류 피해 지원을 시그리카에게 모읍니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="에코 조합 선택">
+      <button type="button" data-squad-choice="team-sigrika" aria-controls="squad-team-sigrika" aria-pressed="true" title="파수인" aria-label="파수인 편성">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-ciaccona" aria-controls="squad-team-ciaccona" aria-pressed="false" title="샤콘" aria-label="샤콘 편성">
+          <img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="에코"><article id="squad-team-galbrena" data-squad-id="team-galbrena" data-members="galbrena lupa mornye" data-title="갈브레나 / 루파 / 모니에">
+      <h3>갈브레나 / 루파 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/galbrena/index.html?formation=team-galbrena#parties" data-squad-link="galbrena">
+          <img src="../../site/assets/wuwa/characters/galbrena.webp" alt="" loading="lazy" width="54" height="54"><strong>갈브레나</strong>
+        </a><small>강공격·에코 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lupa/index.html?formation=team-galbrena#parties" data-squad-link="lupa">
+          <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="54" height="54"><strong>루파</strong>
+        </a><small>용융 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-galbrena#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>루파가 용융 피해를 강화하고 동료의 에코 어빌리티로 갈브레나의 남은 불꽃을 모읍니다.</p>
+      </article><article id="squad-team-brant" data-squad-id="team-brant" data-members="galbrena lupa brant" data-title="갈브레나 / 루파 / 브렌트">
+      <h3>갈브레나 / 루파 / 브렌트</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/galbrena/index.html?formation=team-brant#parties" data-squad-link="galbrena">
+          <img src="../../site/assets/wuwa/characters/galbrena.webp" alt="" loading="lazy" width="54" height="54"><strong>갈브레나</strong>
+        </a><small>강공격·에코 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lupa/index.html?formation=team-brant#parties" data-squad-link="lupa">
+          <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="54" height="54"><strong>루파</strong>
+        </a><small>용융 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/brant/index.html?formation=team-brant#parties" data-squad-link="brant">
+          <img src="../../site/assets/wuwa/characters/brant.webp" alt="" loading="lazy" width="54" height="54"><strong>브렌트</strong>
+        </a><small>회복·실드 지원</small></li></ol>
+      <p>용융 공명자 세 명을 조합해 루파의 버프와 브렌트의 실드를 받으며 갈브레나가 공격합니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="에코 조합 선택">
+      <button type="button" data-squad-choice="team-galbrena" aria-controls="squad-team-galbrena" aria-pressed="true" title="모니에" aria-label="모니에 편성">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-brant" aria-controls="squad-team-brant" aria-pressed="false" title="브렌트" aria-label="브렌트 편성">
+          <img src="../../site/assets/wuwa/characters/brant.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="공명 스킬"><article id="squad-team-carlotta" data-squad-id="team-carlotta" data-members="carlotta lynae mornye" data-title="카를로타 / 린네 / 모니에">
+      <h3>카를로타 / 린네 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/carlotta/index.html?formation=team-carlotta#parties" data-squad-link="carlotta">
+          <img src="../../site/assets/wuwa/characters/carlotta.webp" alt="" loading="lazy" width="54" height="54"><strong>카를로타</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lynae/index.html?formation=team-carlotta#parties" data-squad-link="lynae">
+          <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="54" height="54"><strong>린네</strong>
+        </a><small>공명 해방 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-carlotta#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>린네가 파티 피해를 높이고 모니에가 회복하는 동안 카를로타가 연속 사격에 집중합니다.</p>
+      </article><article id="squad-team-lumi" data-squad-id="team-lumi" data-members="carlotta lumi shorekeeper" data-title="카를로타 / 루미 / 파수인">
+      <h3>카를로타 / 루미 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/carlotta/index.html?formation=team-lumi#parties" data-squad-link="carlotta">
+          <img src="../../site/assets/wuwa/characters/carlotta.webp" alt="" loading="lazy" width="54" height="54"><strong>카를로타</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lumi/index.html?formation=team-lumi#parties" data-squad-link="lumi">
+          <img src="../../site/assets/wuwa/characters/lumi.webp" alt="" loading="lazy" width="54" height="54"><strong>루미</strong>
+        </a><small>공명 스킬 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-lumi#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>루미의 반주로 카를로타의 공명 스킬 피해를 높이고 파수인의 영역 안에서 사격합니다.</p>
+      </article><article id="squad-team-zhezhi" data-squad-id="team-zhezhi" data-members="carlotta zhezhi shorekeeper" data-title="카를로타 / 절지 / 파수인">
+      <h3>카를로타 / 절지 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/carlotta/index.html?formation=team-zhezhi#parties" data-squad-link="carlotta">
+          <img src="../../site/assets/wuwa/characters/carlotta.webp" alt="" loading="lazy" width="54" height="54"><strong>카를로타</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/zhezhi/index.html?formation=team-zhezhi#parties" data-squad-link="zhezhi">
+          <img src="../../site/assets/wuwa/characters/zhezhi.webp" alt="" loading="lazy" width="54" height="54"><strong>절지</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-zhezhi#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>절지가 응결 피해와 공명 스킬 피해를 동시에 강화해 카를로타의 사격을 지원합니다.</p>
+      </article><article id="squad-team-taoqi" data-squad-id="team-taoqi" data-members="carlotta taoqi shorekeeper" data-title="카를로타 / 도기 / 파수인">
+      <h3>카를로타 / 도기 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/carlotta/index.html?formation=team-taoqi#parties" data-squad-link="carlotta">
+          <img src="../../site/assets/wuwa/characters/carlotta.webp" alt="" loading="lazy" width="54" height="54"><strong>카를로타</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/taoqi/index.html?formation=team-taoqi#parties" data-squad-link="taoqi">
+          <img src="../../site/assets/wuwa/characters/taoqi.webp" alt="" loading="lazy" width="54" height="54"><strong>도기</strong>
+        </a><small>실드·스킬 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-taoqi#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>도기의 실드와 공명 스킬 지원으로 카를로타의 사격 구간을 보호합니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="공명 스킬 조합 선택">
+      <button type="button" data-squad-choice="team-carlotta" aria-controls="squad-team-carlotta" aria-pressed="true" title="린네 · 모니에" aria-label="린네 · 모니에 편성">
+          <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-lumi" aria-controls="squad-team-lumi" aria-pressed="false" title="루미 · 파수인" aria-label="루미 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/lumi.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-zhezhi" aria-controls="squad-team-zhezhi" aria-pressed="false" title="절지 · 파수인" aria-label="절지 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/zhezhi.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-taoqi" aria-controls="squad-team-taoqi" aria-pressed="false" title="도기 · 파수인" aria-label="도기 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/taoqi.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="일반·공중"><article id="squad-team-camellya" data-squad-id="team-camellya" data-members="camellya lynae mornye" data-title="카멜리아 / 린네 / 모니에">
+      <h3>카멜리아 / 린네 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/camellya/index.html?formation=team-camellya#parties" data-squad-link="camellya">
+          <img src="../../site/assets/wuwa/characters/camellya.webp" alt="" loading="lazy" width="54" height="54"><strong>카멜리아</strong>
+        </a><small>일반 공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lynae/index.html?formation=team-camellya#parties" data-squad-link="lynae">
+          <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="54" height="54"><strong>린네</strong>
+        </a><small>공명 해방 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-camellya#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>린네와 모니에의 피해 버프를 카멜리아의 일반 공격과 일순의 꽃에 맞춥니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="공명 해방"><article id="squad-team-xiangli-yao" data-squad-id="team-xiangli-yao" data-members="xiangli-yao lynae mornye" data-title="상리요 / 린네 / 모니에">
+      <h3>상리요 / 린네 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/xiangli-yao/index.html?formation=team-xiangli-yao#parties" data-squad-link="xiangli-yao">
+          <img src="../../site/assets/wuwa/characters/xiangli-yao.webp" alt="" loading="lazy" width="54" height="54"><strong>상리요</strong>
+        </a><small>공명 해방 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lynae/index.html?formation=team-xiangli-yao#parties" data-squad-link="lynae">
+          <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="54" height="54"><strong>린네</strong>
+        </a><small>공명 해방 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-xiangli-yao#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>린네가 공명 해방 피해를 높이고 모니에가 회복을 맡아 상리요가 통찰 상태에서 공격을 이어 갑니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="일반·공중"><article id="squad-team-lingyang" data-squad-id="team-lingyang" data-members="lingyang lynae mornye" data-title="능양 / 린네 / 모니에">
+      <h3>능양 / 린네 / 모니에</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/lingyang/index.html?formation=team-lingyang#parties" data-squad-link="lingyang">
+          <img src="../../site/assets/wuwa/characters/lingyang.webp" alt="" loading="lazy" width="54" height="54"><strong>능양</strong>
+        </a><small>공중 공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lynae/index.html?formation=team-lingyang#parties" data-squad-link="lynae">
+          <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" loading="lazy" width="54" height="54"><strong>린네</strong>
+        </a><small>공명 해방 지원</small></li><li>
+        <a href="../../games/wuwa/characters/mornye/index.html?formation=team-lingyang#parties" data-squad-link="mornye">
+          <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" loading="lazy" width="54" height="54"><strong>모니에</strong>
+        </a><small>회복·조화 지원</small></li></ol>
+      <p>린네의 팀 버프와 모니에의 회복을 먼저 준비한 뒤 능양의 공중 연계를 이어 갑니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="에코"><article id="squad-team-danjin" data-squad-id="team-danjin" data-members="phrolova danjin buling" data-title="플로로 / 단근 / 복링">
+      <h3>플로로 / 단근 / 복링</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/phrolova/index.html?formation=team-danjin#parties" data-squad-link="phrolova">
+          <img src="../../site/assets/wuwa/characters/phrolova.webp" alt="" loading="lazy" width="54" height="54"><strong>플로로</strong>
+        </a><small>에코·인멸 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/danjin/index.html?formation=team-danjin#parties" data-squad-link="danjin">
+          <img src="../../site/assets/wuwa/characters/danjin.webp" alt="" loading="lazy" width="54" height="54"><strong>단근</strong>
+        </a><small>인멸 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/buling/index.html?formation=team-danjin#parties" data-squad-link="buling">
+          <img src="../../site/assets/wuwa/characters/buling.webp" alt="" loading="lazy" width="54" height="54"><strong>복링</strong>
+        </a><small>회복·전자 지원</small></li></ol>
+      <p>단근이 인멸 피해 버프를 플로로에게 넘기고 복링이 파티의 HP를 회복합니다.</p>
+      </article><article id="squad-team-cantarella" data-squad-id="team-cantarella" data-members="phrolova cantarella shorekeeper" data-title="플로로 / 칸타렐라 / 파수인">
+      <h3>플로로 / 칸타렐라 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/phrolova/index.html?formation=team-cantarella#parties" data-squad-link="phrolova">
+          <img src="../../site/assets/wuwa/characters/phrolova.webp" alt="" loading="lazy" width="54" height="54"><strong>플로로</strong>
+        </a><small>에코·인멸 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/cantarella/index.html?formation=team-cantarella#parties" data-squad-link="cantarella">
+          <img src="../../site/assets/wuwa/characters/cantarella.webp" alt="" loading="lazy" width="54" height="54"><strong>칸타렐라</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-cantarella#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>칸타렐라의 협동 공격과 파수인의 영역을 유지하며 플로로와 헤카테의 공격을 이어 갑니다.</p>
+      </article><article id="squad-team-roccia" data-squad-id="team-roccia" data-members="phrolova roccia cantarella" data-title="플로로 / 로코코 / 칸타렐라">
+      <h3>플로로 / 로코코 / 칸타렐라</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/phrolova/index.html?formation=team-roccia#parties" data-squad-link="phrolova">
+          <img src="../../site/assets/wuwa/characters/phrolova.webp" alt="" loading="lazy" width="54" height="54"><strong>플로로</strong>
+        </a><small>에코·인멸 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/roccia/index.html?formation=team-roccia#parties" data-squad-link="roccia">
+          <img src="../../site/assets/wuwa/characters/roccia.webp" alt="" loading="lazy" width="54" height="54"><strong>로코코</strong>
+        </a><small>인멸 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/cantarella/index.html?formation=team-roccia#parties" data-squad-link="cantarella">
+          <img src="../../site/assets/wuwa/characters/cantarella.webp" alt="" loading="lazy" width="54" height="54"><strong>칸타렐라</strong>
+        </a><small>협동 공격 지원</small></li></ol>
+      <p>로코코가 적을 끌어모으고 칸타렐라가 협동 공격과 회복으로 플로로를 지원합니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="에코 조합 선택">
+      <button type="button" data-squad-choice="team-danjin" aria-controls="squad-team-danjin" aria-pressed="true" title="단근 · 복링" aria-label="단근 · 복링 편성">
+          <img src="../../site/assets/wuwa/characters/danjin.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/buling.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-cantarella" aria-controls="squad-team-cantarella" aria-pressed="false" title="칸타렐라 · 파수인" aria-label="칸타렐라 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/cantarella.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-roccia" aria-controls="squad-team-roccia" aria-pressed="false" title="로코코 · 칸타렐라" aria-label="로코코 · 칸타렐라 편성">
+          <img src="../../site/assets/wuwa/characters/roccia.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/cantarella.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="풍식"><article id="squad-team-cartethyia" data-squad-id="team-cartethyia" data-members="cartethyia ciaccona chisa" data-title="카르티시아 / 샤콘 / 치사">
+      <h3>카르티시아 / 샤콘 / 치사</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/cartethyia/index.html?formation=team-cartethyia#parties" data-squad-link="cartethyia">
+          <img src="../../site/assets/wuwa/characters/cartethyia.webp" alt="" loading="lazy" width="54" height="54"><strong>카르티시아</strong>
+        </a><small>풍식 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/ciaccona/index.html?formation=team-cartethyia#parties" data-squad-link="ciaccona">
+          <img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" loading="lazy" width="54" height="54"><strong>샤콘</strong>
+        </a><small>풍식 지원</small></li><li>
+        <a href="../../games/wuwa/characters/chisa/index.html?formation=team-cartethyia#parties" data-squad-link="chisa">
+          <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="54" height="54"><strong>치사</strong>
+        </a><small>이상 효과 지원</small></li></ol>
+      <p>샤콘의 연주로 풍식을 누적하고 치사로 상한을 늘려 카르티시아의 변신 공격을 강화합니다.</p>
+      </article><article id="squad-team-rover-aero" data-squad-id="team-rover-aero" data-members="cartethyia ciaccona rover-aero" data-title="카르티시아 / 샤콘 / 방랑자 · 기류">
+      <h3>카르티시아 / 샤콘 / 방랑자 · 기류</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/cartethyia/index.html?formation=team-rover-aero#parties" data-squad-link="cartethyia">
+          <img src="../../site/assets/wuwa/characters/cartethyia.webp" alt="" loading="lazy" width="54" height="54"><strong>카르티시아</strong>
+        </a><small>풍식 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/ciaccona/index.html?formation=team-rover-aero#parties" data-squad-link="ciaccona">
+          <img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" loading="lazy" width="54" height="54"><strong>샤콘</strong>
+        </a><small>풍식 지원</small></li><li>
+        <a href="../../games/wuwa/characters/rover-aero/index.html?formation=team-rover-aero#parties" data-squad-link="rover-aero">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="54" height="54"><strong>방랑자 · 기류</strong>
+        </a><small>회복·풍식 지원</small></li></ol>
+      <p>샤콘이 필드 밖에서 풍식을 쌓고 기류 방랑자가 치료와 풍식 보조를 맡습니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="풍식 조합 선택">
+      <button type="button" data-squad-choice="team-cartethyia" aria-controls="squad-team-cartethyia" aria-pressed="true" title="치사" aria-label="치사 편성">
+          <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-rover-aero" aria-controls="squad-team-rover-aero" aria-pressed="false" title="방랑자 · 기류" aria-label="방랑자 · 기류 편성">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="강공격"><article id="squad-team-augusta" data-squad-id="team-augusta" data-members="augusta iuno shorekeeper" data-title="아우구스타 / 유노 / 파수인">
+      <h3>아우구스타 / 유노 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/augusta/index.html?formation=team-augusta#parties" data-squad-link="augusta">
+          <img src="../../site/assets/wuwa/characters/augusta.webp" alt="" loading="lazy" width="54" height="54"><strong>아우구스타</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/iuno/index.html?formation=team-augusta#parties" data-squad-link="iuno">
+          <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="54" height="54"><strong>유노</strong>
+        </a><small>강공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-augusta#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>유노의 강공격 지원을 아우구스타에게 넘기고 파수인의 영역 안에서 해방과 강공격을 연결합니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="공명 해방"><article id="squad-team-yinlin" data-squad-id="team-yinlin" data-members="iuno yinlin shorekeeper" data-title="유노 / 음림 / 파수인">
+      <h3>유노 / 음림 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/iuno/index.html?formation=team-yinlin#parties" data-squad-link="iuno">
+          <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="54" height="54"><strong>유노</strong>
+        </a><small>강공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/yinlin/index.html?formation=team-yinlin#parties" data-squad-link="yinlin">
+          <img src="../../site/assets/wuwa/characters/yinlin.webp" alt="" loading="lazy" width="54" height="54"><strong>음림</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-yinlin#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>음림은 협동 공격으로 피해를 더하고 반주로 유노의 공명 해방을 강화합니다.</p>
+      </article><article id="squad-team-jianxin" data-squad-id="team-jianxin" data-members="iuno jianxin shorekeeper" data-title="유노 / 감심 / 파수인">
+      <h3>유노 / 감심 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/iuno/index.html?formation=team-jianxin#parties" data-squad-link="iuno">
+          <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="54" height="54"><strong>유노</strong>
+        </a><small>강공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/jianxin/index.html?formation=team-jianxin#parties" data-squad-link="jianxin">
+          <img src="../../site/assets/wuwa/characters/jianxin.webp" alt="" loading="lazy" width="54" height="54"><strong>감심</strong>
+        </a><small>실드·해방 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-jianxin#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>감심의 견인과 실드로 공격할 시간을 만들고 공명 해방 버프를 유노에게 넘깁니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="공명 해방 조합 선택">
+      <button type="button" data-squad-choice="team-yinlin" aria-controls="squad-team-yinlin" aria-pressed="true" title="음림" aria-label="음림 편성">
+          <img src="../../site/assets/wuwa/characters/yinlin.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-jianxin" aria-controls="squad-team-jianxin" aria-pressed="false" title="감심" aria-label="감심 편성">
+          <img src="../../site/assets/wuwa/characters/jianxin.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="강공격"><article id="squad-team-jiyan" data-squad-id="team-jiyan" data-members="jiyan iuno ciaccona" data-title="기염 / 유노 / 샤콘">
+      <h3>기염 / 유노 / 샤콘</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/jiyan/index.html?formation=team-jiyan#parties" data-squad-link="jiyan">
+          <img src="../../site/assets/wuwa/characters/jiyan.webp" alt="" loading="lazy" width="54" height="54"><strong>기염</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/iuno/index.html?formation=team-jiyan#parties" data-squad-link="iuno">
+          <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="54" height="54"><strong>유노</strong>
+        </a><small>강공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/ciaccona/index.html?formation=team-jiyan#parties" data-squad-link="ciaccona">
+          <img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" loading="lazy" width="54" height="54"><strong>샤콘</strong>
+        </a><small>풍식 지원</small></li></ol>
+      <p>유노의 강공격 지원과 샤콘의 기류 지원을 청룡을 부르는 시점에 맞춥니다.</p>
+      </article><article id="squad-team-aalto" data-squad-id="team-aalto" data-members="jiyan aalto shorekeeper" data-title="기염 / 알토 / 파수인">
+      <h3>기염 / 알토 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/jiyan/index.html?formation=team-aalto#parties" data-squad-link="jiyan">
+          <img src="../../site/assets/wuwa/characters/jiyan.webp" alt="" loading="lazy" width="54" height="54"><strong>기염</strong>
+        </a><small>강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/aalto/index.html?formation=team-aalto#parties" data-squad-link="aalto">
+          <img src="../../site/assets/wuwa/characters/aalto.webp" alt="" loading="lazy" width="54" height="54"><strong>알토</strong>
+        </a><small>기류 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-aalto#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>알토의 반주로 기염의 기류 피해를 높이고 파수인의 영역에서 청룡을 부릅니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="강공격 조합 선택">
+      <button type="button" data-squad-choice="team-jiyan" aria-controls="squad-team-jiyan" aria-pressed="true" title="유노 · 샤콘" aria-label="유노 · 샤콘 편성">
+          <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-aalto" aria-controls="squad-team-aalto" aria-pressed="false" title="알토 · 파수인" aria-label="알토 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/aalto.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="공명 스킬"><article id="squad-team-changli" data-squad-id="team-changli" data-members="changli lupa brant" data-title="장리 / 루파 / 브렌트">
+      <h3>장리 / 루파 / 브렌트</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/changli/index.html?formation=team-changli#parties" data-squad-link="changli">
+          <img src="../../site/assets/wuwa/characters/changli.webp" alt="" loading="lazy" width="54" height="54"><strong>장리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lupa/index.html?formation=team-changli#parties" data-squad-link="lupa">
+          <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="54" height="54"><strong>루파</strong>
+        </a><small>용융 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/brant/index.html?formation=team-changli#parties" data-squad-link="brant">
+          <img src="../../site/assets/wuwa/characters/brant.webp" alt="" loading="lazy" width="54" height="54"><strong>브렌트</strong>
+        </a><small>회복·실드 지원</small></li></ol>
+      <p>브렌트의 회복과 실드로 공격 시간을 확보하고 루파의 용융 버프를 장리에게 연결합니다.</p>
+      </article><article id="squad-team-encore" data-squad-id="team-encore" data-members="changli encore lupa" data-title="장리 / 앙코 / 루파">
+      <h3>장리 / 앙코 / 루파</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/changli/index.html?formation=team-encore#parties" data-squad-link="changli">
+          <img src="../../site/assets/wuwa/characters/changli.webp" alt="" loading="lazy" width="54" height="54"><strong>장리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/encore/index.html?formation=team-encore#parties" data-squad-link="encore">
+          <img src="../../site/assets/wuwa/characters/encore.webp" alt="" loading="lazy" width="54" height="54"><strong>앙코</strong>
+        </a><small>일반 공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/lupa/index.html?formation=team-encore#parties" data-squad-link="lupa">
+          <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="54" height="54"><strong>루파</strong>
+        </a><small>용융 피해 지원</small></li></ol>
+      <p>장리와 앙코를 번갈아 투입하고 루파의 용융 버프를 두 공격 구간에 활용합니다.</p>
+      </article><article id="squad-team-yangyang" data-squad-id="team-yangyang" data-members="changli yangyang shorekeeper" data-title="장리 / 양양 / 파수인">
+      <h3>장리 / 양양 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/changli/index.html?formation=team-yangyang#parties" data-squad-link="changli">
+          <img src="../../site/assets/wuwa/characters/changli.webp" alt="" loading="lazy" width="54" height="54"><strong>장리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/yangyang/index.html?formation=team-yangyang#parties" data-squad-link="yangyang">
+          <img src="../../site/assets/wuwa/characters/yangyang.webp" alt="" loading="lazy" width="54" height="54"><strong>양양</strong>
+        </a><small>견인·에너지 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-yangyang#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>양양이 적을 모으고 장리에게 공명 에너지를 넘겨 다음 해방을 준비합니다.</p>
+      </article><article id="squad-team-chixia" data-squad-id="team-chixia" data-members="changli chixia baizhi" data-title="장리 / 치샤 / 설지">
+      <h3>장리 / 치샤 / 설지</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/changli/index.html?formation=team-chixia#parties" data-squad-link="changli">
+          <img src="../../site/assets/wuwa/characters/changli.webp" alt="" loading="lazy" width="54" height="54"><strong>장리</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/chixia/index.html?formation=team-chixia#parties" data-squad-link="chixia">
+          <img src="../../site/assets/wuwa/characters/chixia.webp" alt="" loading="lazy" width="54" height="54"><strong>치샤</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/baizhi/index.html?formation=team-chixia#parties" data-squad-link="baizhi">
+          <img src="../../site/assets/wuwa/characters/baizhi.webp" alt="" loading="lazy" width="54" height="54"><strong>설지</strong>
+        </a><small>회복 지원</small></li></ol>
+      <p>장리의 반주 버프로 치샤의 용융 피해와 공명 해방을 강화하고 설지가 회복을 맡습니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="공명 스킬 조합 선택">
+      <button type="button" data-squad-choice="team-changli" aria-controls="squad-team-changli" aria-pressed="true" title="루파 · 브렌트" aria-label="루파 · 브렌트 편성">
+          <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/brant.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-encore" aria-controls="squad-team-encore" aria-pressed="false" title="앙코 · 루파" aria-label="앙코 · 루파 편성">
+          <img src="../../site/assets/wuwa/characters/encore.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/lupa.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-yangyang" aria-controls="squad-team-yangyang" aria-pressed="false" title="양양 · 파수인" aria-label="양양 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/yangyang.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-chixia" aria-controls="squad-team-chixia" aria-pressed="false" title="치샤 · 설지" aria-label="치샤 · 설지 편성">
+          <img src="../../site/assets/wuwa/characters/chixia.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/baizhi.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="강공격"><article id="squad-team-zani" data-squad-id="team-zani" data-members="zani phoebe rover-spectro" data-title="젠니 / 페비 / 방랑자 · 회절">
+      <h3>젠니 / 페비 / 방랑자 · 회절</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/zani/index.html?formation=team-zani#parties" data-squad-link="zani">
+          <img src="../../site/assets/wuwa/characters/zani.webp" alt="" loading="lazy" width="54" height="54"><strong>젠니</strong>
+        </a><small>회절 강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/phoebe/index.html?formation=team-zani#parties" data-squad-link="phoebe">
+          <img src="../../site/assets/wuwa/characters/phoebe.webp" alt="" loading="lazy" width="54" height="54"><strong>페비</strong>
+        </a><small>광학 효과 지원</small></li><li>
+        <a href="../../games/wuwa/characters/rover-spectro/index.html?formation=team-zani#parties" data-squad-link="rover-spectro">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="54" height="54"><strong>방랑자 · 회절</strong>
+        </a><small>광학 효과 지원</small></li></ol>
+      <p>페비를 고해 상태로 운용하고 방랑자가 광학 효과를 보충해 젠니의 강공격을 준비합니다.</p>
+      </article><article id="squad-team-baizhi" data-squad-id="team-baizhi" data-members="zani rover-spectro baizhi" data-title="젠니 / 방랑자 · 회절 / 설지">
+      <h3>젠니 / 방랑자 · 회절 / 설지</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/zani/index.html?formation=team-baizhi#parties" data-squad-link="zani">
+          <img src="../../site/assets/wuwa/characters/zani.webp" alt="" loading="lazy" width="54" height="54"><strong>젠니</strong>
+        </a><small>회절 강공격 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/rover-spectro/index.html?formation=team-baizhi#parties" data-squad-link="rover-spectro">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="54" height="54"><strong>방랑자 · 회절</strong>
+        </a><small>광학 효과 지원</small></li><li>
+        <a href="../../games/wuwa/characters/baizhi/index.html?formation=team-baizhi#parties" data-squad-link="baizhi">
+          <img src="../../site/assets/wuwa/characters/baizhi.webp" alt="" loading="lazy" width="54" height="54"><strong>설지</strong>
+        </a><small>회복 지원</small></li></ol>
+      <p>회절 방랑자가 광학 효과를 보충하고 설지가 회복을 맡아 젠니가 강공격을 이어 갑니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="강공격 조합 선택">
+      <button type="button" data-squad-choice="team-zani" aria-controls="squad-team-zani" aria-pressed="true" title="페비" aria-label="페비 편성">
+          <img src="../../site/assets/wuwa/characters/phoebe.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-baizhi" aria-controls="squad-team-baizhi" aria-pressed="false" title="설지" aria-label="설지 편성">
+          <img src="../../site/assets/wuwa/characters/baizhi.webp" alt="" loading="lazy" width="28" height="28"></button></div></div><div class="squad-family" data-squad-tag="공명 해방"><article id="squad-team-rover-havoc" data-squad-id="team-rover-havoc" data-members="rover-havoc roccia shorekeeper" data-title="방랑자 · 인멸 / 로코코 / 파수인">
+      <h3>방랑자 · 인멸 / 로코코 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/rover-havoc/index.html?formation=team-rover-havoc#parties" data-squad-link="rover-havoc">
+          <img src="../../site/assets/wuwa/characters/rover.webp" alt="" loading="lazy" width="54" height="54"><strong>방랑자 · 인멸</strong>
+        </a><small>인멸 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/roccia/index.html?formation=team-rover-havoc#parties" data-squad-link="roccia">
+          <img src="../../site/assets/wuwa/characters/roccia.webp" alt="" loading="lazy" width="54" height="54"><strong>로코코</strong>
+        </a><small>인멸 피해 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-rover-havoc#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>로코코가 적을 모아 인멸 피해를 높이고 방랑자가 다크 서지와 공명 해방을 연결합니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="협동 공격"><article id="squad-team-youhu" data-squad-id="team-youhu" data-members="zhezhi yinlin youhu" data-title="절지 / 음림 / 유호">
+      <h3>절지 / 음림 / 유호</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/zhezhi/index.html?formation=team-youhu#parties" data-squad-link="zhezhi">
+          <img src="../../site/assets/wuwa/characters/zhezhi.webp" alt="" loading="lazy" width="54" height="54"><strong>절지</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/yinlin/index.html?formation=team-youhu#parties" data-squad-link="yinlin">
+          <img src="../../site/assets/wuwa/characters/yinlin.webp" alt="" loading="lazy" width="54" height="54"><strong>음림</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/youhu/index.html?formation=team-youhu#parties" data-squad-link="youhu">
+          <img src="../../site/assets/wuwa/characters/youhu.webp" alt="" loading="lazy" width="54" height="54"><strong>유호</strong>
+        </a><small>협동 공격·회복</small></li></ol>
+      <p>유호의 협동 공격 버프를 절지나 음림에게 넘겨 두 공명자의 필드 밖 공격을 활용합니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="공명 해방"><article id="squad-team-calcharo" data-squad-id="team-calcharo" data-members="calcharo xiangli-yao shorekeeper" data-title="카카루 / 상리요 / 파수인">
+      <h3>카카루 / 상리요 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/calcharo/index.html?formation=team-calcharo#parties" data-squad-link="calcharo">
+          <img src="../../site/assets/wuwa/characters/calcharo.webp" alt="" loading="lazy" width="54" height="54"><strong>카카루</strong>
+        </a><small>공명 해방 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/xiangli-yao/index.html?formation=team-calcharo#parties" data-squad-link="xiangli-yao">
+          <img src="../../site/assets/wuwa/characters/xiangli-yao.webp" alt="" loading="lazy" width="54" height="54"><strong>상리요</strong>
+        </a><small>공명 해방 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-calcharo#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>카카루와 상리요의 공명 해방을 번갈아 쓰고 파수인의 영역으로 두 딜러를 지원합니다.</p>
+      </article></div><div class="squad-family" data-squad-tag="공명 스킬"><article id="squad-team-yuanwu" data-squad-id="team-yuanwu" data-members="jinhsi yuanwu shorekeeper" data-title="금희 / 연무 / 파수인">
+      <h3>금희 / 연무 / 파수인</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/jinhsi/index.html?formation=team-yuanwu#parties" data-squad-link="jinhsi">
+          <img src="../../site/assets/wuwa/characters/jinhsi.webp" alt="" loading="lazy" width="54" height="54"><strong>금희</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/yuanwu/index.html?formation=team-yuanwu#parties" data-squad-link="yuanwu">
+          <img src="../../site/assets/wuwa/characters/yuanwu.webp" alt="" loading="lazy" width="54" height="54"><strong>연무</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/shorekeeper/index.html?formation=team-yuanwu#parties" data-squad-link="shorekeeper">
+          <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="54" height="54"><strong>파수인</strong>
+        </a><small>회복·크리티컬 지원</small></li></ol>
+      <p>연무가 설치한 쐐기의 협동 공격으로 금희의 자원 충전을 도우며 파수인이 크리티컬을 높입니다.</p>
+      </article><article id="squad-team-verina" data-squad-id="team-verina" data-members="jinhsi zhezhi verina" data-title="금희 / 절지 / 벨리나">
+      <h3>금희 / 절지 / 벨리나</h3>
+      <ol style="--squad-size:3"><li>
+        <a href="../../games/wuwa/characters/jinhsi/index.html?formation=team-verina#parties" data-squad-link="jinhsi">
+          <img src="../../site/assets/wuwa/characters/jinhsi.webp" alt="" loading="lazy" width="54" height="54"><strong>금희</strong>
+        </a><small>공명 스킬 딜러</small></li><li>
+        <a href="../../games/wuwa/characters/zhezhi/index.html?formation=team-verina#parties" data-squad-link="zhezhi">
+          <img src="../../site/assets/wuwa/characters/zhezhi.webp" alt="" loading="lazy" width="54" height="54"><strong>절지</strong>
+        </a><small>협동 공격 지원</small></li><li>
+        <a href="../../games/wuwa/characters/verina/index.html?formation=team-verina#parties" data-squad-link="verina">
+          <img src="../../site/assets/wuwa/characters/verina.webp" alt="" loading="lazy" width="54" height="54"><strong>벨리나</strong>
+        </a><small>회복·협동 공격</small></li></ol>
+      <p>절지와 벨리나가 교대 후에도 협동 공격을 남겨 금희의 승천하는 용을 빠르게 준비합니다.</p>
+      </article><div class="squad-choices" role="group" aria-label="공명 스킬 조합 선택">
+      <button type="button" data-squad-choice="team-yuanwu" aria-controls="squad-team-yuanwu" aria-pressed="true" title="연무 · 파수인" aria-label="연무 · 파수인 편성">
+          <img src="../../site/assets/wuwa/characters/yuanwu.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-verina" aria-controls="squad-team-verina" aria-pressed="false" title="절지 · 벨리나" aria-label="절지 · 벨리나 편성">
+          <img src="../../site/assets/wuwa/characters/zhezhi.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/wuwa/characters/verina.webp" alt="" loading="lazy" width="28" height="28"></button></div></div></div>
+    <button type="button" data-squad-more>파티 더 보기</button>
+  </section><div id="catalog-guide" data-view-panel="guide" class="doc-grid">
       <a class="doc-card" href="../../guides/wuwa-first-echo-team/index.html">
         <div class="doc-top">
           <span class="eyebrow">명조 · 입문 가이드</span><img class="doc-avatar" src="../../site/assets/games/wuwa.jpg" alt="" width="52" height="52" loading="lazy">

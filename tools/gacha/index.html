@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>통합 가챠 계산기 · Fluffy Archive</title>
+    <meta name="description" content="보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="통합 가챠 계산기 · Fluffy Archive">
+    <meta property="og:description" content="보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/tools/gacha/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/items/770002.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="통합 가챠 계산기 · Fluffy Archive">
+    <meta name="twitter:description" content="보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/items/770002.png">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <link rel="stylesheet" href="../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../site/app.js?v=d9f496476435" defer></script>
+    <link rel="stylesheet" href="../../site/limited-draws.css?v=e4c7d63f13b8">
+    <script src="../../site/limited-draws.js?v=8cdfbf2476a1" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games">게임</a>
+          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="draw-tool">
+    <a class="back-link" href="../../tools/index.html">← 게임 도구</a>
+    <h1>통합 가챠 계산기</h1>
+    <div class="draw-switch" role="group" aria-label="게임 선택"><button type="button" data-draw-game="hsr" aria-label="붕괴: 스타레일" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/hsr.jpg" alt="">붕스</button><button type="button" data-draw-game="zzz" aria-label="젠레스 존 제로" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/zzz.jpg" alt="">젠존제</button><button type="button" data-draw-game="genshin" aria-label="원신" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/genshin.jpg" alt="">원신</button><button type="button" data-draw-game="nte" aria-label="이환" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/nte.jpg" alt="">이환</button><button type="button" data-draw-game="wuwa" aria-label="명조" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/wuwa.jpg" alt="">명조</button><button type="button" data-draw-game="silverpalace" aria-label="실버 팰리스" aria-pressed="false"><img width="30" height="30" src="../../site/assets/silverpalace/game-icon.png" alt="">실팰</button></div>
+    <div data-draw-mount></div>
+    <template data-game-template="hsr" data-rules="{&quot;currency&quot;:&quot;성옥&quot;,&quot;paid&quot;:&quot;오래된 꿈&quot;,&quot;icon&quot;:&quot;site/assets/calendar/hsr-item-1.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;별의 궤도 전용티켓&quot;,&quot;weapon&quot;:&quot;광추&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;split&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;exclude&quot;:[&quot;1224&quot;],&quot;ticketIcon&quot;:&quot;site/assets/calendar/hsr-item-102.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;꺼지지 않는 스타라이트&quot;,&quot;unit&quot;:20,&quot;low&quot;:[0,8,20],&quot;high&quot;:[0,40,100],&quot;lowerWeapon&quot;:8,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[&quot;1003&quot;,&quot;1004&quot;,&quot;1101&quot;,&quot;1104&quot;,&quot;1107&quot;,&quot;1209&quot;,&quot;1211&quot;],&quot;extra&quot;:[&quot;1102&quot;,&quot;1205&quot;,&quot;1208&quot;,&quot;1006&quot;,&quot;1221&quot;,&quot;1302&quot;]},&quot;lowNote&quot;:&quot;Mar. 7th는 보존만 포함&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;꺼지지 않은 잔화&quot;,&quot;unit&quot;:90,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;hsr&quot;,&quot;lowAll&quot;:22,&quot;lowSize&quot;:22}">
+      <form data-draw-planner autocomplete="off" novalidate>
+        <div class="draw-controls">
+          <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">광추</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
+          </div>
+          <button type="reset" aria-label="붕괴: 스타레일 초기화">초기화</button>
+        </div>
+        <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
+          <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
+          <div class="draw-needed"><span data-total-label>부족한 성옥</span><strong data-shortfall>—</strong><small data-conversion></small></div>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+        </section>
+        <section class="draw-wallet" aria-label="보유 재화">
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/hsr-item-1.png" alt="" width="25" height="25">성옥</span>
+      <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-crystals" hidden></small></label>
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/hsr-item-102.png" alt="" width="25" height="25">별의 궤도 전용티켓</span>
+      <span class="draw-input"><input id="draw-tickets" name="tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-tickets" data-limit="1000000000"><span>장</span></span>
+      <small id="draw-error-tickets" hidden></small></label>
+          <div><label class="draw-toggle"><input type="checkbox" name="convert" checked> 유료 재화 포함</label>
+          <label class="draw-entry"><span>오래된 꿈</span>
+      <span class="draw-input"><input id="draw-paid" name="paid" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-paid" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-paid" hidden></small></label>
+          </div>
+          <div><label class="draw-toggle"><input type="checkbox" name="exchange" checked> 티켓 교환 포함</label>
+            <label class="draw-entry"><span>꺼지지 않는 스타라이트</span>
+      <span class="draw-input"><input id="draw-credit" name="credit" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-credit" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-credit" hidden></small></label></div>
+        </section>
+        <details class="draw-basis draw-shop" data-shop>
+      <summary>이번 달 티켓 교환 <span data-shop-yield></span></summary>
+      <div class="draw-shop-fields">
+        <label class="draw-entry"><span>꺼지지 않은 잔화</span>
+      <span class="draw-input"><input id="draw-coins" name="coins" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-coins" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-coins" hidden></small></label>
+        <label class="draw-select"><span>남은 한도</span><select name="shopChar"><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5" selected>5회</option></select></label>
+
+      </div>
+      <p>꺼지지 않은 잔화 90개당 1회 · 목표에 필요한 만큼만 교환</p>
+    </details>
+        <div class="draw-lanes">
+          <section class="draw-lane" data-banner="character" aria-label="캐릭터">
+            <header><h2>캐릭터</h2><span data-remaining></span></header>
+            <div class="draw-pair"><label class="draw-select"><span>현재</span><select name="current"><option value="-1" selected>미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option></select></label><label class="draw-select"><span>목표</span><select name="target"><option value="0" selected>명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select></label></div>
+            <label class="draw-select"><span>다음 최고 등급</span><select name="charMode"><option value="half" selected>반천 · 50%</option><option value="guaranteed">픽뚫 후 확정</option></select></label>
+            <label class="draw-entry"><span>현재 스택</span>
+      <span class="draw-input"><input id="draw-character-count" name="character-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-count" data-limit="89"><span>회</span></span>
+      <small id="draw-error-character-count" hidden></small></label>
+
+          </section>
+          <section class="draw-lane" data-banner="motive" aria-label="광추">
+            <header><h2>광추</h2><span data-remaining></span></header>
+            <label class="draw-select"><span>추가 목표</span><select name="weaponCopies"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
+            <label class="draw-select"><span>다음 최고 등급</span><select name="weaponMode"><option value="half" selected>반천 · 75%</option><option value="guaranteed">픽뚫 후 확정</option></select></label>
+            <label class="draw-entry"><span>현재 스택</span>
+      <span class="draw-input"><input id="draw-motive-count" name="motive-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-count" data-limit="79"><span>회</span></span>
+      <small id="draw-error-motive-count" hidden></small></label>
+
+
+          </section>
+        </div>
+        <p data-extra-tickets hidden></p>
+        <details class="draw-refund" id="draw-payback">
+      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <div class="refund-content">
+        <p class="refund-result" data-refund-detail></p>
+        <div class="draw-grid">
+          <section><h3>4성 · 전체 22명</h3>
+            <p>Mar. 7th는 보존만 포함</p>
+            <label class="draw-entry"><span>풀돌</span>
+      <span class="draw-input"><input id="draw-full" name="full" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-full" data-limit="22"><span>명</span></span>
+      <small id="draw-error-full" hidden></small></label>
+            <label class="draw-entry"><span>미보유</span>
+      <span class="draw-input"><input id="draw-unowned" name="unowned" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-unowned" data-limit="22"><span>명</span></span>
+      <small id="draw-error-unowned" hidden></small></label>
+            <p data-owned></p>
+          </section>
+          <section><h3>4성 획득 가정</h3>
+            <label class="draw-toggle"><input type="checkbox" name="manual"> 획득 수 직접 입력</label>
+            <div data-auto-low>
+              <label class="draw-entry"><span>캐릭터 쪽 스택</span>
+      <span class="draw-input"><input id="draw-lowStack" name="lowStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-lowStack" hidden></small></label>
+              <label class="draw-entry"><span>광추 쪽 스택</span>
+      <span class="draw-input"><input id="draw-gearStack" name="gearStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-gearStack" hidden></small></label>
+            </div>
+            <div data-manual-low hidden><label class="draw-entry"><span>캐릭터</span>
+      <span class="draw-input"><input id="draw-lowHits" name="lowHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-lowHits" hidden></small></label><label class="draw-entry"><span>광추</span>
+      <span class="draw-input"><input id="draw-gearHits" name="gearHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-gearHits" hidden></small></label></div>
+            <p data-drop-count></p><p data-payout-breakdown></p>
+          </section>
+        </div>
+        <details data-pool><summary>상시·픽뚫 캐릭터 <span data-pool-label></span></summary>
+          <p>실제 지정한 7명을 선택하세요. 미보유는 첫 획득으로 계산합니다.</p>
+          <div class="rank-presets"><button type="button" data-rank-preset="-1">모두 미보유</button><button type="button" data-rank-preset="0">모두 명함</button><button type="button" data-rank-preset="6">모두 풀돌</button></div>
+          <div class="draw-pool">
+      <div class="draw-person"><input type="checkbox" name="pool-1003" id="pool-1003" aria-label="히메코 후보 포함" checked>
+        <label for="pool-1003"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1003.png" alt="">히메코</label>
+        <select id="rank-1003" name="rank-1003" aria-label="히메코 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1004" id="pool-1004" aria-label="웰트 후보 포함" checked>
+        <label for="pool-1004"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1004.png" alt="">웰트</label>
+        <select id="rank-1004" name="rank-1004" aria-label="웰트 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1101" id="pool-1101" aria-label="브로냐 후보 포함" checked>
+        <label for="pool-1101"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1101.png" alt="">브로냐</label>
+        <select id="rank-1101" name="rank-1101" aria-label="브로냐 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1104" id="pool-1104" aria-label="게파드 후보 포함" checked>
+        <label for="pool-1104"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1104.png" alt="">게파드</label>
+        <select id="rank-1104" name="rank-1104" aria-label="게파드 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1107" id="pool-1107" aria-label="클라라 후보 포함" checked>
+        <label for="pool-1107"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1107.png" alt="">클라라</label>
+        <select id="rank-1107" name="rank-1107" aria-label="클라라 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1209" id="pool-1209" aria-label="연경 후보 포함" checked>
+        <label for="pool-1209"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1209.png" alt="">연경</label>
+        <select id="rank-1209" name="rank-1209" aria-label="연경 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1211" id="pool-1211" aria-label="백로 후보 포함" checked>
+        <label for="pool-1211"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1211.png" alt="">백로</label>
+        <select id="rank-1211" name="rank-1211" aria-label="백로 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1102" id="pool-1102" aria-label="제레 후보 포함">
+        <label for="pool-1102"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1102.png" alt="">제레</label>
+        <select id="rank-1102" name="rank-1102" aria-label="제레 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1205" id="pool-1205" aria-label="블레이드 후보 포함">
+        <label for="pool-1205"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1205.png" alt="">블레이드</label>
+        <select id="rank-1205" name="rank-1205" aria-label="블레이드 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1208" id="pool-1208" aria-label="부현 후보 포함">
+        <label for="pool-1208"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1208.png" alt="">부현</label>
+        <select id="rank-1208" name="rank-1208" aria-label="부현 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1006" id="pool-1006" aria-label="은랑 후보 포함">
+        <label for="pool-1006"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1006.png" alt="">은랑</label>
+        <select id="rank-1006" name="rank-1006" aria-label="은랑 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1221" id="pool-1221" aria-label="운리 후보 포함">
+        <label for="pool-1221"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1221.png" alt="">운리</label>
+        <select id="rank-1221" name="rank-1221" aria-label="운리 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1302" id="pool-1302" aria-label="아젠티 후보 포함">
+        <label for="pool-1302"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1302.png" alt="">아젠티</label>
+        <select id="rank-1302" name="rank-1302" aria-label="아젠티 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div></div>
+        </details>
+        <details class="refund-rules"><summary>환급 기준 · 꺼지지 않는 스타라이트 20개당 1회</summary>
+          <table><thead><tr><th>등급</th><th>첫 획득</th><th>중복</th><th>풀돌 후</th><th>광추</th></tr></thead><tbody>
+          <tr><th>4성</th><td>0</td><td>8</td><td>20</td><td>8</td></tr><tr><th>5성</th><td>0</td><td>40</td><td>100</td><td>40</td></tr>
+          </tbody></table>
+          <p>4성은 기본 10회당 1개로 가정하며 캐릭터 쪽은 캐릭터, 장비 쪽은 장비로 셉니다. 실제와 다르면 직접 입력하세요.</p>
+          <p>4성은 보유 비율을 고정하고 픽업 가중치는 제외합니다. 픽뚫은 선택한 후보를 균등하게 보고 중복 시 돌파를 갱신합니다. 마지막 결제 후 받은 환급은 제외합니다.</p>
+        </details>
+      </div>
+    </details>
+        <details class="draw-basis"><summary>계산 기준 · 붕괴: 스타레일</summary>
+          <ul><li>1회 = 성옥 160개. 캐릭터 90회 · 광추 80회 이내에 최고 등급 1개.</li>
+            <li>캐릭터 → 광추 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>기본 캐릭터 이벤트 워프와 광추 이벤트 워프 기준. 콜라보·별도 워프 제외.</li><li>별빛 인연의 초대에서 지정한 7명을 선택하세요.</li>
+          </ul>
+        </details>
+        <p class="draw-notice" role="status" data-notice></p>
+      </form></template><template data-game-template="zzz" data-rules="{&quot;currency&quot;:&quot;폴리크롬&quot;,&quot;paid&quot;:&quot;모노크롬&quot;,&quot;icon&quot;:&quot;site/assets/calendar/zzz-polychrome.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;기밀 마스터 테이프&quot;,&quot;weapon&quot;:&quot;W-엔진&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;split&quot;,&quot;lowRank&quot;:&quot;A급&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/zzz-encrypted-master-tape.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;잔류 신호&quot;,&quot;unit&quot;:20,&quot;low&quot;:[0,8,20],&quot;high&quot;:[0,40,100],&quot;lowerWeapon&quot;:8,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[&quot;1021&quot;,&quot;1041&quot;,&quot;1101&quot;,&quot;1141&quot;,&quot;1181&quot;,&quot;1211&quot;],&quot;extra&quot;:[&quot;1221&quot;,&quot;1071&quot;,&quot;1241&quot;]},&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;잔향 신호&quot;,&quot;unit&quot;:90,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;zzz&quot;,&quot;lowAll&quot;:13,&quot;lowSize&quot;:13}">
+      <form data-draw-planner autocomplete="off" novalidate>
+        <div class="draw-controls">
+          <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">W-엔진</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
+          </div>
+          <button type="reset" aria-label="젠레스 존 제로 초기화">초기화</button>
+        </div>
+        <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
+          <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
+          <div class="draw-needed"><span data-total-label>부족한 폴리크롬</span><strong data-shortfall>—</strong><small data-conversion></small></div>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+        </section>
+        <section class="draw-wallet" aria-label="보유 재화">
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/zzz-polychrome.png" alt="" width="25" height="25">폴리크롬</span>
+      <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-crystals" hidden></small></label>
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/zzz-encrypted-master-tape.png" alt="" width="25" height="25">기밀 마스터 테이프</span>
+      <span class="draw-input"><input id="draw-tickets" name="tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-tickets" data-limit="1000000000"><span>장</span></span>
+      <small id="draw-error-tickets" hidden></small></label>
+          <div><label class="draw-toggle"><input type="checkbox" name="convert" checked> 유료 재화 포함</label>
+          <label class="draw-entry"><span>모노크롬</span>
+      <span class="draw-input"><input id="draw-paid" name="paid" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-paid" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-paid" hidden></small></label>
+          </div>
+          <div><label class="draw-toggle"><input type="checkbox" name="exchange" checked> 티켓 교환 포함</label>
+            <label class="draw-entry"><span>잔류 신호</span>
+      <span class="draw-input"><input id="draw-credit" name="credit" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-credit" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-credit" hidden></small></label></div>
+        </section>
+        <details class="draw-basis draw-shop" data-shop>
+      <summary>이번 달 티켓 교환 <span data-shop-yield></span></summary>
+      <div class="draw-shop-fields">
+        <label class="draw-entry"><span>잔향 신호</span>
+      <span class="draw-input"><input id="draw-coins" name="coins" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-coins" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-coins" hidden></small></label>
+        <label class="draw-select"><span>남은 한도</span><select name="shopChar"><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5" selected>5회</option></select></label>
+
+      </div>
+      <p>잔향 신호 90개당 1회 · 목표에 필요한 만큼만 교환</p>
+    </details>
+        <div class="draw-lanes">
+          <section class="draw-lane" data-banner="character" aria-label="캐릭터">
+            <header><h2>캐릭터</h2><span data-remaining></span></header>
+            <div class="draw-pair"><label class="draw-select"><span>현재</span><select name="current"><option value="-1" selected>미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option></select></label><label class="draw-select"><span>목표</span><select name="target"><option value="0" selected>명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select></label></div>
+            <label class="draw-select"><span>다음 최고 등급</span><select name="charMode"><option value="half" selected>반천 · 50%</option><option value="guaranteed">픽뚫 후 확정</option></select></label>
+            <label class="draw-entry"><span>현재 스택</span>
+      <span class="draw-input"><input id="draw-character-count" name="character-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-count" data-limit="89"><span>회</span></span>
+      <small id="draw-error-character-count" hidden></small></label>
+
+          </section>
+          <section class="draw-lane" data-banner="motive" aria-label="W-엔진">
+            <header><h2>W-엔진</h2><span data-remaining></span></header>
+            <label class="draw-select"><span>추가 목표</span><select name="weaponCopies"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
+            <label class="draw-select"><span>다음 최고 등급</span><select name="weaponMode"><option value="half" selected>반천 · 75%</option><option value="guaranteed">픽뚫 후 확정</option></select></label>
+            <label class="draw-entry"><span>현재 스택</span>
+      <span class="draw-input"><input id="draw-motive-count" name="motive-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-count" data-limit="79"><span>회</span></span>
+      <small id="draw-error-motive-count" hidden></small></label>
+
+
+          </section>
+        </div>
+        <p data-extra-tickets hidden></p>
+        <details class="draw-refund" id="draw-payback">
+      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <div class="refund-content">
+        <p class="refund-result" data-refund-detail></p>
+        <div class="draw-grid">
+          <section><h3>A급 · 전체 13명</h3>
+
+            <label class="draw-entry"><span>풀돌</span>
+      <span class="draw-input"><input id="draw-full" name="full" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-full" data-limit="13"><span>명</span></span>
+      <small id="draw-error-full" hidden></small></label>
+            <label class="draw-entry"><span>미보유</span>
+      <span class="draw-input"><input id="draw-unowned" name="unowned" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-unowned" data-limit="13"><span>명</span></span>
+      <small id="draw-error-unowned" hidden></small></label>
+            <p data-owned></p>
+          </section>
+          <section><h3>A급 획득 가정</h3>
+            <label class="draw-toggle"><input type="checkbox" name="manual"> 획득 수 직접 입력</label>
+            <div data-auto-low>
+              <label class="draw-entry"><span>캐릭터 쪽 스택</span>
+      <span class="draw-input"><input id="draw-lowStack" name="lowStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-lowStack" hidden></small></label>
+              <label class="draw-entry"><span>W-엔진 쪽 스택</span>
+      <span class="draw-input"><input id="draw-gearStack" name="gearStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-gearStack" hidden></small></label>
+            </div>
+            <div data-manual-low hidden><label class="draw-entry"><span>캐릭터</span>
+      <span class="draw-input"><input id="draw-lowHits" name="lowHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-lowHits" hidden></small></label><label class="draw-entry"><span>W-엔진</span>
+      <span class="draw-input"><input id="draw-gearHits" name="gearHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-gearHits" hidden></small></label></div>
+            <p data-drop-count></p><p data-payout-breakdown></p>
+          </section>
+        </div>
+        <details data-pool><summary>상시·픽뚫 캐릭터 <span data-pool-label></span></summary>
+          <p>실제 지정한 6명을 선택하세요. 미보유는 첫 획득으로 계산합니다.</p>
+          <div class="rank-presets"><button type="button" data-rank-preset="-1">모두 미보유</button><button type="button" data-rank-preset="0">모두 명함</button><button type="button" data-rank-preset="6">모두 풀돌</button></div>
+          <div class="draw-pool">
+      <div class="draw-person"><input type="checkbox" name="pool-1021" id="pool-1021" aria-label="네코미야 마나 후보 포함" checked>
+        <label for="pool-1021"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1021.webp" alt="">네코미야 마나</label>
+        <select id="rank-1021" name="rank-1021" aria-label="네코미야 마나 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1041" id="pool-1041" aria-label="「11호」 후보 포함" checked>
+        <label for="pool-1041"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1041.webp" alt="">「11호」</label>
+        <select id="rank-1041" name="rank-1041" aria-label="「11호」 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1101" id="pool-1101" aria-label="콜레다 벨로보그 후보 포함" checked>
+        <label for="pool-1101"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1101.webp" alt="">콜레다 벨로보그</label>
+        <select id="rank-1101" name="rank-1101" aria-label="콜레다 벨로보그 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1141" id="pool-1141" aria-label="본 리카온 후보 포함" checked>
+        <label for="pool-1141"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1141.webp" alt="">본 리카온</label>
+        <select id="rank-1141" name="rank-1141" aria-label="본 리카온 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1181" id="pool-1181" aria-label="그레이스 하워드 후보 포함" checked>
+        <label for="pool-1181"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1181.webp" alt="">그레이스 하워드</label>
+        <select id="rank-1181" name="rank-1181" aria-label="그레이스 하워드 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1211" id="pool-1211" aria-label="알렉산드리나 세바스티안 후보 포함" checked>
+        <label for="pool-1211"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1211.webp" alt="">알렉산드리나 세바스티안</label>
+        <select id="rank-1211" name="rank-1211" aria-label="알렉산드리나 세바스티안 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1221" id="pool-1221" aria-label="츠키시로 야나기 후보 포함">
+        <label for="pool-1221"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1221.webp" alt="">츠키시로 야나기</label>
+        <select id="rank-1221" name="rank-1221" aria-label="츠키시로 야나기 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1071" id="pool-1071" aria-label="카이사르 킹 후보 포함">
+        <label for="pool-1071"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1071.webp" alt="">카이사르 킹</label>
+        <select id="rank-1071" name="rank-1071" aria-label="카이사르 킹 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person"><input type="checkbox" name="pool-1241" id="pool-1241" aria-label="주연 후보 포함">
+        <label for="pool-1241"><img width="32" height="32" loading="lazy" src="../../site/assets/zzz/agents/1241.webp" alt="">주연</label>
+        <select id="rank-1241" name="rank-1241" aria-label="주연 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div></div>
+        </details>
+        <details class="refund-rules"><summary>환급 기준 · 잔류 신호 20개당 1회</summary>
+          <table><thead><tr><th>등급</th><th>첫 획득</th><th>중복</th><th>풀돌 후</th><th>W-엔진</th></tr></thead><tbody>
+          <tr><th>A급</th><td>0</td><td>8</td><td>20</td><td>8</td></tr><tr><th>S급</th><td>0</td><td>40</td><td>100</td><td>40</td></tr>
+          </tbody></table>
+          <p>A급은 기본 10회당 1개로 가정하며 캐릭터 쪽은 캐릭터, 장비 쪽은 장비로 셉니다. 실제와 다르면 직접 입력하세요.</p>
+          <p>A급은 보유 비율을 고정하고 픽업 가중치는 제외합니다. 픽뚫은 선택한 후보를 균등하게 보고 중복 시 돌파를 갱신합니다. 마지막 결제 후 받은 환급은 제외합니다.</p>
+        </details>
+      </div>
+    </details>
+        <details class="draw-basis"><summary>계산 기준 · 젠레스 존 제로</summary>
+          <ul><li>1회 = 폴리크롬 160개. 캐릭터 90회 · W-엔진 80회 이내에 최고 등급 1개.</li>
+            <li>캐릭터 → W-엔진 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>독점 채널과 W-엔진 채널 기준. 첫 S급 확정 등 별도 복각 채널은 제외.</li><li>커스텀 변조에서 지정한 6명을 선택하세요.</li>
+          </ul>
+        </details>
+        <p class="draw-notice" role="status" data-notice></p>
+      </form></template><template data-game-template="genshin" data-rules="{&quot;currency&quot;:&quot;원석&quot;,&quot;paid&quot;:&quot;창세의 결정&quot;,&quot;icon&quot;:&quot;site/assets/calendar/genshin-primogem.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;뒤얽힌 인연&quot;,&quot;weapon&quot;:&quot;무기&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;fate&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;exclude&quot;:[&quot;amber&quot;,&quot;kaeya&quot;,&quot;lisa&quot;,&quot;valeriy&quot;],&quot;ticketIcon&quot;:&quot;site/assets/calendar/audit-gw/genshin-intertwined-fate.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;주인 없는 스타라이트&quot;,&quot;unit&quot;:5,&quot;low&quot;:[0,2,5],&quot;high&quot;:[0,10,25],&quot;lowerWeapon&quot;:2,&quot;higherWeapon&quot;:10,&quot;pool&quot;:[&quot;diluc&quot;,&quot;jean&quot;,&quot;keqing&quot;,&quot;mona&quot;,&quot;qiqi&quot;,&quot;tighnari&quot;,&quot;dehya&quot;,&quot;yumemizuki-mizuki&quot;],&quot;extra&quot;:[]},&quot;lowNote&quot;:&quot;7.2 후반 · 엠버, 케이아, 리사, 발레리 제외&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;주인 없는 스타더스트&quot;,&quot;unit&quot;:75,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;genshin&quot;,&quot;lowAll&quot;:52,&quot;lowSize&quot;:48}">
+      <form data-draw-planner autocomplete="off" novalidate>
+        <div class="draw-controls">
+          <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">무기</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
+          </div>
+          <button type="reset" aria-label="원신 초기화">초기화</button>
+        </div>
+        <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
+          <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
+          <div class="draw-needed"><span data-total-label>부족한 원석</span><strong data-shortfall>—</strong><small data-conversion></small></div>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+        </section>
+        <section class="draw-wallet" aria-label="보유 재화">
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/genshin-primogem.png" alt="" width="25" height="25">원석</span>
+      <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-crystals" hidden></small></label>
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/audit-gw/genshin-intertwined-fate.png" alt="" width="25" height="25">뒤얽힌 인연</span>
+      <span class="draw-input"><input id="draw-tickets" name="tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-tickets" data-limit="1000000000"><span>장</span></span>
+      <small id="draw-error-tickets" hidden></small></label>
+          <div><label class="draw-toggle"><input type="checkbox" name="convert" checked> 유료 재화 포함</label>
+          <label class="draw-entry"><span>창세의 결정</span>
+      <span class="draw-input"><input id="draw-paid" name="paid" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-paid" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-paid" hidden></small></label>
+          </div>
+          <div><label class="draw-toggle"><input type="checkbox" name="exchange" checked> 티켓 교환 포함</label>
+            <label class="draw-entry"><span>주인 없는 스타라이트</span>
+      <span class="draw-input"><input id="draw-credit" name="credit" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-credit" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-credit" hidden></small></label></div>
+        </section>
+        <details class="draw-basis draw-shop" data-shop>
+      <summary>이번 달 티켓 교환 <span data-shop-yield></span></summary>
+      <div class="draw-shop-fields">
+        <label class="draw-entry"><span>주인 없는 스타더스트</span>
+      <span class="draw-input"><input id="draw-coins" name="coins" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-coins" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-coins" hidden></small></label>
+        <label class="draw-select"><span>남은 한도</span><select name="shopChar"><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5" selected>5회</option></select></label>
+
+      </div>
+      <p>주인 없는 스타더스트 75개당 1회 · 목표에 필요한 만큼만 교환</p>
+    </details>
+        <div class="draw-lanes">
+          <section class="draw-lane" data-banner="character" aria-label="캐릭터">
+            <header><h2>캐릭터</h2><span data-remaining></span></header>
+            <div class="draw-pair"><label class="draw-select"><span>현재</span><select name="current"><option value="-1" selected>미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option></select></label><label class="draw-select"><span>목표</span><select name="target"><option value="0" selected>명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select></label></div>
+            <label class="draw-select"><span>다음 최고 등급</span><select name="charMode"><option value="half" selected>반천 · 별빛 포착 가능</option><option value="guaranteed">픽뚫 후 확정</option></select></label>
+            <label class="draw-entry"><span>현재 스택</span>
+      <span class="draw-input"><input id="draw-character-count" name="character-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-count" data-limit="89"><span>회</span></span>
+      <small id="draw-error-character-count" hidden></small></label>
+
+          </section>
+          <section class="draw-lane" data-banner="motive" aria-label="무기">
+            <header><h2>무기</h2><span data-remaining></span></header>
+            <label class="draw-select"><span>추가 목표</span><select name="weaponCopies"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
+            <label class="draw-select"><span>신의 궤도</span><select name="weaponMode"><option value="half" selected>반천 · 0pt</option><option value="featured">픽업 둘 중 하나 · 0pt</option><option value="guaranteed">목표 확정 · 1pt</option></select></label>
+            <label class="draw-entry"><span>현재 스택</span>
+      <span class="draw-input"><input id="draw-motive-count" name="motive-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-count" data-limit="79"><span>회</span></span>
+      <small id="draw-error-motive-count" hidden></small></label>
+
+
+          </section>
+        </div>
+        <p data-extra-tickets hidden></p>
+        <details class="draw-refund" id="draw-payback">
+      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <div class="refund-content">
+        <p class="refund-result" data-refund-detail></p>
+        <div class="draw-grid">
+          <section><h3>4성 · 전체 52명 · 대상 48명</h3>
+            <p>7.2 후반 · 엠버, 케이아, 리사, 발레리 제외</p>
+            <label class="draw-entry"><span>풀돌</span>
+      <span class="draw-input"><input id="draw-full" name="full" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-full" data-limit="48"><span>명</span></span>
+      <small id="draw-error-full" hidden></small></label>
+            <label class="draw-entry"><span>미보유</span>
+      <span class="draw-input"><input id="draw-unowned" name="unowned" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-unowned" data-limit="48"><span>명</span></span>
+      <small id="draw-error-unowned" hidden></small></label>
+            <p data-owned></p>
+          </section>
+          <section><h3>4성 획득 가정</h3>
+            <label class="draw-toggle"><input type="checkbox" name="manual"> 획득 수 직접 입력</label>
+            <div data-auto-low>
+              <label class="draw-entry"><span>캐릭터 쪽 스택</span>
+      <span class="draw-input"><input id="draw-lowStack" name="lowStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-lowStack" hidden></small></label>
+              <label class="draw-entry"><span>무기 쪽 스택</span>
+      <span class="draw-input"><input id="draw-gearStack" name="gearStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-gearStack" hidden></small></label>
+            </div>
+            <div data-manual-low hidden><label class="draw-entry"><span>캐릭터</span>
+      <span class="draw-input"><input id="draw-lowHits" name="lowHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-lowHits" hidden></small></label><label class="draw-entry"><span>무기</span>
+      <span class="draw-input"><input id="draw-gearHits" name="gearHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-gearHits" hidden></small></label></div>
+            <p data-drop-count></p><p data-payout-breakdown></p>
+          </section>
+        </div>
+        <details data-pool><summary>상시·픽뚫 캐릭터 <span data-pool-label></span></summary>
+          <p>미보유는 첫 획득으로 계산합니다.</p>
+          <div class="rank-presets"><button type="button" data-rank-preset="-1">모두 미보유</button><button type="button" data-rank-preset="0">모두 명함</button><button type="button" data-rank-preset="6">모두 풀돌</button></div>
+          <div class="draw-pool">
+      <div class="draw-person">
+        <label for="rank-diluc"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/diluc.webp" alt="">다이루크</label>
+        <select id="rank-diluc" name="rank-diluc" aria-label="다이루크 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-jean"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/jean.webp" alt="">진</label>
+        <select id="rank-jean" name="rank-jean" aria-label="진 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-keqing"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/keqing.webp" alt="">각청</label>
+        <select id="rank-keqing" name="rank-keqing" aria-label="각청 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-mona"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/mona.webp" alt="">모나</label>
+        <select id="rank-mona" name="rank-mona" aria-label="모나 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-qiqi"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/qiqi.webp" alt="">치치</label>
+        <select id="rank-qiqi" name="rank-qiqi" aria-label="치치 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-tighnari"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/tighnari.webp" alt="">타이나리</label>
+        <select id="rank-tighnari" name="rank-tighnari" aria-label="타이나리 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-dehya"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/dehya.webp" alt="">데히야</label>
+        <select id="rank-dehya" name="rank-dehya" aria-label="데히야 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-yumemizuki-mizuki"><img width="32" height="32" loading="lazy" src="../../site/assets/genshin/portraits/yumemizuki-mizuki.webp" alt="">유메미즈키 미즈키</label>
+        <select id="rank-yumemizuki-mizuki" name="rank-yumemizuki-mizuki" aria-label="유메미즈키 미즈키 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div></div>
+        </details>
+        <details class="refund-rules"><summary>환급 기준 · 주인 없는 스타라이트 5개당 1회</summary>
+          <table><thead><tr><th>등급</th><th>첫 획득</th><th>중복</th><th>풀돌 후</th><th>무기</th></tr></thead><tbody>
+          <tr><th>4성</th><td>0</td><td>2</td><td>5</td><td>2</td></tr><tr><th>5성</th><td>0</td><td>10</td><td>25</td><td>10</td></tr>
+          </tbody></table>
+          <p>4성은 기본 10회당 1개로 가정하며 캐릭터 쪽은 캐릭터, 장비 쪽은 장비로 셉니다. 실제와 다르면 직접 입력하세요.</p>
+          <p>4성은 보유 비율을 고정하고 픽업 가중치는 제외합니다. 픽뚫은 선택한 후보를 균등하게 보고 중복 시 돌파를 갱신합니다. 마지막 결제 후 받은 환급은 제외합니다.</p>
+        </details>
+      </div>
+    </details>
+        <details class="draw-basis"><summary>계산 기준 · 원신</summary>
+          <ul><li>1회 = 원석 160개. 캐릭터 90회 · 무기 80회 이내에 최고 등급 1개.</li>
+            <li>캐릭터 → 무기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>캐릭터 이벤트 기원·신의 주조 기준. 묶음 기원은 제외.</li><li>목표 무기를 신의 궤도에 지정한 상태 기준. 운명 포인트는 기원 종료·경로 변경 시 사라집니다.</li><li>별빛 포착으로 일찍 얻을 가능성은 천장 예산에서 제외합니다.</li>
+          </ul>
+        </details>
+        <p class="draw-notice" role="status" data-notice></p>
+      </form></template><template data-game-template="nte" data-rules="{&quot;currency&quot;:&quot;환석&quot;,&quot;paid&quot;:&quot;이상 수정&quot;,&quot;icon&quot;:&quot;site/assets/calendar/nte-annulith.webp&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;진실의 주사위&quot;,&quot;weapon&quot;:&quot;아크&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:8,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;arc&quot;,&quot;weaponTicket&quot;:&quot;삼중 열쇠&quot;,&quot;lowRank&quot;:&quot;A급&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/nte-solid-dice.webp&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;탈차원 기물&quot;,&quot;unit&quot;:24,&quot;low&quot;:[0,6,12],&quot;high&quot;:[0,40,80],&quot;lowerWeapon&quot;:4,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[],&quot;extra&quot;:[]},&quot;lowNote&quot;:&quot;해당 한정 보드의 A급 3명만 입력&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;방향치 기물&quot;,&quot;unit&quot;:70,&quot;character&quot;:5,&quot;weapon&quot;:20,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;nte&quot;,&quot;lowAll&quot;:6,&quot;lowSize&quot;:3}">
+      <form data-draw-planner autocomplete="off" novalidate>
+        <div class="draw-controls">
+          <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">아크</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
+          </div>
+          <button type="reset" aria-label="이환 초기화">초기화</button>
+        </div>
+        <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
+          <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
+          <div class="draw-needed"><span data-total-label>부족한 환석</span><strong data-shortfall>—</strong><small data-conversion></small></div>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+        </section>
+        <section class="draw-wallet" aria-label="보유 재화">
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/nte-annulith.webp" alt="" width="25" height="25">환석</span>
+      <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-crystals" hidden></small></label>
+
+          <div><label class="draw-toggle"><input type="checkbox" name="convert" checked> 유료 재화 포함</label>
+          <label class="draw-entry"><span>이상 수정</span>
+      <span class="draw-input"><input id="draw-paid" name="paid" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-paid" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-paid" hidden></small></label>
+          </div>
+          <div><label class="draw-toggle"><input type="checkbox" name="exchange" checked> 티켓 교환 포함</label>
+            <label class="draw-entry"><span>탈차원 기물</span>
+      <span class="draw-input"><input id="draw-credit" name="credit" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-credit" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-credit" hidden></small></label></div>
+        </section>
+        <details class="draw-basis draw-shop" data-shop>
+      <summary>이번 달 티켓 교환 <span data-shop-yield></span></summary>
+      <div class="draw-shop-fields">
+        <label class="draw-entry"><span>방향치 기물</span>
+      <span class="draw-input"><input id="draw-coins" name="coins" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-coins" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-coins" hidden></small></label>
+        <label class="draw-select"><span>캐릭터 남은 한도</span><select name="shopChar"><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5" selected>5회</option></select></label>
+        <label class="draw-select"><span>아크 남은 한도</span><select name="shopWeapon"><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option><option value="6">6회</option><option value="7">7회</option><option value="8">8회</option><option value="9">9회</option><option value="10">10회</option><option value="11">11회</option><option value="12">12회</option><option value="13">13회</option><option value="14">14회</option><option value="15">15회</option><option value="16">16회</option><option value="17">17회</option><option value="18">18회</option><option value="19">19회</option><option value="20" selected>20회</option></select></label>
+      </div>
+      <p>방향치 기물 70개당 1회 · 캐릭터 → 아크 순으로 목표에 필요한 만큼만 교환</p>
+    </details>
+        <div class="draw-lanes">
+          <section class="draw-lane" data-banner="character" aria-label="캐릭터">
+            <header><h2>캐릭터</h2><span data-remaining></span></header>
+            <div class="draw-pair"><label class="draw-select"><span>현재</span><select name="current"><option value="-1" selected>미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option></select></label><label class="draw-select"><span>목표</span><select name="target"><option value="0" selected>명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select></label></div>
+
+            <label class="draw-entry"><span>한정 누적</span>
+      <span class="draw-input"><input id="draw-character-count" name="character-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-count" data-limit="89"><span>회</span></span>
+      <small id="draw-error-character-count" hidden></small></label>
+            <label class="draw-entry"><span><img src="../../site/assets/calendar/nte-solid-dice.webp" alt="" width="25" height="25">진실의 주사위</span>
+      <span class="draw-input"><input id="draw-character-tickets" name="character-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-tickets" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-character-tickets" hidden></small></label>
+          </section>
+          <section class="draw-lane" data-banner="motive" aria-label="아크">
+            <header><h2>아크</h2><span data-remaining></span></header>
+            <label class="draw-select"><span>추가 목표</span><select name="weaponCopies"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
+
+            <label class="draw-entry"><span>한정 누적 · 10연</span>
+      <span class="draw-input"><input id="draw-motive-count" name="motive-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-count" data-limit="7"><span>묶음</span></span>
+      <small id="draw-error-motive-count" hidden></small></label>
+            <label class="draw-entry"><span>S급 이후 · 10연</span>
+      <span class="draw-input"><input id="draw-arcSince" name="arcSince" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-arcSince" data-limit="5"><span>묶음</span></span>
+      <small id="draw-error-arcSince" hidden></small></label>
+            <label class="draw-entry"><span>삼중 열쇠</span>
+      <span class="draw-input"><input id="draw-motive-tickets" name="motive-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-tickets" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-motive-tickets" hidden></small></label>
+          </section>
+        </div>
+        <p data-extra-tickets hidden></p>
+        <details class="draw-refund" id="draw-payback">
+      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <div class="refund-content">
+        <p class="refund-result" data-refund-detail></p>
+        <div class="draw-grid">
+          <section><h3>A급 · 전체 6명 · 대상 3명</h3>
+            <p>해당 한정 보드의 A급 3명만 입력</p>
+            <label class="draw-entry"><span>풀돌</span>
+      <span class="draw-input"><input id="draw-full" name="full" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-full" data-limit="3"><span>명</span></span>
+      <small id="draw-error-full" hidden></small></label>
+            <label class="draw-entry"><span>미보유</span>
+      <span class="draw-input"><input id="draw-unowned" name="unowned" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-unowned" data-limit="3"><span>명</span></span>
+      <small id="draw-error-unowned" hidden></small></label>
+            <p data-owned></p>
+          </section>
+          <section><h3>A급 획득 가정</h3>
+            <label class="draw-toggle"><input type="checkbox" name="manual"> 획득 수 직접 입력</label>
+            <div data-auto-low>
+              <label class="draw-entry"><span>포인트 선물 스택</span>
+      <span class="draw-input"><input id="draw-lowStack" name="lowStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-lowStack" hidden></small></label>
+
+            </div>
+            <div data-manual-low hidden><label class="draw-entry"><span>캐릭터</span>
+      <span class="draw-input"><input id="draw-lowHits" name="lowHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-lowHits" hidden></small></label><label class="draw-entry"><span>아크</span>
+      <span class="draw-input"><input id="draw-gearHits" name="gearHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-gearHits" hidden></small></label></div>
+            <p data-drop-count></p><p data-payout-breakdown></p>
+          </section>
+        </div>
+
+        <details class="refund-rules"><summary>환급 기준 · 탈차원 기물 24개당 1회</summary>
+          <table><thead><tr><th>등급</th><th>첫 획득</th><th>중복</th><th>풀돌 후</th><th>아크</th></tr></thead><tbody>
+          <tr><th>A급</th><td>0</td><td>6</td><td>12</td><td>4</td></tr><tr><th>S급</th><td>0</td><td>40</td><td>80</td><td>40</td></tr>
+          </tbody></table>
+          <p>보드는 10회마다 포인트 선물(캐릭터 20% · 아크 80%)만, 연구는 묶음당 A급 이상 1개만 셉니다. 보드 일반 칸까지 넣으려면 직접 입력하세요.</p>
+          <p>A급은 보유 비율을 고정하고 픽업 가중치는 제외합니다. 마지막 결제 후 받은 환급은 제외합니다.</p>
+        </details>
+      </div>
+    </details>
+        <details class="draw-basis"><summary>계산 기준 · 이환</summary>
+          <ul><li>1회 = 환석 160개. 캐릭터 90회 · 아크 80회 이내에 최고 등급 1개 (아크는 한정 기준).</li>
+            <li>캐릭터 → 아크 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>한정 보드에는 픽뚫이 없습니다. 아크 연구는 10연씩 진행합니다.</li><li>일반 S급 아크는 한정 아크의 8묶음 카운트를 초기화하지 않습니다.</li><li>아크는 6묶음 안에 S급, 8묶음 안에 한정 S급을 받습니다.</li>
+          </ul>
+        </details>
+        <p class="draw-notice" role="status" data-notice></p>
+      </form></template><template data-game-template="wuwa" data-rules="{&quot;currency&quot;:&quot;별의 소리&quot;,&quot;paid&quot;:&quot;달빛&quot;,&quot;icon&quot;:&quot;site/assets/calendar/wuwa-astrite.webp&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;금빛 파도의 무늬&quot;,&quot;weapon&quot;:&quot;무기&quot;,&quot;charLimit&quot;:80,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;weaponTicket&quot;:&quot;울린 조수의 무늬&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/audit-gw/wuwa-radiant-tide.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;여파의 산호&quot;,&quot;unit&quot;:8,&quot;low&quot;:[3,3,8],&quot;high&quot;:[15,15,40],&quot;lowerWeapon&quot;:3,&quot;higherWeapon&quot;:15,&quot;pool&quot;:[&quot;calcharo&quot;,&quot;encore&quot;,&quot;verina&quot;,&quot;lingyang&quot;,&quot;jianxin&quot;],&quot;extra&quot;:[],&quot;offBonus&quot;:30},&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;잔진의 산호&quot;,&quot;unit&quot;:70,&quot;character&quot;:7,&quot;weapon&quot;:7,&quot;period&quot;:&quot;이번 버전&quot;},&quot;id&quot;:&quot;wuwa&quot;,&quot;lowAll&quot;:12,&quot;lowSize&quot;:12}">
+      <form data-draw-planner autocomplete="off" novalidate>
+        <div class="draw-controls">
+          <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">무기</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
+          </div>
+          <button type="reset" aria-label="명조 초기화">초기화</button>
+        </div>
+        <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
+          <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
+          <div class="draw-needed"><span data-total-label>부족한 별의 소리</span><strong data-shortfall>—</strong><small data-conversion></small></div>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+        </section>
+        <section class="draw-wallet" aria-label="보유 재화">
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/wuwa-astrite.webp" alt="" width="25" height="25">별의 소리</span>
+      <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-crystals" hidden></small></label>
+
+          <div><label class="draw-toggle"><input type="checkbox" name="convert" checked> 유료 재화 포함</label>
+          <label class="draw-entry"><span>달빛</span>
+      <span class="draw-input"><input id="draw-paid" name="paid" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-paid" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-paid" hidden></small></label>
+          </div>
+          <div><label class="draw-toggle"><input type="checkbox" name="exchange" checked> 티켓 교환 포함</label>
+            <label class="draw-entry"><span>여파의 산호</span>
+      <span class="draw-input"><input id="draw-credit" name="credit" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-credit" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-credit" hidden></small></label></div>
+        </section>
+        <details class="draw-basis draw-shop" data-shop>
+      <summary>이번 버전 티켓 교환 <span data-shop-yield></span></summary>
+      <div class="draw-shop-fields">
+        <label class="draw-entry"><span>잔진의 산호</span>
+      <span class="draw-input"><input id="draw-coins" name="coins" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-coins" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-coins" hidden></small></label>
+        <label class="draw-select"><span>캐릭터 남은 한도</span><select name="shopChar"><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option><option value="6">6회</option><option value="7" selected>7회</option></select></label>
+        <label class="draw-select"><span>무기 남은 한도</span><select name="shopWeapon"><option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option><option value="6">6회</option><option value="7" selected>7회</option></select></label>
+      </div>
+      <p>잔진의 산호 70개당 1회 · 캐릭터 → 무기 순으로 목표에 필요한 만큼만 교환</p>
+    </details>
+        <div class="draw-lanes">
+          <section class="draw-lane" data-banner="character" aria-label="캐릭터">
+            <header><h2>캐릭터</h2><span data-remaining></span></header>
+            <div class="draw-pair"><label class="draw-select"><span>현재</span><select name="current"><option value="-1" selected>미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option></select></label><label class="draw-select"><span>목표</span><select name="target"><option value="0" selected>명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select></label></div>
+            <label class="draw-select"><span>다음 최고 등급</span><select name="charMode"><option value="half" selected>반천 · 50%</option><option value="guaranteed">픽뚫 후 확정</option></select></label>
+            <label class="draw-entry"><span>현재 스택</span>
+      <span class="draw-input"><input id="draw-character-count" name="character-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-count" data-limit="79"><span>회</span></span>
+      <small id="draw-error-character-count" hidden></small></label>
+            <label class="draw-entry"><span><img src="../../site/assets/calendar/audit-gw/wuwa-radiant-tide.png" alt="" width="25" height="25">금빛 파도의 무늬</span>
+      <span class="draw-input"><input id="draw-character-tickets" name="character-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-tickets" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-character-tickets" hidden></small></label>
+          </section>
+          <section class="draw-lane" data-banner="motive" aria-label="무기">
+            <header><h2>무기</h2><span data-remaining></span></header>
+            <label class="draw-select"><span>추가 목표</span><select name="weaponCopies"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
+
+            <label class="draw-entry"><span>한정 누적</span>
+      <span class="draw-input"><input id="draw-motive-count" name="motive-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-count" data-limit="79"><span>회</span></span>
+      <small id="draw-error-motive-count" hidden></small></label>
+
+            <label class="draw-entry"><span>울린 조수의 무늬</span>
+      <span class="draw-input"><input id="draw-motive-tickets" name="motive-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-tickets" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-motive-tickets" hidden></small></label>
+          </section>
+        </div>
+        <p data-extra-tickets hidden></p>
+        <details class="draw-refund" id="draw-payback">
+      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <div class="refund-content">
+        <p class="refund-result" data-refund-detail></p>
+        <div class="draw-grid">
+          <section><h3>4성 · 전체 12명</h3>
+
+            <label class="draw-entry"><span>풀돌</span>
+      <span class="draw-input"><input id="draw-full" name="full" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-full" data-limit="12"><span>명</span></span>
+      <small id="draw-error-full" hidden></small></label>
+            <label class="draw-entry"><span>미보유</span>
+      <span class="draw-input"><input id="draw-unowned" name="unowned" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-unowned" data-limit="12"><span>명</span></span>
+      <small id="draw-error-unowned" hidden></small></label>
+            <p data-owned></p>
+          </section>
+          <section><h3>4성 획득 가정</h3>
+            <label class="draw-toggle"><input type="checkbox" name="manual"> 획득 수 직접 입력</label>
+            <div data-auto-low>
+              <label class="draw-entry"><span>캐릭터 쪽 스택</span>
+      <span class="draw-input"><input id="draw-lowStack" name="lowStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-lowStack" hidden></small></label>
+              <label class="draw-entry"><span>무기 쪽 스택</span>
+      <span class="draw-input"><input id="draw-gearStack" name="gearStack" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearStack" data-limit="9"><span>회</span></span>
+      <small id="draw-error-gearStack" hidden></small></label>
+            </div>
+            <div data-manual-low hidden><label class="draw-entry"><span>캐릭터</span>
+      <span class="draw-input"><input id="draw-lowHits" name="lowHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-lowHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-lowHits" hidden></small></label><label class="draw-entry"><span>무기</span>
+      <span class="draw-input"><input id="draw-gearHits" name="gearHits" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-gearHits" data-limit="2000"><span>회</span></span>
+      <small id="draw-error-gearHits" hidden></small></label></div>
+            <p data-drop-count></p><p data-payout-breakdown></p>
+          </section>
+        </div>
+        <details data-pool><summary>상시·픽뚫 캐릭터 <span data-pool-label></span></summary>
+          <p>미보유는 첫 획득으로 계산합니다.</p>
+          <div class="rank-presets"><button type="button" data-rank-preset="-1">모두 미보유</button><button type="button" data-rank-preset="0">모두 명함</button><button type="button" data-rank-preset="6">모두 풀돌</button></div>
+          <div class="draw-pool">
+      <div class="draw-person">
+        <label for="rank-calcharo"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/calcharo.webp" alt="">카카루</label>
+        <select id="rank-calcharo" name="rank-calcharo" aria-label="카카루 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-encore"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/encore.webp" alt="">앙코</label>
+        <select id="rank-encore" name="rank-encore" aria-label="앙코 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-verina"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/verina.webp" alt="">벨리나</label>
+        <select id="rank-verina" name="rank-verina" aria-label="벨리나 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-lingyang"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/lingyang.webp" alt="">능양</label>
+        <select id="rank-lingyang" name="rank-lingyang" aria-label="능양 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div>
+      <div class="draw-person">
+        <label for="rank-jianxin"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/jianxin.webp" alt="">감심</label>
+        <select id="rank-jianxin" name="rank-jianxin" aria-label="감심 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
+      </div></div>
+        </details>
+        <details class="refund-rules"><summary>환급 기준 · 여파의 산호 8개당 1회</summary>
+          <table><thead><tr><th>등급</th><th>첫 획득</th><th>중복</th><th>풀돌 후</th><th>무기</th></tr></thead><tbody>
+          <tr><th>4성</th><td>3</td><td>3</td><td>8</td><td>3</td></tr><tr><th>5성</th><td>15</td><td>15</td><td>40</td><td>15</td></tr>
+          </tbody></table>
+          <p>4성은 기본 10회당 1개로 가정하며 캐릭터 쪽은 캐릭터, 장비 쪽은 장비로 셉니다. 실제와 다르면 직접 입력하세요.</p>
+          <p>4성은 보유 비율을 고정하고 픽업 가중치는 제외합니다. 픽뚫은 선택한 후보를 균등하게 보고 중복 시 돌파를 갱신합니다. 마지막 결제 후 받은 환급은 제외합니다.</p>
+        </details>
+      </div>
+    </details>
+        <details class="draw-basis"><summary>계산 기준 · 명조</summary>
+          <ul><li>1회 = 별의 소리 160개. 캐릭터 80회 · 무기 80회 이내에 최고 등급 1개.</li>
+            <li>캐릭터 → 무기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>한정 캐릭터·무기 이벤트 튜닝 기준. 특수 튜닝과 주파수 대역 구매는 제외.</li><li>대상 외 5성 공명자는 여파의 산호 30개를 추가로 받습니다.</li>
+          </ul>
+        </details>
+        <p class="draw-notice" role="status" data-notice></p>
+      </form></template><template data-game-template="silverpalace" data-rules="{&quot;paid&quot;:&quot;현자의 돌&quot;,&quot;paidUnknown&quot;:true,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;id&quot;:&quot;silverpalace&quot;,&quot;currency&quot;:&quot;리액터 결정&quot;,&quot;weapon&quot;:&quot;동기&quot;,&quot;price&quot;:160,&quot;icon&quot;:&quot;site/assets/silverpalace/items/770002.png&quot;,&quot;ticket&quot;:&quot;판별 탄환&quot;,&quot;weaponTicket&quot;:&quot;추리 탄환&quot;,&quot;charLimit&quot;:100,&quot;weaponLimit&quot;:80}">
+      <form data-draw-planner autocomplete="off" novalidate>
+        <div class="draw-controls">
+          <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">동기</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
+          </div>
+          <button type="reset" aria-label="실버 팰리스 초기화">초기화</button>
+        </div>
+        <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
+          <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
+          <div class="draw-needed"><span data-total-label>부족한 리액터 결정</span><strong data-shortfall>—</strong><small data-conversion></small></div>
+
+        </section>
+        <section class="draw-wallet" aria-label="보유 재화">
+          <label class="draw-entry"><span><img src="../../site/assets/silverpalace/items/770002.png" alt="" width="25" height="25">리액터 결정</span>
+      <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-crystals" hidden></small></label>
+
+          <div><label class="draw-toggle"><input type="checkbox" name="convert"> 유료 재화 포함</label>
+          <label class="draw-entry"><span>현자의 돌</span>
+      <span class="draw-input"><input id="draw-paid" name="paid" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-paid" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-paid" hidden></small></label>
+          <div data-paid-convert hidden><label class="draw-entry"><span>교환 후 결정 합계</span>
+      <span class="draw-input"><input id="draw-paidEquivalent" name="paidEquivalent" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-paidEquivalent" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-paidEquivalent" hidden></small></label><p>유료 교환비 미확인 · 직접 환산</p></div></div>
+
+        </section>
+
+        <div class="draw-lanes">
+          <section class="draw-lane" data-banner="character" aria-label="캐릭터">
+            <header><h2>캐릭터</h2><span data-remaining></span></header>
+            <label class="draw-select"><span>추가 목표</span><select name="target"><option value="0" selected>1개</option><option value="1">2개</option><option value="2">3개</option><option value="3">4개</option><option value="4">5개</option><option value="5">6개</option><option value="6">7개</option></select></label>
+
+            <label class="draw-entry"><span>한정 누적</span>
+      <span class="draw-input"><input id="draw-character-count" name="character-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-count" data-limit="99"><span>회</span></span>
+      <small id="draw-error-character-count" hidden></small></label>
+            <label class="draw-entry"><span>판별 탄환</span>
+      <span class="draw-input"><input id="draw-character-tickets" name="character-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-character-tickets" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-character-tickets" hidden></small></label>
+          </section>
+          <section class="draw-lane" data-banner="motive" aria-label="동기">
+            <header><h2>동기</h2><span data-remaining></span></header>
+            <label class="draw-select"><span>추가 목표</span><select name="weaponCopies"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
+
+            <label class="draw-entry"><span>한정 누적</span>
+      <span class="draw-input"><input id="draw-motive-count" name="motive-count" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-count" data-limit="79"><span>회</span></span>
+      <small id="draw-error-motive-count" hidden></small></label>
+
+            <label class="draw-entry"><span>추리 탄환</span>
+      <span class="draw-input"><input id="draw-motive-tickets" name="motive-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
+        aria-describedby="draw-error-motive-tickets" data-limit="1000000000"><span>개</span></span>
+      <small id="draw-error-motive-tickets" hidden></small></label>
+          </section>
+        </div>
+        <p data-extra-tickets hidden></p>
+
+        <details class="draw-basis"><summary>계산 기준 · 실버 팰리스</summary>
+          <ul><li>1회 = 리액터 결정 160개. 캐릭터 100회 · 동기 80회 이내에 최고 등급 1개.</li>
+            <li>캐릭터 → 동기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>한정 공연·한정 독백 기준. 마지막 한정 5성 이후의 개막 횟수를 입력하세요.</li><li>유료 재화의 교환비와 중복 환급표는 확인 전입니다. 직접 확인한 결정 환산값만 반영합니다.</li>
+          </ul>
+        </details>
+        <p class="draw-notice" role="status" data-notice></p>
+      </form></template>
+    <noscript>계산하려면 자바스크립트를 켜 주세요.</noscript>
+  </div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

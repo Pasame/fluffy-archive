@@ -66,6 +66,14 @@ function buildPages(variant) {
     if (variant === 'schedules') calendar.events.push(...schedules);
     fs.writeFileSync(path.join(site, 'calendar.json'), JSON.stringify(calendar));
     buildArchive(work, require('../art.json'));
+    const endgame = fs.readFileSync(path.join(work, 'games/zzz/endgame/index.html'), 'utf8');
+    if (variant === 'recommendations') {
+      assert.ok(endgame.includes(`data-event="${rotation.id}"`) && endgame.includes('#zzz-room-planner'));
+      assert.ok(endgame.includes(`#${trial.id}`), '보상 일정이 없어도 등록된 전투를 연다');
+    } else {
+      assert.equal(endgame.includes('data-event="qa-zzz-schedule"'), variant === 'schedules');
+      assert.doesNotMatch(endgame, /#zzz-room-planner|class="eg-room"/);
+    }
     const paths = [catalogPath, bossPath, agentPath, roxyPath, ...(variant === 'recommendations'
       ? [nicolePath, sunbringerPath, bangbooDetail('54024'), bangbooDetail('54022'), ...bosses.map(boss => bossDetail(boss.id))]
       : [])];

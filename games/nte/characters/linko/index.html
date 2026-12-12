@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,8 +232,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=d7c7c5dfa3b5">
-    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29">
+
+    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
 <script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
   </head>
@@ -243,7 +247,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../index.html#tools">도구</a>
+          <a href="../../../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -347,7 +351,7 @@
       </article><article class="registered-team" data-registered-team="team-nanally-zero-sakiri-linko" data-formation-scope="general" id="team-2" data-choice-panel>
       <h3>나나리 · 협공과 추가 공격</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="nanally"><a class="text-link" href="../../../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-sakiri-linko" data-party-member="team-nanally-zero-sakiri-linko:1:nanally"><img src="../../../../site/assets/nte/characters/nanally.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>나나리</strong><span class="sr-only"> 육성 보기</span></a><p>추가 공격</p></li><li data-registered-member="zero"><a class="text-link" href="../../../../games/nte/characters/zero/index.html?formation=team-nanally-zero-sakiri-linko" data-party-member="team-nanally-zero-sakiri-linko:2:zero"><img src="../../../../site/assets/nte/characters/zero.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>제로</strong><span class="sr-only"> 육성 보기</span></a><p>사이클 지원</p></li><li data-registered-member="sakiri"><a class="text-link" href="../../../../games/nte/characters/sakiri/index.html?formation=team-nanally-zero-sakiri-linko" data-party-member="team-nanally-zero-sakiri-linko:3:sakiri"><img src="../../../../site/assets/nte/characters/sakiri.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>사키리</strong><span class="sr-only"> 육성 보기</span></a><p>적 제어·공격 지원</p></li><li data-registered-member="linko" data-formation-current><span><img src="../../../../site/assets/nte/characters/linko.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>링코</strong><small>현재 캐릭터</small></span><p>동기화 협공</p></li></ol><p>사키리로 적을 모은 뒤 링코의 협공과 나나리의 추가 공격을 이어 갑니다. 제로는 빛속성 반응을 돕습니다.</p>
-      </article></div></section>
+      </article></div><a class="text-link party-browse-link" href="../../../../games/nte/index.html?view=party&amp;with=linko">링코 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://nte.perfectworld.com/kr/article/news/gamenews/20260908/263945.html" target="_blank" rel="noopener noreferrer">이환 공식 · 링코 한정 보드와 아크 일정 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://nte.inven.co.kr/db/esper/23" target="_blank" rel="noopener noreferrer">이환 인벤 · 링코 아크와 콘솔 ↗</a><small>프로필 · 기본 운영 · 각성 효과 · 추천 편성</small></li><li id="profile-source-3"><a href="https://alkapa.gg/neverness-to-everness/characters/linko" target="_blank" rel="noopener noreferrer">ALKAPA · 링코 한국어 스킬 및 각성 ↗</a><small>프로필 · 기본 운영 · 각성 효과</small></li><li id="profile-source-4"><a href="https://www.prydwen.gg/neverness-to-everness/characters/linko" target="_blank" rel="noopener noreferrer">Prydwen · 링코 육성 및 편성 ↗</a><small>프로필 · 목표 스탯 · 기본 운영 · 각성 효과</small></li><li id="profile-source-5"><a href="https://nte-db.pages.dev/ko/characters/1072/" target="_blank" rel="noopener noreferrer">NTE DB · 링코 이능력 상세 ↗</a><small>기본 운영</small></li><li id="profile-source-6"><a href="https://nte.inven.co.kr/db/esper/27" target="_blank" rel="noopener noreferrer">이환 인벤 · Exe 아크와 콘솔 ↗</a><small>추천 편성</small></li><li id="profile-source-7"><a href="https://www.prydwen.gg/neverness-to-everness/characters/exe" target="_blank" rel="noopener noreferrer">Prydwen · Exe 육성 및 편성 ↗</a><small>추천 편성</small></li><li id="profile-source-8"><a href="https://nte.inven.co.kr/db/esper/3" target="_blank" rel="noopener noreferrer">이환 인벤 · 나나리 아크와 콘솔 ↗</a><small>추천 편성</small></li></ul></details></article></div></main>
     <footer class="site-footer">

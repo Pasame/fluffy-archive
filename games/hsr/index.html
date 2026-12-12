@@ -37,10 +37,12 @@
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'search/') return { game: 'search', page: 'search' };
-    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
     if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
     if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
     if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
@@ -102,10 +104,11 @@
     const label = fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
-        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
@@ -163,7 +166,7 @@
     const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
     if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -229,9 +232,10 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=d7c7c5dfa3b5">
+    <link rel="stylesheet" href="../../site/styles.css?v=9b662b100d29">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
-    <script src="../../site/app.js?v=5270421f591e" defer></script>
+
+    <script src="../../site/app.js?v=d9f496476435" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -242,7 +246,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../index.html#tools">도구</a>
+          <a href="../../tools/index.html">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -255,7 +259,10 @@
     </header>
     <main id="main" tabindex="-1">
         <div class="page-heading catalog-page-heading">
-          <a class="back-link" href="../../index.html#games">← 모든 게임</a>
+          <div class="catalog-actions">
+            <a href="endgame/index.html" class="catalog-endgame" data-endgame-link>엔드<span> 콘텐츠</span></a>
+            <a class="back-link" href="../../index.html#games" aria-label="모든 게임">← <span>모든 게임</span></a>
+          </div>
           <div class="game-title">
             <img class="game-symbol" src="../../site/assets/games/hsr.jpg" alt="" width="64" height="64">
             <div>
@@ -271,20 +278,26 @@
     <div class="character-filters" role="group" aria-label="캐릭터 필터"><fieldset class="character-facet"><legend>속성</legend><div class="facet-options" data-character-filter-row="element">
       <button type="button" data-character-element="physical" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" loading="lazy" width="24" height="24"></span><span>물리</span></button><button type="button" data-character-element="fire" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="24" height="24"></span><span>화염</span></button><button type="button" data-character-element="ice" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-ice.png" alt="" loading="lazy" width="24" height="24"></span><span>얼음</span></button><button type="button" data-character-element="lightning" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-lightning.png" alt="" loading="lazy" width="24" height="24"></span><span>번개</span></button><button type="button" data-character-element="wind" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-wind.png" alt="" loading="lazy" width="24" height="24"></span><span>바람</span></button><button type="button" data-character-element="quantum" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-quantum.png" alt="" loading="lazy" width="24" height="24"></span><span>양자</span></button><button type="button" data-character-element="imaginary" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-imaginary.png" alt="" loading="lazy" width="24" height="24"></span><span>허수</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>운명의 길</legend><div class="facet-options" data-character-filter-row="path">
-      <button type="button" data-character-path="destruction" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" loading="lazy" width="24" height="24"></span><span>파멸</span></button><button type="button" data-character-path="hunt" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-hunt.png" alt="" loading="lazy" width="24" height="24"></span><span>수렵</span></button><button type="button" data-character-path="erudition" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" loading="lazy" width="24" height="24"></span><span>지식</span></button><button type="button" data-character-path="harmony" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-harmony.png" alt="" loading="lazy" width="24" height="24"></span><span>화합</span></button><button type="button" data-character-path="nihility" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" loading="lazy" width="24" height="24"></span><span>공허</span></button><button type="button" data-character-path="preservation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-preservation.png" alt="" loading="lazy" width="24" height="24"></span><span>보존</span></button><button type="button" data-character-path="abundance" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-abundance.png" alt="" loading="lazy" width="24" height="24"></span><span>풍요</span></button><button type="button" data-character-path="remembrance" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-remembrance.png" alt="" loading="lazy" width="24" height="24"></span><span>기억</span></button><button type="button" data-character-path="elation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-elation.png" alt="" loading="lazy" width="24" height="24"></span><span>환락</span></button>
+      <button type="button" data-character-path="destruction" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" loading="lazy" width="24" height="24"></span><span>파멸</span></button><button type="button" data-character-path="hunt" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-hunt.png" alt="" loading="lazy" width="24" height="24"></span><span>수렵</span></button><button type="button" data-character-path="erudition" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" loading="lazy" width="24" height="24"></span><span>지식</span></button><button type="button" data-character-path="harmony" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-harmony.png" alt="" loading="lazy" width="24" height="24"></span><span>화합</span></button><button type="button" data-character-path="nihility" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" loading="lazy" width="24" height="24"></span><span>공허</span></button><button type="button" data-character-path="preservation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-preservation.png" alt="" loading="lazy" width="24" height="24"></span><span>보존</span></button><button type="button" data-character-path="abundance" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-abundance.png" alt="" loading="lazy" width="24" height="24"></span><span>풍요</span></button><button type="button" data-character-path="remembrance" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-remembrance.png" alt="" loading="lazy" width="24" height="24"></span><span>기억</span></button><button type="button" data-character-path="elation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-elation.png" alt="" loading="lazy" width="24" height="24"></span><span>환락</span></button><button type="button" data-character-path="finality" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-finality.png" alt="" loading="lazy" width="24" height="24"></span><span>종말</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>성급</legend><div class="facet-options" data-character-filter-row="rarity">
       <button type="button" data-character-rarity="5" aria-pressed="false" aria-label="5성"><span class="character-filter-icon" aria-hidden="true"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span></button><button type="button" data-character-rarity="4" aria-pressed="false" aria-label="4성"><span class="character-filter-icon" aria-hidden="true"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span></button>
     </div></fieldset></div>
-    <div class="character-results"><p class="result-count" role="status" data-character-count>96명</p>
+    <div class="character-results"><p class="result-count" role="status" data-character-count>98명</p>
       <label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>
       <label class="character-sort"><span>정렬</span><select data-character-sort>
         <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
         <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
       </select></label></div>
-    <div class="character-grid" data-character-grid><a class="character-tile" href="../../guides/hsr-astra-yao/index.html" data-character data-search="아스트라 야오 아스트라 야오 Astra Yao 미출시 콜라보 밝게 빛나는 그녀처럼" data-name="아스트라 야오" data-release-date="2026-12-23" data-element="quantum" data-path="harmony" data-rarity="5" data-upcoming>
+    <div class="character-grid" data-character-grid><a class="character-tile" href="../../guides/hsr-firefly-afterflare/index.html" data-character data-search="반디•끝빛 반디•끝빛 반디 반디 이격 반디이격 반디 SP 반디·끝빛 끝빛 Firefly Afterflare 미출시 5.0 화염 종말" data-name="반디•끝빛" data-release-date="" data-element="fire" data-path="finality" data-rarity="5" data-preview-version="5.0" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/hsr/characters/firefly-afterflare.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">반디•끝빛</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-finality.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>종말</span></span></span></span><small class="character-release">5.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../guides/hsr-hearthlorn/index.html" data-character data-search="실향객 실향객 미샤 이격 미샤이격 미샤 SP Hearthlorn 미출시 5.0 물리 화합" data-name="실향객" data-release-date="" data-element="physical" data-path="harmony" data-rarity="5" data-preview-version="5.0" data-upcoming>
+      <img class="character-portrait" src="../../site/assets/hsr/characters/hearthlorn.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">실향객</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-harmony.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>화합</span></span></span></span><small class="character-release">5.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../guides/hsr-astra-yao/index.html" data-character data-search="아스트라 야오 아스트라 야오 Astra Yao 미출시 콜라보 밝게 빛나는 그녀처럼" data-name="아스트라 야오" data-release-date="2026-12-23" data-element="quantum" data-path="harmony" data-rarity="5" data-preview-version="4.8" data-upcoming>
       <img class="character-portrait" src="../../site/assets/hsr/characters/1515.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">아스트라 야오</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-quantum.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>양자</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-harmony.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>화합</span></span></span></span><small class="character-release">4.8 미출시</small>
     </a>
-<a class="character-tile" href="../../guides/hsr-ellen-joe/index.html" data-character data-search="엘렌 엘렌 엘렌 조 Ellen Joe 미출시 콜라보 비 오는 날엔 근무 배정 금지" data-name="엘렌" data-release-date="2026-12-23" data-element="ice" data-path="destruction" data-rarity="5" data-upcoming>
+<a class="character-tile" href="../../guides/hsr-ellen-joe/index.html" data-character data-search="엘렌 엘렌 엘렌 조 Ellen Joe 미출시 콜라보 비 오는 날엔 근무 배정 금지" data-name="엘렌" data-release-date="2026-12-23" data-element="ice" data-path="destruction" data-rarity="5" data-preview-version="4.8" data-upcoming>
       <img class="character-portrait" src="../../site/assets/hsr/characters/1514.png" alt="" loading="lazy" width="100" height="100"><span class="character-name">엘렌</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-ice.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>파멸</span></span></span></span><small class="character-release">4.8 미출시</small>
     </a>
 <a class="character-tile" href="../../guides/hsr-aha/index.html" data-character data-search="에이언즈★아하 에이언즈★아하 양자 환락 환락" data-name="에이언즈★아하" data-release-date="2026-11-11" data-element="quantum" data-path="elation" data-rarity="5">
@@ -768,6 +781,14 @@
         </div>
         <h3>엔드게임 파티 편성</h3>
         <p>2·3파티를 직접 짜거나 추천 편성에서 시작하세요.</p>
+        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../../tools/gacha/index.html?game=hsr">
+        <div class="doc-top">
+          <span class="eyebrow">모든 게임 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/items/770002.png" alt="" width="52" height="52" loading="lazy"></span>
+        </div>
+        <h3>통합 가챠 계산기</h3>
+        <p>보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.</p>
         <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
       </a></div></div>
     </section>
