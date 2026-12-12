@@ -36,16 +36,17 @@
     } catch { /* Search remains usable when static file history is restricted. */ }
   }
 
-  function restoreSelection() {
+  function restoreSelection(keepQuery = false) {
     let params;
     try { params = window.location?.href && new URL(window.location.href).searchParams; }
     catch { /* Browser history is not required for equipment search. */ }
     if (params) {
-      query.value = (params.get('q') || '').slice(0, 80);
+      if (!keepQuery) query.value = (params.get('q') || '').slice(0, 80);
       const requestedKind = params.get('kind');
       setKind(Object.hasOwn(categories, requestedKind) ? requestedKind : '');
       const item = visible.find(option => option.item.id === params.get('equipment'))?.item;
       if (selected !== item) show(item);
+      if (keepQuery) saveSelection();
     } else filter();
   }
 
@@ -154,6 +155,7 @@
     query.focus();
   });
   back.addEventListener('click', () => buttons.get(selected?.id)?.focus());
-  window.addEventListener?.('popstate', restoreSelection);
-  restoreSelection();
+  window.addEventListener?.('popstate', () => restoreSelection());
+  // Typing can precede the deferred script. Preserve the in-progress value and caret.
+  restoreSelection(Boolean(query.value));
 })();

@@ -18,6 +18,8 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 - 확정 예산에서는 보유분만 사용합니다. 예상 환급은 캐릭터 → 장비 순서로, 마지막 결제에 필요한 1회 또는 10연을 제외합니다. 낮은 등급은 대상 전체 수와 풀돌·미보유 수의 비율을 고정합니다. 지정 픽뚫 후보는 같은 캐릭터를 다시 얻을 때 돌파가 오릅니다. 픽업 표기 필터로 환급 후보를 줄이지 않습니다.
 - `?view=party`에서 `strategy`는 운용, `with`는 동시 편성할 ID들, `pq`는 검색어, `squad`는 선택한 조합입니다. 분류 원본은 실제 `teams[].id`를 한 번씩 참조합니다. 장비 색인과 편성은 같은 도감 원본에서 만듭니다. 새 에코는 이미지 목록의 코스트·화음과 모든 세팅을 대조합니다.
 - `games/<게임 ID>/endgame/index.html#<모드 ID>`에서 회차가 연결된 경우 일정의 ID를 그대로 씁니다. 진행 여부는 한국 시간 시작 포함·종료 제외로 판정합니다. 젠레스는 기존 보스 도감의 회차별 전투로 연결합니다. 예고·예상 회차에 미공개 정보나 확정 상태를 보충하지 않습니다.
+- 엔드 탭은 스크립트 실행 전에는 주소의 해시, 실행 후에는 선택한 탭을 따릅니다. `qa/game-extras.cjs`에서 스크립트를 지연시켜 첫 화면·키보드 전환·뒤로 가기를 검증합니다. 점수 계산은 `[data-eg-ready]`가 표시된 뒤 확인합니다.
+- 장비 역검색은 처음 로드하는 동안 입력한 값이 있으면 먼저 적용하고, 뒤로 가기와 앞으로 가기에서는 주소의 검색 조건을 복원합니다. `qa/game-extras.cjs`는 응답이 오기 전 검색어 입력과 새로 고침도 검사합니다.
 - 일정 픽업은 [일정 규칙](site/calendar.README.md)에 따라 5성·S급만 등록합니다. 스타레일 예고는 `site/content.json`과 `site/skill-guides/hsr.json`, `site/assets-manifest.json`을 함께 확인합니다. 새 운명의 길은 `site/character-filters.json`에도 등록하세요.
 - `node qa/registered-catalog.cjs`가 통합 도구·엔드 콘텐츠·에코·장비 검색 왕복 검사까지 호출합니다. 공개본은 `node qa/game-extras.cjs https://pasame.github.io/fluffy-archive/`로 확인합니다. 고정 회차와 예고 캐릭터가 교체되면 경계일·공개명·링크 검사도 갱신합니다.
 

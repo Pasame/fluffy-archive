@@ -1,5 +1,11 @@
 .endgame { max-width: 1060px; margin: 0 auto; padding-block: 18px 42px; word-break: keep-all; overflow-wrap: anywhere; }
 .endgame [hidden] { display: none; }
+/* Keep native hash navigation usable while the deferred script loads. */
+.endgame:not([data-eg-ready]) .eg-tracker { display: none; }
+@supports selector(:has(*)) {
+  .endgame:not([data-eg-ready]):has(.eg-panel:target) .eg-panel:not(:target),
+  .endgame:not([data-eg-ready]):not(:has(.eg-panel:target)) .eg-panel ~ .eg-panel { display: none; }
+}
 .endgame :where(h1,h2,h4,p,ul) { margin: 0; }
 .endgame :where(p,li) { line-height: 1.55; }
 .eg-heading, .eg-menu, .eg-lead, .eg-room h4, .eg-room h4 a, .eg-affinity,
