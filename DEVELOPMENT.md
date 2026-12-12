@@ -34,7 +34,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | --- | --- | --- |
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
 | 공통 도감 구성요소 | [카드·필터](site/character-catalog.cjs), [상세 머리글·섹션·장비 슬롯](site/character-guide.cjs), [목록·검색 복귀](site/catalog-navigation.js) | `node qa/game-catalog-atlas.cjs`로 [카드 정렬·목록 복귀·고정 편성 검사](qa/character-guides.cjs)를 실행합니다. |
-| 등록형 새 게임 도감 | [등록 스키마](site/registered-catalog.cjs), [가상 fixture](qa/fixtures/catalog/fixture.cjs) | `node --test site.registered-catalog.test.cjs`로 임시 루트에서 등록과 생성 결과를 검증합니다. |
+| 원신·이환·명조 캐릭터 도감 | [게임별 원본](site/game-catalogs), [이미지 목록](site/catalog-assets), [등록 스키마](site/registered-catalog.cjs) | `node --test site.registered-catalog.test.cjs`로 운영 도감과 임시 예제를 모두 확인합니다. |
 | 젠레스 개별 육성 페이지 | [자료 연결](site/zzz-agent-profile-data.cjs), [정적 페이지와 섹션](site/zzz-agent-profile.cjs), [장비 선택](site/zzz-agent-profile.js) | [육성·선택 테스트](site.zzz-agent-profile.test.cjs) · [여섯 화면 조합에서 실사용 경로 확인](qa/game-catalog-atlas.cjs) |
 | 젠레스 편성과 보스 | [자료 읽기](site/zzz-recommendation-data.cjs), [공용 편성 카드](site/zzz-recommendation-views.cjs), [개인 추천 분류](site/zzz-formation-catalog.cjs) | [편성 분류 검증](site.zzz-formation-catalog.test.cjs) · `node qa/formation-journeys.cjs [홈 URL]` |
 | 홈 리딤코드 | [코드·기한·출처](site/redeem-codes.json), [게임 선택·복사](site/redeem-codes.js), [스타일](site/redeem-codes.css) | [홈 생성 검증](site.test.cjs), `node qa/redeem-games.cjs`로 기본 한 게임·한 줄 배치·마감 시각·만료·복사 확인 |
@@ -85,15 +85,19 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 [공통 표](site/character-guide.cjs)는 권장·종결 두 열을 사용합니다. 스타레일은 `targetBuilds[].targetStats[]`의 `value`와 `final`, 젠레스와 등록형 도감은 `recommended`와 `final`을 씁니다. 발동점의 값과 조건은 `breakpoint`에, 전용 광추·돌파처럼 종결 열 전체에 적용되는 조건은 스타레일 `finalCondition`에 둡니다. [스타레일 계산 검증](site.stat-calculations.test.cjs)은 해당 전제에서 행동 횟수와 효과 상한을 다시 계산합니다.
 
+[세팅별 확인표](docs/stat-gaps.md)와 대조할 때는 캐릭터 ID, 세팅 ID, 스탯 이름, 권장 또는 종결 칸을 함께 봅니다. 새 수치를 넣으면 해당 사유와 개수를 갱신합니다. 젠레스의 전용 엔진·6번 디스크·세트 고정 수치는 `site.stat-calculations.test.cjs`에서 별도로 계산합니다.
+
 상세의 `profileReferences`는 URL별로 한 번만 출력하고 근거 범위를 함께 표시합니다. 장비 전용 원문은 원본에 보존하고, 공통 하단 링크는 [자료 출처](docs/sources.md)로 연결합니다. 출시 예고 광추의 그림과 버전은 [차기 광추](site/hsr-upcoming-assets.json)에 두고 출시 명단·장비 역검색과 구분합니다.
 
 ### 새 게임 도감 등록
 
 원신(`genshin`)·이환(`nte`)·명조(`wuwa`)의 캐릭터 도감은 `site/game-catalogs/<게임ID>.json`, 입문 가이드는 `site/content.json`에서 관리합니다. [등록 스키마](site/registered-catalog.cjs)와 [캐릭터 도감 작성 기준](docs/character-guides.md)에 따라 공식 플레이어블 예고부터 등록하고 날짜·분류·육성 자료는 확인되는 시점에 채웁니다. 분류 아이콘은 [원본 및 해시](site/catalog-facet-assets.json)에 등록합니다.
 
+초상·장비·스킬 등 새 그림은 `site/assets/<게임ID>/`에 보관하고 [게임별 이미지 기록](site/catalog-assets)에 원문과 해시를 남깁니다. `?weapon=<ID>#weapons`와 `?build=<ID>#equipment`는 장비 검색 결과, `?formation=<ID>`는 같은 편성의 동료 페이지에 사용합니다. 실제 섹션이 없는 예고 캐릭터에는 연결하지 않습니다.
+
 [fixture](qa/fixtures/catalog/fixture.cjs)는 명조 ID로 가상 데이터와 로컬 그림을 임시 루트에만 등록합니다. `node --test site.registered-catalog.test.cjs`는 검색·목록·상세·편성의 정적 출력과 잘못된 등록 거부를 검사합니다. 공개 자료나 운영 도감 데이터에 fixture를 넣지 않습니다.
 
-`node qa/registered-catalog.cjs`는 320·1280px 오프라인 브라우저에서 같은 예제로 장비 5부위, 공유 세팅·편성, 동료와 검색 결과 복귀를 확인합니다.
+`node qa/registered-catalog.cjs`는 임시 도감 왕복과 함께 운영 도감의 검색·모바일 장비 선택·편성 동료 이동 및 복귀를 확인합니다. 실제 명단 검사는 `node qa/catalog-rosters.cjs`에서도 320·390·1280px, 밝은 테마와 어두운 테마로 실행할 수 있습니다.
 
 ## 기능을 연결하는 기준
 

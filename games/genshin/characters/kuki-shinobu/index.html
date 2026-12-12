@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>쿠키 시노부 · Fluffy Archive</title>
+    <meta name="description" content="동료를 따라다니는 제액의 륜으로 HP를 회복시키고 풀 원핵을 만나면 만개를 일으킵니다.">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="쿠키 시노부 · Fluffy Archive">
+    <meta property="og:description" content="동료를 따라다니는 제액의 륜으로 HP를 회복시키고 풀 원핵을 만나면 만개를 일으킵니다.">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/genshin/characters/kuki-shinobu/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/genshin/portraits/kuki-shinobu.webp">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="쿠키 시노부 · Fluffy Archive">
+    <meta name="twitter:description" content="동료를 따라다니는 제액의 륜으로 HP를 회복시키고 풀 원핵을 만나면 만개를 일으킵니다.">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/genshin/portraits/kuki-shinobu.webp">
+    <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../../../" data-catalog-game="genshin">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const equipment = /^tools\/(hsr|zzz)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current !== 'search' && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...document.querySelectorAll('details')].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    document.querySelectorAll('details').forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible));
+    if (target) {
+      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=21d01df042b4">
+    <script src="../../../../site/app.js?v=5270421f591e" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../../../index.html#games" aria-current="page">게임</a>
+          <a href="../../../../index.html#tools">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="character-guide registered-character-guide">
+      <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 캐릭터 육성</a>
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/kuki-shinobu.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
+    <div class="profile-heading-copy">
+      <p class="eyebrow">캐릭터 육성</p>
+      <h1>쿠키 시노부</h1>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/electro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>번개</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/sword.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>한손검</span></span></span></span>
+
+      <p class="profile-release-date">출시일 <time datetime="2022-06-21">2022-06-21</time></p>
+      <p class="profile-role">동료를 따라다니는 제액의 륜으로 HP를 회복시키고 풀 원핵을 만나면 만개를 일으킵니다.</p>
+    </div>
+  </header>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#targets">목표 스탯</a><a href="#operations">특성 우선순위</a><a href="#parties">추천 파티</a></nav><article class="visual-article character-guide-sections">
+      <section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
+      <div class="weapon-grid" role="group" aria-label="추천 무기"><button type="button" class="weapon-choice" data-choice="weapon-0" data-choice-id="freedomsworn" aria-controls="weapon-0" aria-pressed="true"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11503.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">오래된 자유의 서약</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small></span>
+
+  </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="xiphosmoonlight" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11418.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">크시포스의 달빛</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
+
+  </span></span></button></div>
+      <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11503.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">오래된 자유의 서약</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small></span>
+
+  </span></span></h3><p>원소 반응으로 부적을 모아 파티의 공격력과 일반·강공격·낙하 공격 피해를 높입니다.</p>
+        </div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11418.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
+    <span class="weapon-name">크시포스의 달빛</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
+
+  </span></span></h3><p>원소 마스터리를 기반으로 자신과 파티원의 원소 충전 효율을 높입니다.</p>
+        </div></div></section><section class="visual-section" id="equipment"><h2>추천 성유물</h2><div class="filter-chips build-choices" role="group" aria-label="추천 성유물 세팅"><button type="button" data-build-choice="flowerofparadiselost" aria-controls="build-equipment-flowerofparadiselost build-target-flowerofparadiselost" aria-pressed="true">잃어버린 낙원의 꽃 4세트</button><button type="button" data-build-choice="gildeddreams" aria-controls="build-equipment-gildeddreams build-target-gildeddreams" aria-pressed="false">도금된 꿈 4세트</button></div><div id="build-equipment-flowerofparadiselost" data-build-panel="flowerofparadiselost"><h3 class="sr-only">잃어버린 낙원의 꽃 4세트</h3>
+      <p>개화·만개·발화·달 개화 반응을 직접 일으킬 때 반응 피해를 높입니다. 다섯 부위 중 한 곳은 다른 세트로 바꿔도 됩니다.</p>
+      <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 성유물 주옵션"><li data-registered-slot="flower">
+    <span class="profile-gear-slot-label">생명의 꽃</span>
+    <img src="../../../../site/assets/genshin/artifacts/15028-flower.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">월녀의 색채</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>HP</strong>
+  </li><li data-registered-slot="plume">
+    <span class="profile-gear-slot-label">죽음의 깃털</span>
+    <img src="../../../../site/assets/genshin/artifacts/15028-plume.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">시들어버린 연회</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력</strong>
+  </li><li data-registered-slot="sands">
+    <span class="profile-gear-slot-label">시간의 모래</span>
+    <img src="../../../../site/assets/genshin/artifacts/15028-sands.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">엉겨 붙은 찰나</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>원소 마스터리</strong>
+  </li><li data-registered-slot="goblet">
+    <span class="profile-gear-slot-label">공간의 성배</span>
+    <img src="../../../../site/assets/genshin/artifacts/15028-goblet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">비밀을 지키는 요술병</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>원소 마스터리</strong>
+  </li><li data-registered-slot="circlet">
+    <span class="profile-gear-slot-label">이성의 왕관</span>
+    <img src="../../../../site/assets/genshin/artifacts/15028-circlet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">자수정 화관 (자유 부위 예시)</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>원소 마스터리</strong>
+  </li></ul>
+      <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-registered-substat-priority>원소 마스터리 → HP% → 원소 충전 효율</p>
+
+  </div></div><div id="build-equipment-gildeddreams" data-build-panel="gildeddreams"><h3 class="sr-only">도금된 꿈 4세트</h3>
+      <p>원소 반응을 일으키면 같은 원소의 동료 수에 따라 공격력이, 다른 원소의 동료 수에 따라 원소 마스터리가 증가합니다. 다섯 부위 중 한 곳은 다른 세트로 바꿔도 됩니다.</p>
+      <ul class="profile-gear-slots" style="--gear-columns:5" role="list" aria-label="추천 성유물 주옵션"><li data-registered-slot="flower">
+    <span class="profile-gear-slot-label">생명의 꽃</span>
+    <img src="../../../../site/assets/genshin/artifacts/15026-flower.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">꿈속에 피어난 철의 꽃</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>HP</strong>
+  </li><li data-registered-slot="plume">
+    <span class="profile-gear-slot-label">죽음의 깃털</span>
+    <img src="../../../../site/assets/genshin/artifacts/15026-plume.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">심판의 날개</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>공격력</strong>
+  </li><li data-registered-slot="sands">
+    <span class="profile-gear-slot-label">시간의 모래</span>
+    <img src="../../../../site/assets/genshin/artifacts/15026-sands.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">가라앉은 세월</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>원소 마스터리</strong>
+  </li><li data-registered-slot="goblet">
+    <span class="profile-gear-slot-label">공간의 성배</span>
+    <img src="../../../../site/assets/genshin/artifacts/15026-goblet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">달콤한 마지막 연회</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>원소 마스터리</strong>
+  </li><li data-registered-slot="circlet">
+    <span class="profile-gear-slot-label">이성의 왕관</span>
+    <img src="../../../../site/assets/genshin/artifacts/15026-circlet.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">모래왕의 그림자 (자유 부위 예시)</small>
+    <span class="profile-gear-stat-label">주옵션</span>
+    <strong>원소 마스터리</strong>
+  </li></ul>
+      <div class="profile-substats">
+    <h3>공통 부옵션</h3>
+    <p data-registered-substat-priority>원소 마스터리 → HP% → 원소 충전 효율</p>
+
+  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="flowerofparadiselost" aria-controls="build-equipment-flowerofparadiselost build-target-flowerofparadiselost" aria-pressed="true">잃어버린 낙원의 꽃 4세트</button><button type="button" data-build-choice="gildeddreams" aria-controls="build-equipment-gildeddreams build-target-gildeddreams" aria-pressed="false">도금된 꿈 4세트</button></div><div id="build-target-flowerofparadiselost" data-build-panel="flowerofparadiselost">
+        <h3 class="sr-only">잃어버린 낙원의 꽃 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">잃어버린 낙원의 꽃 4세트 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-flowerofparadiselost-stat-ref-1" href="#build-flowerofparadiselost-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-flowerofparadiselost-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-flowerofparadiselost-stat-tooltip-1" role="tooltip">만개 딜러 · 시계, 성배, 왕관 모두 원소 마스터리 주옵션을 사용합니다.</span></span></span></th></tr></thead>
+    <tbody><tr id="build-flowerofparadiselost-stat-1"><th scope="row" id="build-flowerofparadiselost-stat-1-name">원소 마스터리</th><td id="build-flowerofparadiselost-stat-1-recommended" data-tier="권장"><span class="stat-annotated">750~900+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-flowerofparadiselost-stat-ref-2" href="#build-flowerofparadiselost-stat-note-2" aria-label="원소 마스터리 · 권장 각주 2" aria-describedby="build-flowerofparadiselost-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-flowerofparadiselost-stat-tooltip-2" role="tooltip">만개를 일으키는 시노부의 원소 마스터리입니다.</span></span></span></td><td id="build-flowerofparadiselost-stat-1-final" data-tier="종결">1,000</td></tr><tr id="build-flowerofparadiselost-stat-2"><th scope="row" id="build-flowerofparadiselost-stat-2-name">HP</th><td id="build-flowerofparadiselost-stat-2-recommended" data-tier="권장" class="stat-unlisted" aria-label="HP 권장 수치 미확인">—</td><td id="build-flowerofparadiselost-stat-2-final" data-tier="종결">27,000+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-flowerofparadiselost-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 만개 딜러 · 시계, 성배, 왕관 모두 원소 마스터리 주옵션을 사용합니다. <a href="#build-flowerofparadiselost-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li><li id="build-flowerofparadiselost-stat-note-2" tabindex="-1"><strong>원소 마스터리 · 권장</strong> 만개를 일으키는 시노부의 원소 마스터리입니다. <a href="#build-flowerofparadiselost-stat-ref-2" aria-label="원소 마스터리 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div><div id="build-target-gildeddreams" data-build-panel="gildeddreams">
+        <h3 class="sr-only">도금된 꿈 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">도금된 꿈 4세트 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-gildeddreams-stat-ref-1" href="#build-gildeddreams-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-gildeddreams-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-gildeddreams-stat-tooltip-1" role="tooltip">만개 딜러 · 시계, 성배, 왕관 모두 원소 마스터리 주옵션을 사용합니다.</span></span></span></th></tr></thead>
+    <tbody><tr id="build-gildeddreams-stat-1"><th scope="row" id="build-gildeddreams-stat-1-name">원소 마스터리</th><td id="build-gildeddreams-stat-1-recommended" data-tier="권장"><span class="stat-annotated">750~900+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-gildeddreams-stat-ref-2" href="#build-gildeddreams-stat-note-2" aria-label="원소 마스터리 · 권장 각주 2" aria-describedby="build-gildeddreams-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-gildeddreams-stat-tooltip-2" role="tooltip">만개를 일으키는 시노부의 원소 마스터리입니다.</span></span></span></td><td id="build-gildeddreams-stat-1-final" data-tier="종결">1,000</td></tr><tr id="build-gildeddreams-stat-2"><th scope="row" id="build-gildeddreams-stat-2-name">HP</th><td id="build-gildeddreams-stat-2-recommended" data-tier="권장" class="stat-unlisted" aria-label="HP 권장 수치 미확인">—</td><td id="build-gildeddreams-stat-2-final" data-tier="종결">27,000+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-gildeddreams-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 만개 딜러 · 시계, 성배, 왕관 모두 원소 마스터리 주옵션을 사용합니다. <a href="#build-gildeddreams-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li><li id="build-gildeddreams-stat-note-2" tabindex="-1"><strong>원소 마스터리 · 권장</strong> 만개를 일으키는 시노부의 원소 마스터리입니다. <a href="#build-gildeddreams-stat-ref-2" aria-label="원소 마스터리 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div></section><details open class="profile-operations" id="operations">
+    <summary>특성 우선순위</summary>
+    <div class="skill-guide"><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-shinobu-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소전투 스킬
+      <small>제액의 뇌초지륜</small></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-e-shinobu-01-hd.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소폭발
+      <small>교에 나루카미 카리야마 의식</small></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
+      <small>시노부류 비인참</small></span></li></ul></li></ol></div></div>
+  </details><section class="visual-section" id="parties"><h2>추천 파티</h2><div data-choice-group data-choice-param="formation"><div class="registered-team-choices" role="group" aria-label="추천 파티">
+      <button type="button" data-choice="team-0" data-choice-id="party-alhaitham" aria-controls="team-0" aria-pressed="true">
+          <span>알하이탐 · 나히다 만개</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/alhaitham.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/nahida.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-1" data-choice-id="party-yaoyao" aria-controls="team-1" aria-pressed="false">
+          <span>알하이탐 · 요요 만개</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/alhaitham.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/yaoyao.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button></div><article class="registered-team" data-registered-team="party-alhaitham" data-formation-scope="general" id="team-0" data-choice-panel>
+      <h3>알하이탐 · 나히다 만개</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="alhaitham"><a class="text-link" href="../../../../games/genshin/characters/alhaitham/index.html?formation=party-alhaitham" data-party-member="party-alhaitham:1:alhaitham"><img src="../../../../site/assets/genshin/portraits/alhaitham.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>알하이탐</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="nahida"><a class="text-link" href="../../../../games/genshin/characters/nahida/index.html?formation=party-alhaitham" data-party-member="party-alhaitham:2:nahida"><img src="../../../../site/assets/genshin/portraits/nahida.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>나히다</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-alhaitham" data-party-member="party-alhaitham:3:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="kuki-shinobu" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/kuki-shinobu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>쿠키 시노부</strong><small>현재 캐릭터</small></span><p>힐러</p></li></ol><p>행추의 검의 비와 알하이탐의 풀 공격으로 원핵을 만들고 시노부의 제액의 륜으로 만개를 일으킵니다.</p>
+      </article><article class="registered-team" data-registered-team="party-yaoyao" data-formation-scope="general" id="team-1" data-choice-panel>
+      <h3>알하이탐 · 요요 만개</h3>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="alhaitham"><a class="text-link" href="../../../../games/genshin/characters/alhaitham/index.html?formation=party-yaoyao" data-party-member="party-yaoyao:1:alhaitham"><img src="../../../../site/assets/genshin/portraits/alhaitham.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>알하이탐</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="yaoyao"><a class="text-link" href="../../../../games/genshin/characters/yaoyao/index.html?formation=party-yaoyao" data-party-member="party-yaoyao:2:yaoyao"><img src="../../../../site/assets/genshin/portraits/yaoyao.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>요요</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-yaoyao" data-party-member="party-yaoyao:3:xingqiu"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="kuki-shinobu" data-formation-current><span><img src="../../../../site/assets/genshin/portraits/kuki-shinobu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>쿠키 시노부</strong><small>현재 캐릭터</small></span><p>힐러</p></li></ol><p>요요로 치유와 풀 부착을 보조하고 알하이탐과 행추가 만든 원핵을 시노부의 제액의 륜으로 터뜨립니다.</p>
+      </article></div></section>
+      <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/kukishinobu.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://rheskosdl.tistory.com/entry/%EC%9B%90%EC%8B%A0-%E3%80%8C%EC%BF%A0%ED%82%A4-%EC%8B%9C%EB%85%B8%EB%B6%80%E3%80%8D-%EA%B0%84%EB%8B%A8-%EC%9A%94%EC%95%BD-%EA%B0%80%EC%9D%B4%EB%93%9C-%EC%9C%A1%EC%84%B1%EB%AC%B4%EA%B8%B0%EC%A1%B0%ED%95%A9%EC%9D%B4%EC%9E%98%ED%82%A4" target="_blank" rel="noopener noreferrer">쿠키 시노부 · 만개 권장 세팅 ↗</a><small>목표 스탯</small></li><li id="profile-source-4"><a href="https://foreverhan.tistory.com/1866" target="_blank" rel="noopener noreferrer">쿠키 시노부 · 장비별 종결 스펙 ↗</a><small>목표 스탯</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/kuki-shinobu/#build" target="_blank" rel="noopener noreferrer">특성 순서와 권장 옵션 ↗</a><small>특성 우선순위</small></li><li id="profile-source-6"><a href="https://genshin.build/ko/characters/alhaitham/#teams" target="_blank" rel="noopener noreferrer">알하이탐 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-7"><a href="https://genshin.build/ko/characters/yaoyao/#teams" target="_blank" rel="noopener noreferrer">요요 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

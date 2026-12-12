@@ -38,8 +38,10 @@ function compactEvent(event, featured, catalogs) {
   const items = featured || event.pickups;
   if (items?.length) {
     entry.pickups = items.map(pickup => {
-      let guideHref = catalogs?.get(event.game)?.entries.find(character =>
-        character.title === pickup.name && character.portrait === pickup.image)?.href;
+      const characterKey = pickup.characterId && `${event.game}-character-${pickup.characterId}`;
+      let guideHref = catalogs?.get(event.game)?.entries.find(character => characterKey
+        ? character.id === characterKey && [character.title, ...(character.searchAliases || [])].includes(pickup.name)
+        : character.title === pickup.name && character.portrait === pickup.image)?.href;
       if (event.game === 'hsr') guideHref = hsrGuideByImage.get(pickup.image);
       if (event.game === 'zzz' && zzzAgentIds.has(pickup.agentId)) guideHref = `games/zzz/agents/${pickup.agentId}/index.html`;
       return {

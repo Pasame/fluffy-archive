@@ -17,8 +17,8 @@ const { loadAgentProfiles, agentProfilePage, agentProfilePath } = require('./zzz
 const { loadCatalogAssets, catalogAssetPath } = require('./zzz-catalog-icons.cjs');
 const { loadRegisteredCatalogs } = require('./registered-catalog.cjs');
 const { calendarSection } = require('./calendar.cjs');
-const { equipmentPage } = require('./equipment.cjs');
-const { zzzEquipmentPage } = require('./zzz-equipment.cjs');
+const { equipmentPage, equipmentIndex } = require('./equipment.cjs');
+const { zzzEquipmentPage, zzzEquipmentIndex } = require('./zzz-equipment.cjs');
 const { teamPlannerPage } = require('./team-planner.cjs');
 
 const games = [
@@ -243,6 +243,20 @@ function buildArchive(root, art) {
     return tokens.join(' ');
   };
 
+  // Keep exact equipment searches on the same routes used by the reverse lookup tools.
+  const gearByGuide = new Map();
+  function indexEquipment({ items }, idPrefix) {
+    for (const { name, matches } of items) {
+      for (const { character, recommendations } of matches) {
+        const id = idPrefix + character;
+        if (!gearByGuide.has(id)) gearByGuide.set(id, []);
+        gearByGuide.get(id).push([name, recommendations[0].suffix]);
+      }
+    }
+  }
+  indexEquipment(equipmentIndex({ profiles, assets, docs, prefix: '' }), '');
+  indexEquipment(zzzEquipmentIndex({ roster: zzzRoster, agentProfiles, catalogAssets: zzzAssets, prefix: '' }), 'zzz-agent-');
+
   const card = (doc, prefix, searchable = false) => {
     const game = games.find(item => item.id === doc.game);
     const profile = profiles.find(item => item.id === doc.id);
@@ -278,8 +292,10 @@ function buildArchive(root, art) {
       ...sectionText,
       ...equipmentDetails,
     ]);
+    const gear = searchable ? doc.equipmentLinks || gearByGuide.get(doc.id) : null;
+    const gearAttribute = gear?.length ? ` data-search-gear="${escape(JSON.stringify(gear))}"` : '';
     const searchAttributes = searchable
-      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName || doc.title)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"`
+      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName || doc.title)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"${gearAttribute}`
       : '';
     const actionLabel = doc.kind === 'tool' ? '도구 열기' : '읽어보기';
     return `
@@ -451,7 +467,7 @@ ${toolAssets}  </head>
           <h1>복슬복슬호 자료실</h1>
           <form class="search-box" action="search/index.html" role="search">
             <label class="sr-only" for="home-search">가이드와 도구 검색</label>
-            <input id="home-search" type="search" name="q" placeholder="캐릭터, 파티, 도구 검색" maxlength="120">
+            <input id="home-search" type="search" name="q" placeholder="캐릭터, 장비, 파티, 도구 검색" maxlength="120">
             <button type="submit" aria-label="검색">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="10" cy="10" r="6"></circle>
@@ -499,7 +515,8 @@ ${toolAssets}  </head>
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
       description: hasAgents ? '젠레스 존 제로 에이전트 육성, 보스·방부 도감과 입문 가이드' : isStarRail
-        ? '붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기' : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
+        ? '붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기' : registered && !registered.previewsOnly
+          ? `${game.name} 캐릭터 도감, 추천 장비와 파티, 입문 가이드` : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
       pageStyles: hasAgents ? zzzCatalogStyles : '',
       catalogGame: game.id,
       canonicalPath: `games/${game.id}/index.html`,
@@ -795,7 +812,7 @@ ${toolAssets}  </head>
         <h2 class="sr-only">검색 결과</h2>
         <form class="search-box" role="search" data-search-form>
           <label class="sr-only" for="archive-query">자료 검색</label>
-          <input id="archive-query" name="q" type="search" placeholder="캐릭터, 파티, 도구 검색" maxlength="120" data-query>
+          <input id="archive-query" name="q" type="search" placeholder="캐릭터, 장비, 파티, 도구 검색" maxlength="120" data-query>
           <button type="submit">검색</button>
         </form>
         <div class="search-filters">

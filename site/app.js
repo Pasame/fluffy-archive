@@ -180,6 +180,7 @@
     const buttons = [...group.querySelectorAll('[data-choice]')];
     const panels = [...group.querySelectorAll('[data-choice-panel]')];
     const isPartyGroup = group.dataset?.partyGroup !== undefined;
+    const picker = group.dataset?.choiceParam === 'formation' && group.querySelector('[data-team-picker]');
     const locationKey = group.dataset?.choiceParam || (isPartyGroup ? 'party' : ['cone', 'relic'].find(kind => group.dataset?.[`${kind}Group`] !== undefined));
     const choiceId = button => button.dataset.choiceId || (isPartyGroup ? button.dataset.choice.slice('party-'.length) : button.dataset[`${locationKey}Id`]);
     let available = buttons;
@@ -209,6 +210,10 @@
     for (const button of buttons) button.addEventListener('click', () => {
       if (!available.includes(button)) return;
       showChoice(button);
+      if (picker) {
+        picker.open = false;
+        picker.querySelector('summary').focus();
+      }
       if (!locationKey) return;
       const params = new URLSearchParams(location.search);
       params.set(locationKey, choiceId(button));
@@ -218,7 +223,7 @@
     if (locationKey) {
       window.addEventListener('popstate', readChoiceLocation);
       readChoiceLocation();
-      if (locationKey === 'cone') group.dataset.choiceReady = 'true';
+      if (['cone', 'weapon', 'formation'].includes(locationKey)) group.dataset.choiceReady = 'true';
     }
   }
 
@@ -649,6 +654,9 @@
     text: normalize(entry.dataset.search),
     name: normalizeName(entry.dataset.searchName || ''),
     aliases: (entry.dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName),
+    gear: entry.dataset.searchGear && JSON.parse(entry.dataset.searchGear).map(([name, suffix]) => [normalizeName(name), suffix]),
+    originalHref: entry.dataset.searchGear && entry.getAttribute('href'),
+    gearMatch: '',
     compact: null,
     chosung: null,
     compactChosung: null,
@@ -672,7 +680,13 @@
     let count = 0;
     for (const item of indexedEntries) {
       const { entry, text } = item;
-      const matches = (!selectedGame || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && words.every(({ word, namePart }) => {
+      const gear = term && term !== item.name && !item.aliases.includes(term) && item.gear?.find(([name]) => name === term);
+      if (item.gear && item.gearMatch !== (gear?.[1] || '')) {
+        item.gearMatch = gear?.[1] || '';
+        entry.setAttribute('href', item.originalHref + item.gearMatch);
+        entry.querySelector('.doc-more').firstChild.textContent = gear ? '추천 장비 보기 ' : '읽어보기 ';
+      }
+      const matches = (!selectedGame || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && (gear || words.every(({ word, namePart }) => {
         if (text.includes(word)) return true;
         if (item.name && namePart && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, namePart))) return true;
         if (item.compact === null) item.compact = text.replace(/\s+/g, '');
@@ -684,11 +698,11 @@
           item.compactChosung = toChosung(item.compact);
         }
         return item.compactChosung.includes(word);
-      });
+      }));
       entry.hidden = !matches;
       if (matches) {
         count++;
-        let rank = 3;
+        let rank = gear ? 2 : 3;
         if (term && item.name) {
           if (item.name === term) rank = 0;
           else if (item.aliases.includes(term)) rank = 1;

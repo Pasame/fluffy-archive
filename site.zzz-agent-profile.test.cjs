@@ -235,7 +235,7 @@ test('목표 스탯 각주는 공통과 단계별 조건이 맞는 칸에만 나
   assert.match(speedPanel, /data-tier="종결"><span class="stat-annotated">4[\s\S]*?aria-label="스탯 A · 종결 각주 2"/);
   assert.match(speedPanel, /id="zzz-target-speed-stat-note-2" tabindex="-1"><strong>스탯 A · 종결<\/strong> 출처가 제시한 상한 <a href="#zzz-target-speed-stat-ref-2"/);
   assert.match(damagePanel, /<th scope="row"[^>]*><span class="stat-annotated">스탯 B[\s\S]*?출처가 명시한 공통 조건[\s\S]*?<\/th>/);
-  assert.match(damagePanel, /data-tier="권장">—<\/td><td [^>]*data-tier="종결"><span class="stat-annotated">3–4/);
+  assert.match(damagePanel, /data-tier="권장" class="stat-unlisted" aria-label="스탯 B 권장 수치 미확인">—<\/td><td [^>]*data-tier="종결"><span class="stat-annotated">3–4/);
   for (const panel of [speedPanel, damagePanel]) assert.doesNotMatch(panel, /준종결|목표 스탯 출처|href="#profile-source/);
   assert.equal((html.match(/href="https:\/\/example\.com\/build"/g) || []).length, 1);
   const footer = html.split('id="profile-source-list"')[1];
@@ -257,8 +257,8 @@ test('한 단계와 완전히 같은 공통 조건만 스탯명에서 반복하�
 test('출시 적용 범위와 계산 여부는 해당 값 옆에만 표시하고, 값 없는 세팅에서 있는 세팅으로 연결한다', () => {
   const books = require('./site/skill-guides/zzz.json');
   const profiles = loadAgentProfiles({ roster, docs });
-  const agentHtml = id => agentProfilePage({
-    agent: roster.agents.find(agent => agent.id === id), profile: profiles.get(id),
+  const agentHtml = (id, profile = profiles.get(id)) => agentProfilePage({
+    agent: roster.agents.find(agent => agent.id === id), profile,
     prefix: '../../../../', escape, skillBook: books,
   });
   const kafka = agentHtml('1651');
@@ -267,7 +267,14 @@ test('출시 적용 범위와 계산 여부는 해당 값 옆에만 표시하고
   assert.doesNotMatch(kafka, /data-tier="(권장|종결)"/);
   assert.match(kafka, /id="disc-preview"[\s\S]*?자유의 블루스[\s\S]*?달빛 기사의 칭송/);
   const ben = agentHtml('1121');
-  assert.match(ben, /href="\?disc=counter#setup">반격 피해 목표 스탯 보기/);
+  const shield = ben.slice(ben.indexOf('id="target-default"'), ben.indexOf('id="target-counter"'));
+  assert.match(shield, /방어력[\s\S]*?data-tier="권장"[^>]*>[^<]*(?:<[^>]+>)*2,?000/);
+  assert.doesNotMatch(shield, /1,400–2,600|목표 스탯 보기/);
+  const benProfile = profiles.get('1121');
+  const noShieldTargets = agentHtml('1121', {
+    ...benProfile, stats: benProfile.stats.filter(stat => stat.profileId === 'counter'),
+  });
+  assert.match(noShieldTargets, /href="\?disc=counter#setup">반격 피해 목표 스탯 보기/);
   assert.match(ben, /id="target-counter"[\s\S]*?1,400–2,600\+/);
   const lucy = agentHtml('1151');
   assert.doesNotMatch(lucy, /<summary>운영 자세히<\/summary>/);

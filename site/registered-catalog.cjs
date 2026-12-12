@@ -106,15 +106,21 @@ function statRows(value, where) {
     const { name, condition, notes, calculated } = object(row, at);
     if (Object.hasOwn(row, 'nearFinal')) invalid(at, '권장·종결만 입력하세요.');
     const tiers = Object.fromEntries(Object.keys(tierLabels).map(key => [key, text(row[key], `${at}.${key}`, true)]));
-    if (!Object.values(tiers).some(value => value && value !== '—')) invalid(at, '확인된 목표 수치가 필요합니다.');
+    const breakpoint = row.breakpoint === undefined ? null : {
+      value: text(object(row.breakpoint, at).value, `${at}.breakpoint.value`),
+      note: text(row.breakpoint.note, `${at}.breakpoint.note`),
+    };
+    if (!breakpoint && !Object.values(tiers).some(value => value && value !== '—')) invalid(at, '확인된 목표 수치가 필요합니다.');
     const details = notes === undefined ? {} : object(notes, at);
+    const inline = row.inlineConditions === undefined ? {} : object(row.inlineConditions, at);
     const computed = snippets(calculated, `${at}.calculated`);
-    for (const key of [...Object.keys(details), ...computed]) {
+    for (const key of [...Object.keys(details), ...Object.keys(inline), ...computed]) {
       if (!Object.hasOwn(tierLabels, key) || !tiers[key] || tiers[key] === '—') invalid(at, `목표 수치가 없는 단계 ${key}`);
     }
     return {
-      name: text(name, at), ...tiers, condition: text(condition, at, true),
+      name: text(name, at), ...tiers, breakpoint, condition: text(condition, at, true),
       notes: Object.fromEntries(Object.entries(details).map(([key, value]) => [key, text(value, at)])),
+      inlineConditions: Object.fromEntries(Object.entries(inline).map(([key, value]) => [key, text(value, at)])),
       calculated: computed, sources: references(row.sources, `${at}.sources`),
     };
   }), where, row => row.name);
@@ -160,6 +166,7 @@ function normalize(file, game, root) {
   const previewsOnly = records.every(record => record?.releaseStatus === 'upcoming');
   const image = readAsset(root);
   const labels = object(data.labels, `${where}.labels`);
+  const weaponName = text(labels.weaponName, `${where}.labels.weaponName`, true) || '무기';
   const guideSections = Object.fromEntries(Object.entries(sections).map(([key, section]) => [key,
     { ...section, label: text(labels[key], `${where}.labels.${key}`, true) || section.label },
   ]));
@@ -261,7 +268,7 @@ function normalize(file, game, root) {
   }), `${where}.teams`);
   unique(teams, `${where}.teams`, team =>
     JSON.stringify([team.scope, team.scope === 'scenario' ? team.condition : '', team.members.map(member => member.character.id).sort()]));
-  return { facets, roster, previewsOnly, byId, guideSections, icons, teams, costLabel: text(data.costLabel, where, true) || '코스트' };
+  return { facets, roster, previewsOnly, byId, guideSections, icons, teams, weaponName, costLabel: text(data.costLabel, where, true) || '코스트' };
 }
 
 function iconTag(source, prefix, escape, size, className = '') {
@@ -269,7 +276,7 @@ function iconTag(source, prefix, escape, size, className = '') {
 }
 
 function createCatalog(file, game, root) {
-  const { facets, roster, previewsOnly, byId, guideSections, icons, teams, costLabel } = normalize(file, game, root);
+  const { facets, roster, previewsOnly, byId, guideSections, icons, teams, weaponName, costLabel } = normalize(file, game, root);
   const catalogLabel = previewsOnly ? '출시 예정 캐릭터' : '캐릭터 육성';
   const stars = rank => !rank.icon && /^[1-5]성$/.test(rank.label) ? characterRarityStars(Number(rank.label[0])) : '';
   const classification = (character, prefix, escape) => {
@@ -288,11 +295,18 @@ function createCatalog(file, game, root) {
     id: `${game.id}-character-${character.id}`, game: game.id, kind: 'character',
     title: character.name, summary: character.summary, portrait: character.portrait, href: profilePath(game.id, character.id),
     searchAliases: character.aliases,
-    equipmentNames: [...new Set([...character.weapons.map(row => row.name),
-      ...character.builds.flatMap(row => [row.name, ...row.slots.map(slot => slot.name)])])],
+    equipmentLinks: [
+      ...character.weapons.map(weapon => [weapon.name, `?weapon=${weapon.id}#weapons`]),
+      ...character.builds.flatMap(build => [
+        build.name, ...build.name.split(' + ').flatMap(part => / \d세트$/.test(part) ? [part.replace(/ \d세트$/, '')] : []),
+        ...build.slots.map(slot => slot.name),
+      ].map(name => [name, `?build=${build.id}#equipment`])),
+    ],
     tags: [...new Set([...character.tags, ...Object.values(character.classification).filter(Boolean).map(row => row.label),
       ...(character.releaseStatus === 'upcoming' ? ['출시 예정', '미출시', character.releaseVersion].filter(Boolean) : [])])],
   }));
+
+  for (const entry of entries) entry.equipmentNames = [...new Set(entry.equipmentLinks.map(([name]) => name))];
 
   function hub({ prefix, escape, guideCards = [] }) {
     const guides = Array.isArray(guideCards) ? guideCards.join('') : guideCards;
@@ -329,37 +343,39 @@ function createCatalog(file, game, root) {
     sources.add(character.sources, '프로필');
     const equipment = guideSections.equipment;
     const stats = guideSections.stats;
+    const hasTargets = character.builds.some(build => build.targetStats.length);
     const buttonGroup = label => character.builds.length > 1
       ? `<div class="filter-chips build-choices" role="group" aria-label="${escape(label)} 세팅">${character.builds.map((build, index) =>
-        `<button type="button" data-build-choice="${build.id}" aria-controls="build-equipment-${build.id} build-target-${build.id}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>` : '';
+        `<button type="button" data-build-choice="${build.id}" aria-controls="build-equipment-${build.id}${hasTargets ? ` build-target-${build.id}` : ''}" aria-pressed="${index === 0}">${escape(build.name)}</button>`).join('')}</div>` : '';
     const weaponRows = character.weapons.map((weapon, index) => ({
       id: `weapon-${index}`, weapon,
       identity: weaponIdentity({ name: weapon.name, imageHtml: iconTag(weapon.image, prefix, escape, 64),
-        rankHtml: `<span>${escape(weapon.rank)}</span>`, kind: weapon.kind, refinement: weapon.refinement,
-        ownerLabel: weapon.ownerId ? `${byId.get(weapon.ownerId).name} 무기` : '공용 무기' }, escape),
+        rankHtml: stars({ label: weapon.rank }) || `<span class="weapon-grade">${escape(weapon.rank)}</span>`,
+        kind: weapon.kind, refinement: weapon.refinement,
+        ownerLabel: weapon.ownerId ? `${byId.get(weapon.ownerId).name} ${weaponName}` : '' }, escape),
     }));
     const weapons = weaponRows.length ? `<div data-choice-group data-choice-param="weapon">
       ${weaponRows.length > 1 ? `<div class="weapon-grid" role="group" aria-label="${escape(guideSections.weapons.label)}">${weaponRows.map(({ id, identity, weapon }, index) =>
         `<button type="button" class="weapon-choice" data-choice="${id}" data-choice-id="${weapon.id}" aria-controls="${id}" aria-pressed="${index === 0}">${identity}</button>`).join('')}</div>` : ''}
-      ${weaponRows.map(({ id, identity, weapon }, index) => `<div class="weapon-panel" id="${id}" data-choice-panel${index ? ' hidden' : ''}><h3>${identity}</h3><p>${escape(weapon.reason)}</p>
+      ${weaponRows.map(({ id, identity, weapon }) => `<div class="weapon-panel" id="${id}" data-choice-panel><h3>${identity}</h3><p>${escape(weapon.reason)}</p>
         ${weapon.detail && weapon.detail !== weapon.reason ? `<details class="equipment-reason"><summary>효과 자세히</summary><p>${escape(weapon.detail)}</p></details>` : ''}</div>`).join('')}</div>` : '';
     const equipmentPanels = character.builds.map(build =>
-      `<div id="build-equipment-${build.id}" data-build-panel="${build.id}"><h3>${escape(build.name)}</h3>
+      `<div id="build-equipment-${build.id}" data-build-panel="${build.id}"><h3${character.builds.length > 1 ? ' class="sr-only"' : ''}>${escape(build.name)}</h3>
       <p>${escape(build.reason)}${build.slots.some(slot => slot.cost !== undefined) ? ` <small>${escape(costLabel)} 합계 ${build.slots.reduce((sum, slot) => sum + (slot.cost ?? 0), 0)}</small>` : ''}</p>
-      <ul class="profile-gear-slots" role="list" aria-label="${escape(equipment.label)} 주옵션">${build.slots.map(slot =>
+      <ul class="profile-gear-slots" style="--gear-columns:${build.slots.length}" role="list" aria-label="${escape(equipment.label)} 주옵션">${build.slots.map(slot =>
         profileEquipmentSlot({ slotLabel: slot.label, mainStat: slot.mainStat, attrs: `data-registered-slot="${slot.id}"`,
           image: iconTag(slot.image, prefix, escape, 80) +
             `<small class="registered-slot-name">${escape(slot.name)}${slot.cost === undefined ? '' : ` · ${escape(costLabel)} ${slot.cost}`}</small>`,
         }, escape)).join('')}</ul>
       ${profileSubstats({ general: build.substats, slots: build.slots.map(slot => ({ ...slot, stats: slot.substats })).filter(slot => slot.stats.length),
         attrsPrefix: 'registered', separator: ' → ', escape })}</div>`).join('');
-    const statPanels = character.builds.map(build => {
+    const statPanels = hasTargets ? character.builds.map(build => {
       sources.add(build.targetStats.flatMap(row => row.sources), stats.label);
       return `<div id="build-target-${build.id}" data-build-panel="${build.id}">
         <h3 class="sr-only">${escape(build.name)} 목표 스탯</h3>
         ${build.targetStats.length ? targetTable({ rows: build.targetStats, caption: build.name, registered: true,
           prefix: `build-${build.id}-stat` }, escape) : '<p class="profile-guide-empty">확인된 목표 스탯이 없습니다.</p>'}</div>`;
-    }).join('');
+    }).join('') : '';
     if (character.skills) sources.add([...character.skills.sources,
       ...character.skills.skills.flatMap(skill => skill.maxSource ? [{ label: '만렙 추천 근거', url: skill.maxSource }] : []),
       ...[...new Set([...character.skills.skills, ...character.skills.flows.flatMap(flow => flow.steps)].map(item => item.icon))]
@@ -371,23 +387,31 @@ function createCatalog(file, game, root) {
       <p><strong>${escape(upgrade.name)}</strong>${upgrade.detail ? ` · ${escape(upgrade.detail)}` : ''}</p></details>`).join('');
     const relevant = teams.filter(team => team.members.some(({ character: member }) => member.id === character.id));
     for (const team of relevant) sources.add(team.sources, guideSections.teams.label);
-    const teamSelection = relevant.map((team, index) => `<article class="registered-team" data-registered-team="${team.id}" data-formation-scope="${team.scope}"${relevant.length > 1 ? ` id="team-${index}" data-choice-panel${index ? ' hidden' : ''}` : ''}>
+    const teamSelection = relevant.map((team, index) => `<article class="registered-team" data-registered-team="${team.id}" data-formation-scope="${team.scope}"${relevant.length > 1 ? ` id="team-${index}" data-choice-panel` : ''}>
       <h3>${escape(team.name)}${team.scope === 'scenario' ? ' <small>조건부 편성</small>' : ''}</h3>
       <ol class="registered-team-members" style="--registered-team-size:${team.members.length}">${team.members.map(({ character: member, role }, slot) => {
         const fixed = member.id === character.id;
         const identity = `${iconTag(member.portrait, prefix, escape, 64)}<strong>${escape(member.name)}</strong>`;
         return `<li data-registered-member="${member.id}"${fixed ? ' data-formation-current' : ''}>${fixed ? `<span>${identity}<small>현재 캐릭터</small></span>` :
-          `<a class="text-link" href="${escape(prefix + profilePath(game.id, member.id))}" data-party-member="${team.id}:${slot + 1}:${member.id}">${identity}<span class="sr-only"> 육성 보기</span></a>`}<p>${escape(role)}</p></li>`;
+          `<a class="text-link" href="${escape(prefix + profilePath(game.id, member.id))}?formation=${team.id}" data-party-member="${team.id}:${slot + 1}:${member.id}">${identity}<span class="sr-only"> 육성 보기</span></a>`}<p>${escape(role)}</p></li>`;
       }).join('')}</ol><p>${escape(team.reason)}</p>${team.condition ? `<p>${escape(team.condition)}</p>` : ''}
       </article>`).join('');
-    const teamHtml = relevant.length > 1 ? `<div data-choice-group data-choice-param="formation"><div class="filter-chips" role="group" aria-label="${escape(guideSections.teams.label)}">
-      ${relevant.map((team, index) => `<button type="button" data-choice="team-${index}" data-choice-id="${team.id}" aria-controls="team-${index}" aria-pressed="${index === 0}">${escape(team.name)}</button>`).join('')}</div>${teamSelection}</div>` : teamSelection;
+    const choices = relevant.length < 2 ? '' : `<div class="registered-team-choices" role="group" aria-label="${escape(guideSections.teams.label)}">
+      ${relevant.map((team, index) => {
+        const others = team.members.map(row => row.character).filter(member => member.id !== character.id);
+        return `<button type="button" data-choice="team-${index}" data-choice-id="${team.id}" aria-controls="team-${index}" aria-pressed="${index === 0}">
+          <span>${escape(team.name)}</span><span class="registered-companions">${others.map(member =>
+            iconTag(member.portrait, prefix, escape, 28)).join('')}</span></button>`;
+      }).join('')}</div>`;
+    const picker = relevant.length > 4 ? `<details data-team-picker>
+      <summary>편성 선택 <small>${relevant.length}개</small></summary>${choices}</details>` : choices;
+    const teamHtml = choices ? `<div data-choice-group data-choice-param="formation">${picker}${teamSelection}</div>` : teamSelection;
     const content = { weapons, equipment: equipmentPanels ? buttonGroup(equipment.label) + equipmentPanels : '',
       stats: statPanels ? buttonGroup(stats.label) + statPanels : '', operations,
       upgrades: upgrades ? `<div class="eidolon-list">${upgrades}</div>` : '', teams: teamHtml };
     const upcoming = character.releaseStatus === 'upcoming';
-    const visible = upcoming ? Object.fromEntries(Object.entries(guideSections).filter(([key]) => content[key])) : guideSections;
-    const nav = Object.keys(visible).length ? profileNavigation(visible) : '';
+    const visible = Object.fromEntries(Object.entries(guideSections).filter(([key]) => content[key]));
+    const nav = Object.keys(visible).length ? profileNavigation(visible, '', escape) : '';
     const facts = character.released
       ? `<p class="profile-release-date">${upcoming ? '출시 예정' : '출시일'} <time datetime="${character.released}">${character.released}</time></p>`
       : '<p class="profile-release-date">출시일 미정</p>';
@@ -398,13 +422,12 @@ function createCatalog(file, game, root) {
         role: character.role || character.summary, facts }, escape)}
       ${nav}<article class="visual-article character-guide-sections">
       ${Object.entries(visible).map(([key, section]) => key === 'operations'
-        ? profileOperations({ ...section, label: escape(section.label) }, content[key], '', Boolean(content[key]))
-        : `<section class="visual-section" id="${section.id}"><h2>${escape(section.label)}</h2>${content[key] || '<p class="profile-guide-empty">확인된 자료가 없습니다.</p>'}</section>`).join('')}
-      ${upcoming && Object.keys(visible).length > 0 && Object.keys(visible).length < Object.keys(guideSections).length ? '<p class="profile-stat-condition">나머지 육성 정보 공개 대기</p>' : ''}
+        ? profileOperations({ ...section, label: escape(section.label) }, content[key], '', true)
+        : `<section class="visual-section" id="${section.id}"><h2>${escape(section.label)}</h2>${content[key]}</section>`).join('')}
       ${sources.render()}</article></div>`;
   }
 
-  return { entries, hub, profiles: roster.map(character => ({
+  return { entries, hub, previewsOnly, profiles: roster.map(character => ({
     path: profilePath(game.id, character.id), title: character.name, description: character.summary,
     portrait: character.portrait, render: options => profile(character, options),
   })) };

@@ -196,7 +196,10 @@ for (const character of releasedRoster.characters) {
   assert.ok(profile.related.length, `${profile.id} links to a party or replacement role`);
 }
 const tierCases = [
-  ['hsr-xueyi', 'hybrid', '치명타 피해', '—', '120~140%+'],
+  ['hsr-xueyi', 'hybrid', '치명타 피해', '140%', '120~140%+'],
+  ['hsr-xueyi', 'hybrid', '치명타 확률', '—', '60~70%+'],
+  ['hsr-xueyi', 'break', '속도', '145', '145+'],
+  ['hsr-xueyi', 'break', '격파 특수효과', '200%', '200%+'],
   ['hsr-sunday', 'sync', '치명타 피해', '200%', '180~220%+'],
   ['hsr-march-7th', 'march-7th-shield', '방어력', '3000', '2800~3400+'],
   ['hsr-march-7th', 'march-7th-freeze', '방어력', '—', '1800~2200+'],
@@ -208,8 +211,14 @@ for (const [id, buildId, label, value, final] of tierCases) {
   assert.deepEqual([row.value, row.final], [value, final], `${id} ${buildId} ${label} 단계와 원문 범위`);
   assert.ok(build.sources.some(source => source.url.startsWith('https://')));
 }
-assert.ok(profiles.find(p => p.id === 'hsr-xueyi').targetBuilds.find(b => b.id === 'break')
-  .targetStats.every(row => row.final === '—'), '혼합 딜러의 치명타·격파 종결 범위를 슈퍼 격파에 적용하지 않는다');
+const xueyiBuilds = profiles.find(p => p.id === 'hsr-xueyi').targetBuilds;
+const xueyiBreak = xueyiBuilds.find(b => b.id === 'break');
+assert.ok(xueyiBreak.sources.some(source => source.url === 'https://riragamehub.com/gallery/hsr/character/xueyi/guide'));
+assert.ok(xueyiBreak.targetStats.every(row => row.notes.final.includes('치명타 확률 몸통') && row.notes.final.includes('공격력 구체')));
+assert.ok(xueyiBreak.targetStats.every(row => !row.label.includes('치명타') && row.final !== '100~150%'),
+  '혼합 딜러의 치명타·격파 종결 범위를 슈퍼 격파에 적용하지 않는다');
+assert.ok(xueyiBuilds.find(b => b.id === 'hybrid').sources.some(source =>
+  source.url === 'https://hsr-navigator.github.io/star-rail-builds/en/xueyi/'));
 
 const { createVisuals, categories, slots, substatsForSlot } = require('./site/visual.cjs');
 assert.deepEqual(substatsForSlot('속도', ['속도', '격파 특수효과']), ['격파 특수효과']);
@@ -435,7 +444,13 @@ for (const profile of profiles) {
     const panel = page.split(`id="build-target-${build.id}"`)[1]?.split('data-build-panel')[1];
     for (const tag of conditionTags[profile.id]?.[build.id] || []) assert.ok(panel.includes(tag), `${profile.id}/${build.id} exposes its setup condition`);
     const idPrefix = profile.targetBuilds ? `build-${build.id}-` : '';
-    let noteCount = 0;
+    const header = panel.split('<thead>')[1].split('</thead>')[0];
+    const headerCells = header.match(/<th scope="col"[^>]*>[\s\S]*?<\/th>/g);
+    let noteCount = (header.match(/data-stat-note/g) || []).length;
+    for (let i = 1; i <= noteCount; i++) {
+      assert.ok(header.includes(`href="#${idPrefix}stat-note-${i}"`));
+      assert.ok(page.includes(`href="#${idPrefix}stat-ref-${i}"`));
+    }
     for (const [index, stat] of build.targetStats.entries()) {
       for (const field of ['value', 'final']) assert.ok(stat[field]?.trim());
       assert.ok(!Object.hasOwn(stat, 'nearFinal') && !Object.hasOwn(stat.notes || {}, 'nearFinal'));
@@ -445,7 +460,19 @@ for (const profile of profiles) {
         assert.ok(stat.breakpoint?.value && stat.breakpoint.note);
         assert.ok(panel.includes('class="stat-trigger"') && panel.includes(stat.breakpoint.value));
         fields.push(['trigger', stat.breakpoint.note]);
-      } else fields.push(['value', stat.notes?.value], ['final', stat.notes?.final]);
+      } else {
+        for (const [column, key] of ['value', 'final'].entries()) {
+          const basis = stat.basis?.[key]?.replace(/^(세팅표|Prydwen|게임 내 효과) · /, '');
+          const details = [stat.notes?.[key], basis].filter(Boolean);
+          const heading = headerCells[column + 1];
+          const specific = details.filter(detail => !heading.includes(encodeHtml(detail)));
+          fields.push([key, specific.length > 0]);
+          for (const detail of specific) {
+            const rowId = `${idPrefix}stat-row-${index + 1}-${key}`;
+            assert.ok(panel.split(`id="${rowId}"`)[1].split('</td>')[0].includes(encodeHtml(detail)), rowId);
+          }
+        }
+      }
       for (const [key, text] of fields) {
         const cellId = `${idPrefix}stat-row-${index + 1}-${key}`;
         const cell = key === 'trigger' ? panel.match(/class="stat-trigger">([\s\S]*?)<\/td>/)[1] : page.match(new RegExp(`<t[hd][^>]*id="${cellId}"[^>]*>([\\s\\S]*?)</t[hd]>`))[1];

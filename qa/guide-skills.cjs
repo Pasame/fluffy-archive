@@ -109,10 +109,15 @@ async function verifyGuideSkills(page, address, activate, screenshot) {
   await page.goto(address('games/zzz/agents/1021/index.html?as=off#zzz-profile-operations'));
   assert.match(await page.locator('#zzz-profile-operations .operation-before').innerText(), /확인된 스킬만/);
   await page.goto(address('games/zzz/agents/1121/index.html#setup'));
-  const counter = page.getByRole('link', { name: '반격 피해 목표 스탯 보기' });
-  await Promise.all([page.waitForURL(await counter.evaluate(link => link.href)), activate(counter)]);
+  assert.match(await page.locator('#target-default').innerText(), /2,?000/);
+  await activate(page.locator('#setup [data-profile-stat-option="counter"]'));
+  await page.waitForFunction(() => new URL(location.href).searchParams.get('disc') === 'counter');
   assert.equal(new URL(page.url()).searchParams.get('disc'), 'counter');
   assert.match(await page.locator('#target-counter').innerText(), /1,400–2,600\+/);
+  assert.ok(await page.locator('#target-default').isHidden());
+  await activate(page.locator('#setup [data-profile-stat-option="default"]'));
+  assert.ok(await page.locator('#target-counter').isHidden());
+  assert.match(await page.locator('#target-default').innerText(), /2,?000/);
   await page.goto(address('games/zzz/agents/1651/index.html#setup'));
   assert.equal(await page.locator('#setup .calculated-stat').innerText(), '출시 전 자체 계산');
   await page.goto(address('guides/hsr-topaz/index.html?build=topaz-duke-duran#targets'));

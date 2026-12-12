@@ -38,6 +38,74 @@ test('원신·이환·명조는 분류별 원본과 대조한 아이콘을 카�
   }
 });
 
+test('출시 캐릭터별 초상·장비·스킬 원본과 해시가 일치하고 모든 기본 편성을 열 수 있다', () => {
+  for (const game of ['genshin', 'wuwa', 'nte']) {
+    const data = require(`./site/game-catalogs/${game}.json`);
+    const manifest = require(`./site/catalog-assets/${game}.json`);
+    assert.equal(manifest.game, game);
+    const files = new Set(), hashes = new Set();
+    for (const asset of manifest.assets) {
+      assert.ok(asset.path.startsWith(`site/assets/${game}/`) && !files.has(asset.path), asset.path);
+      assert.equal(new URL(asset.source).protocol, 'https:');
+      const digest = createHash('sha256').update(fs.readFileSync(path.join(__dirname, asset.path))).digest('hex');
+      assert.equal(asset.sha256, digest, asset.path);
+      assert.ok(!hashes.has(digest), `중복 파일은 같은 경로로 참조합니다. ${asset.path}`);
+      files.add(asset.path);
+      hashes.add(digest);
+    }
+    const released = data.characters.filter(p => p.releaseStatus !== 'upcoming');
+    const images = new Set();
+    const members = new Set(data.teams.flatMap(team => team.members.map(member => member.id)));
+    for (const person of released) {
+      const key = `${game} / ${person.name}`;
+      assert.ok(person.weapons.length && person.builds.length && person.skills.skills.length, key);
+      assert.ok(members.has(person.id), key);
+      images.add(person.portrait);
+      for (const option of person.weapons) images.add(option.image);
+      for (const build of person.builds) {
+        assert.equal(build.slots.length, data.slots.length, key);
+        for (const slot of build.slots) images.add(slot.image);
+        if (game === 'wuwa') {
+          assert.ok(build.slots.reduce((n, item) => n + item.cost, 0) <= 12, key);
+          assert.equal(new Set(build.slots.map(slot => slot.image)).size, build.slots.length, key);
+        }
+      }
+      const html = fs.readFileSync(path.join(__dirname, 'games', game, 'characters', person.id, 'index.html'), 'utf8');
+      assert.doesNotMatch(html, /\bundefined\b|\bNaN\b|준종결/);
+      assert.ok(html.includes(`data-registered-member="${person.id}" data-formation-current`), key);
+      assert.equal(html.includes('id="targets"'), person.builds.some(b => b.targetStats?.length), key);
+      for (const [, id] of html.matchAll(/aria-controls="([^"]+)"/g)) {
+        for (const part of id.split(/\s+/)) assert.ok(html.includes(`id="${part}"`), `${key} / ${part}`);
+      }
+    }
+    for (const icon of Object.values(data.icons)) images.add(icon.path);
+    assert.deepEqual(files, images, game);
+  }
+});
+
+test('세트 수를 생략한 이름으로도 단일 세트와 혼합 세트의 해당 세팅에 도착한다', () => {
+  const catalogs = loadRegisteredCatalogs(__dirname, games);
+  for (const game of ['genshin', 'wuwa']) {
+    const entries = catalogs.get(game).entries;
+    for (const person of require(`./site/game-catalogs/${game}.json`).characters) {
+      const entry = entries.find(item => item.id === `${game}-character-${person.id}`);
+      for (const build of person.builds || []) {
+        for (const part of build.name.split(' + ')) {
+          const name = part.replace(/ \d세트$/, '');
+          assert.ok(entry.equipmentLinks.some(([key, target]) => key === name &&
+            target === `?build=${build.id}#equipment`), `${person.name} / ${name}`);
+        }
+        const page = fs.readFileSync(path.join(__dirname, 'games', game, 'characters', person.id, 'index.html'), 'utf8');
+        for (const row of build.targetStats) {
+          for (const condition of Object.values(row.inlineConditions || {})) {
+            assert.ok(page.includes(`<small class="stat-value-context">${condition}</small>`));
+          }
+        }
+      }
+    }
+  }
+});
+
 test('등록 파일이 없으면 기존 허브와 섞지 않고 빈 Map을 반환한다', t => {
   const root = tempRoot(t);
   assert.deepEqual(loadRegisteredCatalogs(root, games), new Map());
@@ -120,8 +188,8 @@ test('가상 등록 3인에 게임별 분류·검색 항목과 동일 6섹션의
   const fixed = [...render.matchAll(/data-registered-member="test-needle" data-formation-current>([^\n]*?)<\/li>/g)];
   assert.equal(fixed.length, 2);
   assert.ok(fixed.every(match => !match[1].includes('href=')));
-  assert.match(render, /games\/wuwa\/characters\/test-echo\/index\.html" data-party-member="fixture-trio:2:test-echo"/);
-  assert.match(render, /games\/wuwa\/characters\/test-rest\/index\.html" data-party-member="fixture-phase:1:test-rest"/);
+  assert.match(render, /games\/wuwa\/characters\/test-echo\/index\.html\?formation=fixture-trio" data-party-member="fixture-trio:2:test-echo"/);
+  assert.match(render, /games\/wuwa\/characters\/test-rest\/index\.html\?formation=fixture-phase" data-party-member="fixture-phase:1:test-rest"/);
   assert.equal([...render.matchAll(/--registered-team-size:3/g)].length, 2);
   assert.match(render, /https:\/\/catalog-fixture\.example\/stats-damage/);
   assert.doesNotMatch(render, /https:\/\/catalog-fixture\.example\/(?:weapon|equipment)/);
@@ -129,6 +197,47 @@ test('가상 등록 3인에 게임별 분류·검색 항목과 동일 6섹션의
   assert.doesNotMatch(statsPanel, /피해 목표 근거|profile-reference-links/);
   assert.match(render.split('id="profile-source-list"')[1], /피해 목표 근거/);
   assert.doesNotMatch(render.match(/<section class="visual-section" id="equipment">([\s\S]+?)<\/section>/)[1], /피해 목표 근거/);
+});
+
+test('조건 한 개로 권장·종결을 채우지 않고 여러 스탯에 같은 조건이 붙으면 단계 제목에 한 번 표시한다', t => {
+  const root = tempRoot(t);
+  const data = makeCatalog();
+  const [first, second] = data.characters[0].builds;
+  const sources = first.targetStats[0].sources;
+  first.targetStats = [{ name: '발동점', breakpoint: { value: '50%', note: '발동 조건만 확인' }, sources }];
+  second.targetStats = ['체력', '방어'].map(name => ({
+    name, final: '100+', notes: { final: '비전투 상태' }, sources,
+  }));
+  installFixture(root, data);
+  const html = loadRegisteredCatalogs(root, games).get('wuwa').profiles[0].render({ prefix: '../../../../', escape });
+  const trigger = html.split('id="build-target-damage"')[1].split('</table>')[0];
+  assert.match(trigger, /class="stat-trigger"[\s\S]*?50%/);
+  assert.doesNotMatch(trigger, /data-tier=/);
+  const targets = html.split('id="build-target-rotation"')[1].split('</table>')[0];
+  assert.match(targets.split('</thead>')[0], /종결 공통 각주 1[\s\S]*비전투 상태/);
+  assert.equal((targets.match(/비전투 상태/g) || []).length, 1);
+  assert.equal((targets.match(/class="stat-unlisted"/g) || []).length, 2);
+});
+
+test('세팅만 확인된 캐릭터는 빈 목표 표나 잘못 연결된 장비 탭을 표시하지 않는다', t => {
+  const root = tempRoot(t);
+  const data = makeCatalog();
+  const lead = data.characters[0];
+  for (const build of lead.builds) delete build.targetStats;
+  data.labels.weaponName = '아크';
+  data.labels.weapons = '추천 아크';
+  delete lead.skills;
+  delete lead.upgrades;
+  data.teams = [];
+  installFixture(root, data);
+  const html = loadRegisteredCatalogs(root, games).get('wuwa').profiles[0].render({ prefix: '', escape });
+  assert.doesNotMatch(html, /id="targets"|href="#targets"|build-target-|profile-guide-empty|공용 무기/);
+  assert.match(html, /aria-controls="build-equipment-damage"/);
+  assert.match(html, /aria-label="추천 아크">아크<\/a>/);
+  assert.match(html, /나침 반주 아크/);
+  assert.match(html, /aria-label="5성">★★★★★/);
+  assert.match(html, /aria-label="4성">★★★★/);
+  assert.doesNotMatch(html, /data-choice-panel hidden/);
 });
 
 test('게임 규칙이 바뀌면 고정 3인·5부위를 사용하지 않고 등록된 인원과 장비 슬롯을 따른다', t => {
@@ -145,7 +254,9 @@ test('게임 규칙이 바뀌면 고정 3인·5부위를 사용하지 않고 등
   assert.equal([...first.matchAll(/data-registered-slot="[^"]+"/g)].length, 8);
   assert.match(first, /--registered-team-size:2/);
   assert.equal([...first.matchAll(/data-registered-member="[^"]+"/g)].length, 2);
-  assert.match(result.profiles[2].render({ prefix: '', escape }), /id="parties"><h2>추천 편성<\/h2><p class="profile-guide-empty">/);
+  const solo = result.profiles[2].render({ prefix: '', escape });
+  assert.doesNotMatch(solo, /id="parties"|href="#parties"|profile-guide-empty|class="profile-nav"/);
+  assert.match(solo, /id="profile-sources"/);
 });
 
 for (const [title, change, expected] of [
