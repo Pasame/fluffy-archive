@@ -31,12 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
@@ -101,7 +104,8 @@
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = fromSection === 'search' ? '← 검색 결과로'
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
@@ -109,7 +113,7 @@
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -163,10 +167,12 @@
 
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
-    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -218,9 +224,11 @@
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
-    ].find(visible));
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
     if (target) {
-      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -232,7 +240,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=7165185092f9"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -1006,9 +1014,11 @@ small.zzz-bangboo-inline-condition { display: block; }
 </style>
     <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
 
-    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
+<script src="../../../../site/party-collection.js?v=3b7823eecb64" defer></script>
+    <script src="../../../../site/app.js?v=09f2734c8cbf" defer></script>
+<script src="../../../../site/stat-saves.js?v=1b04168076b1" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
+<script src="../../../../site/stat-compare.js?v=8247d5a74c1b" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1030,11 +1040,11 @@ small.zzz-bangboo-inline-condition { display: block; }
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><article class="zzz-profile" data-zzz-agent-profile="1551">
+    <main id="main" tabindex="-1" data-stat-page="games/zzz/agents/1551/index.html"><article class="zzz-profile" data-zzz-agent-profile="1551">
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="../../../../games/zzz/index.html">← 에이전트 도감</a>
     <header class="profile-header zzz-profile-heading"><img class="profile-portrait" src="../../../../site/assets/zzz/agents/1551.webp" alt="" width="100" height="100" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow">캐릭터 육성</p>
+      <p class="eyebrow profile-owner">캐릭터 육성<button type="button" hidden data-owner-game="zzz" data-owner-id="1551" aria-label="피로이스 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>피로이스</h1>
       <span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="∞" aria-hidden="true"><img src="../../../../site/assets/zzz/ranks/4-infinity.webp" alt="" width="20" height="20" decoding="async"></span><span class="character-rank-label">전용 등급 (∞)</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="에테르" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/205.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>에테르</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>강공</span></span></span></span>
 
@@ -1320,7 +1330,7 @@ small.zzz-bangboo-inline-condition { display: block; }
 
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
-      <h2 id="heading-recommended-teams">추천 편성</h2>
+      <div class="guide-party-heading"><h2 id="heading-recommended-teams">추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/zzz-parties/index.html?member=1551" data-finder-link>내 파티 찾기 →</a></div>
       <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="14"><script type="application/json" data-zzz-formation-data>{"agent":"1551","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1551"],"entries":[{"id":"pyrois-ether","picks":["1351","1031"],"flexible":false},{"id":"pyrois-qingyi","picks":["1251","1031"],"flexible":false},{"id":"guide-1481-1491-1551","picks":["1481","1491"],"flexible":false},{"id":"guide-1031-1551-1621","picks":["1621","1031"],"flexible":false},{"id":"guide-1031-1391-1551","picks":["1391","1031"],"flexible":false,"transitions":[{"fromTeamId":"pyrois-ether","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1351","toAgentId":"1391"}]}]},{"id":"guide-1151-1391-1551","picks":["1391","1151"],"flexible":false,"transitions":[{"fromTeamId":"pyrois-ether","condition":"귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 루시가 강화 특수 스킬로 동료의 공격력을 올린다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1351","toAgentId":"1391"},{"slot":3,"fromAgentId":"1031","toAgentId":"1151"}]}]},{"id":"guide-1491-1551-1571","picks":["1571","1491"],"flexible":false,"transitions":[{"fromTeamId":"guide-1481-1491-1551","condition":"노르마의 창조물로 격파하고 그로기 중 콤보 스킬을 한 번 더 연결한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1571"}]}]},{"id":"guide-1491-1511-1551","picks":["1511","1491"],"flexible":false,"transitions":[{"fromTeamId":"guide-1481-1491-1551","condition":"에테르 이상 축적과 격파를 한 자리에 맡길 때 남궁우를 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1511"}]}]},{"id":"guide-1031-1481-1551","picks":["1481","1031"],"flexible":false,"transitions":[{"fromTeamId":"guide-1481-1491-1551","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1491","toAgentId":"1031"}]}]},{"id":"guide-1311-1551-1571","picks":["1571","1311"],"flexible":false,"transitions":[{"fromTeamId":"guide-1481-1491-1551","condition":"노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1571"},{"slot":3,"fromAgentId":"1491","toAgentId":"1311"}]}]},{"id":"guide-1141-1211-1551","picks":["1141","1211"],"flexible":false,"transitions":[{"fromTeamId":"guide-1481-1491-1551","condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 리나가 인형을 내보내 동료의 관통률을 높인다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1141"},{"slot":3,"fromAgentId":"1491","toAgentId":"1211"}]}]},{"id":"guide-1311-1551-1621","picks":["1621","1311"],"flexible":false,"transitions":[{"fromTeamId":"guide-1031-1551-1621","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1031","toAgentId":"1311"}]}]}]},{"id":"paired-damage","label":"복수 딜러 연계","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1551"],"entries":[{"id":"guide-1361-1461-1551","picks":["1461","1361"],"flexible":true}]},{"id":"double-support","label":"무격파 2지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1551"],"entries":[{"id":"guide-1031-1491-1551","picks":["1491","1031"],"flexible":true}]}],"teams":{"pyrois-ether":{"name":"피로이스 에테르 강공","members":["1551","1351","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"pyrois-qingyi":{"name":"피로이스와 청의","members":["1551","1251","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1481-1491-1551":{"name":"피로이스 그로기 집중","members":["1551","1481","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1031-1551-1621":{"name":"피로이스 오염·그로기","members":["1551","1621","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1031-1391-1551":{"name":"피로이스 대기 중 격파","members":["1551","1391","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1151-1391-1551":{"name":"피로이스 대기 중 격파","members":["1551","1391","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1491-1551-1571":{"name":"피로이스 그로기 집중","members":["1551","1571","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1491-1511-1551":{"name":"피로이스 그로기 집중","members":["1551","1511","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1031-1481-1551":{"name":"피로이스 그로기 집중","members":["1551","1481","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1551-1571":{"name":"피로이스 그로기 집중","members":["1551","1571","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1141-1211-1551":{"name":"피로이스 그로기 집중","members":["1551","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1311-1551-1621":{"name":"피로이스 오염·그로기","members":["1551","1621","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1361-1461-1551":{"name":"피로이스 시드 교대 강공","members":["1551","1461","1361"],"roleKinds":["damage","damage","stun"],"specialties":["강공","강공","격파"]},"guide-1031-1491-1551":{"name":"피로이스 이중 지원","members":["1551","1491","1031"],"roleKinds":["damage","support","support"],"specialties":["강공","지원","지원"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1151":{"name":"루시","portrait":"../../../../site/assets/zzz/agents/1151.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1461":{"name":"「시드」","portrait":"../../../../site/assets/zzz/agents/1461.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1511":{"name":"남궁우","portrait":"../../../../site/assets/zzz/agents/1511.webp"},"1551":{"name":"피로이스","portrait":"../../../../site/assets/zzz/agents/1551.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"},"1621":{"name":"록시·이프리타·프라이스","portrait":"../../../../site/assets/zzz/agents/1621.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="pyrois-ether">
       <header class="zzz-team-heading"><h4>피로이스 에테르 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="pyrois-ether" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54009/index.html?party=1551%2C1351%2C1031&amp;boos=54009%2C54003" data-zzz-bangboo-id="54009" data-zzz-bangboo-kind="tailored" aria-label="공명부 추천 방부 상세 · 이상 축적·집결 · 에테르 속성 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54009.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>공명부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">에테르 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1551">

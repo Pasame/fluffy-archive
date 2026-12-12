@@ -31,12 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
@@ -101,7 +104,8 @@
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = fromSection === 'search' ? '← 검색 결과로'
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
@@ -109,7 +113,7 @@
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -163,10 +167,12 @@
 
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
-    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -218,9 +224,11 @@
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
-    ].find(visible));
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
     if (target) {
-      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -232,12 +240,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=9b662b100d29">
+    <link rel="stylesheet" href="../../site/styles.css?v=7165185092f9">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=d9f496476435" defer></script>
+<script src="../../site/party-collection.js?v=3b7823eecb64" defer></script>
+    <script src="../../site/app.js?v=09f2734c8cbf" defer></script>
+<script src="../../site/stat-saves.js?v=1b04168076b1" defer></script>
 <script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-compare.js?v=91483aa0a75a" defer></script>
+<script src="../../site/stat-compare.js?v=8247d5a74c1b" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -259,11 +269,11 @@
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><div class="character-guide">
+    <main id="main" tabindex="-1" data-stat-page="guides/hsr-trailblazer-harmony/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 육성</a>
       <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256">
     <div class="profile-heading-copy">
-      <p class="eyebrow">캐릭터 육성</p>
+      <p class="eyebrow profile-owner">캐릭터 육성<button type="button" hidden data-owner-game="hsr" data-owner-id="8006" aria-label="개척자(화합) 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>개척자(화합)</h1>
       <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-imaginary.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>허수</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-harmony.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>화합</span></span></span></span>
 
@@ -517,7 +527,7 @@
           <p class="investment-note">보상으로 성혼 해금. 팀 격특 공유는 4단계, 스킬 강인성 감소는 6단계.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>첫 스킬 뒤 SP +1</span></summary><p>최고의 관중석</p></details><details><summary><span class="eidolon-number">2</span><span>전투 시작 에너지 회복효율 +25%</span></summary><p>3턴.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬·특성 +2</span></summary><p>해당 스킬과 대응 강화 스킬의 레벨을 올린다.</p></details><details><summary><span class="eidolon-number">4</span><span>동료 격특 +개척자 격특의 15%</span><span class="recommend-tag">추천</span></summary><p>비둘기를 감춘 모자</p></details><details><summary><span class="eidolon-number">5</span><span>필살기 +2 · 일반 공격 +1</span></summary><p>해당 스킬과 대응 강화 스킬의 레벨을 올린다.</p></details><details><summary><span class="eidolon-number">6</span><span>전투 스킬 타격 +2회</span><span class="recommend-tag">추천</span></summary><p>내일은 스포트라이트 아래서 휴식을</p></details></div></section>
-        <section class="visual-section" id="parties"><h2>이 캐릭터로 가능한 편성</h2><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><div class="party-grid"><a class="party-tile" href="../../guides/hsr-rappa-break/index.html?member=8006&amp;slot=1321" data-party="break" data-party-open>
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=8006" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><div class="party-grid"><a class="party-tile" href="../../guides/hsr-rappa-break/index.html?member=8006&amp;slot=1321" data-party="break" data-party-open>
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="라파" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/8006.png" alt="개척자(화합)" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
       <strong>라파</strong><span>달리아 대체 · 대체 후보 1명</span>
       <span class="pinned-party-roster">라파 · 개척자(화합) · 망귀인 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>

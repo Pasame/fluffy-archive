@@ -254,7 +254,16 @@ async function verifyGameAtlas(browser, home) {
         if (artwork.ranks && width === 320 && colorScheme === 'light') {
           const icons = page.locator('[data-agent] .character-classification img');
           assert.equal((await loadImages(icons)).length, roster.agents.length * 3 + roster.announced.length * 2);
-          assert.equal((await loadImages(page.locator('#catalog-agents fieldset button img'))).length, await page.locator('#catalog-agents fieldset button').count());
+          const controls = page.locator('#catalog-agents fieldset button');
+          const expand = page.locator('#catalog-agents legend button.facet-expand');
+          const options = page.locator('#catalog-agents [data-character-filter-row] button');
+          assert.equal(await controls.count(), await options.count() + await expand.count());
+          assert.ok(await expand.evaluateAll(buttons => buttons.every(b => {
+            const row = document.getElementById(b.getAttribute('aria-controls'));
+            return b.hasAttribute('aria-expanded') && row && row.scrollWidth > row.clientWidth;
+          })));
+          assert.equal((await loadImages(options.locator('img'))).length, await options.count());
+          assert.ok(await options.evaluateAll(buttons => buttons.every(b => b.querySelectorAll('img').length === 1)));
         }
         await screenshot('agent-list');
         assert.equal(await page.locator('[data-agent]').count(), roster.agents.length + roster.announced.length);

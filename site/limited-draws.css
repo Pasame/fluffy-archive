@@ -57,6 +57,26 @@
 .draw-grid { margin-block: 16px; column-gap: 30px; }
 .draw-grid h3 { font-size: 1rem; margin-bottom: 8px; }
 .draw-grid p, .draw-lanes + p { margin-block: 5px; }
+.draw-rewards { margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding-inline: clamp(10px, 2vw, 18px); }
+.draw-rewards summary { line-height: 1.5; }
+.draw-rewards output { display: block; margin: 8px 0; color: var(--accent); font-size: .9375rem; font-weight: 700; }
+.draw-rewards[open] [data-reward-summary] { display: none; }
+.draw-rewards .reward-switch { width: 100%; margin-block: 6px; color: var(--accent); line-height: 1.5; }
+.reward-list [data-linked-reward] { background: var(--pink); border-radius: 12px; }
+.reward-list { max-height: min(50dvh, 440px); overflow: auto; margin-bottom: 8px; padding-inline: 5px; scrollbar-width: thin; }
+.reward-list > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 10px; align-items: center; border-top: 1px solid var(--line); padding-block: 6px; font-size: .9375rem; }
+.reward-list label, .reward-amount { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.reward-list label { line-height: 1.45; font-weight: 600; cursor: pointer; }
+.reward-list label small { display: block; font-weight: 400; }
+.reward-list .reward-amount input { font-size: 1rem; min-height: 44px; width: 5rem; padding: 6px; border: 1px solid var(--field-border); background: var(--surface); border-radius: 10px; text-align: right; }
+.reward-list input[type=number]:disabled { color: var(--text); opacity: 1; background: transparent; border-color: transparent; appearance: textfield; }
+.reward-list input[type=number]:disabled::-webkit-inner-spin-button { appearance: none; }
+.reward-list > div > small { grid-column: 1/-1; text-align: right; color: var(--accent); }
+@media (max-width: 480px) {
+  .reward-list > div { font-size: .875rem; column-gap: 6px; }
+  .reward-amount { gap: 2px; }
+  .reward-list .reward-amount input { width: 4.25rem; padding: 4px; }
+}
 .draw-tool details details { padding: 4px 0; border-top: 1px solid var(--line); }
 .draw-tool details details[open] { padding-bottom: 14px; }
 .rank-presets { flex-wrap: wrap; margin: 8px 0; }

@@ -4,7 +4,7 @@ const { mindscape } = require('./zzz-mindscape.cjs');
 const { agentClassification } = require('./zzz-catalog-icons.cjs');
 const { skillGuide, zzzPotentialSwitch } = require('./skill-guide.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
-const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, sameOrder, targetTable } = require('./character-guide.cjs');
+const { partyFinderLink, guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, sameOrder, targetTable } = require('./character-guide.cjs');
 
 const sections = guideSections.zzz;
 const announcedIds = new Set(announced.filter(agent => typeof agent.id === 'string' && /^[a-z]+(?:-[a-z0-9]+)*$/.test(agent.id)).map(agent => agent.id));
@@ -185,7 +185,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 에이전트 도감</a>
     ${profileHeading({
-      name: agent.name,
+      name: agent.name, owner: !upcoming && { game: 'zzz', id: agent.id },
       portrait: `<img class="profile-portrait" src="${prefix}${escape(agent.portrait)}" alt="" width="100" height="100" decoding="async">`,
       classification: agentClassification(agent, { catalogAssets, prefix, escape, showRankLabel: true }),
       status: upcoming ? `<p class="zzz-profile-status">${agent.releaseVersion ? `${escape(agent.releaseVersion)} ` : ''}미출시</p>` : '',
@@ -206,7 +206,9 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
     ${Object.entries(visibleSections).map(([key, { id, label }]) => key === 'operations'
       ? profileOperations(sections.operations, operationContent, 'zzz-profile-operations', Boolean(visualGuide))
       : `<section class="zzz-profile-section" id="${id}" aria-labelledby="heading-${id}">
-      <h2 id="heading-${id}">${label}</h2>
+      ${key === 'teams' && teamHtml && !upcoming
+        ? `<div class="guide-party-heading"><h2 id="heading-${id}">${label}</h2>${partyFinderLink(prefix, 'zzz', agent.id)}</div>`
+        : `<h2 id="heading-${id}">${label}</h2>`}
       ${contents[key]}
     </section>`).join('')}
     ${upcoming && !announcementOnly && Object.keys(visibleSections).length < Object.keys(sections).length ? `<p class="profile-stat-condition">공개 대기 · ${Object.entries(sections).filter(([key]) => !available[key]).map(([, section]) => section.label).join(' · ')}</p>` : ''}

@@ -31,12 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
@@ -101,7 +104,8 @@
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = fromSection === 'search' ? '← 검색 결과로'
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
@@ -109,7 +113,7 @@
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -163,10 +167,12 @@
 
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
-    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -218,9 +224,11 @@
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
-    ].find(visible));
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
     if (target) {
-      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -232,9 +240,9 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../site/styles.css?v=9b662b100d29">
+    <link rel="stylesheet" href="../site/styles.css?v=7165185092f9">
 
-    <script src="../site/app.js?v=d9f496476435" defer></script>
+    <script src="../site/app.js?v=09f2734c8cbf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -288,7 +296,7 @@
     <option value="endgame">엔드 콘텐츠</option>
             </select></label>
         </div>
-        <p class="result-count" data-count role="status">자료 596개</p>
+        <p class="result-count" data-count role="status">자료 601개</p>
         <div class="doc-grid">
       <a class="doc-card" href="../guides/hsr-aha/index.html" data-entry data-game="hsr" data-kind="character" data-search-name="에이언즈★아하" data-search-aliases="" data-search="에이언즈★아하 육성 가이드 붕괴: 스타레일 HSR 붕스 캐릭터 양자 환락 「아하」가 처음 울리는 순간 슈룸 모험기 기본 세팅 꿈같은 유희 속 별을 밝히는 연극인 신의 순간의 조건별 대안 부러진 용골 사도 지정 → 원력 8pt 필살기 · 환락만상 3턴 동안 아군 승격 운영 주 딜러를 사도로 지정. 사도·자신의 행동과 웃음 40pt 달성으로 확보. 8pt에서 필살기, 승격은 3턴. 행적 순서 특성 전투 스킬 일반 공격. 승급 4단계 치유·실드 획득 먼저. 기초 속도 +12 팀 방어력 무시 16% 다른 단일 아군에게 사용 시 +10pt와 부여. 효과 1턴 재사용 대기. 환락도 +20% 후 적 받는 피해 +10% 2턴." data-search-gear="[[&quot;「아하」가 처음 울리는 순간&quot;,&quot;?cone=23065#cones&quot;],[&quot;꿈같은 유희 속 별을 밝히는 연극인&quot;,&quot;?build=elation-fast#relics&quot;],[&quot;슈룸 모험기&quot;,&quot;?cone=21064#cones&quot;],[&quot;신의 순간의 환락&quot;,&quot;?build=elation-fast#relics&quot;]]">
         <div class="doc-top">
@@ -1512,6 +1520,46 @@
         </div>
         <h3>명조 장비 역검색</h3>
         <p>무기·화음 이펙트·에코 → 추천 캐릭터</p>
+        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../tools/hsr-parties/index.html" data-entry data-game="hsr" data-kind="tool" data-search-name="붕괴: 스타레일 내 파티 찾기" data-search-aliases="" data-search="붕괴: 스타레일 내 파티 찾기 HSR 붕스 도구 보유 캐릭터 조합 한 명 부족 추천 편성 캐릭터로 가능한 편성과 명만 더 필요한 편성을 찾습니다.">
+        <div class="doc-top">
+          <span class="eyebrow">붕괴: 스타레일 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/games/hsr.jpg" alt="" width="52" height="52" loading="lazy"></span>
+        </div>
+        <h3>붕괴: 스타레일 내 파티 찾기</h3>
+        <p>보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.</p>
+        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../tools/zzz-parties/index.html" data-entry data-game="zzz" data-kind="tool" data-search-name="젠레스 존 제로 내 파티 찾기" data-search-aliases="" data-search="젠레스 존 제로 내 파티 찾기 ZZZ 젠존제 도구 보유 캐릭터 조합 한 명 부족 추천 편성 캐릭터로 가능한 편성과 명만 더 필요한 편성을 찾습니다.">
+        <div class="doc-top">
+          <span class="eyebrow">젠레스 존 제로 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/games/zzz.jpg" alt="" width="52" height="52" loading="lazy"></span>
+        </div>
+        <h3>젠레스 존 제로 내 파티 찾기</h3>
+        <p>보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.</p>
+        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../tools/genshin-parties/index.html" data-entry data-game="genshin" data-kind="tool" data-search-name="원신 내 파티 찾기" data-search-aliases="" data-search="원신 내 파티 찾기 GENSHIN 도구 보유 캐릭터 조합 한 명 부족 추천 편성 캐릭터로 가능한 편성과 명만 더 필요한 편성을 찾습니다.">
+        <div class="doc-top">
+          <span class="eyebrow">원신 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/games/genshin.jpg" alt="" width="52" height="52" loading="lazy"></span>
+        </div>
+        <h3>원신 내 파티 찾기</h3>
+        <p>보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.</p>
+        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../tools/nte-parties/index.html" data-entry data-game="nte" data-kind="tool" data-search-name="이환 내 파티 찾기" data-search-aliases="" data-search="이환 내 파티 찾기 NTE 도구 보유 캐릭터 조합 한 명 부족 추천 편성 캐릭터로 가능한 편성과 명만 더 필요한 편성을 찾습니다.">
+        <div class="doc-top">
+          <span class="eyebrow">이환 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/games/nte.jpg" alt="" width="52" height="52" loading="lazy"></span>
+        </div>
+        <h3>이환 내 파티 찾기</h3>
+        <p>보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.</p>
+        <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="doc-card" href="../tools/wuwa-parties/index.html" data-entry data-game="wuwa" data-kind="tool" data-search-name="명조 내 파티 찾기" data-search-aliases="" data-search="명조 내 파티 찾기 WUWA 도구 보유 캐릭터 조합 한 명 부족 추천 편성 캐릭터로 가능한 편성과 명만 더 필요한 편성을 찾습니다.">
+        <div class="doc-top">
+          <span class="eyebrow">명조 · 도구</span><span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../site/assets/games/wuwa.jpg" alt="" width="52" height="52" loading="lazy"></span>
+        </div>
+        <h3>명조 내 파티 찾기</h3>
+        <p>보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.</p>
         <span class="doc-more">도구 열기 <span aria-hidden="true">↗</span></span>
       </a>
       <a class="doc-card" href="../tools/gacha/index.html" data-entry data-game="all" data-kind="tool" data-search-name="통합 가챠 계산기" data-search-aliases="" data-search="통합 가챠 계산기 모든 게임 도구 뽑기 워프 기원 튜닝 천장 반천 확천 픽뚫 개막 페이백 판별 탄환 추리 붕괴: 스타레일 HSR 붕스 젠레스 존 제로 ZZZ 젠존제 원신 GENSHIN 이환 NTE 명조 WUWA 실버 팰리스 Silver Palace 실팰 보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.">

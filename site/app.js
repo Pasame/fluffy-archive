@@ -22,6 +22,10 @@
     return hasChosung(normalizedQuery) && toChosung(normalizedTarget).includes(normalizedQuery);
   }
 
+  if (document.querySelector('[data-party-finder]') && window.ArchivePartyCollection) {
+    Object.assign(window.ArchivePartyCollection, { normalizeName, matchesQueryText });
+  }
+
   const themeToggle = document.querySelector('[data-theme-toggle]');
   if (themeToggle) {
     const THEME_KEY = 'fluffy-theme';
@@ -106,7 +110,8 @@
       delete note.dataset.active;
     });
     for (const event of ['pointerenter', 'focusin']) {
-      note.addEventListener(event, () => {
+      note.addEventListener(event, interaction => {
+        if (interaction?.pointerType === 'touch') return;
         for (const other of statNotes) delete other.dataset.active;
         delete note.dataset.dismissed;
         note.dataset.active = 'true';
@@ -579,16 +584,53 @@
     }
     for (const row of filterRows) {
       row.addEventListener('focusin', event => revealFilter(row, event.target.closest('button')));
+      const legend = row.parentElement?.querySelector('legend');
+      if (!legend || !window.ResizeObserver) continue;
+      const title = legend.textContent;
+      const plain = document.createElement('span');
+      const toggle = document.createElement('button');
+      plain.textContent = toggle.textContent = title;
+      toggle.type = 'button';
+      toggle.className = 'facet-expand';
+      const key = row.dataset.characterFilterRow;
+      row.id = 'facet-options-' + key;
+      toggle.setAttribute('aria-controls', row.id);
+      legend.replaceChildren(plain);
+      function expand(open) {
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', title + ' 필터 ' + (open ? '접기' : '펼치기'));
+        row.classList.toggle('show-options', open);
+        if (open) row.scrollLeft = 0;
+        else revealFilter(row, row.querySelector('[aria-pressed=true]'));
+      }
+      expand(history.state?.catalogFilters?.[key] === true);
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        expand(open);
+        try {
+          history.replaceState({ ...history.state, catalogFilters: { ...history.state?.catalogFilters, [key]: open } }, '');
+        } catch { /* file URLs may restrict history */ }
+      });
+      new ResizeObserver(() => {
+        const expanded = row.classList.contains('show-options');
+        const canExpand = matchMedia('(max-width: 600px)').matches && (expanded || row.scrollWidth > row.clientWidth);
+        const label = canExpand ? toggle : plain;
+        if (legend.firstChild !== label) legend.replaceChildren(label);
+        if (!expanded) revealFilter(row, row.querySelector('[aria-pressed=true]'));
+      }).observe(row);
     }
 
-    function readCatalogLocation() {
+    function readCatalogLocation(initial = false) {
+      // Inputs can already be in use while deferred scripts are still loading.
+      const typedName = initial === true && search?.value;
+      const typedParty = initial === true && partySearch?.value;
       const previous = [view, selectedElement, selectedPath, selectedRarity];
       const params = new URLSearchParams(location.search);
       view = views.some(button => button.dataset.view === params.get('view')) ? params.get('view') : gameCatalog.dataset.defaultKind;
       category = categories.some(button => button.dataset.category === params.get('category')) ? params.get('category') : categories[0]?.dataset.category;
-      if (search) search.value = (params.get('q') || '').slice(0, 80);
+      if (search) search.value = (typedName || params.get('q') || '').slice(0, 80);
       squad?.read(params);
-      if (partySearch) partySearch.value = (params.get('pq') || '').slice(0, 80);
+      if (partySearch) partySearch.value = (typedParty || params.get('pq') || '').slice(0, 80);
       selectedElement = elementGroups.get(params.get('element')) || '';
       selectedPath = pathButtons.some(button => button.dataset.characterPath === params.get('path')) ? params.get('path') : '';
       selectedRarity = rarityGroups.get(params.get('rarity')) || '';
@@ -600,7 +642,7 @@
       if (upcomingSwitch) upcomingSwitch.checked = params.get('upcoming') !== '0';
       const requestedSort = params.get('sort');
       selectedSort = sortChoices.includes(requestedSort) ? requestedSort : defaultSort;
-      renderCatalog();
+      renderCatalog(Boolean(typedName || typedParty));
       if ([view, selectedElement, selectedPath, selectedRarity].some((value, index) => value !== previous[index])) revealSelectedFilters();
     }
     for (const button of views) button.addEventListener('click', () => {
@@ -644,7 +686,7 @@
       search.focus();
     });
     window.addEventListener('popstate', readCatalogLocation);
-    readCatalogLocation();
+    readCatalogLocation(true);
   }
 
   const catalog = document.querySelector('[data-catalog]');
@@ -670,11 +712,11 @@
   const grid = catalog.querySelector('.doc-grid');
   let renderedOrder = entries;
 
-  function readLocation() {
+  function readLocation(initial = false) {
     const params = new URLSearchParams(location.search);
-    if (query) query.value = (params.get('q') || '').slice(0, 120);
-    if (game) { game.value = params.get('game') || ''; if (game.selectedIndex < 0) game.value = ''; }
-    if (type) { type.value = params.get('kind') || ''; if (type.selectedIndex < 0) type.value = ''; }
+    if (query) query.value = (initial && query.value || params.get('q') || '').slice(0, 120);
+    if (game) { game.value = initial && game.value || params.get('game') || ''; if (game.selectedIndex < 0) game.value = ''; }
+    if (type) { type.value = initial && type.value || params.get('kind') || ''; if (type.selectedIndex < 0) type.value = ''; }
   }
   function update(writeLocation = false) {
     const normalized = normalize(query?.value || '');
@@ -748,6 +790,7 @@
   });
   catalog.querySelector('[data-clear]')?.addEventListener('click', () => { query.value = ''; game.value = ''; type.value = ''; update(true); query.focus(); });
   window.addEventListener('popstate', () => { readLocation(); update(); });
-  readLocation();
-  update();
+  const earlySearch = Boolean(query?.value || game?.value || type?.value);
+  readLocation(true);
+  update(earlySearch);
 })();

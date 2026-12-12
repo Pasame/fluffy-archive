@@ -141,6 +141,7 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
       await page.evaluate(ref => { location.hash = ref; }, footnote);
       await page.locator('#' + footnote).waitFor({ state: 'visible' });
       await input.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('.stat-tooltip:visible').count(), 0, '각주 복귀 때 다음 버튼을 가리지 않음');
       await open();
       assert.equal(await input.inputValue(), '2900');
       await activate(page.locator('[data-profile-stat-option=burn]:visible').first());

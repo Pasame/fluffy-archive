@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>원신 내 파티 찾기 · Fluffy Archive</title>
+    <meta name="description" content="보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="원신 내 파티 찾기 · Fluffy Archive">
+    <meta property="og:description" content="보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/tools/genshin-parties/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/genshin.jpg">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="원신 내 파티 찾기 · Fluffy Archive">
+    <meta name="twitter:description" content="보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/genshin.jpg">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../" data-catalog-game="genshin">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
+    if (target) {
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=7165185092f9">
+
+<script src="../../site/party-collection.js?v=3b7823eecb64" defer></script>
+    <script src="../../site/app.js?v=09f2734c8cbf" defer></script>
+    <link rel="stylesheet" href="../../site/my-parties.css?v=80d9b4e4a481">
+    <script src="../../site/my-parties.js?v=ecdd727baf80" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games">게임</a>
+          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="finder" data-party-finder="genshin" data-base="../../">
+    <header class="finder-title">
+      <h1>내 파티 찾기</h1>
+      <a class="text-link" data-catalog-return href="../../games/genshin/index.html">← 원신 자료실</a>
+    </header>
+    <nav class="finder-games" aria-label="파티 찾기 게임 선택"><a href="../../tools/hsr-parties/index.html" aria-label="붕괴: 스타레일">
+        <img src="../../site/assets/games/hsr.jpg" alt="" width="30" height="30">붕스</a><a href="../../tools/zzz-parties/index.html" aria-label="젠레스 존 제로">
+        <img src="../../site/assets/games/zzz.jpg" alt="" width="30" height="30">젠존제</a><a href="../../tools/genshin-parties/index.html" aria-current="page" aria-label="원신">
+        <img src="../../site/assets/games/genshin.jpg" alt="" width="30" height="30">원신</a><a href="../../tools/nte-parties/index.html" aria-label="이환">
+        <img src="../../site/assets/games/nte.jpg" alt="" width="30" height="30">이환</a><a href="../../tools/wuwa-parties/index.html" aria-label="명조">
+        <img src="../../site/assets/games/wuwa.jpg" alt="" width="30" height="30">명조</a></nav>
+    <noscript>파티를 찾으려면 자바스크립트를 켜 주세요.</noscript>
+    <div class="finder-columns">
+      <details class="finder-pick" data-owned-picker open>
+        <summary>보유 캐릭터 <strong data-owned-count>0 / 129</strong></summary>
+        <div class="finder-pick-body">
+          <label class="finder-search"><span class="sr-only">캐릭터 이름 또는 초성 검색</span>
+            <input type="search" data-owned-search autocomplete="off" placeholder="이름 또는 초성 검색" maxlength="80"></label>
+          <div class="finder-actions">
+            <button type="button" data-owned-only aria-pressed="false">보유만</button>
+            <button type="button" data-owned-low>+ 4성 전체</button>
+            <button type="button" data-owned-reset aria-label="현재 게임의 보유 선택 모두 해제">선택 해제</button>
+          </div>
+          <span class="sr-only" id="picker-keys">방향키로 이동하고 스페이스로 선택하세요.</span>
+          <div class="finder-grid" role="group" aria-label="보유한 캐릭터 선택" aria-describedby="picker-keys" tabindex="-1"><button type="button" data-own-id="mitya" data-search="미탸|Mitya|규칙 파괴자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/mitya.webp" alt="" width="52" height="52" loading="lazy"><span>미탸</span></button><button type="button" data-own-id="valeriy" data-search="발레리|Valeriy|천둥 요새" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/valeriy.webp" alt="" width="52" height="52" loading="lazy"><span>발레리</span></button><button type="button" data-own-id="vesna" data-search="베스나|Vesna|눈꽃 연회의 검" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/vesna.webp" alt="" width="52" height="52" loading="lazy"><span>베스나</span></button><button type="button" data-own-id="vodyanitsa" data-search="보댜니차|Vodyanitsa|깊은 호수의 노래" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/vodyanitsa.webp" alt="" width="52" height="52" loading="lazy"><span>보댜니차</span></button><button type="button" data-own-id="alyosha" data-search="알료샤|Alyosha|섬광의 추적자" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/alyosha.webp" alt="" width="52" height="52" loading="lazy"><span>알료샤</span></button><button type="button" data-own-id="traveler-cryo" data-search="여행자(얼음)|Traveler (Cryo)|Aether|Lumine|아이테르|루미네|얼음행자|얼음 여행자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/traveler.webp" alt="" width="52" height="52" loading="lazy"><span>여행자(얼음)</span></button><button type="button" data-own-id="odette" data-search="오데트|Odette|백조의 춤" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/odette.webp" alt="" width="52" height="52" loading="lazy"><span>오데트</span></button><button type="button" data-own-id="sandrone" data-search="산드로네|Sandrone|물에 비친 연산식" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/sandrone.webp" alt="" width="52" height="52" loading="lazy"><span>산드로네</span></button><button type="button" data-own-id="lohen" data-search="로엔|Lohen|서늘한 화살촉" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/lohen.webp" alt="" width="52" height="52" loading="lazy"><span>로엔</span></button><button type="button" data-own-id="nicole" data-search="니콜|Nicole|마음의 소리" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/nicole.webp" alt="" width="52" height="52" loading="lazy"><span>니콜</span></button><button type="button" data-own-id="prune" data-search="프루네|Prune|돌아온 동심" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/prune.webp" alt="" width="52" height="52" loading="lazy"><span>프루네</span></button><button type="button" data-own-id="linnea" data-search="린네아|Linnea|신비한 박물학자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/linnea.webp" alt="" width="52" height="52" loading="lazy"><span>린네아</span></button><button type="button" data-own-id="varka" data-search="바르카|Varka|북풍 기사" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/varka.webp" alt="" width="52" height="52" loading="lazy"><span>바르카</span></button><button type="button" data-own-id="illuga" data-search="일루가|Illuga|악몽을 불태우는 심지" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/illuga.webp" alt="" width="52" height="52" loading="lazy"><span>일루가</span></button><button type="button" data-own-id="zibai" data-search="자백|Zibai|샘물에 숨은 세월" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/zibai.webp" alt="" width="52" height="52" loading="lazy"><span>자백</span></button><button type="button" data-own-id="columbina" data-search="콜롬비나|Columbina|돌아온 공월" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/columbina.webp" alt="" width="52" height="52" loading="lazy"><span>콜롬비나</span></button><button type="button" data-own-id="durin" data-search="두린|Durin|「꺼지지 않는 불」" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/durin.webp" alt="" width="52" height="52" loading="lazy"><span>두린</span></button><button type="button" data-own-id="jahoda" data-search="야호다|Jahoda|바람을 묶는 그림자" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/jahoda.webp" alt="" width="52" height="52" loading="lazy"><span>야호다</span></button><button type="button" data-own-id="nefer" data-search="네페르|Nefer|모래의 비밀" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/nefer.webp" alt="" width="52" height="52" loading="lazy"><span>네페르</span></button><button type="button" data-own-id="flins" data-search="플린스|Flins|등불의 그림자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/flins.webp" alt="" width="52" height="52" loading="lazy"><span>플린스</span></button><button type="button" data-own-id="lauma" data-search="라우마|Lauma|달에게 바치는 찬가" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/lauma.webp" alt="" width="52" height="52" loading="lazy"><span>라우마</span></button><button type="button" data-own-id="aino" data-search="아이노|Aino|쾅쾅 발명가" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/aino.webp" alt="" width="52" height="52" loading="lazy"><span>아이노</span></button><button type="button" data-own-id="ineffa" data-search="이네파|Ineffa|쾅쾅 번개파" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/ineffa.webp" alt="" width="52" height="52" loading="lazy"><span>이네파</span></button><button type="button" data-own-id="dahlia" data-search="달리아|Dahlia|찬송의 기도" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/dahlia.webp" alt="" width="52" height="52" loading="lazy"><span>달리아</span></button><button type="button" data-own-id="skirk" data-search="스커크|Skirk|허계의 별" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/skirk.webp" alt="" width="52" height="52" loading="lazy"><span>스커크</span></button><button type="button" data-own-id="escoffier" data-search="에스코피에|Escoffier|화려한 맛의 화음" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/escoffier.webp" alt="" width="52" height="52" loading="lazy"><span>에스코피에</span></button><button type="button" data-own-id="ifa" data-search="이파|Ifa|생명을 잇는 바람" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/ifa.webp" alt="" width="52" height="52" loading="lazy"><span>이파</span></button><button type="button" data-own-id="varesa" data-search="바레사|Varesa|부드러운 괴력" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/varesa.webp" alt="" width="52" height="52" loading="lazy"><span>바레사</span></button><button type="button" data-own-id="iansan" data-search="얀사|Iansan|불굴의 용암" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/iansan.webp" alt="" width="52" height="52" loading="lazy"><span>얀사</span></button><button type="button" data-own-id="yumemizuki-mizuki" data-search="유메미즈키 미즈키|Yumemizuki Mizuki|Mizuki|미즈키|아름답게 얽힌 꿈" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/yumemizuki-mizuki.webp" alt="" width="52" height="52" loading="lazy"><span>유메미즈키 미즈키</span></button><button type="button" data-own-id="lan-yan" data-search="남연|Lan Yan|옥으로 엮은 봄" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/lan-yan.webp" alt="" width="52" height="52" loading="lazy"><span>남연</span></button><button type="button" data-own-id="mavuika" data-search="마비카|Mavuika|밤을 사르는 불꽃" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/mavuika.webp" alt="" width="52" height="52" loading="lazy"><span>마비카</span></button><button type="button" data-own-id="citlali" data-search="시틀라리|Citlali|흰별을 품은 흑요석" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/citlali.webp" alt="" width="52" height="52" loading="lazy"><span>시틀라리</span></button><button type="button" data-own-id="traveler-pyro" data-search="여행자(불)|Traveler (Pyro)|Aether|Lumine|아이테르|루미네|불행자|불 여행자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/traveler.webp" alt="" width="52" height="52" loading="lazy"><span>여행자(불)</span></button><button type="button" data-own-id="ororon" data-search="올로룬|Ororon|깊은 어둠의 연기" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/ororon.webp" alt="" width="52" height="52" loading="lazy"><span>올로룬</span></button><button type="button" data-own-id="chasca" data-search="차스카|Chasca|하늘을 누비는 중재자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/chasca.webp" alt="" width="52" height="52" loading="lazy"><span>차스카</span></button><button type="button" data-own-id="xilonen" data-search="실로닌|Xilonen|영혼을 벼리는 불꽃" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/xilonen.webp" alt="" width="52" height="52" loading="lazy"><span>실로닌</span></button><button type="button" data-own-id="kinich" data-search="키니치|Kinich|회고의 불 사냥꾼" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kinich.webp" alt="" width="52" height="52" loading="lazy"><span>키니치</span></button><button type="button" data-own-id="mualani" data-search="말라니|Mualani|첨벙첨벙 파도잡이" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/mualani.webp" alt="" width="52" height="52" loading="lazy"><span>말라니</span></button><button type="button" data-own-id="kachina" data-search="카치나|Kachina|순수한 금빛 원석" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kachina.webp" alt="" width="52" height="52" loading="lazy"><span>카치나</span></button><button type="button" data-own-id="emilie" data-search="에밀리|Emilie|천 갈래 향기의 자취" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/emilie.webp" alt="" width="52" height="52" loading="lazy"><span>에밀리</span></button><button type="button" data-own-id="sigewinne" data-search="시그윈|Sigewinne|용의 딸의 화려한 변신" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/sigewinne.webp" alt="" width="52" height="52" loading="lazy"><span>시그윈</span></button><button type="button" data-own-id="sethos" data-search="세토스|Sethos|지혜의 척도" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/sethos.webp" alt="" width="52" height="52" loading="lazy"><span>세토스</span></button><button type="button" data-own-id="clorinde" data-search="클로린드|Clorinde|그림자를 밝히는 사냥꾼" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/clorinde.webp" alt="" width="52" height="52" loading="lazy"><span>클로린드</span></button><button type="button" data-own-id="arlecchino" data-search="아를레키노|Arlecchino|어둠 속 재액의 달" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/arlecchino.webp" alt="" width="52" height="52" loading="lazy"><span>아를레키노</span></button><button type="button" data-own-id="chiori" data-search="치오리|Chiori|뇌명의 재단사" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/chiori.webp" alt="" width="52" height="52" loading="lazy"><span>치오리</span></button><button type="button" data-own-id="gaming" data-search="가명|Gaming|고개를 치켜든 산예" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/gaming.webp" alt="" width="52" height="52" loading="lazy"><span>가명</span></button><button type="button" data-own-id="xianyun" data-search="한운|Xianyun|소식을 전하는 선학" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/xianyun.webp" alt="" width="52" height="52" loading="lazy"><span>한운</span></button><button type="button" data-own-id="chevreuse" data-search="슈브르즈|Chevreuse|엄정한 법의 집행자" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/chevreuse.webp" alt="" width="52" height="52" loading="lazy"><span>슈브르즈</span></button><button type="button" data-own-id="navia" data-search="나비아|Navia|빛나는 장미의 타륜" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/navia.webp" alt="" width="52" height="52" loading="lazy"><span>나비아</span></button><button type="button" data-own-id="charlotte" data-search="샤를로트|Charlotte|진실을 쫓는 렌즈" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/charlotte.webp" alt="" width="52" height="52" loading="lazy"><span>샤를로트</span></button><button type="button" data-own-id="furina" data-search="푸리나|Furina|멈추지 않는 독무" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/furina.webp" alt="" width="52" height="52" loading="lazy"><span>푸리나</span></button><button type="button" data-own-id="wriothesley" data-search="라이오슬리|Wriothesley|고요한 죄의 밀사" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/wriothesley.webp" alt="" width="52" height="52" loading="lazy"><span>라이오슬리</span></button><button type="button" data-own-id="neuvillette" data-search="느비예트|Neuvillette|훈시의 파도 소리" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/neuvillette.webp" alt="" width="52" height="52" loading="lazy"><span>느비예트</span></button><button type="button" data-own-id="freminet" data-search="프레미네|Freminet|심해에 잠긴 아득한 꿈" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/freminet.webp" alt="" width="52" height="52" loading="lazy"><span>프레미네</span></button><button type="button" data-own-id="lynette" data-search="리넷|Lynette|그림자 속 우아한 걸음" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/lynette.webp" alt="" width="52" height="52" loading="lazy"><span>리넷</span></button><button type="button" data-own-id="lyney" data-search="리니|Lyney|현란한 빛의 마술쇼" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/lyney.webp" alt="" width="52" height="52" loading="lazy"><span>리니</span></button><button type="button" data-own-id="traveler-hydro" data-search="여행자(물)|Traveler (Hydro)|Aether|Lumine|아이테르|루미네|물행자|물 여행자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/traveler.webp" alt="" width="52" height="52" loading="lazy"><span>여행자(물)</span></button><button type="button" data-own-id="kirara" data-search="키라라|Kirara|지붕을 누비는 고양이" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kirara.webp" alt="" width="52" height="52" loading="lazy"><span>키라라</span></button><button type="button" data-own-id="baizhu" data-search="백출|Baizhu|양생의 도" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/baizhu.webp" alt="" width="52" height="52" loading="lazy"><span>백출</span></button><button type="button" data-own-id="kaveh" data-search="카베|Kaveh|천공의 거울" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kaveh.webp" alt="" width="52" height="52" loading="lazy"><span>카베</span></button><button type="button" data-own-id="mika" data-search="미카|Mika|맑은 서리의 좌표" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/mika.webp" alt="" width="52" height="52" loading="lazy"><span>미카</span></button><button type="button" data-own-id="dehya" data-search="데히야|Dehya|화염 갈기의 사자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/dehya.webp" alt="" width="52" height="52" loading="lazy"><span>데히야</span></button><button type="button" data-own-id="alhaitham" data-search="알하이탐|Alhaitham|충고와 직언" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/alhaitham.webp" alt="" width="52" height="52" loading="lazy"><span>알하이탐</span></button><button type="button" data-own-id="yaoyao" data-search="요요|Yaoyao|영롱한 선인의 꽃망울" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/yaoyao.webp" alt="" width="52" height="52" loading="lazy"><span>요요</span></button><button type="button" data-own-id="wanderer" data-search="방랑자|Wanderer|스카라무슈|Scaramouche|기나긴 방황" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/wanderer.webp" alt="" width="52" height="52" loading="lazy"><span>방랑자</span></button><button type="button" data-own-id="faruzan" data-search="파루잔|Faruzan|수수께끼의 장치학자" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/faruzan.webp" alt="" width="52" height="52" loading="lazy"><span>파루잔</span></button><button type="button" data-own-id="layla" data-search="레일라|Layla|저녁별의 아름다운 사색" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/layla.webp" alt="" width="52" height="52" loading="lazy"><span>레일라</span></button><button type="button" data-own-id="nahida" data-search="나히다|Nahida|작은 쿠사나리 화신|정화의 하얀 풀" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/nahida.webp" alt="" width="52" height="52" loading="lazy"><span>나히다</span></button><button type="button" data-own-id="nilou" data-search="닐루|Nilou|무대에 내려앉은 연꽃" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/nilou.webp" alt="" width="52" height="52" loading="lazy"><span>닐루</span></button><button type="button" data-own-id="cyno" data-search="사이노|Cyno|비밀 심판" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/cyno.webp" alt="" width="52" height="52" loading="lazy"><span>사이노</span></button><button type="button" data-own-id="candace" data-search="캔디스|Candace|수면 위 금빛 결의" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/candace.webp" alt="" width="52" height="52" loading="lazy"><span>캔디스</span></button><button type="button" data-own-id="dori" data-search="도리|Dori|꿈의 정원에 감춰진 보물" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/dori.webp" alt="" width="52" height="52" loading="lazy"><span>도리</span></button><button type="button" data-own-id="traveler-dendro" data-search="여행자(풀)|Traveler (Dendro)|Aether|Lumine|아이테르|루미네|풀행자|풀 여행자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/traveler.webp" alt="" width="52" height="52" loading="lazy"><span>여행자(풀)</span></button><button type="button" data-own-id="collei" data-search="콜레이|Collei|다시 움튼 새싹" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/collei.webp" alt="" width="52" height="52" loading="lazy"><span>콜레이</span></button><button type="button" data-own-id="tighnari" data-search="타이나리|Tighnari|신록의 발걸음" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/tighnari.webp" alt="" width="52" height="52" loading="lazy"><span>타이나리</span></button><button type="button" data-own-id="shikanoin-heizou" data-search="시카노인 헤이조|Shikanoin Heizou|Heizou|헤이조|태평을 향한 마음" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/shikanoin-heizou.webp" alt="" width="52" height="52" loading="lazy"><span>시카노인 헤이조</span></button><button type="button" data-own-id="kuki-shinobu" data-search="쿠키 시노부|Kuki Shinobu|Shinobu|시노부|번뇌의 제거자" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kuki-shinobu.webp" alt="" width="52" height="52" loading="lazy"><span>쿠키 시노부</span></button><button type="button" data-own-id="yelan" data-search="야란|Yelan|유곡에 피어난 난초" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/yelan.webp" alt="" width="52" height="52" loading="lazy"><span>야란</span></button><button type="button" data-own-id="kamisato-ayato" data-search="카미사토 아야토|Kamisato Ayato|Ayato|아야토|잎을 수호하는 반석" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kamisato-ayato.webp" alt="" width="52" height="52" loading="lazy"><span>카미사토 아야토</span></button><button type="button" data-own-id="yae-miko" data-search="야에 미코|Yae Miko|Miko|야에|미코|속세를 비웃는 백 가지 자태" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/yae-miko.webp" alt="" width="52" height="52" loading="lazy"><span>야에 미코</span></button><button type="button" data-own-id="shenhe" data-search="신학|Shenhe|고독한 액신" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/shenhe.webp" alt="" width="52" height="52" loading="lazy"><span>신학</span></button><button type="button" data-own-id="yun-jin" data-search="운근|Yun Jin|무대를 빛내는 가인" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/yun-jin.webp" alt="" width="52" height="52" loading="lazy"><span>운근</span></button><button type="button" data-own-id="gorou" data-search="고로|Gorou|견족의 전사" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/gorou.webp" alt="" width="52" height="52" loading="lazy"><span>고로</span></button><button type="button" data-own-id="arataki-itto" data-search="아라타키 이토|Arataki Itto|Itto|이토|하나미자카 쾌걸" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/arataki-itto.webp" alt="" width="52" height="52" loading="lazy"><span>아라타키 이토</span></button><button type="button" data-own-id="thoma" data-search="토마|Thoma|바다 건너온 수호자" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/thoma.webp" alt="" width="52" height="52" loading="lazy"><span>토마</span></button><button type="button" data-own-id="sangonomiya-kokomi" data-search="산고노미야 코코미|Sangonomiya Kokomi|Kokomi|코코미|진주의 지혜" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/sangonomiya-kokomi.webp" alt="" width="52" height="52" loading="lazy"><span>산고노미야 코코미</span></button><button type="button" data-own-id="raiden-shogun" data-search="라이덴 쇼군|Raiden Shogun|Ei|라이덴|에이|Raiden|일심정토" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/raiden-shogun.webp" alt="" width="52" height="52" loading="lazy"><span>라이덴 쇼군</span></button><button type="button" data-own-id="aloy" data-search="에일로이|Aloy|「이세계의 구세주」" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/aloy.webp" alt="" width="52" height="52" loading="lazy"><span>에일로이</span></button><button type="button" data-own-id="kujou-sara" data-search="쿠죠 사라|Kujou Sara|Sara|사라|검은 깃의 효시" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kujou-sara.webp" alt="" width="52" height="52" loading="lazy"><span>쿠죠 사라</span></button><button type="button" data-own-id="sayu" data-search="사유|Sayu|닌자 너구리" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/sayu.webp" alt="" width="52" height="52" loading="lazy"><span>사유</span></button><button type="button" data-own-id="yoimiya" data-search="요이미야|Yoimiya|유염화무" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/yoimiya.webp" alt="" width="52" height="52" loading="lazy"><span>요이미야</span></button><button type="button" data-own-id="traveler-electro" data-search="여행자(번개)|Traveler (Electro)|Aether|Lumine|아이테르|루미네|번개행자|번개 여행자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/traveler.webp" alt="" width="52" height="52" loading="lazy"><span>여행자(번개)</span></button><button type="button" data-own-id="kamisato-ayaka" data-search="카미사토 아야카|Kamisato Ayaka|Ayaka|아야카|눈꽃의 백로" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kamisato-ayaka.webp" alt="" width="52" height="52" loading="lazy"><span>카미사토 아야카</span></button><button type="button" data-own-id="kaedehara-kazuha" data-search="카에데하라 카즈하|Kaedehara Kazuha|Kazuha|카즈하|파도를 쫓는 단풍" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="52" height="52" loading="lazy"><span>카에데하라 카즈하</span></button><button type="button" data-own-id="eula" data-search="유라|Eula|물보라의 춤" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/eula.webp" alt="" width="52" height="52" loading="lazy"><span>유라</span></button><button type="button" data-own-id="yanfei" data-search="연비|Yanfei|순수한 지혜" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/yanfei.webp" alt="" width="52" height="52" loading="lazy"><span>연비</span></button><button type="button" data-own-id="rosaria" data-search="로자리아|Rosaria|가시관의 은혜" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/rosaria.webp" alt="" width="52" height="52" loading="lazy"><span>로자리아</span></button><button type="button" data-own-id="hu-tao" data-search="호두|Hu Tao|호당주|눈 그친 뒤의 매화향" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/hu-tao.webp" alt="" width="52" height="52" loading="lazy"><span>호두</span></button><button type="button" data-own-id="xiao" data-search="소|Xiao|호법야차" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/xiao.webp" alt="" width="52" height="52" loading="lazy"><span>소</span></button><button type="button" data-own-id="ganyu" data-search="감우|Ganyu|리월의 수호자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/ganyu.webp" alt="" width="52" height="52" loading="lazy"><span>감우</span></button><button type="button" data-own-id="albedo" data-search="알베도|Albedo|백악의 아이" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/albedo.webp" alt="" width="52" height="52" loading="lazy"><span>알베도</span></button><button type="button" data-own-id="xinyan" data-search="신염|Xinyan|폭열 멜로디" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/xinyan.webp" alt="" width="52" height="52" loading="lazy"><span>신염</span></button><button type="button" data-own-id="zhongli" data-search="종려|Zhongli|암왕제군|모락스|속세 한유" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/zhongli.webp" alt="" width="52" height="52" loading="lazy"><span>종려</span></button><button type="button" data-own-id="diona" data-search="디오나|Diona|캐츠라인 칵테일" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/diona.webp" alt="" width="52" height="52" loading="lazy"><span>디오나</span></button><button type="button" data-own-id="tartaglia" data-search="타르탈리아|Tartaglia|Childe|타탈|귀공자|「귀공자」" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/tartaglia.webp" alt="" width="52" height="52" loading="lazy"><span>타르탈리아</span></button><button type="button" data-own-id="klee" data-search="클레|Klee|도망치는 태양" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/klee.webp" alt="" width="52" height="52" loading="lazy"><span>클레</span></button><button type="button" data-own-id="keqing" data-search="각청|Keqing|질뢰쾌우" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/keqing.webp" alt="" width="52" height="52" loading="lazy"><span>각청</span></button><button type="button" data-own-id="noelle" data-search="노엘|Noelle|수여받지 못한 꽃" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/noelle.webp" alt="" width="52" height="52" loading="lazy"><span>노엘</span></button><button type="button" data-own-id="diluc" data-search="다이루크|Diluc|새벽의 어둠" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/diluc.webp" alt="" width="52" height="52" loading="lazy"><span>다이루크</span></button><button type="button" data-own-id="razor" data-search="레이저|Razor|늑대소년" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/razor.webp" alt="" width="52" height="52" loading="lazy"><span>레이저</span></button><button type="button" data-own-id="lisa" data-search="리사|Lisa|장미 마녀" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/lisa.webp" alt="" width="52" height="52" loading="lazy"><span>리사</span></button><button type="button" data-own-id="mona" data-search="모나|Mona|별하늘의 물거울" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/mona.webp" alt="" width="52" height="52" loading="lazy"><span>모나</span></button><button type="button" data-own-id="barbara" data-search="바바라|Barbara|빛나는 아이돌" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/barbara.webp" alt="" width="52" height="52" loading="lazy"><span>바바라</span></button><button type="button" data-own-id="bennett" data-search="베넷|Bennett|운명의 시금석" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/bennett.webp" alt="" width="52" height="52" loading="lazy"><span>베넷</span></button><button type="button" data-own-id="venti" data-search="벤티|Venti|바르바토스|바람의 시인" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/venti.webp" alt="" width="52" height="52" loading="lazy"><span>벤티</span></button><button type="button" data-own-id="beidou" data-search="북두|Beidou|무관의 용왕" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/beidou.webp" alt="" width="52" height="52" loading="lazy"><span>북두</span></button><button type="button" data-own-id="sucrose" data-search="설탕|Sucrose|무해한 달콤함" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/sucrose.webp" alt="" width="52" height="52" loading="lazy"><span>설탕</span></button><button type="button" data-own-id="amber" data-search="엠버|Amber|비행 챔피언" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/amber.webp" alt="" width="52" height="52" loading="lazy"><span>엠버</span></button><button type="button" data-own-id="traveler-anemo" data-search="여행자(바람)|Traveler (Anemo)|Aether|Lumine|아이테르|루미네|바람행자|바람 여행자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/traveler.webp" alt="" width="52" height="52" loading="lazy"><span>여행자(바람)</span></button><button type="button" data-own-id="traveler-geo" data-search="여행자(바위)|Traveler (Geo)|Aether|Lumine|아이테르|루미네|바위행자|바위 여행자" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/traveler.webp" alt="" width="52" height="52" loading="lazy"><span>여행자(바위)</span></button><button type="button" data-own-id="ningguang" data-search="응광|Ningguang|엄월천권" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/ningguang.webp" alt="" width="52" height="52" loading="lazy"><span>응광</span></button><button type="button" data-own-id="chongyun" data-search="중운|Chongyun|얼어붙은 열정" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/chongyun.webp" alt="" width="52" height="52" loading="lazy"><span>중운</span></button><button type="button" data-own-id="jean" data-search="진|Jean|민들레 기사" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/jean.webp" alt="" width="52" height="52" loading="lazy"><span>진</span></button><button type="button" data-own-id="qiqi" data-search="치치|Qiqi|차가운 환혼의 밤" aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/qiqi.webp" alt="" width="52" height="52" loading="lazy"><span>치치</span></button><button type="button" data-own-id="kaeya" data-search="케이아|Kaeya|한풍의 검사" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/kaeya.webp" alt="" width="52" height="52" loading="lazy"><span>케이아</span></button><button type="button" data-own-id="fischl" data-search="피슬|Fischl|단죄의 황녀!!" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/fischl.webp" alt="" width="52" height="52" loading="lazy"><span>피슬</span></button><button type="button" data-own-id="xingqiu" data-search="행추|Xingqiu|의기충천" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="52" height="52" loading="lazy"><span>행추</span></button><button type="button" data-own-id="xiangling" data-search="향릉|Xiangling|만민백미" data-low aria-pressed="false">
+    <img src="../../site/assets/genshin/portraits/xiangling.webp" alt="" width="52" height="52" loading="lazy"><span>향릉</span></button>
+            <p hidden data-owned-empty>검색 결과가 없습니다.</p>
+          </div>
+          <div class="finder-save"><span data-owned-note role="status">자동 저장</span>
+            <button type="button" data-owned-undo hidden>실행 취소</button>
+            <button type="button" data-show-teams>결과 보기</button></div>
+        </div>
+      </details>
+      <section class="finder-results" aria-label="추천 편성">
+        <div class="finder-result-tools">
+          <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>
+          <button type="button" data-clear-member hidden>해제</button>
+        </div>
+        <div class="finder-tabs" role="group" aria-label="편성 조건">
+          <button type="button" data-party-state="ready" aria-pressed="false">바로 편성 <span>0</span></button><button type="button" data-party-state="near" aria-pressed="false">한 명 부족 <span>0</span></button><button type="button" data-party-state="all" aria-pressed="false">모든 편성 <span>0</span></button>
+        </div>
+        <p class="finder-summary" role="status" data-found-summary></p>
+        <div data-found-list></div>
+        <button type="button" class="finder-more" data-more-teams hidden>더 보기</button>
+      </section>
+    </div>
+    <script type="application/json" data-party-index>[{"name":"미탸 · 발레리 초전도","members":["mitya","yae-miko","odette","valeriy"],"condition":"","href":"games/genshin/characters/mitya/index.html?formation=party-mitya#parties"},{"name":"베스나 · 얼음 여행자","members":["vesna","odette","traveler-cryo","vodyanitsa"],"condition":"","href":"games/genshin/characters/vesna/index.html?formation=party-vesna#parties"},{"name":"스커크 · 보댜니차 빙결","members":["skirk","escoffier","furina","vodyanitsa"],"condition":"","href":"games/genshin/characters/skirk/index.html?formation=party-vodyanitsa#parties"},{"name":"산드로네 · 알료샤 초전도","members":["sandrone","odette","yae-miko","alyosha"],"condition":"","href":"games/genshin/characters/sandrone/index.html?formation=party-alyosha#parties"},{"name":"산드로네 · 에스코피에 초전도","members":["sandrone","yae-miko","odette","escoffier"],"condition":"","href":"games/genshin/characters/sandrone/index.html?formation=party-sandrone#parties"},{"name":"얼음 여행자 초전도","members":["traveler-cryo","odette","yae-miko","alyosha"],"condition":"","href":"games/genshin/characters/traveler-cryo/index.html?formation=party-traveler-cryo#parties"},{"name":"로엔 · 시틀라리 융해","members":["lohen","durin","nicole","citlali"],"condition":"","href":"games/genshin/characters/lohen/index.html?formation=party-lohen#parties"},{"name":"바르카 · 니콜 지원","members":["varka","durin","nicole","prune"],"condition":"","href":"games/genshin/characters/varka/index.html?formation=party-durin#parties"},{"name":"자백 달 결정","members":["zibai","illuga","columbina","linnea"],"condition":"","href":"games/genshin/characters/zibai/index.html?formation=party-illuga#parties"},{"name":"플린스 · 설탕 달 감전","members":["flins","ineffa","columbina","sucrose"],"condition":"","href":"games/genshin/characters/flins/index.html?formation=party-columbina#parties"},{"name":"플린스 · 카즈하 달 감전","members":["flins","ineffa","columbina","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/flins/index.html?formation=party-ineffa#parties"},{"name":"네페르 달 개화","members":["nefer","lauma","columbina","nahida"],"condition":"","href":"games/genshin/characters/nefer/index.html?formation=party-lauma#parties"},{"name":"플린스 · 모나 달 감전","members":["flins","fischl","mona","jahoda"],"condition":"","href":"games/genshin/characters/flins/index.html?formation=party-jahoda#parties"},{"name":"플린스 · 아이노 달 감전","members":["flins","ineffa","aino","sucrose"],"condition":"","href":"games/genshin/characters/flins/index.html?formation=party-aino#parties"},{"name":"스커크 · 달리아 빙결","members":["skirk","escoffier","furina","dahlia"],"condition":"","href":"games/genshin/characters/skirk/index.html?formation=party-dahlia#parties"},{"name":"스커크 · 야란 빙결","members":["skirk","escoffier","furina","yelan"],"condition":"","href":"games/genshin/characters/skirk/index.html?formation=party-escoffier#parties"},{"name":"차스카 · 이파 감전","members":["chasca","ifa","ororon","furina"],"condition":"","href":"games/genshin/characters/chasca/index.html?formation=party-ifa#parties"},{"name":"라이오슬리 빙결","members":["wriothesley","escoffier","furina","xilonen"],"condition":"","href":"games/genshin/characters/wriothesley/index.html?formation=party-wriothesley#parties"},{"name":"바레사 과부하","members":["varesa","chevreuse","mavuika","iansan"],"condition":"","href":"games/genshin/characters/varesa/index.html?formation=party-chevreuse#parties"},{"name":"바레사 · 한운 낙하 공격","members":["varesa","xianyun","furina","iansan"],"condition":"","href":"games/genshin/characters/varesa/index.html?formation=party-iansan#parties"},{"name":"미즈키 감전 확산","members":["yumemizuki-mizuki","furina","yae-miko","fischl"],"condition":"","href":"games/genshin/characters/yumemizuki-mizuki/index.html?formation=party-yumemizuki-mizuki#parties"},{"name":"아를레키노 · 남연 증발","members":["arlecchino","lan-yan","yelan","bennett"],"condition":"","href":"games/genshin/characters/arlecchino/index.html?formation=party-lan-yan#parties"},{"name":"마비카 융해","members":["mavuika","citlali","xilonen","bennett"],"condition":"","href":"games/genshin/characters/mavuika/index.html?formation=party-bennett#parties"},{"name":"키니치 · 마비카 연소","members":["kinich","mavuika","emilie","bennett"],"condition":"","href":"games/genshin/characters/kinich/index.html?formation=party-emilie#parties"},{"name":"말라니 증발","members":["mualani","mavuika","xilonen","citlali"],"condition":"","href":"games/genshin/characters/mualani/index.html?formation=party-mualani#parties"},{"name":"키니치 · 불 여행자 연소","members":["kinich","traveler-pyro","emilie","bennett"],"condition":"","href":"games/genshin/characters/kinich/index.html?formation=party-traveler-pyro#parties"},{"name":"차스카 · 베넷 다원소","members":["chasca","furina","ororon","bennett"],"condition":"","href":"games/genshin/characters/chasca/index.html?formation=party-chasca#parties"},{"name":"아를레키노 · 실로닌 증발","members":["arlecchino","yelan","xilonen","bennett"],"condition":"","href":"games/genshin/characters/arlecchino/index.html?formation=party-arlecchino#parties"},{"name":"느비예트 · 실로닌 지원","members":["neuvillette","furina","kaedehara-kazuha","xilonen"],"condition":"","href":"games/genshin/characters/neuvillette/index.html?formation=party-furina#parties"},{"name":"나비아 · 실로닌 결정","members":["navia","xiangling","bennett","xilonen"],"condition":"","href":"games/genshin/characters/navia/index.html?formation=party-navia#parties"},{"name":"키니치 · 데히야 연소","members":["kinich","dehya","emilie","bennett"],"condition":"","href":"games/genshin/characters/kinich/index.html?formation=party-dehya#parties"},{"name":"나비아 · 카치나 결정","members":["navia","kachina","xiangling","bennett"],"condition":"","href":"games/genshin/characters/navia/index.html?formation=party-kachina#parties"},{"name":"느비예트 · 시그윈 지원","members":["neuvillette","furina","sigewinne","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/neuvillette/index.html?formation=party-sigewinne#parties"},{"name":"클로린드 촉진","members":["clorinde","nahida","fischl","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/clorinde/index.html?formation=party-clorinde#parties"},{"name":"세토스 촉진","members":["sethos","nahida","fischl","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/sethos/index.html?formation=party-sethos#parties"},{"name":"클로린드 과부하","members":["clorinde","chevreuse","fischl","thoma"],"condition":"","href":"games/genshin/characters/clorinde/index.html?formation=party-thoma#parties"},{"name":"이토 · 치오리 바위","members":["arataki-itto","gorou","chiori","furina"],"condition":"","href":"games/genshin/characters/arataki-itto/index.html?formation=party-arataki-itto#parties"},{"name":"다이루크 낙하 증발","members":["diluc","xianyun","furina","bennett"],"condition":"","href":"games/genshin/characters/diluc/index.html?formation=party-diluc#parties"},{"name":"소 · 한운 낙하 공격","members":["xiao","xianyun","faruzan","furina"],"condition":"","href":"games/genshin/characters/xiao/index.html?formation=party-faruzan#parties"},{"name":"가명 낙하 증발","members":["gaming","xianyun","furina","bennett"],"condition":"","href":"games/genshin/characters/gaming/index.html?formation=party-gaming#parties"},{"name":"사이노 · 백출 만개","members":["cyno","nahida","furina","baizhu"],"condition":"","href":"games/genshin/characters/cyno/index.html?formation=party-baizhu#parties"},{"name":"느비예트 · 샤를로트 빙결","members":["neuvillette","furina","charlotte","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/neuvillette/index.html?formation=party-charlotte#parties"},{"name":"프레미네 물리 공격","members":["freminet","fischl","furina","mika"],"condition":"","href":"games/genshin/characters/freminet/index.html?formation=party-freminet#parties"},{"name":"라이덴 · 진 확산","members":["raiden-shogun","furina","jean","bennett"],"condition":"","href":"games/genshin/characters/raiden-shogun/index.html?formation=party-jean#parties"},{"name":"유라 · 미카 초전도","members":["eula","mika","fischl","furina"],"condition":"","href":"games/genshin/characters/eula/index.html?formation=party-mika#parties"},{"name":"노엘 · 푸리나 바위","members":["noelle","gorou","furina","albedo"],"condition":"","href":"games/genshin/characters/noelle/index.html?formation=party-noelle#parties"},{"name":"리니 · 리넷 강공격","members":["lyney","lynette","bennett","zhongli"],"condition":"","href":"games/genshin/characters/lyney/index.html?formation=party-lynette#parties"},{"name":"리니 · 향릉 불 원소","members":["lyney","xiangling","bennett","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/lyney/index.html?formation=party-lyney#parties"},{"name":"물 여행자 증발","members":["traveler-hydro","xiangling","bennett","sucrose"],"condition":"","href":"games/genshin/characters/traveler-hydro/index.html?formation=party-traveler-hydro#parties"},{"name":"닐루 · 키라라 개화","members":["nilou","nahida","kirara","sangonomiya-kokomi"],"condition":"","href":"games/genshin/characters/nilou/index.html?formation=party-kirara#parties"},{"name":"닐루 · 카베 개화","members":["nilou","nahida","kaveh","sangonomiya-kokomi"],"condition":"","href":"games/genshin/characters/nilou/index.html?formation=party-kaveh#parties"},{"name":"닐루 · 백출 개화","members":["nilou","nahida","baizhu","yelan"],"condition":"","href":"games/genshin/characters/nilou/index.html?formation=party-nilou#parties"},{"name":"알하이탐 · 나히다 만개","members":["alhaitham","nahida","xingqiu","kuki-shinobu"],"condition":"","href":"games/genshin/characters/alhaitham/index.html?formation=party-alhaitham#parties"},{"name":"알하이탐 · 도리 만개","members":["alhaitham","nahida","xingqiu","dori"],"condition":"","href":"games/genshin/characters/alhaitham/index.html?formation=party-dori#parties"},{"name":"알하이탐 · 요요 만개","members":["alhaitham","yaoyao","xingqiu","kuki-shinobu"],"condition":"","href":"games/genshin/characters/alhaitham/index.html?formation=party-yaoyao#parties"},{"name":"방랑자 · 레일라 보호막","members":["wanderer","faruzan","bennett","layla"],"condition":"","href":"games/genshin/characters/wanderer/index.html?formation=party-layla#parties"},{"name":"방랑자 · 종려 보호막","members":["wanderer","faruzan","bennett","zhongli"],"condition":"","href":"games/genshin/characters/wanderer/index.html?formation=party-wanderer#parties"},{"name":"닐루 · 바바라 개화","members":["nilou","nahida","barbara","collei"],"condition":"","href":"games/genshin/characters/nilou/index.html?formation=party-barbara#parties"},{"name":"닐루 · 콜레이 개화","members":["nilou","nahida","collei","sangonomiya-kokomi"],"condition":"","href":"games/genshin/characters/nilou/index.html?formation=party-collei#parties"},{"name":"각청 촉진","members":["keqing","fischl","nahida","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/keqing/index.html?formation=party-keqing#parties"},{"name":"리사 촉진","members":["lisa","nahida","fischl","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/lisa/index.html?formation=party-lisa#parties"},{"name":"타이나리 발산","members":["tighnari","nahida","yae-miko","zhongli"],"condition":"","href":"games/genshin/characters/tighnari/index.html?formation=party-tighnari#parties"},{"name":"닐루 · 풀 여행자 개화","members":["nilou","nahida","sangonomiya-kokomi","traveler-dendro"],"condition":"","href":"games/genshin/characters/nilou/index.html?formation=party-traveler-dendro#parties"},{"name":"아야토 · 캔디스 감전","members":["kamisato-ayato","candace","fischl","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/kamisato-ayato/index.html?formation=party-candace#parties"},{"name":"헤이조 · 향릉 확산","members":["shikanoin-heizou","xiangling","xingqiu","bennett"],"condition":"","href":"games/genshin/characters/shikanoin-heizou/index.html?formation=party-shikanoin-heizou#parties"},{"name":"호두 증발","members":["hu-tao","yelan","xingqiu","zhongli"],"condition":"","href":"games/genshin/characters/hu-tao/index.html?formation=party-hu-tao#parties"},{"name":"요이미야 · 행추 증발","members":["yoimiya","yelan","xingqiu","zhongli"],"condition":"","href":"games/genshin/characters/yoimiya/index.html?formation=party-yoimiya#parties"},{"name":"요이미야 · 운근 증발","members":["yoimiya","yelan","yun-jin","zhongli"],"condition":"","href":"games/genshin/characters/yoimiya/index.html?formation=party-yun-jin#parties"},{"name":"아야토 · 향릉 증발","members":["kamisato-ayato","xiangling","bennett","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/kamisato-ayato/index.html?formation=party-kamisato-ayato#parties"},{"name":"아야카 · 신학 빙결","members":["kamisato-ayaka","shenhe","sangonomiya-kokomi","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/kamisato-ayaka/index.html?formation=party-kamisato-ayaka#parties"},{"name":"이토 · 알베도 바위","members":["arataki-itto","gorou","albedo","zhongli"],"condition":"","href":"games/genshin/characters/arataki-itto/index.html?formation=party-albedo#parties"},{"name":"코코미 감전","members":["sangonomiya-kokomi","fischl","beidou","sucrose"],"condition":"","href":"games/genshin/characters/sangonomiya-kokomi/index.html?formation=party-beidou#parties"},{"name":"에일로이 빙결","members":["aloy","xingqiu","kaedehara-kazuha","diona"],"condition":"","href":"games/genshin/characters/aloy/index.html?formation=party-aloy#parties"},{"name":"유라 · 베넷 초전도","members":["eula","raiden-shogun","rosaria","bennett"],"condition":"","href":"games/genshin/characters/eula/index.html?formation=party-eula#parties"},{"name":"라이덴 · 쿠죠 사라 지원","members":["raiden-shogun","kujou-sara","kaedehara-kazuha","bennett"],"condition":"","href":"games/genshin/characters/raiden-shogun/index.html?formation=party-kujou-sara#parties"},{"name":"유라 · 치치 초전도","members":["eula","raiden-shogun","rosaria","qiqi"],"condition":"","href":"games/genshin/characters/eula/index.html?formation=party-qiqi#parties"},{"name":"라이덴 · 향릉 증발","members":["raiden-shogun","xingqiu","xiangling","bennett"],"condition":"","href":"games/genshin/characters/raiden-shogun/index.html?formation=party-raiden-shogun#parties"},{"name":"사유 · 향릉 확산","members":["sayu","xiangling","xingqiu","bennett"],"condition":"","href":"games/genshin/characters/sayu/index.html?formation=party-sayu#parties"},{"name":"번개 여행자 원소 충전","members":["traveler-electro","xiangling","xingqiu","bennett"],"condition":"","href":"games/genshin/characters/traveler-electro/index.html?formation=party-traveler-electro#parties"},{"name":"클레 증발","members":["klee","xingqiu","bennett","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/klee/index.html?formation=party-klee#parties"},{"name":"타르탈리아 · 카즈하 증발","members":["tartaglia","xiangling","bennett","kaedehara-kazuha"],"condition":"","href":"games/genshin/characters/tartaglia/index.html?formation=party-tartaglia#parties"},{"name":"연비 증발","members":["yanfei","xingqiu","bennett","zhongli"],"condition":"","href":"games/genshin/characters/yanfei/index.html?formation=party-yanfei#parties"},{"name":"로자리아 · 케이아 융해","members":["rosaria","xiangling","bennett","kaeya"],"condition":"","href":"games/genshin/characters/rosaria/index.html?formation=party-kaeya#parties"},{"name":"레이저 물리 공격","members":["razor","rosaria","bennett","zhongli"],"condition":"","href":"games/genshin/characters/razor/index.html?formation=party-razor#parties"},{"name":"신염 물리 공격","members":["xinyan","fischl","rosaria","bennett"],"condition":"","href":"games/genshin/characters/xinyan/index.html?formation=party-xinyan#parties"},{"name":"감우 · 모나 빙결","members":["ganyu","mona","venti","diona"],"condition":"","href":"games/genshin/characters/ganyu/index.html?formation=party-diona#parties"},{"name":"감우 · 향릉 융해","members":["ganyu","xiangling","bennett","zhongli"],"condition":"","href":"games/genshin/characters/ganyu/index.html?formation=party-ganyu#parties"},{"name":"응광 · 종려 바위","members":["ningguang","xiangling","bennett","zhongli"],"condition":"","href":"games/genshin/characters/ningguang/index.html?formation=party-ningguang#parties"},{"name":"타르탈리아 · 설탕 증발","members":["tartaglia","xiangling","bennett","sucrose"],"condition":"","href":"games/genshin/characters/tartaglia/index.html?formation=party-sucrose#parties"},{"name":"엠버 · 행추 증발","members":["amber","xingqiu","bennett","sucrose"],"condition":"","href":"games/genshin/characters/amber/index.html?formation=party-amber#parties"},{"name":"중운 · 향릉 융해","members":["chongyun","xingqiu","xiangling","bennett"],"condition":"","href":"games/genshin/characters/chongyun/index.html?formation=party-chongyun#parties"},{"name":"바람 여행자 확산","members":["traveler-anemo","xiangling","xingqiu","bennett"],"condition":"","href":"games/genshin/characters/traveler-anemo/index.html?formation=party-traveler-anemo#parties"},{"name":"응광 · 바위 여행자","members":["ningguang","traveler-geo","xiangling","bennett"],"condition":"","href":"games/genshin/characters/ningguang/index.html?formation=party-traveler-geo#parties"}]</script>
+  </div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

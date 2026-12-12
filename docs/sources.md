@@ -17,6 +17,7 @@
 ## 게임 도구와 엔드 콘텐츠
 
 - [한정 뽑기·교환 한도·중복 환급과 게임별 근거](../site/draw-rules.json) · [실팰 한정 개막 기준](../site/silver-palace.json)
+- [내 파티 찾기 색인](../site/my-parties.cjs) · [스타레일 대체 편성](../site/party-costs.json) · [젠레스 편성](../site/zzz-formation-catalog.cjs)
 - [회차별 전투·보상·공식 공지와 공략](../site/endgame.json) · [보스 이미지 원본과 해시](../site/endgame-images.json)
 - [원신·명조·이환 파티 분류](../site/party-categories.json)와 [캐릭터별 세팅·편성 원본](../site/game-catalogs)
 - 스타레일 [5.0 예고](https://www.hoyolab.com/article/47710157) · [반디•끝빛](https://www.hoyolab.com/article/47766117?lang=ko-kr) · [실향객](https://www.hoyolab.com/article/47766653?lang=ko-kr). 별칭은 검색에만 사용합니다.
@@ -44,6 +45,7 @@
 ## 그림과 아이콘
 
 - [게임 로고](../site/game-images.json) · [원신·이환·명조 분류 아이콘](../site/catalog-facet-assets.json)
+- 명조 별의 소리 · [아이템 목록](https://wuthering.gg/items) · [단독 아이콘](https://wuthering.gg/images/items/T_IconA_zcpq_UI.png)
 - 스타레일 [캐릭터·장비](../site/assets-manifest.json) · [발표된 차기 광추](../site/hsr-upcoming-assets.json) · [분류 아이콘](../site/character-filters.json)
 - 젠레스 [에이전트·장비·보스·진영](../site/zzz-catalog-assets.json) · [방부](../site/zzz-bangboo-assets.json) · [편성 표정](../site/zzz-ability-indicator-assets.json)
 

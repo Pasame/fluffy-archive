@@ -8,7 +8,7 @@ const buildConditions = require('./build-conditions.json');
 const { coneDisplay } = require('./cone-labels.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
 const { skillGuide } = require('./skill-guide.cjs');
-const { guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, targetTable } = require('./character-guide.cjs');
+const { partyFinderLink, guideSections, profileEquipmentSlot, profileHeading, profileNavigation, profileOperations, profileReferences, profileSubstats, targetTable } = require('./character-guide.cjs');
 const { characterCard, characterCatalogContent, characterRarityStars, characterClassification: classificationMarkup } = require('./character-catalog.cjs');
 const AhaEngine = require('../engine.js');
 const CALCULATOR_SLOTS = {
@@ -511,7 +511,7 @@ ${variantChoices}
     return `<div class="character-guide">
       <a class="back-link" data-catalog-return href="${prefix}games/hsr/index.html?view=character">← 캐릭터 육성</a>
       ${profileHeading({
-        name: profile.name,
+        name: profile.name, owner: { game: doc.game, id: profile.characterId },
         portrait: image('characters', profile.characterId, prefix, 'profile-portrait'),
         classification: characterClassification(profile, rarityById.get(profile.characterId), prefix, characterFilters[doc.game]),
         role,
@@ -545,7 +545,7 @@ ${targetPanels}
           if (!changed && repeats) return `<div class="eidolon-static">${description}</div>`;
           return `<details><summary>${description}</summary>${changed ? `<p class="rank-before">${escape(changed.before)}</p>` : ''}${!repeats ? `<p${changed ? ' class="rank-after"' : ''}>${escape(eidolon.detail)}</p>` : ''}</details>`;
         }).join('')}</div></section>
-        <section class="visual-section" id="${sections.teams.id}"><h2>이 캐릭터로 가능한 편성</h2>${characterParties(profile, prefix)}</section>
+        <section class="visual-section" id="${sections.teams.id}"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2>${partyFinderLink(prefix, 'hsr', profile.characterId)}</div>${characterParties(profile, prefix)}</section>
         ${references.render({ heading: `기준과 출처 · ${doc.updated}`, basis: doc.basis })}
       </article></div>`.replace(/^[ \t]+$/gm, '');
   }
