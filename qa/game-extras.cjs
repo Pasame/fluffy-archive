@@ -135,22 +135,86 @@ async function checkParties(page, base, game, tap) {
   await search.clear();
   const link = line.locator('[data-squad-link]').first();
   const address = page.url();
+  const detail = await link.evaluate(a => a.href);
   await link.press('Enter');
+  await page.waitForURL(detail);
   await page.locator('[data-registered-team="' + id + '"]:visible').waitFor();
-  await page.locator('[data-catalog-return]').first().click();
+  const back = page.locator('[data-catalog-return]').first();
+  assert.equal(await back.evaluate(a => a.href), address);
+  await tap(back);
   await page.waitForURL(address);
   await page.waitForFunction(() => document.activeElement?.matches('[data-squad-link]'));
   assert.equal(await text.innerText(), possible.length + '개 파티 · 2명 고정');
   await checkFit(page);
 }
 
+async function beforeScript(browser, url, script, exercise) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  let resume;
+  const hold = new Promise(resolve => { resume = resolve; });
+  try {
+    // Exercise the server-rendered controls before the matching defer script runs.
+    await page.route(script, async route => {
+      await hold;
+      await route.continue();
+    });
+    const requested = page.waitForRequest(script);
+    await page.goto(url, { waitUntil: 'commit' });
+    await requested;
+    await exercise(page, resume);
+  } finally {
+    resume();
+    await page.close();
+  }
+}
+
+async function checkStartup(browser, base) {
+  const url = new URL('games/wuwa/endgame/index.html', base).href;
+  await beforeScript(browser, url, /\/site\/endgame\.js(?:\?|$)/, async (page, resume) => {
+    await page.locator('[data-mode="matrix"] h2').waitFor({ state: 'attached' });
+    const titles = () => page.locator('.eg-panel:visible h2').allInnerTexts();
+    assert.deepEqual(await titles(), ['역경의 탑']);
+    for (const mode of ['toa', 'matrix']) {
+      await page.locator('[data-eg-tab="' + mode + '"]').press('Enter');
+      await page.waitForURL(url + '#' + mode, { waitUntil: 'commit' });
+      assert.deepEqual(await titles(), [modes.wuwa.find(m => m.id === mode).title]);
+    }
+    resume();
+    await page.locator('[data-eg-ready]').waitFor();
+    assert.deepEqual(await titles(), ['종말 매트릭스']);
+    await page.locator('[data-eg-tab="whiwa"]').press('Enter');
+    assert.deepEqual(await titles(), ['죽음의 노래와 바닷속 폐허']);
+    await page.goBack();
+    await page.locator('[data-eg-tab="matrix"][aria-current="page"]').waitFor();
+    assert.deepEqual(await titles(), ['종말 매트릭스']);
+  });
+  const equipment = new URL('tools/genshin-equipment/index.html?q=old', base).href;
+  await beforeScript(browser, equipment, /\/site\/equipment\.js(?:\?|$)/, async (page, resume) => {
+    const input = page.locator('[data-equipment-query]');
+    const name = '달을 엮는 밤노래';
+    await input.fill(name);
+    resume();
+    await page.waitForLoadState('domcontentloaded');
+    assert.equal(await input.inputValue(), name);
+    assert.equal(new URL(page.url()).searchParams.get('q'), name);
+    const items = page.locator('[data-equipment-item]:visible');
+    assert.equal(await items.count(), 1);
+    assert.equal(await items.getAttribute('data-equipment-item'), 'set-15042');
+    await page.reload();
+    assert.equal(await input.inputValue(), name);
+    assert.equal(await items.count(), 1);
+  });
+}
+
 async function checkEndgame(page, base) {
   for (const [game, list] of Object.entries(modes)) {
     await page.goto(new URL('games/' + game + '/index.html', base).href);
     await page.locator('[data-endgame-link]').click();
+    await page.locator('[data-eg-ready]').waitFor();
     for (const mode of list) {
       if (list.length > 1) await page.locator('[data-eg-tab="' + mode.id + '"]').press('Enter');
       const panel = page.locator('.eg-panel:visible');
+      assert.equal(await panel.count(), 1);
       assert.equal(await panel.locator('h2').innerText(), mode.title);
       if (mode.score) {
         await panel.locator('.eg-tracker summary').click();
@@ -197,7 +261,9 @@ async function checkPreviews(page, base, tap) {
     await query.fill(word);
     assert.deepEqual(await cards.locator('.character-name').allTextContents(), [name]);
     await cards.locator('img').evaluateAll(images => Promise.all(images.map(i => i.decode())));
+    const detail = await cards.first().evaluate(a => a.href);
     await tap(cards.first());
+    await page.waitForURL(detail);
     await page.locator('.profile-preview').waitFor();
     assert.equal(await page.locator('h1').innerText(), name);
     assert.match(await page.locator('.character-release').innerText(), /5\.0 미출시/);
@@ -216,19 +282,26 @@ async function checkEquipment(page, base, tap) {
   ]) {
     await page.goto(new URL('games/' + game + '/index.html', base).href);
     await checkFit(page);
-    await tap(page.locator('[data-gear-tool]'));
+    const tool = page.locator('[data-gear-tool]');
+    const toolURL = await tool.evaluate(a => a.href);
+    await tap(tool);
+    await page.waitForURL(toolURL, { waitUntil: 'domcontentloaded' });
     const search = page.locator('[data-equipment-query]');
     await search.fill(word);
     const item = page.locator(`[data-equipment-item="${id}"]`);
+    await item.scrollIntoViewIfNeeded();
     await item.locator('img').evaluate(img => img.decode());
     await tap(item);
     const card = page.locator(`[data-equipment-character="${character}"]`);
+    await card.scrollIntoViewIfNeeded();
     await card.locator('img').evaluate(img => img.decode());
     await checkFit(page);
     const link = card.locator(`.equipment-recommendations a[href$="?build=${build}#equipment"]`);
     await link.scrollIntoViewIfNeeded();
     const y = (await link.boundingBox()).y;
+    const detail = await link.evaluate(a => a.href);
     await tap(link);
+    await page.waitForURL(detail);
     const panel = page.locator('#equipment [data-build-panel]:visible');
     await page.locator(`#build-equipment-${build}:visible`).waitFor();
     assert.equal(await panel.getAttribute('data-build-panel'), build);
@@ -260,6 +333,7 @@ async function checkEquipment(page, base, tap) {
 }
 
 async function verifyGameExtras(browser, base = local) {
+  await checkStartup(browser, base);
   for (const [width, colorScheme] of [[320,'dark'], [390,'light'], [1280,'light'], [1280,'dark']]) {
     const hasTouch = width < 768;
     const context = await browser.newContext({ colorScheme, hasTouch, viewport: { width, height: width === 320 ? 568 : 870 }, offline: base.startsWith('file:') });

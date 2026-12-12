@@ -107,4 +107,5 @@
     select.addEventListener('change', render);
     render();
   }
+  page.dataset.egReady = '';
 })();

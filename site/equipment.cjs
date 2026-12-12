@@ -87,7 +87,7 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
         <h2 id="equipment-picker-title">장비 선택</h2>
         <form class="search-box" role="search" data-equipment-search>
           <label class="sr-only" for="equipment-query">장비 이름 또는 별칭</label>
-          <input type="search" id="equipment-query" data-equipment-query placeholder="장비 이름 또는 별칭" maxlength="80" autocomplete="off">
+          <input type="search" id="equipment-query" name="q" data-equipment-query placeholder="장비 이름 또는 별칭" maxlength="80" autocomplete="off">
           <button type="submit">검색</button>
         </form>
         <div class="filter-chips" role="group" aria-label="장비 분류">${filterButtons}</div>
