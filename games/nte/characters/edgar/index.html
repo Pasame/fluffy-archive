@@ -31,12 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
@@ -101,7 +104,8 @@
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = fromSection === 'search' ? '← 검색 결과로'
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
@@ -109,7 +113,7 @@
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -163,10 +167,12 @@
 
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
-    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -218,9 +224,11 @@
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
-    ].find(visible));
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
     if (target) {
-      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -232,11 +240,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=7165185092f9">
 
-    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
+<script src="../../../../site/party-collection.js?v=3b7823eecb64" defer></script>
+    <script src="../../../../site/app.js?v=09f2734c8cbf" defer></script>
+<script src="../../../../site/stat-saves.js?v=1b04168076b1" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
+<script src="../../../../site/stat-compare.js?v=8247d5a74c1b" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -258,11 +268,11 @@
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><div class="character-guide registered-character-guide">
+    <main id="main" tabindex="-1" data-stat-page="games/nte/characters/edgar/index.html"><div class="character-guide registered-character-guide">
       <a class="back-link" data-catalog-return href="../../../../games/nte/index.html?view=character">← 캐릭터 육성</a>
       <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/nte/characters/edgar.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow">캐릭터 육성</p>
+      <p class="eyebrow profile-owner">캐릭터 육성<button type="button" hidden data-owner-game="nte" data-owner-id="edgar" aria-label="에드가 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>에드가</h1>
       <span class="character-classification"><span class="character-rank"><span class="character-rank-label">A급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/cosmos.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>빛</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/liquid.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">아크 유형 </span><span>액체</span></span></span></span>
 
@@ -328,7 +338,7 @@
       <span>바이레일 스킬, 울티메이트, 서포트 스킬이 각각 1레벨 오릅니다.</span></summary>
       <p><strong>강한 학구열</strong></p></details><details><summary><span class="eidolon-number">6회</span>
       <span>동료가 최대 HP의 3%를 잃을 때마다 울트에너지 1P를 얻습니다. 최대 20P까지 쌓이며 피네간의 경야 사용 후 초기화됩니다.</span></summary>
-      <p><strong>예리한 통찰</strong></p></details></div></section><section class="visual-section" id="parties"><h2>추천 편성</h2><article class="registered-team" data-registered-team="team-mint-jiuyuan-haniel-edgar" data-formation-scope="general">
+      <p><strong>예리한 통찰</strong></p></details></div></section><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/nte-parties/index.html?member=edgar" data-finder-link>내 파티 찾기 →</a></div><article class="registered-team" data-registered-team="team-mint-jiuyuan-haniel-edgar" data-formation-scope="general">
       <h3>민트 · 블라썸과 회복</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="mint"><a class="text-link" href="../../../../games/nte/characters/mint/index.html?formation=team-mint-jiuyuan-haniel-edgar" data-party-member="team-mint-jiuyuan-haniel-edgar:1:mint"><img src="../../../../site/assets/nte/characters/mint.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>민트</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="jiuyuan"><a class="text-link" href="../../../../games/nte/characters/jiuyuan/index.html?formation=team-mint-jiuyuan-haniel-edgar" data-party-member="team-mint-jiuyuan-haniel-edgar:2:jiuyuan"><img src="../../../../site/assets/nte/characters/jiuyuan.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>구원</strong><span class="sr-only"> 육성 보기</span></a><p>부착물 피해</p></li><li data-registered-member="haniel"><a class="text-link" href="../../../../games/nte/characters/haniel/index.html?formation=team-mint-jiuyuan-haniel-edgar" data-party-member="team-mint-jiuyuan-haniel-edgar:3:haniel"><img src="../../../../site/assets/nte/characters/haniel.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>하니엘</strong><span class="sr-only"> 육성 보기</span></a><p>공격 지원</p></li><li data-registered-member="edgar" data-formation-current><span><img src="../../../../site/assets/nte/characters/edgar.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>에드가</strong><small>현재 캐릭터</small></span><p>회복</p></li></ol><p>구원의 부착물과 민트의 령속성 공격을 이어 갑니다. 하니엘로 공격을 지원하고 에드가로 체력을 회복하세요.</p>
       </article><a class="text-link party-browse-link" href="../../../../games/nte/index.html?view=party&amp;with=edgar">에드가 파티 모아보기 →</a></section>

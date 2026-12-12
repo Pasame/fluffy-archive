@@ -16,6 +16,7 @@
     offline: '국내 공식행사',
   };
   const DEFAULT_TYPES = new Set(['gacha', 'event', 'broadcast', 'update']);
+  const HIDE_KEY = 'fluffy-calendar-hide-done-v1';
   const FILTER_STORAGE_KEY = 'fluffy-calendar-filters-v1';
   const guidePaths = { hsr: /^guides\/[a-z0-9-]+\/index\.html$/, zzz: /^games\/zzz\/agents\/\d+\/index\.html$/ };
   for (const game of ['genshin', 'nte', 'wuwa', 'silverpalace']) {
@@ -193,6 +194,13 @@
     const label = kind === 'claim' ? '수령 완료' : '참여 완료';
     return '<label class="calendar-check' + (compact ? ' calendar-check-compact' : '') + '"><input type="checkbox" data-check-event="' + esc(event.id) +
       '" data-check-kind="' + kind + '" aria-label="' + esc(event.title) + ' ' + label + '">' + (compact ? '' : ' ' + label) + '</label>';
+  }
+
+  function taskDone(event, checked) {
+    const { kind } = endAction(event);
+    if (!kind || !checked(event.id, kind)) return false;
+    // Finishing the activity does not imply collecting its rewards.
+    return kind === 'claim' || !(event.redemptionEnd || event.rewards?.length) || checked(event.id, 'claim');
   }
 
   function eventChecks(event) {
@@ -380,16 +388,16 @@
       '<div><small>' + esc(game.name) + ' · ' + TYPES[event.type] + '</small><strong>' + esc(event.title) + '</strong></div></div>' +
       '<p class="calendar-tooltip-period">' + badge + esc(period(event)) + '</p>';
     const pickups = event.pickups?.length ? '<div class="calendar-tooltip-pickups"><strong>픽업 대상</strong><div>' + pickupItems(event, true) + '</div></div>' : '';
-    if (!event.members) return header + pickups + locationAndRewards(event) + eventChecks(event);
+    if (!event.members) return header + pickups + locationAndRewards(event, window) + eventChecks(event);
     return '<div class="calendar-tooltip-group">' + header + (event.differentStarts ? '' : pickups) +
       event.members.map(member => '<article class="calendar-tooltip-entry" data-kind="' + esc(member.type) + '"><strong>' +
         esc(member.title) + '</strong>' +
         (event.differentStarts ? '<p class="calendar-tooltip-period">' + esc(period(member)) + '</p>' : '') +
         (event.differentStarts && member.pickups?.length ? '<div class="calendar-tooltip-pickups"><div>' + pickupItems(member, true) + '</div></div>' : '') +
-        locationAndRewards(member) + eventChecks(member) + '</article>').join('') + '</div>';
+        locationAndRewards(member, window) + eventChecks(member) + '</article>').join('') + '</div>';
   }
 
-  function locationAndRewards(event) {
+  function locationAndRewards(event, window) {
     const location = event.location ? '<p>' + esc(event.location) + '</p>' : '';
     const purchase = event.purchaseDisplay ? '<p>구매 마감 ' + esc(event.purchaseDisplay) + '</p>'
       : event.purchaseEnd ? '<p>구매 마감 ' + esc(dateText(event.purchaseEnd, true)) +
@@ -404,7 +412,13 @@
       typeof mode === 'string' && /^[a-z]+$/.test(mode) && /^[a-z0-9-]+$/.test(event.id)
       ? '<a class="calendar-battle-link" href="games/' + event.game + '/endgame/index.html?round=' +
         event.id + '#' + mode + '">회차 공략 ↗</a>' : '';
-    return location + purchase + redemption + battleLinks + guide + (event.rewards?.length
+    const now = window?.now ?? Date.now();
+    const eligible = ['login', 'event', 'claim'].includes(event.type) || (event.type === 'endgame' && (guide || battleLinks));
+    const preview = eligible && event.drawPreview && event.end && ['hsr', 'zzz', 'genshin', 'wuwa', 'nte'].includes(event.game) &&
+        /^[a-z0-9-]+$/.test(event.id) && typeof event.start === 'string' && stamp(event.start) <= now && stamp(event.end) > now
+      ? '<a class="calendar-reward-link" data-preview-for="' + event.id + '" href="tools/gacha/index.html?game=' +
+        event.game + '&amp;event=' + event.id + '#draw-rewards">보상 미리 계산 →</a>' : '';
+    return location + purchase + redemption + battleLinks + guide + preview + (event.rewards?.length
       ? '<div class="calendar-tooltip-rewards"><strong>보상</strong><div class="calendar-rewards">' + rewardItems(event) + '</div></div>'
       : event.type === 'endgame' ? '<p class="calendar-tooltip-period">보상 미확인</p>' : '');
   }
@@ -451,17 +465,32 @@
     const deadlineList = section.querySelector('[data-calendar-deadline-list]');
     const deadlineCount = section.querySelector('[data-calendar-deadline-count]');
     const localChecks = new Map();
+    const hideDone = section.querySelector('[data-hide-completed]');
+    if (hideDone) {
+      try { hideDone.checked = storage?.getItem(HIDE_KEY) === '1'; } catch { /* tab only */ }
+      hideDone.addEventListener('change', () => {
+        try {
+          if (hideDone.checked) storage?.setItem(HIDE_KEY, '1');
+          else storage?.removeItem(HIDE_KEY);
+        } catch { /* tab only */ }
+        render();
+      });
+    }
     let deadlineMarkup;
     let refreshTimer;
-    const checkKey = input => 'fluffy-calendar-done-v1:' + input.dataset.checkEvent + ':' + input.dataset.checkKind;
+    const storageKey = (id, kind) => 'fluffy-calendar-done-v1:' + id + ':' + kind;
+    const checkKey = input => storageKey(input.dataset.checkEvent, input.dataset.checkKind);
+    function checked(id, kind) {
+      const key = storageKey(id, kind);
+      if (localChecks.has(key)) return localChecks.get(key);
+      try { return storage?.getItem(key) === '1'; } catch { return false; }
+    }
     function restoreChecks(container) {
       for (const input of container.querySelectorAll('[data-check-event]')) {
-        const key = checkKey(input);
-        let checked = localChecks.get(key);
-        if (checked === undefined) {
-          try { checked = storage?.getItem(key) === '1'; } catch { /* Storage may be unavailable. */ }
-        }
-        input.checked = Boolean(checked);
+        input.checked = checked(input.dataset.checkEvent, input.dataset.checkKind);
+      }
+      for (const link of container.querySelectorAll('[data-preview-for]')) {
+        link.hidden = checked(link.dataset.previewFor, 'claim');
       }
     }
     function changeCheck({ target }) {
@@ -477,6 +506,7 @@
       } catch { /* Keep in-memory state when storage is unavailable. */ }
       restoreChecks(tooltip);
       if (deadlineList) restoreChecks(deadlineList);
+      if (hideDone?.checked) render();
     }
     tooltip.addEventListener('change', changeCheck);
     deadlineList?.addEventListener('change', changeCheck);
@@ -569,6 +599,16 @@
       tooltip.hidden = true;
     }
 
+    // Focus may arrive while the browser is still scrolling in two nested
+    // viewports. Finish that reveal before measuring the popup anchor.
+    function revealFocused(trigger) {
+      const rect = trigger.getBoundingClientRect();
+      const bounds = scroll.getBoundingClientRect();
+      if (rect.top < Math.max(0, bounds.top) || rect.bottom > Math.min(root.innerHeight, bounds.bottom)) {
+        trigger.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      }
+    }
+
     function showDetails(trigger, pin = false) {
       if (!pin && trigger === dismissedTrigger) return;
       dismissWeeks();
@@ -641,7 +681,8 @@
       currentWindow = window;
       const gameFilter = selected(games, 'calendarGame');
       const typeFilter = selected(types, 'calendarType');
-      const entries = deadlinePanel ? deadlinesWithin72h(data.events, window.now, gameFilter, typeFilter) : [];
+      const entries = deadlinePanel ? deadlinesWithin72h(data.events, window.now, gameFilter, typeFilter)
+        .filter(entry => !hideDone?.checked || !entry.kind || !checked(entry.event.id, entry.kind)) : [];
       if (deadlineCount) {
         const count = entries.length + '건';
         if (deadlineCount.textContent !== count) deadlineCount.textContent = count;
@@ -659,8 +700,9 @@
         }
         restoreChecks(deadlineList);
       }
-      if (resetButton) resetButton.hidden = isDefaultFilters(gameFilter, typeFilter);
-      const events = data.events.filter(event => visible(event, window, gameFilter, typeFilter));
+      if (resetButton) resetButton.hidden = !hideDone?.checked && isDefaultFilters(gameFilter, typeFilter);
+      const events = data.events.filter(event => visible(event, window, gameFilter, typeFilter) &&
+        !(hideDone?.checked && taskDone(event, checked)));
       const items = groupEvents(events, window.today).sort((a, b) => compareRows(a, b, window));
       if (axisStart !== window.start) {
         axisStart = window.start;
@@ -692,11 +734,17 @@
         const focusedEvent = root.document?.activeElement?.dataset.calendarEvent;
         const detailFocused = tooltip.contains?.(root.document?.activeElement);
         const restore = focusedEvent || (detailFocused && activeTrigger?.dataset.calendarEvent);
+        const previous = rowById?.get(restore);
+        const memberIds = new Set((previous?.members || (previous ? [previous] : [])).map(event => event.id));
+        const oldIndex = restore && [...rowById.keys()].indexOf(restore);
         hideDetails();
         rowById = new Map(items.map(item => [item.id, item]));
         rows.innerHTML = items.map(item => renderRow(item, window, data.games)).join('');
         if (restore) {
-          const replacement = [...rows.querySelectorAll('[data-calendar-event]')].find(button => button.dataset.calendarEvent === restore);
+          // A group becomes a plain event when its penultimate task is hidden.
+          const buttons = [...rows.querySelectorAll('[data-calendar-event]')];
+          const next = items.findIndex(row => row.id === restore || (row.members || [row]).some(event => memberIds.has(event.id)));
+          const replacement = buttons[next < 0 ? Math.min(oldIndex, buttons.length - 1) : next];
           (replacement || scroll).focus({ preventScroll: true });
         }
         signature = nextSignature;
@@ -714,7 +762,8 @@
     }
     resetButton?.addEventListener('click', () => {
       applyFilterState(validGames, DEFAULT_TYPES);
-      try { storage?.removeItem(FILTER_STORAGE_KEY); } catch { /* Ignore storage restrictions. */ }
+      if (hideDone) hideDone.checked = false;
+      try { storage?.removeItem(FILTER_STORAGE_KEY); storage?.removeItem(HIDE_KEY); } catch { /* Ignore storage restrictions. */ }
       render();
       games[0]?.focus?.({ preventScroll: true });
     });
@@ -752,7 +801,10 @@
     });
     rows.addEventListener('focusin', event => {
       const trigger = event.target.closest('[data-calendar-event]');
-      if (trigger && (!sticky || trigger !== activeTrigger)) showDetails(trigger);
+      if (trigger && (!sticky || trigger !== activeTrigger)) {
+        if (trigger.matches?.(':focus-visible')) revealFocused(trigger);
+        showDetails(trigger);
+      }
     });
     rows.addEventListener('focusout', event => {
       if (event.target === dismissedTrigger) dismissedTrigger = undefined;
@@ -766,6 +818,7 @@
         hideDetails();
       } else {
         dismissedTrigger = undefined;
+        if (event.detail === 0) revealFocused(trigger);
         showDetails(trigger, true);
         if (event.detail === 0 && !tooltip.hidden) tooltip.focus({ preventScroll: true });
       }
@@ -805,6 +858,12 @@
     root.addEventListener('resize', reposition);
     root.addEventListener('scroll', reposition, true);
     root.addEventListener('focus', render);
+    root.addEventListener('storage', event => {
+      if (hideDone && (!event.key || event.key === HIDE_KEY)) hideDone.checked = event.newValue === '1';
+      if (event.key && event.key !== HIDE_KEY && !event.key.startsWith('fluffy-calendar-done-v1:')) return;
+      restoreChecks(tooltip);
+      render();
+    });
     if (deadlinePanel) {
       const refreshWhileVisible = () => {
         root.clearInterval(refreshTimer);
@@ -819,7 +878,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount };
+    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, taskDone, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount };
   } else {
     const section = document.querySelector('[data-game-calendar]');
     if (section) mount(section, JSON.parse(document.getElementById('game-calendar-data').textContent));

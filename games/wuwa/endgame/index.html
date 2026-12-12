@@ -31,12 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
@@ -101,7 +104,8 @@
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = fromSection === 'search' ? '← 검색 결과로'
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
@@ -109,7 +113,7 @@
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -163,10 +167,12 @@
 
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
-    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -218,9 +224,11 @@
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
-    ].find(visible));
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
     if (target) {
-      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -232,7 +240,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=9b662b100d29"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=7165185092f9"><style>
 .endgame { max-width: 1060px; margin: 0 auto; padding-block: 18px 42px; word-break: keep-all; overflow-wrap: anywhere; }
 .endgame [hidden] { display: none; }
 /* Keep native hash navigation usable while the deferred script loads. */
@@ -327,7 +335,7 @@
 }
 </style>
 
-    <script src="../../../site/app.js?v=d9f496476435" defer></script>
+    <script src="../../../site/app.js?v=09f2734c8cbf" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -368,7 +376,7 @@
       <div class="eg-rounds"><details class="eg-round" data-event="wuwa-toa-2026-12-07" data-start="1796587200000" data-end="1799006400000" data-estimated>
       <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 역경의 탑</span>
         <span class="eg-period">12/7 05:00 → 1/4 04:59 (예상)</span>
-        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/wuwa-astrite.webp" width="22" height="22" alt="" loading="lazy" decoding="async">별의 소리 ×800</span></span></summary>
+        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/wuwa-astrite.png" width="22" height="22" alt="" loading="lazy" decoding="async">별의 소리 ×800</span></span></summary>
       <div class="eg-round-body">
         <p>43시즌은 잔향에서 기류, 울림에서 응결 저항이 낮아집니다. 심연 3~4층은 먼저 적의 전체 속성 저항 증가를 해제하세요.</p>
 
@@ -419,7 +427,7 @@
       <div class="eg-rounds"><details class="eg-round" data-event="wuwa-whiwa-2026-11-23" data-start="1795377600000" data-end="1797796800000">
       <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 죽음의 노래와 바닷속 폐허</span>
         <span class="eg-period">11/23 05:00 → 12/21 04:59</span>
-        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/wuwa-astrite.webp" width="22" height="22" alt="" loading="lazy" decoding="async">별의 소리 ×800</span></span></summary>
+        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/wuwa-astrite.png" width="22" height="22" alt="" loading="lazy" decoding="async">별의 소리 ×800</span></span></summary>
       <div class="eg-round-body">
         <p>24시즌은 7~11단계 합산 15,000점에서 별의 소리 625개, 급류 4,500점에서 175개를 모두 받습니다.</p>
 
@@ -460,7 +468,7 @@
       <div class="eg-rounds"><details class="eg-round" data-event="wuwa-endstate-matrix-adversity-vanguard" data-start="1784232000000" data-end="1797883200000">
       <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 위험한 경지의 강습</span>
         <span class="eg-period">7/17 05:00 → 12/22 04:59</span>
-        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/wuwa-astrite.webp" width="22" height="22" alt="" loading="lazy" decoding="async">별의 소리 ×400</span></span></summary>
+        <span class="eg-rewards"><span><img src="../../../site/assets/calendar/wuwa-astrite.png" width="22" height="22" alt="" loading="lazy" decoding="async">별의 소리 ×400</span></span></summary>
       <div class="eg-round-body">
         <p>제2주기 4단계의 별의 소리 400개를 모두 받으려면 안정 프로토콜 10,000점, 특이점 확장 21,000점과 각각 5,000점 이상인 파티 4개가 필요합니다.</p>
 

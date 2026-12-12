@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>명조 내 파티 찾기 · Fluffy Archive</title>
+    <meta name="description" content="보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="명조 내 파티 찾기 · Fluffy Archive">
+    <meta property="og:description" content="보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/tools/wuwa-parties/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/wuwa.jpg">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="명조 내 파티 찾기 · Fluffy Archive">
+    <meta name="twitter:description" content="보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/games/wuwa.jpg">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../" data-catalog-game="wuwa">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        const tab = document.querySelector('a[data-zzz-catalog-tab=agents]');
+        if (tab && route(atlas)?.game === game && section(atlas) === 'catalog'
+            && [null, 'agents'].includes(atlas.searchParams.get('view'))) tab.href = atlas.href;
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
+    if (target) {
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=7165185092f9">
+
+<script src="../../site/party-collection.js?v=3b7823eecb64" defer></script>
+    <script src="../../site/app.js?v=09f2734c8cbf" defer></script>
+    <link rel="stylesheet" href="../../site/my-parties.css?v=80d9b4e4a481">
+    <script src="../../site/my-parties.js?v=ecdd727baf80" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games">게임</a>
+          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="finder" data-party-finder="wuwa" data-base="../../">
+    <header class="finder-title">
+      <h1>내 파티 찾기</h1>
+      <a class="text-link" data-catalog-return href="../../games/wuwa/index.html">← 명조 자료실</a>
+    </header>
+    <nav class="finder-games" aria-label="파티 찾기 게임 선택"><a href="../../tools/hsr-parties/index.html" aria-label="붕괴: 스타레일">
+        <img src="../../site/assets/games/hsr.jpg" alt="" width="30" height="30">붕스</a><a href="../../tools/zzz-parties/index.html" aria-label="젠레스 존 제로">
+        <img src="../../site/assets/games/zzz.jpg" alt="" width="30" height="30">젠존제</a><a href="../../tools/genshin-parties/index.html" aria-label="원신">
+        <img src="../../site/assets/games/genshin.jpg" alt="" width="30" height="30">원신</a><a href="../../tools/nte-parties/index.html" aria-label="이환">
+        <img src="../../site/assets/games/nte.jpg" alt="" width="30" height="30">이환</a><a href="../../tools/wuwa-parties/index.html" aria-current="page" aria-label="명조">
+        <img src="../../site/assets/games/wuwa.jpg" alt="" width="30" height="30">명조</a></nav>
+    <noscript>파티를 찾으려면 자바스크립트를 켜 주세요.</noscript>
+    <div class="finder-columns">
+      <details class="finder-pick" data-owned-picker open>
+        <summary>보유 캐릭터 <strong data-owned-count>0 / 61</strong></summary>
+        <div class="finder-pick-body">
+          <label class="finder-search"><span class="sr-only">캐릭터 이름 또는 초성 검색</span>
+            <input type="search" data-owned-search autocomplete="off" placeholder="이름 또는 초성 검색" maxlength="80"></label>
+          <div class="finder-actions">
+            <button type="button" data-owned-only aria-pressed="false">보유만</button>
+            <button type="button" data-owned-low>+ 4성 전체</button>
+            <button type="button" data-owned-reset aria-label="현재 게임의 보유 선택 모두 해제">선택 해제</button>
+          </div>
+          <span class="sr-only" id="picker-keys">방향키로 이동하고 스페이스로 선택하세요.</span>
+          <div class="finder-grid" role="group" aria-label="보유한 캐릭터 선택" aria-describedby="picker-keys" tabindex="-1"><button type="button" data-own-id="lily" data-search="릴리|Lily" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/lily.webp" alt="" width="52" height="52" loading="lazy"><span>릴리</span></button><button type="button" data-own-id="suoming" data-search="쇄명|Suoming|Suo Ming" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/suoming.webp" alt="" width="52" height="52" loading="lazy"><span>쇄명</span></button><button type="button" data-own-id="hsin" data-search="여우의 별자리|Hsin" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/hsin.webp" alt="" width="52" height="52" loading="lazy"><span>여우의 별자리</span></button><button type="button" data-own-id="jingran" data-search="경연|Jingran" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/jingran.webp" alt="" width="52" height="52" loading="lazy"><span>경연</span></button><button type="button" data-own-id="qingxiao" data-search="청초|Qingxiao" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/qingxiao.webp" alt="" width="52" height="52" loading="lazy"><span>청초</span></button><button type="button" data-own-id="suisui" data-search="수수|Suisui" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/suisui.webp" alt="" width="52" height="52" loading="lazy"><span>수수</span></button><button type="button" data-own-id="rover-electro" data-search="방랑자 · 전도|Rover Electro|방랑자·전도|방랑자전도|방랑자 전도|방랑자|전도 방랑자|전도랑자|전랑자|Rover (Electro)" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/rover.webp" alt="" width="52" height="52" loading="lazy"><span>방랑자 · 전도</span></button><button type="button" data-own-id="yangyang-xuanling" data-search="양양 · 현령|Yangyang Xuanling|양양·현령|양양현령|양양 현령|현령|Yangyang: Xuanling" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/yangyang-xuanling.webp" alt="" width="52" height="52" loading="lazy"><span>양양 · 현령</span></button><button type="button" data-own-id="lucilla" data-search="루실라|Lucilla" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/lucilla.webp" alt="" width="52" height="52" loading="lazy"><span>루실라</span></button><button type="button" data-own-id="rebecca" data-search="레베카|Rebecca" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/rebecca.webp" alt="" width="52" height="52" loading="lazy"><span>레베카</span></button><button type="button" data-own-id="lucy" data-search="루시|Lucy" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/lucy.webp" alt="" width="52" height="52" loading="lazy"><span>루시</span></button><button type="button" data-own-id="denia" data-search="데니아|Denia" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/denia.webp" alt="" width="52" height="52" loading="lazy"><span>데니아</span></button><button type="button" data-own-id="hiyuki" data-search="히유키|Hiyuki" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/hiyuki.webp" alt="" width="52" height="52" loading="lazy"><span>히유키</span></button><button type="button" data-own-id="sigrika" data-search="시그리카|Sigrika" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/sigrika.webp" alt="" width="52" height="52" loading="lazy"><span>시그리카</span></button><button type="button" data-own-id="luuk-herssen" data-search="루크 · 헤르센|Luuk Herssen|루크·헤르센|루크헤르센|루크 헤르센|루크|Luuk" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/luuk-herssen.webp" alt="" width="52" height="52" loading="lazy"><span>루크 · 헤르센</span></button><button type="button" data-own-id="aemeath" data-search="에이메스|Aemeath" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/aemeath.webp" alt="" width="52" height="52" loading="lazy"><span>에이메스</span></button><button type="button" data-own-id="mornye" data-search="모니에|Mornye" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/mornye.webp" alt="" width="52" height="52" loading="lazy"><span>모니에</span></button><button type="button" data-own-id="lynae" data-search="린네|Lynae" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/lynae.webp" alt="" width="52" height="52" loading="lazy"><span>린네</span></button><button type="button" data-own-id="buling" data-search="복링|Buling" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/buling.webp" alt="" width="52" height="52" loading="lazy"><span>복링</span></button><button type="button" data-own-id="chisa" data-search="치사|Chisa" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/chisa.webp" alt="" width="52" height="52" loading="lazy"><span>치사</span></button><button type="button" data-own-id="qiuyuan" data-search="구원|Qiuyuan" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/qiuyuan.webp" alt="" width="52" height="52" loading="lazy"><span>구원</span></button><button type="button" data-own-id="galbrena" data-search="갈브레나|Galbrena" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/galbrena.webp" alt="" width="52" height="52" loading="lazy"><span>갈브레나</span></button><button type="button" data-own-id="iuno" data-search="유노|Iuno" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/iuno.webp" alt="" width="52" height="52" loading="lazy"><span>유노</span></button><button type="button" data-own-id="augusta" data-search="아우구스타|Augusta" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/augusta.webp" alt="" width="52" height="52" loading="lazy"><span>아우구스타</span></button><button type="button" data-own-id="phrolova" data-search="플로로|Phrolova" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/phrolova.webp" alt="" width="52" height="52" loading="lazy"><span>플로로</span></button><button type="button" data-own-id="lupa" data-search="루파|Lupa" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/lupa.webp" alt="" width="52" height="52" loading="lazy"><span>루파</span></button><button type="button" data-own-id="cartethyia" data-search="카르티시아|Cartethyia|플뢰르 드 리스|Fleurdelys" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/cartethyia.webp" alt="" width="52" height="52" loading="lazy"><span>카르티시아</span></button><button type="button" data-own-id="ciaccona" data-search="샤콘|Ciaccona" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/ciaccona.webp" alt="" width="52" height="52" loading="lazy"><span>샤콘</span></button><button type="button" data-own-id="zani" data-search="젠니|Zani" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/zani.webp" alt="" width="52" height="52" loading="lazy"><span>젠니</span></button><button type="button" data-own-id="rover-aero" data-search="방랑자 · 기류|Rover Aero|방랑자·기류|방랑자기류|방랑자 기류|방랑자|기류 방랑자|기류랑자|기랑자|Rover (Aero)" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/rover.webp" alt="" width="52" height="52" loading="lazy"><span>방랑자 · 기류</span></button><button type="button" data-own-id="cantarella" data-search="칸타렐라|Cantarella" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/cantarella.webp" alt="" width="52" height="52" loading="lazy"><span>칸타렐라</span></button><button type="button" data-own-id="brant" data-search="브렌트|Brant" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/brant.webp" alt="" width="52" height="52" loading="lazy"><span>브렌트</span></button><button type="button" data-own-id="phoebe" data-search="페비|Phoebe" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/phoebe.webp" alt="" width="52" height="52" loading="lazy"><span>페비</span></button><button type="button" data-own-id="roccia" data-search="로코코|Roccia" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/roccia.webp" alt="" width="52" height="52" loading="lazy"><span>로코코</span></button><button type="button" data-own-id="carlotta" data-search="카를로타|Carlotta" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/carlotta.webp" alt="" width="52" height="52" loading="lazy"><span>카를로타</span></button><button type="button" data-own-id="lumi" data-search="루미|Lumi" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/lumi.webp" alt="" width="52" height="52" loading="lazy"><span>루미</span></button><button type="button" data-own-id="camellya" data-search="카멜리아|Camellya" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/camellya.webp" alt="" width="52" height="52" loading="lazy"><span>카멜리아</span></button><button type="button" data-own-id="youhu" data-search="유호|Youhu" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/youhu.webp" alt="" width="52" height="52" loading="lazy"><span>유호</span></button><button type="button" data-own-id="shorekeeper" data-search="파수인|Shorekeeper|The Shorekeeper" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/shorekeeper.webp" alt="" width="52" height="52" loading="lazy"><span>파수인</span></button><button type="button" data-own-id="xiangli-yao" data-search="상리요|Xiangli Yao" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/xiangli-yao.webp" alt="" width="52" height="52" loading="lazy"><span>상리요</span></button><button type="button" data-own-id="zhezhi" data-search="절지|Zhezhi" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/zhezhi.webp" alt="" width="52" height="52" loading="lazy"><span>절지</span></button><button type="button" data-own-id="changli" data-search="장리|Changli" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/changli.webp" alt="" width="52" height="52" loading="lazy"><span>장리</span></button><button type="button" data-own-id="jinhsi" data-search="금희|Jinhsi" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/jinhsi.webp" alt="" width="52" height="52" loading="lazy"><span>금희</span></button><button type="button" data-own-id="yinlin" data-search="음림|Yinlin" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/yinlin.webp" alt="" width="52" height="52" loading="lazy"><span>음림</span></button><button type="button" data-own-id="jianxin" data-search="감심|Jianxin" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/jianxin.webp" alt="" width="52" height="52" loading="lazy"><span>감심</span></button><button type="button" data-own-id="jiyan" data-search="기염|Jiyan" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/jiyan.webp" alt="" width="52" height="52" loading="lazy"><span>기염</span></button><button type="button" data-own-id="lingyang" data-search="능양|Lingyang" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/lingyang.webp" alt="" width="52" height="52" loading="lazy"><span>능양</span></button><button type="button" data-own-id="danjin" data-search="단근|Danjin" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/danjin.webp" alt="" width="52" height="52" loading="lazy"><span>단근</span></button><button type="button" data-own-id="taoqi" data-search="도기|Taoqi" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/taoqi.webp" alt="" width="52" height="52" loading="lazy"><span>도기</span></button><button type="button" data-own-id="mortefi" data-search="모르테피|Mortefi" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/mortefi.webp" alt="" width="52" height="52" loading="lazy"><span>모르테피</span></button><button type="button" data-own-id="rover-havoc" data-search="방랑자 · 인멸|Rover Havoc|방랑자·인멸|방랑자인멸|방랑자 인멸|방랑자|인멸 방랑자|인멸랑자|인랑자|Rover (Havoc)" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/rover.webp" alt="" width="52" height="52" loading="lazy"><span>방랑자 · 인멸</span></button><button type="button" data-own-id="rover-spectro" data-search="방랑자 · 회절|Rover Spectro|방랑자·회절|방랑자회절|방랑자 회절|방랑자|회절 방랑자|회절랑자|회랑자|Rover (Spectro)" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/rover.webp" alt="" width="52" height="52" loading="lazy"><span>방랑자 · 회절</span></button><button type="button" data-own-id="verina" data-search="벨리나|Verina" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/verina.webp" alt="" width="52" height="52" loading="lazy"><span>벨리나</span></button><button type="button" data-own-id="sanhua" data-search="산화|Sanhua" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/sanhua.webp" alt="" width="52" height="52" loading="lazy"><span>산화</span></button><button type="button" data-own-id="baizhi" data-search="설지|Baizhi" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/baizhi.webp" alt="" width="52" height="52" loading="lazy"><span>설지</span></button><button type="button" data-own-id="aalto" data-search="알토|Aalto" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/aalto.webp" alt="" width="52" height="52" loading="lazy"><span>알토</span></button><button type="button" data-own-id="encore" data-search="앙코|Encore" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/encore.webp" alt="" width="52" height="52" loading="lazy"><span>앙코</span></button><button type="button" data-own-id="yangyang" data-search="양양|Yangyang" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/yangyang.webp" alt="" width="52" height="52" loading="lazy"><span>양양</span></button><button type="button" data-own-id="yuanwu" data-search="연무|Yuanwu" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/yuanwu.webp" alt="" width="52" height="52" loading="lazy"><span>연무</span></button><button type="button" data-own-id="chixia" data-search="치샤|Chixia" data-low aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/chixia.webp" alt="" width="52" height="52" loading="lazy"><span>치샤</span></button><button type="button" data-own-id="calcharo" data-search="카카루|Calcharo" aria-pressed="false">
+    <img src="../../site/assets/wuwa/characters/calcharo.webp" alt="" width="52" height="52" loading="lazy"><span>카카루</span></button>
+            <p hidden data-owned-empty>검색 결과가 없습니다.</p>
+          </div>
+          <div class="finder-save"><span data-owned-note role="status">자동 저장</span>
+            <button type="button" data-owned-undo hidden>실행 취소</button>
+            <button type="button" data-show-teams>결과 보기</button></div>
+        </div>
+      </details>
+      <section class="finder-results" aria-label="추천 편성">
+        <div class="finder-result-tools">
+          <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>
+          <button type="button" data-clear-member hidden>해제</button>
+        </div>
+        <div class="finder-tabs" role="group" aria-label="편성 조건">
+          <button type="button" data-party-state="ready" aria-pressed="false">바로 편성 <span>0</span></button><button type="button" data-party-state="near" aria-pressed="false">한 명 부족 <span>0</span></button><button type="button" data-party-state="all" aria-pressed="false">모든 편성 <span>0</span></button>
+        </div>
+        <p class="finder-summary" role="status" data-found-summary></p>
+        <div data-found-list></div>
+        <button type="button" class="finder-more" data-more-teams hidden>더 보기</button>
+      </section>
+    </div>
+    <script type="application/json" data-party-index>[{"name":"여우의 별자리 / 쇄명 / 릴리","members":["hsin","suoming","lily"],"condition":"","href":"games/wuwa/characters/hsin/index.html?formation=team-lily#parties"},{"name":"여우의 별자리 / 방랑자 · 전도 / 수수","members":["hsin","rover-electro","suisui"],"condition":"","href":"games/wuwa/characters/hsin/index.html?formation=team-rover-electro#parties"},{"name":"여우의 별자리 / 방랑자 · 전도 / 복링","members":["hsin","rover-electro","buling"],"condition":"","href":"games/wuwa/characters/hsin/index.html?formation=team-buling#parties"},{"name":"여우의 별자리 / 금희 / 파수인","members":["hsin","jinhsi","shorekeeper"],"condition":"","href":"games/wuwa/characters/hsin/index.html?formation=team-jinhsi#parties"},{"name":"경연 / 유노 / 파수인","members":["jingran","iuno","shorekeeper"],"condition":"","href":"games/wuwa/characters/jingran/index.html?formation=team-jingran#parties"},{"name":"경연 / 루파 / 모니에","members":["jingran","lupa","mornye"],"condition":"","href":"games/wuwa/characters/jingran/index.html?formation=team-lupa#parties"},{"name":"청초 / 데니아 / 모니에","members":["qingxiao","denia","mornye"],"condition":"","href":"games/wuwa/characters/qingxiao/index.html?formation=team-qingxiao#parties"},{"name":"청초 / 린네 / 모니에","members":["qingxiao","lynae","mornye"],"condition":"","href":"games/wuwa/characters/qingxiao/index.html?formation=team-lynae#parties"},{"name":"청초 / 산화 / 모니에","members":["qingxiao","sanhua","mornye"],"condition":"","href":"games/wuwa/characters/qingxiao/index.html?formation=team-sanhua#parties"},{"name":"양양 · 현령 / 치사 / 수수","members":["yangyang-xuanling","chisa","suisui"],"condition":"","href":"games/wuwa/characters/yangyang-xuanling/index.html?formation=team-suisui#parties"},{"name":"히유키 / 루실라 / 수수","members":["hiyuki","lucilla","suisui"],"condition":"","href":"games/wuwa/characters/hiyuki/index.html?formation=team-lucilla#parties"},{"name":"양양 · 현령 / 레베카 / 치사","members":["yangyang-xuanling","rebecca","chisa"],"condition":"","href":"games/wuwa/characters/yangyang-xuanling/index.html?formation=team-rebecca#parties"},{"name":"양양 · 현령 / 플로로 / 파수인","members":["yangyang-xuanling","phrolova","shorekeeper"],"condition":"","href":"games/wuwa/characters/yangyang-xuanling/index.html?formation=team-phrolova#parties"},{"name":"양양 · 현령 / 모르테피 / 치사","members":["yangyang-xuanling","mortefi","chisa"],"condition":"","href":"games/wuwa/characters/yangyang-xuanling/index.html?formation=team-mortefi#parties"},{"name":"루시 / 레베카 / 모니에","members":["lucy","rebecca","mornye"],"condition":"","href":"games/wuwa/characters/lucy/index.html?formation=team-lucy#parties"},{"name":"루크 · 헤르센 / 데니아 / 모니에","members":["luuk-herssen","denia","mornye"],"condition":"","href":"games/wuwa/characters/luuk-herssen/index.html?formation=team-luuk-herssen#parties"},{"name":"에이메스 / 데니아 / 치사","members":["aemeath","denia","chisa"],"condition":"","href":"games/wuwa/characters/aemeath/index.html?formation=team-aemeath#parties"},{"name":"시그리카 / 구원 / 파수인","members":["sigrika","qiuyuan","shorekeeper"],"condition":"","href":"games/wuwa/characters/sigrika/index.html?formation=team-sigrika#parties"},{"name":"시그리카 / 구원 / 샤콘","members":["sigrika","qiuyuan","ciaccona"],"condition":"","href":"games/wuwa/characters/sigrika/index.html?formation=team-ciaccona#parties"},{"name":"갈브레나 / 루파 / 모니에","members":["galbrena","lupa","mornye"],"condition":"","href":"games/wuwa/characters/galbrena/index.html?formation=team-galbrena#parties"},{"name":"카를로타 / 린네 / 모니에","members":["carlotta","lynae","mornye"],"condition":"","href":"games/wuwa/characters/carlotta/index.html?formation=team-carlotta#parties"},{"name":"카멜리아 / 린네 / 모니에","members":["camellya","lynae","mornye"],"condition":"","href":"games/wuwa/characters/camellya/index.html?formation=team-camellya#parties"},{"name":"상리요 / 린네 / 모니에","members":["xiangli-yao","lynae","mornye"],"condition":"","href":"games/wuwa/characters/xiangli-yao/index.html?formation=team-xiangli-yao#parties"},{"name":"능양 / 린네 / 모니에","members":["lingyang","lynae","mornye"],"condition":"","href":"games/wuwa/characters/lingyang/index.html?formation=team-lingyang#parties"},{"name":"플로로 / 단근 / 복링","members":["phrolova","danjin","buling"],"condition":"","href":"games/wuwa/characters/phrolova/index.html?formation=team-danjin#parties"},{"name":"카르티시아 / 샤콘 / 치사","members":["cartethyia","ciaccona","chisa"],"condition":"","href":"games/wuwa/characters/cartethyia/index.html?formation=team-cartethyia#parties"},{"name":"갈브레나 / 루파 / 브렌트","members":["galbrena","lupa","brant"],"condition":"","href":"games/wuwa/characters/galbrena/index.html?formation=team-brant#parties"},{"name":"아우구스타 / 유노 / 파수인","members":["augusta","iuno","shorekeeper"],"condition":"","href":"games/wuwa/characters/augusta/index.html?formation=team-augusta#parties"},{"name":"유노 / 음림 / 파수인","members":["iuno","yinlin","shorekeeper"],"condition":"","href":"games/wuwa/characters/iuno/index.html?formation=team-yinlin#parties"},{"name":"유노 / 감심 / 파수인","members":["iuno","jianxin","shorekeeper"],"condition":"","href":"games/wuwa/characters/iuno/index.html?formation=team-jianxin#parties"},{"name":"기염 / 유노 / 샤콘","members":["jiyan","iuno","ciaccona"],"condition":"","href":"games/wuwa/characters/jiyan/index.html?formation=team-jiyan#parties"},{"name":"플로로 / 칸타렐라 / 파수인","members":["phrolova","cantarella","shorekeeper"],"condition":"","href":"games/wuwa/characters/phrolova/index.html?formation=team-cantarella#parties"},{"name":"플로로 / 로코코 / 칸타렐라","members":["phrolova","roccia","cantarella"],"condition":"","href":"games/wuwa/characters/phrolova/index.html?formation=team-roccia#parties"},{"name":"장리 / 루파 / 브렌트","members":["changli","lupa","brant"],"condition":"","href":"games/wuwa/characters/changli/index.html?formation=team-changli#parties"},{"name":"장리 / 앙코 / 루파","members":["changli","encore","lupa"],"condition":"","href":"games/wuwa/characters/changli/index.html?formation=team-encore#parties"},{"name":"카르티시아 / 샤콘 / 방랑자 · 기류","members":["cartethyia","ciaccona","rover-aero"],"condition":"","href":"games/wuwa/characters/cartethyia/index.html?formation=team-rover-aero#parties"},{"name":"젠니 / 페비 / 방랑자 · 회절","members":["zani","phoebe","rover-spectro"],"condition":"","href":"games/wuwa/characters/zani/index.html?formation=team-zani#parties"},{"name":"젠니 / 방랑자 · 회절 / 설지","members":["zani","rover-spectro","baizhi"],"condition":"","href":"games/wuwa/characters/zani/index.html?formation=team-baizhi#parties"},{"name":"방랑자 · 인멸 / 로코코 / 파수인","members":["rover-havoc","roccia","shorekeeper"],"condition":"","href":"games/wuwa/characters/rover-havoc/index.html?formation=team-rover-havoc#parties"},{"name":"카를로타 / 루미 / 파수인","members":["carlotta","lumi","shorekeeper"],"condition":"","href":"games/wuwa/characters/carlotta/index.html?formation=team-lumi#parties"},{"name":"카를로타 / 절지 / 파수인","members":["carlotta","zhezhi","shorekeeper"],"condition":"","href":"games/wuwa/characters/carlotta/index.html?formation=team-zhezhi#parties"},{"name":"카를로타 / 도기 / 파수인","members":["carlotta","taoqi","shorekeeper"],"condition":"","href":"games/wuwa/characters/carlotta/index.html?formation=team-taoqi#parties"},{"name":"절지 / 음림 / 유호","members":["zhezhi","yinlin","youhu"],"condition":"","href":"games/wuwa/characters/zhezhi/index.html?formation=team-youhu#parties"},{"name":"카카루 / 상리요 / 파수인","members":["calcharo","xiangli-yao","shorekeeper"],"condition":"","href":"games/wuwa/characters/calcharo/index.html?formation=team-calcharo#parties"},{"name":"기염 / 알토 / 파수인","members":["jiyan","aalto","shorekeeper"],"condition":"","href":"games/wuwa/characters/jiyan/index.html?formation=team-aalto#parties"},{"name":"장리 / 양양 / 파수인","members":["changli","yangyang","shorekeeper"],"condition":"","href":"games/wuwa/characters/changli/index.html?formation=team-yangyang#parties"},{"name":"금희 / 연무 / 파수인","members":["jinhsi","yuanwu","shorekeeper"],"condition":"","href":"games/wuwa/characters/jinhsi/index.html?formation=team-yuanwu#parties"},{"name":"금희 / 절지 / 벨리나","members":["jinhsi","zhezhi","verina"],"condition":"","href":"games/wuwa/characters/jinhsi/index.html?formation=team-verina#parties"},{"name":"장리 / 치샤 / 설지","members":["changli","chixia","baizhi"],"condition":"","href":"games/wuwa/characters/changli/index.html?formation=team-chixia#parties"}]</script>
+  </div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

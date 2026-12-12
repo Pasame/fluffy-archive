@@ -1,3 +1,4 @@
+const { stamp, period } = require('./calendar.js');
 const rules = require('./draw-rules.json');
 const silver = require('./silver-palace.json');
 
@@ -24,6 +25,50 @@ function gameRule(game, { hsrRoster, zzzRoster, assets, catalogs }) {
     return { id, name: item.name, portrait: item.portrait || assets.characters[id].path };
   });
   return r;
+}
+
+function rewardChoices(rule, events) {
+  const choices = [];
+  const seen = new Set();
+  for (const event of events) {
+    if (event.game !== rule.id || !['endgame', 'event', 'login', 'claim'].includes(event.type) ||
+        !event.end || event.instant || event.endPrecision || event.endUnknown || event.endEstimated ||
+        event.startEstimated || event.end.length === 10 || !(stamp(event.start) < stamp(event.end))) continue;
+    for (const prize of event.rewards || []) {
+      // Opt in each reviewed reward. A numeric amount alone says nothing about
+      // purchase requirements, lotteries or a second notice for the same gift.
+      if (prize.drawPreview !== true || !Number.isSafeInteger(prize.quantity) || prize.quantity < 1) continue;
+      const type = prize.name === rule.currency ? 'crystals' : prize.name === rule.ticket
+        ? (rule.weaponTicket ? 'charTickets' : 'tickets')
+        : rule.weaponTicket && prize.name === rule.weaponTicket ? 'weaponTickets' : null;
+      if (!type || seen.has(event.id + '/' + type)) continue;
+      seen.add(event.id + '/' + type);
+      choices.push({ id: event.id, title: event.title, start: stamp(event.start), end: stamp(event.end),
+        time: period(event).split(' → ').at(-1), type, titleUnit: prize.name, cap: prize.quantity, image: prize.image });
+    }
+  }
+  return choices.sort((a, b) => a.end - b.end);
+}
+
+function rewardPanel(choices, prefix, escape) {
+  if (!choices.length) return '';
+  return `<details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
+    <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
+    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <output class="reward-projection" data-reward-projection></output>
+    <div class="reward-list">${choices.map(row =>
+      `<div data-reward-event="${escape(row.id)}" data-start="${row.start}" data-end="${row.end}" data-type="${row.type}" hidden>
+        <label><input type="checkbox" aria-label="${escape(row.title)} ${escape(row.titleUnit)} 반영">
+          <span>${escape(row.title)}<small>~${escape(row.time)}</small></span>
+        </label>
+        <div class="reward-amount">
+          ${row.image ? `<img src="${escape(prefix + row.image)}" width="23" height="23" alt="${escape(row.titleUnit)}">` : escape(row.titleUnit)}
+          <input type="number" inputmode="numeric" min="0" max="${row.cap}" value="${row.cap}" step="1"
+            aria-label="${escape(row.title)} 남은 ${escape(row.titleUnit)}" disabled>
+        </div>
+        <small hidden>0~${row.cap} 사이 정수</small>
+      </div>`).join('')}</div>
+  </details>`;
 }
 
 function limitedDrawsPage(options) {
@@ -133,6 +178,7 @@ function limitedDrawsPage(options) {
           <div class="draw-needed"><span data-total-label>부족한 ${r.currency}</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           ${r.refund ? '<a class="draw-projection" href="#draw-payback" data-projection hidden></a>' : ''}
         </section>
+        ${rewardPanel(rewardChoices(r, options.calendar?.events || []), prefix, escape)}
         <section class="draw-wallet" aria-label="보유 재화">
           ${field('crystals', r.currency, '개', 1e9, r.icon)}
           ${!r.weaponTicket ? field('tickets', r.ticket, '장', 1e9, r.ticketIcon) : ''}
@@ -184,4 +230,4 @@ function limitedDrawsPage(options) {
   </div>`;
 }
 
-module.exports = { limitedDrawsPage, gameRule };
+module.exports = { limitedDrawsPage, gameRule, rewardChoices };

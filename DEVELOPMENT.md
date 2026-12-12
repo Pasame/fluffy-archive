@@ -14,14 +14,17 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 ## 도구·편성·회차 갱신
 
 - 도구 모음은 `tools/index.html`, 가챠는 `tools/gacha/index.html?game=<게임 ID>` 한 곳입니다. `#tools`와 예전 `tools/silverpalace-draws/`는 호환 경로입니다. `실팰`은 짧은 게임 이름에만 씁니다.
+- `tools/<게임 ID>-parties/index.html?member=<캐릭터 ID>`는 출시된 캐릭터와 공략에서 확인한 편성만 색인합니다. 스타레일은 기본·단일 대체·등록한 다중 대체, 젠레스는 상세에서 선택 가능한 일반 편성, 등록형 게임은 `general` 편성을 사용합니다. 실제 슬롯 순서와 원문 링크를 보존하고 대체 후보를 임의로 조합하지 마세요.
+- `fluffy-party-owned-v1:<게임 ID>`는 보유로 표시한 캐릭터 ID만 저장합니다. 필수 멤버는 검색 조건이며 보유 판단에 사용하지 않습니다. 다중 탭에서 최신 보유 목록에 변경분만 적용하고, 저장이 차단된 경우 현재 화면에만 유지합니다.
 - `site/draw-rules.json`에서 한정 종류·천장·재화·교환 상한·중복 획득량과 출처를 함께 갱신합니다. 실팰의 가격·탄환·상한은 `site/silver-palace.json`에 있습니다. 미확인 유료 교환 비율과 환급은 추정하지 않습니다. 게임별 입력은 브라우저의 `fluffy.draws.v1.<게임 ID>`로 분리합니다.
 - 확정 예산에서는 보유분만 사용합니다. 예상 환급은 캐릭터 → 장비 순서로, 마지막 결제에 필요한 1회 또는 10연을 제외합니다. 낮은 등급은 대상 전체 수와 풀돌·미보유 수의 비율을 고정합니다. 지정 픽뚫 후보는 같은 캐릭터를 다시 얻을 때 돌파가 오릅니다. 픽업 표기 필터로 환급 후보를 줄이지 않습니다.
+- [일정 보상](site/calendar.README.md)의 `rewards[].drawPreview`는 무료·수량·기한을 확인하고 중복 지급이 없는 경우에만 `true`로 둡니다. 홈과 계산기는 `rewardChoices`를 공유합니다. 미리 보기는 수령 여부와 목표별 티켓을 확인하고 기한이 지난 보상을 제외합니다. 일정에서 연 티켓이 현재 목표와 다를 때는 사용자 선택으로만 목표를 바꿉니다. 선택과 수량은 보유량이나 저장값에 쓰지 않습니다.
 - `?view=party`에서 `strategy`는 운용, `with`는 동시 편성할 ID들, `pq`는 검색어, `squad`는 선택한 조합입니다. 분류 원본은 실제 `teams[].id`를 한 번씩 참조합니다. 장비 색인과 편성은 같은 도감 원본에서 만듭니다. 새 에코는 이미지 목록의 코스트·화음과 모든 세팅을 대조합니다.
 - `games/<게임 ID>/endgame/index.html#<모드 ID>`에서 회차가 연결된 경우 일정의 ID를 그대로 씁니다. 진행 여부는 한국 시간 시작 포함·종료 제외로 판정합니다. 젠레스는 기존 보스 도감의 회차별 전투로 연결합니다. 예고·예상 회차에 미공개 정보나 확정 상태를 보충하지 않습니다.
 - 엔드 탭은 스크립트 실행 전에는 주소의 해시, 실행 후에는 선택한 탭을 따릅니다. `qa/game-extras.cjs`에서 스크립트를 지연시켜 첫 화면·키보드 전환·뒤로 가기를 검증합니다. 점수 계산은 `[data-eg-ready]`가 표시된 뒤 확인합니다.
-- 장비 역검색은 처음 로드하는 동안 입력한 값이 있으면 먼저 적용하고, 뒤로 가기와 앞으로 가기에서는 주소의 검색 조건을 복원합니다. `qa/game-extras.cjs`는 응답이 오기 전 검색어 입력과 새로 고침도 검사합니다.
+- 캐릭터 도감·통합 검색·장비 역검색은 처음 로드하는 동안 입력한 값이 있으면 먼저 적용하고, 뒤로 가기와 앞으로 가기에서는 주소의 검색 조건을 복원합니다. `qa/game-extras.cjs`는 응답이 오기 전 검색어 입력과 새로 고침도 검사합니다.
 - 일정 픽업은 [일정 규칙](site/calendar.README.md)에 따라 5성·S급만 등록합니다. 스타레일 예고는 `site/content.json`과 `site/skill-guides/hsr.json`, `site/assets-manifest.json`을 함께 확인합니다. 새 운명의 길은 `site/character-filters.json`에도 등록하세요.
-- `node qa/registered-catalog.cjs`가 통합 도구·엔드 콘텐츠·에코·장비 검색 왕복 검사까지 호출합니다. 공개본은 `node qa/game-extras.cjs https://pasame.github.io/fluffy-archive/`로 확인합니다. 고정 회차와 예고 캐릭터가 교체되면 경계일·공개명·링크 검사도 갱신합니다.
+- `node qa/registered-catalog.cjs`가 통합 도구·내 파티·스탯 저장·일정 보상·엔드 콘텐츠·에코·장비 검색 왕복 검사까지 호출합니다. 공개본은 `node qa/game-extras.cjs https://pasame.github.io/fluffy-archive/`로 확인합니다. 고정 회차와 예고 캐릭터가 교체되면 경계일·공개명·링크 검사도 갱신합니다.
 
 ## 작업 시작
 
@@ -47,6 +50,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 | 젠레스 존 제로 에이전트 도감 | [프로필·초상 원본](site/zzz-agents.json), [첫 획득 공지별 명단](site/zzz-agent-releases.json), [화면 생성](site/zzz-agents.cjs) | [출시 명단 검증](site.zzz-agents.test.cjs) · [전체 카드 브라우저 검증](qa/zzz-agents.cjs) |
 | 공통 도감 구성요소 | [카드·필터](site/character-catalog.cjs), [상세 머리글·섹션·장비 슬롯](site/character-guide.cjs), [목록·검색 복귀](site/catalog-navigation.js) | `node qa/game-catalog-atlas.cjs`로 [카드 정렬·목록 복귀·고정 편성 검사](qa/character-guides.cjs)를 실행합니다. |
 | 내 스탯 비교 | [수치 판독](site/stat-difference.js), [표 UI](site/stat-compare.js) | `node --test site.stat-difference.test.cjs`, `node qa/guide-tools.cjs` |
+| 내 파티 · 개인 설정 | [편성 색인](site/my-parties.cjs), [보유 목록](site/party-collection.js), [파티 화면](site/my-parties.js), [저장한 스탯](site/stat-saves.js) | `node --test site.personal.test.cjs`, `node qa/personal-tools.cjs`, `node qa/personal-tools.cjs https://pasame.github.io/fluffy-archive/` |
 | 도구 모음 · 통합 가챠 | [게임별 규칙](site/draw-rules.json), [실팰 개막](site/silver-palace.json), [입력](site/limited-draws.cjs), [계산](site/limited-draws.js) | `node --test site.draw-plan.test.cjs site.silver-palace.test.cjs`, `node qa/guide-tools.cjs` |
 | 엔드 콘텐츠 | [모드·회차](site/endgame.json), [전투 이미지](site/endgame-images.json), [화면](site/endgame.cjs), [회차·점수](site/endgame.js) | `node --test site.game-extras.test.cjs site.calendar.test.cjs` |
 | 등록형 파티·장비 | [편성 유형](site/party-categories.json), [파티 묶음](site/party-browser.cjs), [필터·주소](site/party-browser.js), [장비 역검색](site/registered-equipment.cjs) | `node --test site.game-extras.test.cjs site.registered-catalog.test.cjs`, `node qa/game-extras.cjs` |
@@ -103,7 +107,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 [세팅별 확인표](docs/stat-gaps.md)와 대조할 때는 캐릭터 ID, 세팅 ID, 스탯 이름, 권장 또는 종결 칸을 함께 봅니다. 새 수치를 넣으면 해당 사유와 개수를 갱신합니다. 젠레스의 전용 엔진·6번 디스크·세트 고정 수치는 `site.stat-calculations.test.cjs`에서 별도로 계산합니다.
 
-목표 칸의 `data-stat-value`는 각주나 부가 조건을 제외한 원문입니다. 수치·경계·범위는 그대로 비교합니다. 공백으로 구분한 `/` 또는 `또는` 양쪽이 같은 단위의 목표일 때는 직접 고른 값만 비교합니다. 조건만 있는 행과 빈칸은 그대로 둡니다. 수치 입력은 세팅과 기준별로 분리하고 저장하거나 전송하지 않습니다. `node qa/registered-catalog.cjs`는 [도구와 비교 표](qa/guide-tools.cjs)도 검사합니다.
+목표 칸의 `data-stat-value`는 각주나 부가 조건을 제외한 원문입니다. 수치·경계·범위는 그대로 비교합니다. 공백으로 구분한 `/` 또는 `또는` 양쪽이 같은 단위의 목표일 때는 직접 고른 값만 비교합니다. 조건만 있는 행과 빈칸은 그대로 둡니다. **저장**을 누른 수치와 목표 선택만 `fluffy-stat-v1:` 아래에 페이지·세팅·권장/종결별로 저장합니다. 표의 항목·조건·목표가 달라지면 이전 값을 적용하지 않습니다. 입력값은 URL이나 서버로 보내지 않습니다. 다른 탭에서 저장하면 미편집 값만 갱신하고 입력 중인 값은 유지합니다. **입력 지우기**는 현재 세팅의 선택한 기준만 지웁니다. `node qa/registered-catalog.cjs`는 [도구와 비교 표](qa/guide-tools.cjs)도 검사합니다.
 
 상세의 `profileReferences`는 URL별로 한 번만 출력하고 근거 범위를 함께 표시합니다. 장비 전용 원문은 원본에 보존하고, 공통 하단 링크는 [자료 출처](docs/sources.md)로 연결합니다. 출시 예고 광추의 그림과 버전은 [차기 광추](site/hsr-upcoming-assets.json)에 두고 출시 명단·장비 역검색과 구분합니다.
 

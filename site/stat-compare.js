@@ -4,6 +4,9 @@
   const { targets, compare } = window.ArchiveStatDifference;
   const format = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 15 });
   const tiers = ['권장', '종결'];
+  const archive = window.ArchiveStatSaves;
+  const page = document.querySelector('[data-stat-page]')?.dataset.statPage;
+  const params = new URLSearchParams(location.search);
   function describe(target, { state, delta }) {
     if (state === 'empty') return '';
     if (state === 'invalid') return '숫자 확인';
@@ -75,19 +78,84 @@
     });
     const available = columns.filter(col => col.supported);
     if (!available.length) return;
-    let current = available[0];
+    const build = table.closest('[data-build-panel]')?.dataset.buildPanel ||
+      table.closest('[data-profile-stat-panel]')?.dataset.profileStatPanel || '';
+    const character = document.querySelector('main h1').textContent.trim();
+    const caption = table.caption.textContent.replace(/ 권장·종결 비교$/, '').trim();
+    const label = (caption.startsWith(character + ' ') ? caption.slice(character.length + 1) : caption)
+      .replace(/^목표 스탯$/, '').trim();
+    const requested = params.get('compare');
+    const linked = requested && (params.get('disc') || params.get('build') || '') === build;
+    for (const col of available) {
+      col.info = { page, build, tier: col.title, label: label === character ? '' : label };
+      if (page) col.record = archive?.read(col.info);
+      for (const item of col.values) {
+        item.basis = [col.header, item.row.cells[0], item.cell].map(el => el.textContent.trim()).join('|');
+      }
+    }
+    const recent = available.filter(col => col.record).sort((a, b) => b.record.time - a.record.time);
+    const linkedCol = linked && recent.find(col => requested === (col.title === '권장' ? 'recommended' : 'final'));
+    let current = linkedCol || recent[0] || available[0];
     const toolbar = document.createElement('details');
     toolbar.className = 'stat-compare';
     toolbar.innerHTML = '<summary>내 스탯 비교</summary><div class="stat-actions" role="group" aria-label="비교 기준"></div>' +
-      '<p></p>';
+      '<p></p><span class="stat-save-status" role="status"></span>';
     const controls = toolbar.querySelector('.stat-actions');
     const guidance = toolbar.querySelector('p');
+    const status = toolbar.querySelector('[role=status]');
+    const save = document.createElement('button');
+    const reset = document.createElement('button');
+    const labelSaved = document.createElement('small');
+    toolbar.querySelector('summary').append(labelSaved);
     const personal = document.createElement('th');
     personal.scope = 'col';
     personal.textContent = '내 수치';
+    // Only apply a saved field if the stat, condition, target and selected option
+    // still match. A changed table must not silently reinterpret old numbers.
+    function restore(item, col) {
+      const field = makeField(item.cell, item.row.cells[0].dataset.statName, item.options);
+      const row = col.record?.rows.find(row => row.id === item.cell.id);
+      if (!row) return field;
+      const target = item.options[row.index]?.target;
+      if (!target || row.basis !== item.basis || compare(target, row.value).state === 'invalid') return field;
+      const select = field.querySelector('select');
+      if (select) select.value = String(row.index);
+      const input = field.querySelector('input');
+      input.value = row.value;
+      input.dispatchEvent(new Event('input'));
+      return field;
+    }
+    function snapshot() {
+      const rows = [];
+      let invalid = false;
+      for (const { cell, field, basis } of current.values) {
+        const input = field?.querySelector('input');
+        if (!input || input.disabled || !input.value.trim()) continue;
+        if (input.getAttribute('aria-invalid') === 'true') invalid = true;
+        const index = Number(field.querySelector('select')?.value ?? 0);
+        rows.push({ id: cell.id, basis, value: input.value.trim(), index });
+      }
+      return { rows, invalid };
+    }
+    function markSaved() {
+      const stored = available.filter(col => col.record);
+      labelSaved.textContent = available.some(col => col.dirty) ? ' · 미저장'
+        : stored.length > 1 ? ' · 권장·종결 저장' : stored.length ? ' · ' + stored[0].title + ' 저장' : '';
+    }
+    function reflect(message = '') {
+      const { rows, invalid } = snapshot();
+      const identical = !invalid && current.record && JSON.stringify(rows) === JSON.stringify(current.record.rows);
+      save.disabled = invalid || !rows.length || !!identical;
+      reset.setAttribute('aria-label', current.record ? '이 기준의 입력과 저장값 지우기' : '선택한 기준의 입력 지우기');
+      current.dirty = !identical && (invalid || rows.length > 0 || !!current.record);
+      markSaved();
+      if (!current.dirty) current.conflict = false;
+      status.textContent = message || (invalid ? '입력값을 확인해 주세요.' : identical ? '이 기기에 저장됨'
+        : current.conflict ? '다른 탭에서 변경됨 · 현재 입력 유지'
+        : current.record ? '저장하지 않은 변경이 있습니다.' : '');
+    }
     function update() {
-      guidance.textContent = '표와 같은 조건의 수치를 입력하세요.' +
-        (current.values.some(({ options }) => options.some(({ target }) => target.kind.startsWith('range'))) ? ' 범위는 표시된 양 끝과 비교합니다.' : '');
+      guidance.textContent = '표와 같은 조건의 수치를 입력하세요.';
       for (const col of columns) {
         col.button?.setAttribute('aria-pressed', String(col === current));
         const shown = toolbar.open && col === current;
@@ -95,12 +163,14 @@
         for (const item of col.values) {
           item.cell.hidden = col.header.hidden;
           if (!shown) { item.field?.remove(); continue; }
-          item.field ??= makeField(item.cell, item.row.cells[0].dataset.statName, item.options);
-          item.row.append(item.field);
+          item.field ??= restore(item, col);
+          if (!item.field.isConnected) item.row.append(item.field);
         }
       }
-      if (toolbar.open) table.tHead.rows[0].append(personal);
-      else personal.remove();
+      if (toolbar.open) {
+        if (!personal.isConnected) table.tHead.rows[0].append(personal);
+        reflect();
+      } else personal.remove();
     }
     for (const col of available) {
       const button = document.createElement('button');
@@ -110,11 +180,28 @@
       col.button = button;
       controls.append(button);
     }
-    const reset = document.createElement('button');
+    save.type = 'button';
+    save.textContent = '저장';
+    save.hidden = !archive || !page;
+    save.setAttribute('aria-label', '선택한 기준의 입력을 이 기기에 저장');
+    save.addEventListener('click', () => {
+      const { rows, invalid } = snapshot();
+      if (!rows.length || invalid) return;
+      if (archive.write(current.info, rows)) {
+        current.record = { rows };
+        reflect();
+      } else reflect('저장 공간을 확인해 주세요.');
+    });
+    controls.append(save);
     reset.type = 'button';
     reset.textContent = '입력 지우기';
     reset.setAttribute('aria-label', '선택한 기준의 입력 지우기');
     reset.addEventListener('click', () => {
+      if (current.record && !archive.write(current.info, [])) {
+        reflect('저장값을 지울 수 없습니다.');
+        return;
+      }
+      current.record = null;
       for (const select of table.querySelectorAll('.stat-personal select')) select.value = '';
       for (const input of table.querySelectorAll('.stat-personal input')) {
         input.value = '';
@@ -122,8 +209,39 @@
       }
     });
     controls.append(reset);
+    table.addEventListener('input', () => reflect());
+    table.addEventListener('change', () => reflect());
+    // Reload a changed tier without dropping edits in a second tab.
+    function syncSaved(key) {
+      let changed = false;
+      for (const col of available) {
+        if (key && key !== archive.keyFor(col.info)) continue;
+        const next = archive.read(col.info);
+        if (JSON.stringify(next?.rows) === JSON.stringify(col.record?.rows)) continue;
+        col.record = next;
+        col.conflict = col.dirty || col.values.some(item => item.field?.contains(document.activeElement));
+        if (!col.conflict) for (const item of col.values) {
+          item.field?.remove();
+          item.field = undefined;
+        }
+        changed = true;
+      }
+      if (changed) {
+        markSaved();
+        if (toolbar.open) update();
+      }
+    }
+    if (archive && page) {
+      window.addEventListener('storage', event => syncSaved(event.key));
+      window.addEventListener('pageshow', event => { if (event.persisted) syncSaved(); });
+    }
     toolbar.addEventListener('toggle', update);
     table.before(toolbar);
+    markSaved();
+    if (linkedCol && ['#setup', '#targets'].includes(location.hash)) {
+      toolbar.open = true;
+      update();
+    }
   }
 
   for (const table of document.querySelectorAll('.stat-tier-table')) enable(table);
@@ -132,7 +250,14 @@
     const hidden = ref?.closest('.stat-tier-table [hidden]');
     const toolbar = hidden?.closest('table')?.previousElementSibling;
     if (toolbar?.matches('.stat-compare[open]')) {
-      toolbar.addEventListener('toggle', () => { ref.scrollIntoView({ block: 'center' }); ref.focus(); }, { once: true });
+      toolbar.addEventListener('toggle', () => {
+        ref.scrollIntoView({ block: 'center' });
+        ref.focus({ preventScroll: true });
+        // A fragment jump restores focus but is not a request to preview the
+        // footnote over the controls. Hover or another focus still opens it.
+        const note = ref.closest('[data-stat-note]');
+        if (note) delete note.dataset.active;
+      }, { once: true });
       toolbar.open = false;
     }
   }

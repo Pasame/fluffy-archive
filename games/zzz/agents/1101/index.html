@@ -31,12 +31,15 @@
   // Keep saved disclosure indices tied to the static document across both loads.
   const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
-  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], [data-equipment-options], .finder-grid';
 
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
     const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
@@ -101,7 +104,8 @@
   const from = parseURL(source?.href);
   const fromSection = section(from);
   if (fromSection) {
-    const label = fromSection === 'search' ? '← 검색 결과로'
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
@@ -109,7 +113,7 @@
       : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
-        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로' }[fromSection];
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
     const setReturnLink = () => {
       const back = document.querySelector(returnSelector);
       if (!back) return;
@@ -163,10 +167,12 @@
 
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
-    const kind = fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current !== 'search' && route(dest).game !== game) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder'].includes(next)) return;
+    if (!['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-gear-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -218,9 +224,11 @@
       scope?.querySelector('header h1, header h2, h4'),
       document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
       document.querySelector('#recommended-teams h2, main h1'),
-    ].find(visible));
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
     if (target) {
-      if (target !== link && target !== archivedBoss) target.setAttribute('tabindex', '-1');
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     }
     // Late layout changes can move the link even when the old scroll offset is restored.
@@ -232,7 +240,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=9b662b100d29"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=7165185092f9"><style>
 .zzz-catalog-tabs { margin-bottom: 14px; }
 .zzz-catalog-tabs > a,
 .zzz-catalog-tabs > button {
@@ -1006,9 +1014,11 @@ small.zzz-bangboo-inline-condition { display: block; }
 </style>
     <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
 
-    <script src="../../../../site/app.js?v=d9f496476435" defer></script>
+<script src="../../../../site/party-collection.js?v=3b7823eecb64" defer></script>
+    <script src="../../../../site/app.js?v=09f2734c8cbf" defer></script>
+<script src="../../../../site/stat-saves.js?v=1b04168076b1" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../../../site/stat-compare.js?v=91483aa0a75a" defer></script>
+<script src="../../../../site/stat-compare.js?v=8247d5a74c1b" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1030,11 +1040,11 @@ small.zzz-bangboo-inline-condition { display: block; }
         </nav>
       </div>
     </header>
-    <main id="main" tabindex="-1"><article class="zzz-profile" data-zzz-agent-profile="1101">
+    <main id="main" tabindex="-1" data-stat-page="games/zzz/agents/1101/index.html"><article class="zzz-profile" data-zzz-agent-profile="1101">
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="../../../../games/zzz/index.html">← 에이전트 도감</a>
     <header class="profile-header zzz-profile-heading"><img class="profile-portrait" src="../../../../site/assets/zzz/agents/1101.webp" alt="" width="100" height="100" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow">캐릭터 육성</p>
+      <p class="eyebrow profile-owner">캐릭터 육성<button type="button" hidden data-owner-game="zzz" data-owner-id="1101" aria-label="콜레다 벨로보그 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>콜레다 벨로보그</h1>
       <span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" aria-hidden="true"><img src="../../../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="불" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/201.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>불</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>격파</span></span></span></span>
 
@@ -1345,7 +1355,7 @@ small.zzz-bangboo-inline-condition { display: block; }
 
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
-      <h2 id="heading-recommended-teams">추천 편성</h2>
+      <div class="guide-party-heading"><h2 id="heading-recommended-teams">추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/zzz-parties/index.html?member=1101" data-finder-link>내 파티 찾기 →</a></div>
       <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="18"><script type="application/json" data-zzz-formation-data>{"agent":"1101","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"veil-support","label":"장막 연계","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1101","1431"],"entries":[{"id":"guide-1101-1341-1431","picks":["1431","1341"],"flexible":false}]},{"id":"rupture-support","label":"명파 · 관입 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1101"],"entries":[{"id":"guide-1101-1371-1451","picks":["1371","1451"],"flexible":false},{"id":"guide-1101-1441-1451","picks":["1441","1451"],"flexible":false},{"id":"guide-1051-1101-1451","picks":["1051","1451"],"flexible":false},{"id":"guide-1101-1451-1471","picks":["1471","1451"],"flexible":false},{"id":"guide-1101-1371-1421","picks":["1371","1421"],"flexible":false,"transitions":[{"fromTeamId":"guide-1101-1371-1451","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 콜레다가 강화 특수 스킬로 그로기를 낸다. 의현은 기운을 관리하면서 강화 특수 스킬과 궁극기로 관입 피해를 집중한다.","sourceCondition":{"condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 콜레다가 강화 특수 스킬로 그로기를 낸다."},"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1101","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1101"}]}]}]},{"id":"shatter-support","label":"단조 · 예리·절상 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1101"],"entries":[{"id":"claret-roxy-koleda","picks":["1611","1621"],"flexible":false},{"id":"sunbringer-koleda-robin","picks":["1601","1661"],"flexible":false},{"id":"claret-koleda-robin","picks":["1611","1661"],"flexible":false,"transitions":[{"fromTeamId":"claret-koleda-rina","condition":"콜레다가 그로기를 준비하고 로빈의 실드와 방어력 버프를 받은 클라렛이 파상을 발동한다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1661"}]}]}]},{"id":"stun-support","label":"격파 + 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1101"],"entries":[{"id":"soldier-foundry","picks":["1041","1121"],"flexible":false},{"id":"soldier-lucy","picks":["1041","1151"],"flexible":false},{"id":"guide-1101-1111-1121","picks":["1111","1121"],"flexible":false},{"id":"guide-1101-1121-1321","picks":["1321","1121"],"flexible":false},{"id":"evelyn-koleda","picks":["1321","1311"],"flexible":false},{"id":"claret-koleda-rina","picks":["1611","1211"],"flexible":false},{"id":"guide-1041-1101-1311","picks":["1041","1311"],"flexible":false,"transitions":[{"fromTeamId":"soldier-lucy","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1151","toAgentId":"1311"}]}]},{"id":"sunbringer-koleda-rina","picks":["1601","1211"],"flexible":false,"transitions":[{"fromTeamId":"sunbringer-koleda-robin","condition":"콜레다로 그로기를 열고 리나의 버프를 갱신한 뒤 태양을 가져온 자의 공격을 집중한다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1661","toAgentId":"1211"}]}]}]},{"id":"lead","label":"딜러별 편성","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1101"],"entries":[{"id":"guide-1041-1101-1301","picks":["1041","1301"],"flexible":false}]}],"teams":{"guide-1101-1341-1431":{"name":"엽빛나 장막·격파","members":["1431","1101","1341"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1101-1371-1451":{"name":"의현 격파 후 관입","members":["1371","1101","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1101-1441-1451":{"name":"마나토 격파 후 관입","members":["1441","1101","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1051-1101-1451":{"name":"이드하리 격파 후 관입","members":["1051","1101","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1101-1451-1471":{"name":"반악 격파 후 관입","members":["1471","1101","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1101-1371-1421":{"name":"의현 격파 후 관입","members":["1371","1421","1101"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"]},"claret-roxy-koleda":{"name":"클라렛 · 록시 · 콜레다","members":["1611","1621","1101"],"roleKinds":["damage","stun","stun"],"specialties":["단조","격파","격파"]},"sunbringer-koleda-robin":{"name":"태양을 가져온 자 · 콜레다 · 로빈","members":["1601","1101","1661"],"roleKinds":["damage","stun","support"],"specialties":["단조","격파","방어"]},"claret-koleda-robin":{"name":"클라렛 · 콜레다 · 로빈","members":["1611","1101","1661"],"roleKinds":["damage","stun","support"],"specialties":["단조","격파","방어"]},"soldier-foundry":{"name":"11호 불속성 그로기","members":["1041","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"soldier-lucy":{"name":"11호와 루시","members":["1041","1101","1151"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"guide-1101-1111-1121":{"name":"앤톤 벨로보그 협동 공격","members":["1111","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"guide-1101-1121-1321":{"name":"이블린 벨로보그 협동 공격","members":["1321","1101","1121"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"]},"evelyn-koleda":{"name":"이블린과 콜레다","members":["1321","1101","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"claret-koleda-rina":{"name":"클라렛 · 콜레다 · 리나","members":["1611","1101","1211"],"roleKinds":["damage","stun","support"],"specialties":["단조","격파","지원"]},"guide-1041-1101-1311":{"name":"11호 그로기 집중","members":["1041","1101","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"]},"sunbringer-koleda-rina":{"name":"태양을 가져온 자 · 콜레다 · 리나","members":["1601","1101","1211"],"roleKinds":["damage","stun","support"],"specialties":["단조","격파","지원"]},"guide-1041-1101-1301":{"name":"11호 오피 여진","members":["1041","1301","1101"],"roleKinds":["damage","other","stun"],"specialties":["강공","강공","격파"]}},"people":{"1041":{"name":"「11호」","portrait":"../../../../site/assets/zzz/agents/1041.webp"},"1051":{"name":"이드하리","portrait":"../../../../site/assets/zzz/agents/1051.webp"},"1101":{"name":"콜레다 벨로보그","portrait":"../../../../site/assets/zzz/agents/1101.webp"},"1111":{"name":"앤톤 이바노프","portrait":"../../../../site/assets/zzz/agents/1111.webp"},"1121":{"name":"벤 비거","portrait":"../../../../site/assets/zzz/agents/1121.webp"},"1151":{"name":"루시","portrait":"../../../../site/assets/zzz/agents/1151.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1301":{"name":"오피 & 「도깨비불」","portrait":"../../../../site/assets/zzz/agents/1301.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1321":{"name":"이블린 슈발리에","portrait":"../../../../site/assets/zzz/agents/1321.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1371":{"name":"의현","portrait":"../../../../site/assets/zzz/agents/1371.webp"},"1421":{"name":"반인호","portrait":"../../../../site/assets/zzz/agents/1421.webp"},"1431":{"name":"엽빛나","portrait":"../../../../site/assets/zzz/agents/1431.webp"},"1441":{"name":"코마노 마나토","portrait":"../../../../site/assets/zzz/agents/1441.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1471":{"name":"반악","portrait":"../../../../site/assets/zzz/agents/1471.webp"},"1601":{"name":"태양을 가져온 자","portrait":"../../../../site/assets/zzz/agents/1601.webp"},"1611":{"name":"클라렛·플린트","portrait":"../../../../site/assets/zzz/agents/1611.webp"},"1621":{"name":"록시·이프리타·프라이스","portrait":"../../../../site/assets/zzz/agents/1621.webp"},"1661":{"name":"로빈","portrait":"../../../../site/assets/zzz/agents/1661.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1101-1341-1431">
       <header class="zzz-team-heading"><h4>엽빛나 장막·격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1101-1341-1431" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54021/index.html?party=1431%2C1101%2C1341&amp;boos=54021" data-zzz-bangboo-id="54021" data-zzz-bangboo-kind="tailored" aria-label="싹싹 추천 방부 상세 · 결단 장막 · 엽빛나 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54021.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>싹싹</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">엽빛나 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1431">

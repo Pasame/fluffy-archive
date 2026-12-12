@@ -154,7 +154,22 @@
       shortfall: Math.max(0, -left), surplus: Math.max(0, left), missing: Math.max(0, draws - funded) };
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { amount, calculate, plan, poolRefund };
+  function rewardPlan(rule, input, selected) {
+    const next = { ...input };
+    const seen = new Set();
+    for (const { id, type, count, cap } of selected) {
+      if (!valid(cap) || !valid(count, cap) || seen.has(id + '/' + type)) return null;
+      seen.add(id + '/' + type);
+      const allowed = type === 'crystals' || (!rule.weaponTicket && type === 'tickets') ||
+        (rule.weaponTicket && ((type === 'charTickets' && input.goal !== 'motive') ||
+          (type === 'weaponTickets' && input.goal !== 'character')));
+      if (!allowed || !valid(next[type])) return null;
+      next[type] += count;
+    }
+    return plan(rule, next);
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { amount, calculate, plan, poolRefund, rewardPlan };
   if (typeof document === 'undefined') return;
 
   const mount = document.querySelector('[data-draw-mount]');
@@ -165,6 +180,14 @@
   const key = 'fluffy.draws.v1.';
   const cache = new Map();
   let currentId;
+  let clock;
+  let refreshRewards;
+  function syncRewards() { refreshRewards?.(); }
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key.startsWith('fluffy-calendar-done-v1:')) syncRewards();
+  });
+  window.addEventListener('pageshow', syncRewards);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRewards(); });
   function read(game) {
     if (cache.has(game)) return cache.get(game);
     try { return JSON.parse(localStorage.getItem(key + game)); } catch { return null; }
@@ -174,10 +197,14 @@
     if (!tabs.has(game)) game = games[0].dataset.drawGame;
     if (game === currentId) return;
     currentId = game;
+    clearTimeout(clock);
+    refreshRewards = null;
     for (const b of games) b.setAttribute('aria-pressed', String(b.dataset.drawGame === game));
     if (updateURL) {
       const url = new URL(location.href);
       url.searchParams.set('game', game);
+      url.searchParams.delete('event');
+      if (url.hash === '#draw-rewards') url.hash = '';
       try { history.replaceState(history.state, '', url); } catch { /* file URL */ }
     }
     const source = tabs.get(game);
@@ -201,6 +228,77 @@
         (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === value))) el.value = value;
     }
 
+    const rewards = $('[data-reward-panel]');
+    const events = [...form.querySelectorAll('[data-reward-event]')].map(row => ({
+      row, id: row.dataset.rewardEvent, type: row.dataset.type, start: Number(row.dataset.start),
+      end: Number(row.dataset.end), tick: row.querySelector('input[type=checkbox]'),
+      quantity: row.querySelector('input[type=number]'), error: row.querySelector('small[hidden]'),
+    }));
+    const linkedId = location.hash === '#draw-rewards' && new URLSearchParams(location.search).get('event');
+    const linked = events.find(row => row.id === linkedId);
+    const switchGoal = linked && ['charTickets', 'weaponTickets'].includes(linked.type) ? document.createElement('button') : null;
+    if (linked) {
+      // A schedule link highlights a reward, but must not select it or change
+      // an existing weapon/character goal without a user action.
+      linked.row.setAttribute('data-linked-reward', '');
+      linked.row.parentElement.prepend(linked.row);
+      if (switchGoal) {
+        const character = linked.type === 'charTickets';
+        const target = character ? 'character' : 'motive';
+        switchGoal.type = 'button';
+        switchGoal.className = 'reward-switch';
+        switchGoal.textContent = (character ? rule.ticket : rule.weaponTicket) + ' · ' +
+          (character ? '캐릭터' : rule.weapon) + ' 계산으로 전환';
+        switchGoal.addEventListener('click', () => {
+          goals.find(button => button.dataset.drawGoal === target).click();
+          linked.tick.focus();
+        });
+        linked.row.parentElement.before(switchGoal);
+      }
+    }
+    function preview(input, baseline, reset) {
+      if (!rewards) return;
+      const now = Date.now();
+      let deadline = Infinity;
+      const selected = [];
+      let visible = 0;
+      for (const { row, id, type, start, end, tick, quantity, error } of events) {
+        if (start > now || end > now) deadline = Math.min(deadline, start > now ? start : end);
+        let collected = false;
+        try { collected = localStorage.getItem('fluffy-calendar-done-v1:' + id + ':claim') === '1'; } catch { /* manual choice */ }
+        const active = start <= now && now < end && !collected;
+        if (reset || !active) {
+          tick.checked = false;
+          quantity.value = quantity.defaultValue;
+        }
+        row.hidden = !active || type === 'charTickets' && goal === 'motive' || type === 'weaponTickets' && goal === 'character';
+        if (switchGoal && row === linked.row) switchGoal.hidden = !active || !row.hidden;
+        if (!row.hidden) visible++;
+        quantity.disabled = row.hidden || !tick.checked;
+        const cap = Number(quantity.max);
+        const count = amount(quantity.value, cap);
+        const invalid = !quantity.disabled && count === null;
+        error.hidden = !invalid;
+        quantity.setAttribute('aria-invalid', String(invalid));
+        if (!quantity.disabled) selected.push({ id, type, count, cap });
+      }
+      clearTimeout(clock);
+      if (Number.isFinite(deadline)) clock = setTimeout(syncRewards, Math.min(86400000, deadline - now + 10));
+      rewards.hidden = visible === 0 && (!switchGoal || switchGoal.hidden);
+      if (reset) rewards.open = false;
+      const projected = baseline && selected.length && rewardPlan(rule, input, selected);
+      // Count draws actually covered for the chosen target. Do not include
+      // payback, excess tickets for a different banner, or leftover pulls.
+      const covered = projected && baseline.missing - projected.missing;
+      const gain = covered > 0 ? '+' + format(covered) + '회 · ' : '';
+      const message = projected ? gain + (projected.missing ? rule.currency + ' ' + format(projected.shortfall) + '개 부족' : '목표 충당 가능')
+        : selected.length ? '입력 확인' : '';
+      set('reward-summary', message || (visible ? visible + '개 일정' : '목표 확인'));
+      const output = $('[data-reward-projection]');
+      output.hidden = !selected.length;
+      output.textContent = message;
+    }
+
     function save(reset = false) {
       const fields = Object.fromEntries(controls.map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value]));
       const record = { goal, fields };
@@ -213,7 +311,7 @@
       }
     }
 
-    function render() {
+    function render(reset = false) {
       const char = goal !== 'motive', gear = goal !== 'character';
       const manual = ticked('manual');
       for (const b of goals) b.setAttribute('aria-pressed', String(b.dataset.drawGoal === goal));
@@ -282,13 +380,15 @@
         if (partial < 0) flag(field('unowned'), '합계 ' + rule.lowSize + '명 이하');
         set('owned', invalidForecast ? '' : '명함~5돌 ' + partial + '명');
       }
-      const result = invalid ? null : plan(rule, { ...values, goal, current, target: Number(selected('target')),
+      const input = invalid ? null : { ...values, goal, current, target: Number(selected('target')),
         paid: values.paid, convert: ticked('convert'), exchange: ticked('exchange'),
         shopChar: Number(selected('shopChar') ?? 0), shopWeapon: Number(selected('shopWeapon') ?? 0),
         charMode: selected('charMode'), weaponMode: selected('weaponMode'), weaponCopies: Number(selected('weaponCopies')),
         charCount: values['character-count'], charTickets: values['character-tickets'],
         weaponCount: values['motive-count'], weaponTickets: values['motive-tickets'], off, gearStack: values.gearStack ?? 0,
-        lowHits: manual ? values.lowHits : undefined, gearHits: manual ? values.gearHits : undefined });
+        lowHits: manual ? values.lowHits : undefined, gearHits: manual ? values.gearHits : undefined };
+      const result = input && plan(rule, input);
+      preview(input, result, reset);
       for (const part of form.querySelectorAll('[data-banner]')) {
         const lane = part.dataset.banner === 'character' ? result?.char : result?.weapon;
         part.querySelector('[data-remaining]').textContent = lane
@@ -336,7 +436,14 @@
       render();
       save();
     });
-    form.addEventListener('input', () => { render(); save(); });
+    form.addEventListener('input', event => {
+      render();
+      if (!event.target.closest('[data-reward-panel]')) save();
+    });
+    if (rewards) {
+      refreshRewards = () => render();
+      rewards.addEventListener('toggle', syncRewards);
+    }
     $('[data-projection]')?.addEventListener('click', event => {
       event.preventDefault();
       const panel = $('#draw-payback');
@@ -353,10 +460,16 @@
         else el.value = el.defaultValue;
       }
       goal = 'both';
-      render();
+      render(true);
       save(true);
     });
     render();
+    if (rewards && !rewards.hidden && location.hash === '#draw-rewards') {
+      rewards.open = true;
+      if (linked && !linked.row.hidden) linked.tick.focus({ preventScroll: true });
+      else if (switchGoal && !switchGoal.hidden) switchGoal.focus({ preventScroll: true });
+      rewards.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
   }
 
   function loadGame() { switchGame(new URL(location.href).searchParams.get('game'), false); }

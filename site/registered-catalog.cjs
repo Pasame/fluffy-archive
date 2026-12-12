@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { characterCard, characterCatalogContent, characterClassification, characterRelease, characterRarityStars } = require('./character-catalog.cjs');
-const { profileHeading, profileNavigation, profileOperations, profileEquipmentSlot, profileSubstats, profileReferences, targetTable, tierLabels } = require('./character-guide.cjs');
+const { partyFinderLink, profileHeading, profileNavigation, profileOperations, profileEquipmentSlot, profileSubstats, profileReferences, targetTable, tierLabels } = require('./character-guide.cjs');
 const { weaponIdentity } = require('./weapon-card.cjs');
 const { skillGuide } = require('./skill-guide.cjs');
 const { partyBrowser } = require('./party-browser.cjs');
@@ -457,13 +457,14 @@ function createCatalog(file, game, root) {
     </div>` : '';
     return `<div class="character-guide registered-character-guide">
       <a class="back-link" data-catalog-return href="${escape(prefix + `games/${game.id}/index.html?view=character`)}">← ${escape(catalogLabel)}</a>
-      ${profileHeading({ name: character.name, portrait: iconTag(character.portrait, prefix, escape, 100, 'profile-portrait'),
+      ${profileHeading({ name: character.name, owner: !upcoming && teams.length && { game: game.id, id: character.id }, portrait: iconTag(character.portrait, prefix, escape, 100, 'profile-portrait'),
         classification: classification(character, prefix, escape), status: upcoming ? characterRelease(character.releaseVersion, escape) : '',
         role: character.role || character.summary, facts }, escape)}
       ${nav}<article class="visual-article character-guide-sections">${tip}
       ${Object.entries(visible).map(([key, section]) => key === 'operations'
         ? profileOperations({ ...section, label: escape(section.label) }, content[key], '', true)
-        : `<section class="visual-section" id="${section.id}"><h2>${escape(section.label)}</h2>${content[key]}</section>`).join('')}
+        : `<section class="visual-section" id="${section.id}">${key === 'teams' ? `<div class="guide-party-heading"><h2>${escape(section.label)}</h2>${partyFinderLink(prefix, game.id, character.id)}</div>`
+          : `<h2>${escape(section.label)}</h2>`}${content[key]}</section>`).join('')}
       ${sources.render()}</article></div>`;
   }
 

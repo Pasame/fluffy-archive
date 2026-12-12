@@ -58,7 +58,8 @@ for (const doc of docs) {
 console.log('PASS archive content has unique IDs, valid related documents and six games');
 
 const equipmentGames = ['hsr', 'zzz', 'genshin', 'wuwa', 'nte'];
-const archiveToolPages = ['tools/hsr-teams/index.html', ...equipmentGames.map(id => `tools/${id}-equipment/index.html`)];
+const finderPages = equipmentGames.map(id => `tools/${id}-parties/index.html`);
+const archiveToolPages = [...finderPages, 'tools/hsr-teams/index.html', ...equipmentGames.map(id => `tools/${id}-equipment/index.html`)];
 const registeredPages = [...registered.values()].flatMap(catalog => catalog.profiles.map(page => page.path));
 const pages = ['index.html', 'search/index.html', 'tools/index.html', 'tools/gacha/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
@@ -689,6 +690,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'site/app.js'), 'utf8'), {
     addEventListener(name, callback) { noteDocumentEvents[name] = callback; },
   },
 });
+note.events.pointerenter({ pointerType: 'touch' });
+assert.equal(note.dataset.active, undefined, 'touch opens the linked note without a hover preview');
 note.events.pointerenter();
 assert.equal(tooltip.style.left, '-176px', 'mobile tooltip stays inside the viewport');
 assert.equal(tooltip.style.top, '20px', 'tooltip appears below a trigger near the viewport top');
@@ -738,6 +741,7 @@ for (const group of partyGroups) {
   const first = docs.find(doc => doc.id === group.variants[0]);
   expectedSearchImages.set(`guides/${group.id}/index.html`, [art[first.art] || assets.characters[first.party.coreMemberIds[0]].path]);
 }
+for (const game of equipmentGames) expectedSearchImages.set(`tools/${game}-parties/index.html`, [gameImages[game].local]);
 expectedSearchImages.set('tools/aha/index.html', [assets.characters['1511'].path]);
 expectedSearchImages.set('tools/hsr-equipment/index.html', [assets.relicSets['308'].pieces.sphere]);
 expectedSearchImages.set('tools/zzz-equipment/index.html', [require('./site/zzz-catalog-assets.json').engines['13004'].path]);

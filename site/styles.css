@@ -153,7 +153,34 @@ main { max-width: 1160px; margin: auto; padding: 36px 32px 64px; }
 .button.primary { background: var(--accent); color: var(--accent-text); }
 .button:hover { filter: brightness(.95); }
 .text-link { color: var(--accent); display: inline-block; font-size: .875rem; font-weight: 600; padding: 8px 0; text-decoration: underline; text-underline-offset: 5px; }
-.tool-directory, .draw-launcher { display: grid; gap: 18px; }
+.tool-directory, .draw-launcher { display: grid; gap: 14px; }
+[data-stat-library] { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding-inline: 14px; }
+[data-stat-library] summary { padding-block: 12px; cursor: pointer; font-weight: 700; }
+[data-saved-count] { color: var(--accent); margin-left: 4px; }
+[data-saved-guides] { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); padding-bottom: 10px; }
+[data-saved-guides] a { display: flex; align-items: center; gap: 10px; border-radius: 14px; background: var(--soft); padding: 10px; }
+[data-saved-guides] a:hover { color: var(--accent); background: var(--pink); }
+[data-saved-guides] img { border-radius: 50%; flex-shrink: 0; }
+[data-saved-guides] small { display: block; color: var(--muted); font-size: .875rem; line-height: 1.4; }
+.tool-specials { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.tool-specials a { display: flex; gap: 14px; align-items: center; border-radius: var(--radius); background: var(--surface); padding: 18px 24px; border: 1px solid var(--line); }
+.tool-specials a:hover { border-color: var(--accent); }
+.tool-specials b { color: var(--accent); margin-left: auto; }
+.tool-specials small { display: block; color: var(--muted); font-size: .875rem; }
+.tool-specials .tool-faces { justify-content: center; width: 76px; flex-shrink: 0; }
+.tool-specials .doc-avatar { width: 44px; height: 44px; flex-basis: 44px; border-radius: 50%; }
+@media (max-width: 760px) {
+  main:has(.tool-directory) { padding-block-start: 8px; }
+  .page-heading:has(+ .tool-directory) { padding-bottom: 14px; }
+  .page-heading:has(+ .tool-directory) h1 { font-size: 1.65rem; }
+  .tool-directory, .tool-specials, .tool-directory .draw-launcher { gap: 8px; }
+  .tool-directory .draw-launcher { padding-block: 11px; border-radius: 18px; }
+  .tool-directory .draw-launcher h2 { font-size: 1.05rem; }
+  .tool-specials { grid-template-columns: minmax(0, 1fr); }
+  .tool-specials a { padding: 10px 12px; border-radius: 18px; gap: 10px; }
+  .tool-specials .tool-faces { width: 60px; }
+  .tool-specials .doc-avatar { width: 36px; height: 36px; flex-basis: 36px; }
+}
 .draw-launcher { padding: clamp(14px, 3vw, 26px); background: var(--surface); border-radius: var(--radius); border: 1px solid var(--line); }
 .draw-launcher > a { justify-self: start; }
 .draw-launcher > a:hover { color: var(--accent); }
@@ -380,6 +407,13 @@ main { max-width: 1160px; margin: auto; padding: 36px 32px 64px; }
 .profile-header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(10px, 3vw, 24px); }
 .profile-portrait { display: block; width: clamp(64px, 18vw, 104px); height: auto; aspect-ratio: 1; border-radius: 25%; background: var(--soft); object-fit: contain; }
 .profile-heading-copy { min-width: 0; }
+.profile-owner, .guide-party-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.profile-owner button { padding: 6px 10px; border-radius: 14px; font-size: .875rem; font-weight: 650; background: var(--surface); color: var(--muted); border: 1px solid var(--field-border); min-height: 42px; }
+.profile-owner button[aria-pressed=true] { color: var(--accent); background: var(--pink); border-color: currentColor; }
+.profile-owner small { font-size: .875rem; }
+.guide-party-heading { margin-bottom: 12px; }
+.guide-party-heading h2 { margin-bottom: 0; }
+.guide-party-heading .text-link { min-height: 44px; padding-block: 10px; }
 .profile-header h1 { margin: 0; font-size: clamp(1.6rem, 4.5vw, 2.5rem); }
 .profile-header .character-classification { display: flex; align-items: center; gap: 4px 8px; margin-block: 4px; }
 .profile-header .character-rank { display: inline-flex; align-items: center; gap: 6px; }
@@ -577,7 +611,15 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
 .stat-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 .stat-actions button { font: inherit; font-size: .875rem; border: 1px solid var(--line); min-height: 44px; padding: 6px 12px; color: var(--text); background: var(--surface); border-radius: 12px; }
 .stat-actions button[aria-pressed=true] { color: var(--accent); border-color: currentColor; background: var(--pink); font-weight: 700; }
-.stat-actions button:last-child { margin-inline-start: auto; color: var(--muted); border-color: transparent; }
+.stat-actions button:nth-last-child(2) { margin-inline-start: auto; font-weight: 700; color: var(--accent); background: var(--surface); border-color: currentColor; }
+.stat-actions button:disabled { color: var(--muted); border-color: var(--line); cursor: default; font-weight: 500; }
+.stat-actions button:last-child { color: var(--muted); border-color: transparent; }
+.stat-save-status:not(:empty) { display: block; font-size: .875rem; line-height: 1.5; margin-bottom: 6px; color: var(--accent); }
+.stat-compare summary small { font-size: .875rem; }
+@media (max-width: 460px) {
+  .stat-actions { gap: 4px; }
+  .stat-actions button { padding-inline: 7px; }
+}
 .stat-compare p { font-size: .875rem; line-height: 1.5; color: var(--muted); margin: 6px 0; }
 .stat-tier-table .stat-personal { font-weight: 500; }
 .stat-personal label { display: flex; align-items: center; gap: 4px; max-width: 11rem; white-space: nowrap; font-size: .8125rem; }
@@ -723,6 +765,15 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
 .catalog-actions { display: flex; gap: 12px; align-items: center; flex-shrink: 0; }
 .catalog-endgame { color: var(--accent); font-weight: 750; min-height: 44px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
 .catalog-endgame:hover { background: var(--pink); }
+@media (max-width: 700px) {
+  .catalog-actions:has(.catalog-finder) .catalog-endgame span { display: none; }
+}
+@media (max-width: 379px) {
+  .catalog-actions:has(.catalog-finder) { gap: 2px; }
+  .catalog-actions:has(.catalog-finder) .catalog-endgame { padding-inline: 4px; font-size: .875rem; }
+  .catalog-actions:has(.catalog-finder) .back-link { width: 30px; }
+  .catalog-page-heading:has(.catalog-finder) .game-title h1 { font-size: 1.0625rem; letter-spacing: -.055em; }
+}
 @media (max-width: 550px) {
   .catalog-actions { gap: 4px; font-size: .9rem; }
   .catalog-actions .back-link { display: grid; place-items: center; width: 36px; min-height: 44px; font-size: 1.25rem; }
@@ -761,6 +812,9 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   .catalog-page-heading .game-title { gap: 6px; min-width: 0; }
   .catalog-page-heading .game-title h1 { font-size: clamp(1.25rem, 5.6vw, 1.6rem); }
   .catalog-page-heading .game-title .eyebrow { display: none; }
+  .catalog-actions:has(.catalog-finder) .catalog-endgame { white-space: nowrap; }
+  .catalog-page-heading:has(.catalog-finder) { flex-wrap: wrap-reverse; }
+  .catalog-page-heading:has(.catalog-finder) .game-title { flex: 1 0 max-content; }
   .catalog-page-heading .game-symbol { width: 32px; height: 32px; flex-basis: 32px; border-radius: 9px; }
   .catalog-page-heading + .game-page .catalog-tabs { margin-bottom: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .catalog-page-heading + .game-page .catalog-tabs:not(.zzz-catalog-tabs) :is(button, a) { flex: 1 0 auto; min-height: 44px; padding-inline: 5px; white-space: nowrap; }
@@ -769,7 +823,18 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   .catalog-page-heading + .game-page .registered-catalog .catalog-tabs { gap: 4px; }
   .catalog-page-heading + .game-page .registered-catalog .catalog-tabs:not(.zzz-catalog-tabs) :is(button, a) { font-size: .875rem; padding-inline: 4px; flex: 1 0 auto; letter-spacing: -.025em; }
   :is(#catalog-character, #catalog-agents) .character-filters { gap: 2px; margin: 4px 0 2px; }
-  :is(#catalog-character, #catalog-agents) .character-facet { padding-inline-start: 4.3rem; }
+  :is(#catalog-character, #catalog-agents) .character-facet { padding-inline-start: 4.95rem; }
+  .facet-expand {
+    border: 0; padding: 0; min-width: 44px; min-height: 44px; font-size: inherit; background: transparent;
+    display: inline-flex; align-items: center; gap: 5px; color: var(--text);
+  }
+  .facet-expand::after {
+    content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  .facet-expand[aria-expanded="true"] { color: var(--accent); }
+  .facet-expand[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+  :is(#catalog-character, #catalog-agents) .facet-options.show-options { flex-wrap: wrap; }
   :is(#catalog-character, #catalog-agents) .facet-options {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1115,7 +1180,7 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   margin-left: auto;
 }
 .calendar-reset:hover { border-color: var(--accent); color: var(--accent); }
-.calendar-battle-link {
+.calendar-battle-link, .calendar-reward-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -1124,7 +1189,7 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   border-radius: 12px;
   color: var(--text);
 }
-.calendar-battle-link:hover, .calendar-battle-link:focus-visible { color: var(--accent); text-decoration: underline; }
+:is(.calendar-battle-link, .calendar-reward-link):is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; }
 .calendar-pickup-link {
   padding: 2px 6px 2px 2px;
   border-radius: 8px;
@@ -1247,7 +1312,7 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   .calendar-games button img { width: 22px; height: 22px; }
   .calendar-controls { gap: 6px; margin-bottom: 6px; }
   .calendar-categories { gap: 2px; padding-inline: 1px; margin-bottom: 7px; }
-  .calendar-categories button { justify-content: center; min-width: 26px; padding-inline: 4px; font-size: .8125rem; }
+  .calendar-categories button { justify-content: center; min-width: 26px; padding-inline: clamp(1px, 1.7vw - 5.3px, 4px); font-size: .8125rem; }
   .calendar-categories button i { display: none; }
   .calendar-scroll { max-height: 620px; scrollbar-gutter: auto; border-radius: 18px; }
 }

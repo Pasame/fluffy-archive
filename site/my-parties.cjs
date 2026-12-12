@@ -1,0 +1,177 @@
+const { resolvePartyInvestments } = require('./party-costs.cjs');
+const { parties } = require('./party-costs.json');
+const { dates } = require('./hsr-release-order.json');
+const { formationCatalog } = require('./zzz-formation-catalog.cjs');
+const { agentProfilePath } = require('./zzz-agent-profile.cjs');
+const { guideSections } = require('./character-guide.cjs');
+
+const pathFor = game => `tools/${game}-parties/index.html`;
+const sortRecent = (a, b) => (b.released || '').localeCompare(a.released || '') || a.name.localeCompare(b.name, 'ko');
+
+function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
+  const byGuide = new Map(docs.map(doc => [doc.id, doc]));
+  const rarities = new Map(hsrRoster.characters.map(c => [c.id, c.rarity]));
+  const roster = profiles.map(({ characterId: id, name, id: guide, released }) => ({
+    id, name, portrait: assets.characters[id].path, released: released || dates[id],
+    low: rarities.get(id) === 4, aliases: byGuide.get(guide)?.tags,
+  }));
+  const names = new Map(roster.map(row => [row.id, row.name]));
+  const grouped = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group.id])));
+  const teams = [];
+  for (const { id, title, party } of docs) {
+    if (!party) continue;
+    const guide = grouped.get(id) || id;
+    const base = party.members.map(member => member.id);
+    const add = members => {
+      if (new Set(members).size !== members.length || members.filter(key => Number(key) >= 8000).length > 1) return;
+      const replacements = members.flatMap((next, i) => next === base[i] ? []
+        : [names.get(base[i]) + ' → ' + names.get(next)]);
+      const changed = replacements.length > 0;
+      const query = [];
+      if (grouped.has(id)) query.push('party=' + id);
+      if (changed) query.push('lineup=' + members.join(','));
+      teams.push({
+        name: changed ? party.lead + ' · ' + (replacements.length === 1 ? replacements[0] : replacements.length + '명 교체') : title,
+        ...(replacements.length > 1 && { condition: replacements.join(' · ') }),
+        members, href: `guides/${guide}/index.html` + (query.length ? '?' + query.join('&') : ''),
+        variant: changed,
+      });
+    };
+    add(base);
+    // A single slot can use its authored alternatives. Multiple changes need a
+    // published lineup. A cartesian product would invent unsupported teams.
+    for (const option of party.alternatives || []) {
+      if (party.coreMemberIds.includes(option.replaces) || !base.includes(option.replaces)) continue;
+      add(base.map(key => key === option.replaces ? option.id : key));
+    }
+    for (const variant of resolvePartyInvestments(party, parties[id]).variants) {
+      add(variant.members.map(member => member.id));
+    }
+  }
+  return { roster, teams };
+}
+
+function zenless({ zzzRoster: { agents }, recommendations }) {
+  const released = agents.filter(agent => agent.releaseStatus !== 'upcoming');
+  const roster = released.map(({ id, name, portrait, aliases, rank, released }) => ({
+    id, name, portrait, aliases, low: rank === 'A', released,
+  }));
+  const byTeam = new Map();
+  for (const agent of released) {
+    const cards = recommendations?.agentGuideTeams?.get(agent.id) || [];
+    if (!cards.length) continue;
+    // Use the same ordered, selectable, general-purpose lineups as the detail page.
+    const { groups } = formationCatalog({ agent, cards, agents });
+    for (const group of groups) for (const { team } of group.entries) {
+      const members = team.members.map(member => member.agentId);
+      if (byTeam.has(team.id) && agent.id !== members[0]) continue;
+      byTeam.set(team.id, {
+        name: team.name, members,
+        href: agentProfilePath(agent.id) + '?formation=' + team.id + '#' + guideSections.zzz.teams.id,
+      });
+    }
+  }
+  return { roster, teams: [...byTeam.values()] };
+}
+
+function registered({ roster, teams, entries }) {
+  const paths = new Map(roster.map((character, index) => [character.id, entries[index].href]));
+  return {
+    roster: roster.filter(c => c.releaseStatus !== 'upcoming').map(({ id, name, aliases, classification, released, portrait }) => ({
+      id, name, portrait, aliases, released, low: ['4성', 'A급'].includes(classification.rarity?.label),
+    })),
+    teams: teams.filter(team => team.scope === 'general').map(team => {
+      const members = team.members.map(({ character }) => character.id);
+      return {
+        name: team.name, members, condition: team.condition,
+        href: paths.get(members[0]) + '?formation=' + team.id + '#parties',
+      };
+    }),
+  };
+}
+
+function partyIndex(game, input) {
+  const catalog = input.catalogs.get(game);
+  const source = game === 'hsr' ? starRail(input) : game === 'zzz' ? zenless(input)
+    : catalog?.teams?.length ? registered(catalog) : null;
+  if (!source?.teams.length) return null;
+  const { roster, teams } = source;
+  const people = new Map(roster.sort(sortRecent).map(person => [person.id, person]));
+  const unique = new Map();
+  for (const team of teams) {
+    if (!team.members.every(id => people.has(id))) throw new Error(`${game} 편성의 미등록 멤버 · ${team.name}`);
+    // Preserve order. In ZZZ in particular it can change the recipient of Quick Assist.
+    const key = team.members.join(',');
+    if (!unique.has(key) || unique.get(key).variant && !team.variant) unique.set(key, team);
+  }
+  const newest = team => team.members.reduce((date, id) => {
+    const released = people.get(id).released;
+    return date < released ? released : date;
+  }, '');
+  const rows = [...unique.values()].sort((a, b) => newest(b).localeCompare(newest(a)) || Number(!!a.variant) - Number(!!b.variant));
+  return { roster, teams: rows };
+}
+
+function partyFinderTools(input) {
+  const pages = input.games.map(game => ({ game, data: partyIndex(game.id, input) })).filter(row => row.data);
+  return pages.map(({ game, data }) => ({
+    id: game.id + '-parties', game: game.id, title: game.name + ' 내 파티 찾기', shortTitle: '내 파티',
+    summary: '보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.',
+    tags: ['내 파티', '보유 캐릭터', '조합', '한 명 부족', '보유 파티', '추천 편성', game.short, game.compact].filter(Boolean),
+    images: [game.image], module: 'my-parties',
+    render: ({ escape, prefix }) => renderFinder(game, data, pages.map(row => row.game), escape, prefix),
+  }));
+}
+
+function renderFinder(game, { roster, teams }, games, escape, prefix) {
+  const shortcuts = games.map(item => `<a href="${prefix}${pathFor(item.id)}"${game === item ? ' aria-current="page"' : ''} aria-label="${escape(item.name)}">
+        <img src="${prefix}${escape(item.image)}" alt="" width="30" height="30">${escape(item.compact || item.name)}</a>`).join('');
+  const low = ['zzz', 'nte'].includes(game.id) ? 'A급' : '4성';
+  const choices = roster.map(row => `<button type="button" data-own-id="${escape(row.id)}" data-search="${escape([row.name, ...(row.aliases || [])].join('|'))}"${row.low ? ' data-low' : ''} aria-pressed="false">
+    <img src="${prefix}${escape(row.portrait)}" alt="" width="52" height="52" loading="lazy"><span>${escape(row.name)}</span></button>`).join('');
+  const data = JSON.stringify(teams).replace(/</g, '\\u003c');
+  return `<div class="finder" data-party-finder="${game.id}" data-base="${prefix}">
+    <header class="finder-title">
+      <h1>내 파티 찾기</h1>
+      <a class="text-link" data-catalog-return href="${prefix}games/${game.id}/index.html">← ${escape(game.compact || game.name)} 자료실</a>
+    </header>
+    <nav class="finder-games" aria-label="파티 찾기 게임 선택">${shortcuts}</nav>
+    <noscript>파티를 찾으려면 자바스크립트를 켜 주세요.</noscript>
+    <div class="finder-columns">
+      <details class="finder-pick" data-owned-picker open>
+        <summary>보유 캐릭터 <strong data-owned-count>0 / ${roster.length}</strong></summary>
+        <div class="finder-pick-body">
+          <label class="finder-search"><span class="sr-only">캐릭터 이름 또는 초성 검색</span>
+            <input type="search" data-owned-search autocomplete="off" placeholder="이름 또는 초성 검색" maxlength="80"></label>
+          <div class="finder-actions">
+            <button type="button" data-owned-only aria-pressed="false">보유만</button>
+            ${roster.some(row => row.low) ? `<button type="button" data-owned-low>+ ${low} 전체</button>` : ''}
+            <button type="button" data-owned-reset aria-label="현재 게임의 보유 선택 모두 해제">선택 해제</button>
+          </div>
+          <span class="sr-only" id="picker-keys">방향키로 이동하고 스페이스로 선택하세요.</span>
+          <div class="finder-grid" role="group" aria-label="보유한 캐릭터 선택" aria-describedby="picker-keys" tabindex="-1">${choices}
+            <p hidden data-owned-empty>검색 결과가 없습니다.</p>
+          </div>
+          <div class="finder-save"><span data-owned-note role="status">자동 저장</span>
+            <button type="button" data-owned-undo hidden>실행 취소</button>
+            <button type="button" data-show-teams>결과 보기</button></div>
+        </div>
+      </details>
+      <section class="finder-results" aria-label="추천 편성">
+        <div class="finder-result-tools">
+          <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>
+          <button type="button" data-clear-member hidden>해제</button>
+        </div>
+        <div class="finder-tabs" role="group" aria-label="편성 조건">
+          ${[['ready','바로 편성'],['near','한 명 부족'],['all','모든 편성']].map(([id, title]) =>
+            `<button type="button" data-party-state="${id}" aria-pressed="false">${title} <span>0</span></button>`).join('')}
+        </div>
+        <p class="finder-summary" role="status" data-found-summary></p>
+        <div data-found-list></div>
+        <button type="button" class="finder-more" data-more-teams hidden>더 보기</button>
+      </section>
+    </div>
+    <script type="application/json" data-party-index>${data}</script>
+  </div>`;
+}
+module.exports = { partyIndex, partyFinderTools };
