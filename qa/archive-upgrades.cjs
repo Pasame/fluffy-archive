@@ -51,6 +51,8 @@ async function checkSchedule(p, go) {
   const panel = p.locator('[data-calendar-deadlines]');
   await panel.locator('summary').first().click();
   const bundle = p.locator('[data-deadline-bundle]').filter({hasText:'자백 픽업'}).first();
+  // Native details dispatches toggle after click. The deadline list is built in that handler.
+  await bundle.locator('summary').waitFor({state:'visible'});
   assert.equal(await bundle.locator('input').count(), 6);
   await bundle.locator('summary').click();
   await bundle.locator('input').first().check();
@@ -261,6 +263,7 @@ async function checkMaterials(p,go,fit) {
   assert.equal(await need('모라'),'—');
   await stock('모라').fill('480000');
   await p.locator('[data-material-short]').check();
+  await stock('모라').waitFor({state:'hidden'});
   assert.equal(await stock('모라').isVisible(),false);
   await p.locator('[data-mat-type=talent]').click();
   await query.fill('푸리나');
@@ -310,6 +313,7 @@ async function checkLaunch(p,go,fit) {
   await p.locator('.element-tip a').click();
   await p.waitForURL(/resonance=cinderella/);
   const open = p.locator('[data-resonance-group]:visible');
+  await open.first().waitFor();
   assert.equal(await open.count(),1);
   assert.equal(await open.locator('[data-squad-link=cinderella]:visible').count(),0);
   assert.ok(await open.locator('[data-squad-link=cordelia]').isVisible());
@@ -318,6 +322,7 @@ async function checkLaunch(p,go,fit) {
   await fit();
   await go('tools/gacha/index.html?game=silverpalace&event=silverpalace-opening-checkin#draw-rewards');
   const gift = p.locator('[data-reward-event=silverpalace-opening-checkin]');
+  await gift.waitFor();
   assert.ok(await gift.isVisible());
   assert.equal(await gift.locator('input[type=number]').inputValue(),'10');
   await gift.locator('input[type=checkbox]').check();
@@ -325,6 +330,7 @@ async function checkLaunch(p,go,fit) {
   await fit();
   await p.locator('.draw-compare:visible').click();
   await p.waitForURL(/silverpalace-parties.*compare=1/);
+  await p.locator('[data-compare-finder]').waitFor();
   assert.ok(await p.locator('[data-compare-finder]').isVisible());
   await fit();
 }
