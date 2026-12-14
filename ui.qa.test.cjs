@@ -32,13 +32,18 @@ async function verifyCalendarHover(page, home) {
   await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+09:00'));
   await page.goto(home);
   const deadlines = page.locator('[data-calendar-deadlines]');
-  const summary = deadlines.locator('summary');
+  const summary = deadlines.locator(':scope > summary');
   await summary.click();
   const checkbox = deadlines.locator('[data-check-event="nte-15-elyms"]');
   const sharedCutoff = deadlines.locator('.calendar-deadline-group').filter({has: page.locator('[data-check-event="nte-15-elyms"]')});
   assert.match(await sharedCutoff.locator('h3').innerText(), /12\/2 06:59/);
   assert.equal(await sharedCutoff.locator('input[data-check-event^="nte-"]').count(), 4);
+  const group = sharedCutoff.locator('[data-deadline-bundle]').filter({has: page.locator('[data-check-event="nte-15-elyms"]')});
+  assert.match(await group.locator('summary').innerText(), /이환 · 픽업 4건/);
+  assert.equal(await checkbox.isVisible(), false);
+  await group.locator('summary').press('Enter');
   await checkbox.check();
+  assert.equal(await group.locator('input:checked').count(), 1);
   await summary.click();
 
   const row = page.locator('[data-calendar-row][data-game="nte"] [data-calendar-event]').filter({hasText: '엘림'}).first();
@@ -322,9 +327,10 @@ async function verifySubstituteInvestments(page, width) {
 
 async function verifyExpiredCodeFeedback(page) {
   await page.setContent(`<details class="home-codes" open>
-    <summary>리딤코드 <small></small></summary>
+    <summary>리딤코드 <span data-code-caption></span> <small></small></summary>
+    <input type="checkbox" data-code-unused>
     <button type="button" data-code-filter="hsr" aria-pressed="true">스타레일</button>
-    <ul><li data-game="hsr" data-end=""><code>SAMPLE</code><span class="code-deadline">~??/??</span><button>복사</button></li></ul>
+    <ul><li data-game="hsr" data-end=""><code>SAMPLE</code><span class="code-deadline">~??/??</span><button>복사</button><input type="checkbox" data-code-used></li></ul>
     <p data-empty hidden></p><p role="status"></p></details>`);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
     configurable: true, value: { writeText: () => Promise.resolve() },
@@ -335,6 +341,7 @@ async function verifyExpiredCodeFeedback(page) {
   const status = page.getByRole('status');
   await button.press('Enter');
   assert.equal(await status.textContent(), 'SAMPLE 복사됨');
+  assert.equal(await page.locator('[data-code-used]').isChecked(), false);
   await page.evaluate(() => {
     document.querySelector('.home-codes li').dataset.end = '1';
     window.dispatchEvent(new Event('pageshow'));
@@ -399,7 +406,7 @@ async function verifyDecemberCalendar(page, home) {
   const deadlines = page.locator('[data-calendar-deadlines]');
   async function checkRows(time, title, expected) {
     await visit(time);
-    await deadlines.locator('summary').press('Enter');
+    await deadlines.locator(':scope > summary').press('Enter');
     const list = deadlines.locator('[data-calendar-deadline-list]');
     await list.locator('li, p').first().waitFor();
     const rows = list.locator('li').filter({has: page.getByText(title, {exact:true})});

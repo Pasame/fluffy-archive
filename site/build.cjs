@@ -4,6 +4,7 @@ const { createHash } = require('node:crypto');
 const gameImages = require('./game-images.json');
 const { partyFinderTools } = require('./my-parties.cjs');
 const { guideLineups } = require('./zzz-formation-catalog.cjs');
+const { materialsPage } = require('./materials.cjs');
 const { limitedDrawsPage } = require('./limited-draws.cjs');
 const limitedDraws = require('./silver-palace.json');
 const drawRules = require('./draw-rules.json');
@@ -12,7 +13,8 @@ const hsrSkillBook = require('./skill-guides/hsr.json');
 const zzzSkillBook = require('./skill-guides/zzz.json');
 const zzzPotential = require('./zzz-potential.json');
 const { createVisuals } = require('./visual.cjs');
-const { agentCatalog, agentSourceBoard, catalogAgents } = require('./zzz-agents.cjs');
+const { searchParties } = require('./party-browser.cjs');
+const { agentCatalog, agentTeams, agentSourceBoard, catalogAgents } = require('./zzz-agents.cjs');
 const zzzRoster = require('./zzz-agents.json');
 const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
 const { agentRecommendationContent } = require('./zzz-recommendation-views.cjs');
@@ -22,6 +24,7 @@ const { loadAgentProfiles, agentProfilePage, agentProfilePath } = require('./zzz
 const { loadCatalogAssets, catalogAssetPath } = require('./zzz-catalog-icons.cjs');
 const { loadRegisteredCatalogs } = require('./registered-catalog.cjs');
 const { calendarSection } = require('./calendar.cjs');
+const { guideTargets } = require('./stat-library.cjs');
 const { endgameEntry, endgamePage } = require('./endgame.cjs');
 const { equipmentPage, equipmentIndex } = require('./equipment.cjs');
 const { registeredEquipmentTools } = require('./registered-equipment.cjs');
@@ -222,6 +225,13 @@ function buildArchive(root, art) {
     ...registeredEquipmentTools(games, catalogs),
     ...partyFinderTools({ games, catalogs, profiles, assets, hsrRoster, docs, partyGroups, zzzRoster, lineups }),
     {
+      id: 'materials', game: 'all', title: '육성 재료', hubHint: '여러 캐릭터의 돌파 재료 합산',
+      summary: '여러 목표의 공통 재료를 모아 보유량과 부족량을 확인합니다.',
+      tags: ['파밍', '재료', '돌파', '승급', '특성', '비경', '요일', '무기', '소재', '육성 계산기',
+        ...games.flatMap(item => [item.name, item.short, item.compact].filter(Boolean))],
+      images: ['site/assets/calendar/audit-hz/hsr-travelers-guide.png'], module: 'materials', render: materialsPage,
+    },
+    {
       id: 'gacha', game: 'all', title: '통합 가챠 계산기', hubHint: '픽업 확정까지 필요한 뽑기',
       summary: '보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.',
       tags: ['뽑기', '워프', '기원', '튜닝', '천장', '반천', '확천', '픽뚫', '개막', '페이백', '판별 탄환', '추리 탄환',
@@ -229,7 +239,11 @@ function buildArchive(root, art) {
       images: [limitedDraws.image], module: 'limited-draws', render: limitedDrawsPage,
     },
   ].map(tool => ({ game: 'hsr', ...tool, kind: 'tool', href: `tools/${tool.id}/index.html` }));
+  const roomTool = { id: 'zzz-rooms', game: 'zzz', kind: 'tool', href: bossAtlasPath + '#zzz-room-planner',
+    title: '시유·강습 3파티 편성', summary: '세 방의 에이전트와 방부를 중복 없이 배정합니다.',
+    hubHint: '시유 방어전·위험한 강습전', tags: ['젠존제', '위험한 강습전', '시유 방어전', '보스', '세 방'], images: [games.find(game => game.id === 'zzz').image] };
   const sharedTool = archiveTools.find(item => item.id === 'gacha');
+  const materials = archiveTools.find(item => item.id === 'materials');
   const toolForGame = (tool, game) => tool.game === 'all'
     ? { ...tool, href: tool.href + '?game=' + game } : tool;
   const entries = [...docs.filter(doc => !groupedParties.has(doc.id)), ...groupDocs, ...archiveTools];
@@ -368,11 +382,17 @@ function buildArchive(root, art) {
     const squadStyles = squadPage ? `\n    <link rel="stylesheet" href="${prefix}site/zzz-squad-badges.css?v=${assetVersion('zzz-squad-badges.css')}">` : '';
     const squadScripts = squadPage ? ['zzz-additional-abilities.js', zzzSquadDataScript, 'zzz-squad-badges.js']
       .map(name => fieldScript(prefix, name)).join('') : '';
-    const ownershipScript = toolModule === 'my-parties' || body.includes('data-owner-game=')
+    const ownershipScript = toolModule === 'my-parties' || body.includes('data-owner-game=') || body.includes('data-zzz-room-planner') || body.includes('data-multi-planner')
       ? fieldScript(prefix, 'party-collection.js') : '';
+    const plannerAssets = body.includes('data-multi-planner')
+      ? `<link rel="stylesheet" href="${prefix}site/multi-planner.css?v=${assetVersion('multi-planner.css')}">` + fieldScript(prefix, 'multi-planner.js') : '';
     const statsPage = body.includes('data-stat-value=');
-    const statScripts = (statsPage || canonicalPath === 'tools/index.html' ? fieldScript(prefix, 'stat-saves.js') : '') +
-      (statsPage ? fieldScript(prefix, 'stat-difference.js') + fieldScript(prefix, 'stat-compare.js') : '');
+    const linkParty = canonicalPath === 'guides/hsr-evanescia/index.html' && body.includes('data-stat-value="아하 타임 +0.1"');
+    const statScripts = (statsPage || canonicalPath === 'tools/index.html'
+      ? fieldScript(prefix, 'stat-difference.js') + fieldScript(prefix, 'stat-saves.js') : '') +
+      (statsPage ? fieldScript(prefix, 'stat-compare.js') : '') +
+      (linkParty ? ['engine.js','state.js'].map(file => `<script src="${prefix}${file}?v=${assetVersion('../' + file)}" defer></script>`).join('') +
+        fieldScript(prefix, 'stat-party-speed.js') : '');
 
     return `<!doctype html>
 <html lang="ko">
@@ -400,7 +420,7 @@ ${catalogNavigationScript}
     <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
 ${pageStyles}</style>` : ''}${squadStyles}${legacyScript}${catalogGame === 'hsr' ? `
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>` : ''}
-    ${body.includes('data-squad-explorer=') ? fieldScript(prefix, 'party-browser.js') : ''}${ownershipScript}
+    ${body.includes('data-squad-explorer=') ? fieldScript(prefix, 'party-browser.js') : ''}${ownershipScript}${plannerAssets}
     <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>${statScripts}
 ${toolAssets}  </head>
   <body>
@@ -433,7 +453,9 @@ ${toolAssets}  </head>
 </html>`.replace(/^[ \t]+$/gm, '');
   }
 
+  const guideGoals = new Map();
   function write(relative, html) {
+    if (html.includes('data-stat-page=')) guideGoals.set(relative, guideTargets(html));
     const destination = path.join(root, relative);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, html);
@@ -492,7 +514,7 @@ ${toolAssets}  </head>
     const expiry = timed
       ? `<details class="code-expiry" name="redeem-expiry" aria-label="교환 기한 ${deadline}"><summary class="code-deadline" title="${deadline}" aria-label="${date} 마감 시각">~${date}</summary><span class="code-expiry-detail">${deadline}</span></details>`
       : `<span class="code-deadline" title="${deadline}" aria-hidden="true">~${date}</span><span class="sr-only">교환 기한 ${deadline}</span>`;
-    return `<li data-game="${escape(game)}"${start == null ? '' : ` data-start="${start}"`} data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button></li>`;
+    return `<li data-game="${escape(game)}"${start == null ? '' : ` data-start="${start}"`} data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button><label class="code-used" title="사용함"><input type="checkbox" data-code-used aria-label="${escape(code)} 사용함"></label></li>`;
   }).join('');
 
   write('index.html', layout({
@@ -528,10 +550,11 @@ ${toolAssets}  </head>
         </div>
         <div class="game-grid">${gameCards}</div>
         <details class="home-codes" id="redeem-codes" hidden>
-          <summary>리딤코드 <small></small></summary>
+          <summary>리딤코드 <span data-code-caption></span> <small></small></summary>
           <div class="code-game-filters" role="group" aria-label="리딤코드 게임 선택">
             ${codeFilters}
           </div>
+          <div class="code-options"><label><input type="checkbox" data-code-unused>미사용만</label><span>사용함</span></div>
           <ul id="redeem-code-list">${codeRows}</ul>
           <p data-empty hidden>현재 안내할 코드가 없습니다.</p>
           <footer>${escape(redeemCodes.checkedAt)} 확인</footer>
@@ -553,8 +576,8 @@ ${toolAssets}  </head>
     ...zzzRoster.agents.map(row => [agentProfilePath(row.id), [row.name, row.portrait]]),
     ...[...catalogs.values()].flatMap(catalog => catalog.entries.map(row => [row.href, [row.title, row.portrait]])),
   ]);
-  write('tools/index.html', layout({
-    title: '게임 도구', description: '내 파티 찾기, 통합 가챠 계산기, 아하 속도, 파티 편성, 장비 역검색',
+  const writeDirectory = () => write('tools/index.html', layout({
+    title: '게임 도구', description: '내 파티 찾기, 통합 가챠 계산기, 아하 속도, 파티 편성, 육성 재료, 장비 역검색',
     prefix: '../', active: 'tools', catalogGame: 'tools', canonicalPath: 'tools/index.html',
     body: `<div class="page-heading"><h1>게임 도구</h1></div>
       <section class="tool-directory" aria-label="게임 도구">
@@ -567,17 +590,21 @@ ${toolAssets}  </head>
           <a href="../${sharedTool.href}"><h2>${sharedTool.title} <span aria-hidden="true">→</span></h2></a>
           <div>${shortcuts('뽑기 계산', id => toolForGame(sharedTool, id))}</div>
         </div>
-        <div class="draw-launcher equipment-launcher">
+        <div class="draw-launcher">
           <h2>내 파티 찾기</h2>
           <div>${shortcuts('내 파티 찾기', id => archiveTools.find(tool => tool.module === 'my-parties' && tool.game === id))}</div>
+        </div>
+        <div class="draw-launcher">
+          <a href="../${materials.href}"><h2>육성 재료 <span aria-hidden="true">→</span></h2></a>
+          <div>${shortcuts('육성 재료', id => toolForGame(materials, id))}</div>
         </div>
         <div class="draw-launcher equipment-launcher">
           <h2>장비 역검색</h2>
           <div>${shortcuts('장비 역검색', id => archiveTools.find(tool => tool.module === 'equipment' && tool.game === id))}</div>
         </div>
-        <section class="tool-specials" aria-label="스타레일 전용 도구">
-          ${archiveTools.filter(tool => ['aha', 'hsr-teams'].includes(tool.id)).map(tool =>
-            `<a href="../${tool.href}">${imageFor(tool, '../')}<span><small>붕괴: 스타레일</small><strong>${tool.title}</strong></span><b aria-hidden="true">→</b></a>`).join('')}
+        <section class="tool-specials" aria-label="게임 전용 도구">
+          ${[...archiveTools.filter(tool => ['aha', 'hsr-teams'].includes(tool.id)), roomTool].map(tool =>
+            `<a href="../${tool.href}">${imageFor(tool, '../')}<span><small>${escape(games.find(item => item.id === tool.game).name)}</small><strong>${tool.title}</strong></span><b aria-hidden="true">→</b></a>`).join('')}
         </section>
       </section>`,
   }));
@@ -605,11 +632,12 @@ ${toolAssets}  </head>
     const finder = archiveTools.find(tool => tool.game === game.id && tool.module === 'my-parties');
     const ownDocs = entries.filter(doc => doc.game === game.id && doc.kind !== 'tool');
     const ownTools = archiveTools.filter(tool => tool.game === game.id);
+    if (game.id === 'zzz') ownTools.push(roomTool);
     const equipment = ownTools.find(tool => tool.module === 'equipment');
     const catalogOptions = {
       prefix: '../../', escape, docs: ownDocs,
       guideCards: ownDocs.filter(doc => doc.kind === 'guide').map(doc => card(doc, '../../')),
-      toolCards: [toolForGame(sharedTool, game.id), equipment, finder,
+      toolCards: [toolForGame(sharedTool, game.id), equipment, finder, toolForGame(materials, game.id),
         ...ownTools.filter(tool => tool !== equipment && tool !== finder)].filter(Boolean).map(tool => toolCard(game, tool)).join(''),
     };
     const hasAgents = game.id === 'zzz';
@@ -620,7 +648,7 @@ ${toolAssets}  </head>
     write(endgame.href, layout({
       title: endgame.title, description: endgame.summary, prefix: '../../../',
       canonicalPath: endgame.href, ogImage: game.image, active: 'games', catalogGame: game.id,
-      pageStyles: styles('endgame.css'), body: endgamePage({ game, catalog: registered, calendar,
+      pageStyles: styles('endgame.css'), body: endgamePage({ game, catalog: registered, calendar, finder: finder?.partyData,
         profiles, assets, recommendations, zzzRoster, zzzAssets, escape }) + fieldScript('../../../', 'endgame.js'),
     }));
 
@@ -628,7 +656,7 @@ ${toolAssets}  </head>
       title: game.name,
       description: hasAgents ? '젠레스 존 제로 에이전트 육성, 추천 파티, 도구와 보스·방부 도감' : isStarRail
         ? '붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기' : registered && !registered.previewsOnly
-          ? `${game.name} 캐릭터 도감, 추천 장비와 파티, 입문 가이드` : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
+          ? `${game.name} 캐릭터 도감, 추천 파티와 도구, 입문 가이드` : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
       pageStyles: [hasAgents ? zzzCatalogStyles : '', hasAgents || registered?.teams.length ? styles('party-browser.css') : ''].join('\n'),
       catalogGame: game.id,
       canonicalPath: `games/${game.id}/index.html`,
@@ -909,7 +937,17 @@ ${toolAssets}  </head>
     id: `zzz-bangboo-${item.id}`, game: 'zzz', kind: 'bangboo', title: item.name, href: bangbooPath(item.id),
     portrait: item.image, summary: item.summary, tags: [item.rank, ...bangbooSearchTerms(item)], searchAliases: [item.englishName].filter(Boolean),
   }));
-  const searchEntries = [...entries, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries, ...endgameEntries];
+  const partySearch = {};
+  const partyPages = [];
+  for (const game of games) {
+    const teams = game.id === 'zzz' ? agentTeams(lineups) : catalogs.get(game.id)?.teams;
+    if (!teams?.length) continue;
+    partySearch[game.id] = searchParties(game, teams);
+    partyPages.push({ game: game.id, id: game.id + '-lineups', kind: 'party',
+      href: 'games/' + game.id + '/index.html?view=party',
+      title: game.name + ' 파티', summary: teams.length + '개 파티', portrait: game.image });
+  }
+  const searchEntries = [...entries, roomTool, ...partyPages, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries, ...endgameEntries];
 
   write('search/index.html', layout({
     title: '자료 검색',
@@ -939,6 +977,7 @@ ${toolAssets}  </head>
             </select></label>
         </div>
         <p class="result-count" data-count role="status">자료 ${searchEntries.length}개</p>
+        <script type="application/json" data-search-parties>${JSON.stringify(partySearch).replace(/</g, '\\u003c')}</script>
         <div class="doc-grid">${searchEntries.map(doc => card(doc, '../', true)).join('')}</div>
         <div class="empty-state" data-empty hidden>
           <h2>검색 결과가 없어요</h2>
@@ -953,9 +992,15 @@ ${toolAssets}  </head>
     write(tool.href, layout({
       title: tool.title, description: tool.summary, canonicalPath: tool.href, ogImage: tool.images[0],
       prefix, active: 'tools', catalogGame: tool.game,
-      body: tool.render({ profiles, assets, docs, escape, prefix, partyGroups, games, catalogs, hsrRoster, zzzRoster, calendar }),
+      body: tool.render({ profiles, assets, docs, escape, prefix, partyGroups, games, catalogs, hsrRoster, zzzRoster, calendar,
+        materialCosts: tool.module === 'materials' && JSON.parse(fs.readFileSync(path.join(root, 'site/materials.json'), 'utf8')),
+        finders: new Map(archiveTools.filter(t => t.partyData).map(t => [t.game, t.partyData])),
+        finder: archiveTools.find(t => t.game === tool.game && t.module === 'my-parties')?.partyData }),
     }));
   }
+
+  for (const [href, goals] of guideGoals) if (statPages[href]) statPages[href].push(goals);
+  writeDirectory();
 
   const sitemapPaths = [
     '',

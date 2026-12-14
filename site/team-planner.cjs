@@ -1,6 +1,8 @@
 const { categories } = require('./visual.cjs');
 
-function teamPlannerPage({ profiles, assets, docs, escape, prefix, partyGroups = [] }) {
+const { plannerPanel, plannerIndex } = require('./multi-planner.cjs');
+
+function teamPlannerPage({ finder, calendar, profiles, assets, docs, escape, prefix, partyGroups = [] }) {
   const profilesByCharacter = new Map(profiles.map(profile => [profile.characterId, profile]));
   const releasedGuideIds = new Set(docs.filter(doc => doc.game === 'hsr' && doc.kind === 'character' && !doc.upcoming).map(doc => doc.id));
   const groupByVariant = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group.id])));
@@ -52,6 +54,7 @@ function teamPlannerPage({ profiles, assets, docs, escape, prefix, partyGroups =
       </div>
       <button class="planner-button" type="button" data-team-example hidden>경원·음월 예시 불러오기</button>
     </div>
+    ${finder ? plannerPanel('manual', prefix, 'hsr') + plannerIndex('hsr', finder, [{ id:'manual' }], calendar, profiles, prefix) : ''}
     <section class="planner-board" aria-label="출전 중복 확인" data-team-board hidden>
       <p class="planner-status" tabindex="-1" role="status" data-team-status>0 / 8명 편성</p>
       <p class="sr-only" role="status" data-team-compare-status></p>

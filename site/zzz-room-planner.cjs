@@ -92,6 +92,13 @@ function renderRoomPlanner(options) {
         <button type="button" data-zzz-room-mode="shiyu" aria-pressed="false" aria-controls="zzz-room-planner-round">시유 방어전</button>
         <button type="button" data-zzz-room-mode="trial" aria-pressed="false" aria-controls="zzz-room-planner-round">위험한 강습전</button>
       </div>
+      <div class="zzz-preference">
+        <label><input type="checkbox" data-prefer-owned> 보유 우선</label>
+        <a href="${options.prefix || ''}tools/zzz-parties/index.html">보유 캐릭터 선택 →</a>
+        <details><summary>보유 방부 <span data-boo-count></span></summary>
+          <div data-room-boos></div>
+        </details>
+      </div>
       <div class="zzz-room-planner__round" id="zzz-room-planner-round">
         <p class="zzz-room-planner__period" data-zzz-room-period></p>
         <h3 class="zzz-room-planner__group-title" data-zzz-room-trial-title hidden>시련</h3>

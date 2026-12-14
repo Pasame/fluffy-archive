@@ -50,6 +50,15 @@ function buildPages(variant) {
     const files = new Set(catalogAssetKinds
       .flatMap(kind => Object.values(catalog[kind]).map(asset => asset.path)));
     for (const cone of Object.values(require('../site/hsr-upcoming-assets.json').cones)) files.add(cone.path);
+    // The materials planner cross-checks the registered rosters in every build.
+    const catalogs = path.join(site, 'game-catalogs');
+    fs.mkdirSync(catalogs);
+    for (const name of fs.readdirSync(path.join(root, 'site/game-catalogs'))) {
+      if (!name.endsWith('.json')) continue;
+      const source = fs.readFileSync(path.join(root, 'site/game-catalogs', name), 'utf8');
+      fs.writeFileSync(path.join(catalogs, name), source);
+      for (const [, file] of source.matchAll(/"(site\/assets\/[\w./-]+)"/g)) files.add(file);
+    }
     for (const relative of files) {
       assert.ok(relative.startsWith('site/assets/') && !relative.includes('\\') && path.posix.normalize(relative) === relative);
       const destination = path.join(work, relative);
@@ -60,6 +69,10 @@ function buildPages(variant) {
       if (file.isFile() && /\.(css|js|json)$/.test(file.name) && (file.name !== 'zzz-boss-teams.json' || variant === 'recommendations')) {
         fs.copyFileSync(path.join(root, 'site', file.name), path.join(site, file.name));
       }
+    }
+    // The shared build fingerprints the calculator for the linked speed target.
+    for (const file of ['engine.js', 'state.js']) {
+      fs.copyFileSync(path.join(root, file), path.join(work, file));
     }
     const calendar = JSON.parse(fs.readFileSync(path.join(site, 'calendar.json'), 'utf8'));
     calendar.events = calendar.events.filter(event => event.game !== 'zzz' || event.type !== 'endgame');

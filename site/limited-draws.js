@@ -169,7 +169,16 @@
     return plan(rule, next);
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { amount, calculate, plan, poolRefund, rewardPlan };
+  // Only fields changed by this edit win over a newer record from another tab.
+  function mergeDrawRecord(before, edit, latest) {
+    const fields = { ...latest.fields };
+    for (const [key, value] of Object.entries(edit.fields)) {
+      if (before.fields[key] !== value) fields[key] = value;
+    }
+    return { goal: before.goal === edit.goal ? latest.goal : edit.goal, fields };
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { amount, calculate, plan, poolRefund, rewardPlan, mergeDrawRecord };
   if (typeof document === 'undefined') return;
 
   const mount = document.querySelector('[data-draw-mount]');
@@ -181,12 +190,13 @@
   const cache = new Map();
   let currentId;
   let clock;
-  let refreshRewards;
+  let refreshRewards, refreshBalance;
   function syncRewards() { refreshRewards?.(); }
   window.addEventListener('storage', event => {
+    if (event.key === null || event.key === key + currentId) refreshBalance?.();
     if (event.key === null || event.key.startsWith('fluffy-calendar-done-v1:')) syncRewards();
   });
-  window.addEventListener('pageshow', syncRewards);
+  window.addEventListener('pageshow', () => { refreshBalance?.(); syncRewards(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRewards(); });
   function read(game) {
     if (cache.has(game)) return cache.get(game);
@@ -218,15 +228,30 @@
     const ticked = name => !!field(name)?.checked;
     const controls = [...form.querySelectorAll('input[name],select[name]')];
     const goals = [...form.querySelectorAll('[data-draw-goal]')];
-    const saved = read(game);
-    let goal = goals.some(b => b.dataset.drawGoal === saved?.goal) ? saved.goal : 'both';
-    for (const el of controls) {
-      const value = saved?.fields?.[el.name];
-      if (el.type === 'checkbox') {
-        if (typeof value === 'boolean') el.checked = value;
-      } else if (typeof value === 'string' && value.length <= 32 &&
-        (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === value))) el.value = value;
+    let goal = 'both';
+    const snapshot = () => ({ goal, fields: Object.fromEntries(controls.map(el =>
+      [el.name, el.type === 'checkbox' ? el.checked : el.value])) });
+    const defaults = snapshot();
+    function stored() {
+      const record = read(game);
+      const fields = { ...defaults.fields };
+      for (const el of controls) {
+        const value = record?.fields?.[el.name];
+        if (el.type === 'checkbox' ? typeof value === 'boolean' :
+          typeof value === 'string' && value.length <= 32 &&
+          (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === value))) fields[el.name] = value;
+      }
+      return { fields, goal: goals.some(b => b.dataset.drawGoal === record?.goal) ? record.goal : 'both' };
     }
+    function apply(record, keep) {
+      goal = record.goal;
+      for (const el of controls) {
+        const prop = el.type === 'checkbox' ? 'checked' : 'value';
+        if (el !== keep && el[prop] !== record.fields[el.name]) el[prop] = record.fields[el.name];
+      }
+    }
+    apply(stored());
+    let before, pending;
 
     const rewards = $('[data-reward-panel]');
     const events = [...form.querySelectorAll('[data-reward-event]')].map(row => ({
@@ -300,13 +325,18 @@
     }
 
     function save(reset = false) {
-      const fields = Object.fromEntries(controls.map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value]));
-      const record = { goal, fields };
-      cache.set(game, record);
+      const next = reset ? defaults : mergeDrawRecord(before, snapshot(), stored());
+      apply(next);
+      render(reset);
+      const record = before = snapshot();
+      pending = null;
+      set('notice', '');
       try {
         if (reset) localStorage.removeItem(key + game);
         else localStorage.setItem(key + game, JSON.stringify(record));
+        cache.delete(game);
       } catch {
+        cache.set(game, record);
         set('notice', '저장 공간을 사용할 수 없어 이 탭에서만 유지됩니다.');
       }
     }
@@ -426,19 +456,30 @@
       set('payout-breakdown', rule.lowRank + ' 환급 ' + format(est.low) + ' · 최고 등급 ' + format(est.high));
     }
 
+    refreshBalance = () => {
+      const latest = stored();
+      const active = document.activeElement;
+      pending = controls.includes(active) && active.type === 'text' &&
+        latest.fields[active.name] !== snapshot().fields[active.name] ? active : null;
+      if (!cache.has(game)) set('notice', pending ? '다른 탭에서 변경됨 · 계속 입력하면 이 값을 저장합니다.' : '');
+      apply(latest, pending);
+      render();
+      before = snapshot();
+    };
+    form.addEventListener('focusout', event => {
+      if (pending === event.target) queueMicrotask(() => { if (pending && game === currentId) refreshBalance(); });
+    });
     for (const b of goals) b.addEventListener('click', () => {
       goal = b.dataset.drawGoal;
-      render();
       save();
     });
     for (const b of form.querySelectorAll('[data-rank-preset]')) b.addEventListener('click', () => {
       for (const select of form.querySelectorAll('select[name^="rank-"]:enabled')) select.value = b.dataset.rankPreset;
-      render();
       save();
     });
     form.addEventListener('input', event => {
-      render();
-      if (!event.target.closest('[data-reward-panel]')) save();
+      if (event.target.closest('[data-reward-panel]')) render();
+      else save();
     });
     if (rewards) {
       refreshRewards = () => render();
@@ -454,16 +495,10 @@
     form.addEventListener('submit', event => event.preventDefault());
     form.addEventListener('reset', event => {
       event.preventDefault();
-      for (const el of controls) {
-        if (el.type === 'checkbox') el.checked = el.defaultChecked;
-        else if (el.tagName === 'SELECT') el.value = [...el.options].find(option => option.defaultSelected)?.value || el.options[0].value;
-        else el.value = el.defaultValue;
-      }
-      goal = 'both';
-      render(true);
       save(true);
     });
     render();
+    before = snapshot();
     if (rewards && !rewards.hidden && location.hash === '#draw-rewards') {
       rewards.open = true;
       if (linked && !linked.row.hidden) linked.tick.focus({ preventScroll: true });

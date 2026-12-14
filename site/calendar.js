@@ -58,7 +58,38 @@
     return displayedStart(a) - displayedStart(b) || end(a) - end(b) || TYPE_PRIORITY[a.type] - TYPE_PRIORITY[b.type];
   }
 
-  function groupEvents(events, today = windowFor().today) {
+  // Sum only individually verified, non-overlapping currency or ticket caps.
+  // Other prizes are still visible under their own event in the popup.
+  function groupedRewards(members, claimed) {
+    const totals = new Map(), extras = new Map(), seen = new Set();
+    for (const event of members) {
+      if (claimed(event.id, 'claim')) continue;
+      for (const prize of event.rewards || []) {
+        if (prize.drawPreview !== true || !Number.isSafeInteger(prize.quantity) || prize.quantity < 1) {
+          if (!extras.has(prize.name)) extras.set(prize.name, prize);
+          continue;
+        }
+        const key = JSON.stringify([event.id, prize.name]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const total = totals.get(prize.name) || { ...prize, quantity: 0, permanent: 0 };
+        total.quantity += prize.quantity;
+        total.permanent += prize.permanent || 0;
+        totals.set(prize.name, total);
+      }
+    }
+    const sums = [];
+    for (const [name, prize] of totals) {
+      const { permanent, quantity } = prize;
+      const partial = extras.delete(name);
+      const label = partial ? name + ' (확인분)' : name;
+      if (quantity > permanent) sums.push({ ...prize, name: label, quantity: quantity - permanent });
+      if (permanent) sums.push({ ...prize, name: name + ' (상시)', quantity: permanent });
+    }
+    return sums.concat([...extras.values()]);
+  }
+
+  function groupEvents(events, today = windowFor().today, claimed = () => false) {
     const groups = new Map();
     for (const event of events) {
       const start = stamp(event.start);
@@ -97,6 +128,7 @@
         start: earliest.start,
         differentStarts,
         endDisplay: members.every(event => event.endDisplay === representative.endDisplay) ? representative.endDisplay : undefined,
+        rewards: groupedRewards(members, claimed),
         pickups: [...pickups.values()],
         members,
       };
@@ -182,7 +214,10 @@
         add(event, 'claim', event.redemptionEnd, '코드 입력·보상 수령 마감', redemptionText(event.redemptionEnd));
       }
     }
-    return deadlines.sort((a, b) => a.time - b.time || a.event.id.localeCompare(b.event.id));
+    return deadlines.sort((a, b) => a.time - b.time || a.display.localeCompare(b.display) ||
+      TYPE_PRIORITY[a.event.type] - TYPE_PRIORITY[b.event.type] || a.event.game.localeCompare(b.event.game) ||
+      (a.event.version || '').localeCompare(b.event.version || '') || a.label.localeCompare(b.label) ||
+      stamp(a.event.start) - stamp(b.event.start) || a.event.id.localeCompare(b.event.id));
   }
 
   function redemptionText(value) {
@@ -212,7 +247,28 @@
     return controls ? '<div class="calendar-checks">' + controls + '</div>' : '';
   }
 
-  function renderDeadlines(entries, games) {
+  function deadlineBundles(entries, today) {
+    const byAction = new Map();
+    for (const entry of entries) {
+      // A purchase or redemption cutoff must not inherit a different play period.
+      if (!entry.event.end || entry.time !== stamp(entry.event.end) || entry.kind !== endAction(entry.event).kind) continue;
+      const key = JSON.stringify([entry.label, entry.kind]);
+      if (!byAction.has(key)) byAction.set(key, []);
+      byAction.get(key).push(entry);
+    }
+    const byEntry = new Map();
+    for (const set of byAction.values()) {
+      const source = new Map(set.map(entry => [entry.event, entry]));
+      for (const item of groupEvents([...source.keys()], today)) {
+        if (!item.members) continue;
+        const group = item.members.map(event => source.get(event));
+        group.forEach((entry, i) => byEntry.set(entry, i ? null : group));
+      }
+    }
+    return entries.map(entry => byEntry.has(entry) ? byEntry.get(entry) : [entry]).filter(Boolean);
+  }
+
+  function renderDeadlines(entries, games, today = windowFor().today) {
     if (!entries.length) return '<p>선택한 조건에서 72시간 안에 마감되는 일정이 없습니다.</p>';
     const groups = [];
     for (const entry of entries) {
@@ -222,14 +278,24 @@
       }
       groups.at(-1).entries.push(entry);
     }
-    return groups.map(({ display, entries }) => '<section class="calendar-deadline-group"><h3>' + esc(display) + '</h3><ul role="list">' +
-      entries.map(({ event, kind, label }) => {
+    const single = ({ event, kind, label }) => {
         const game = games.find(game => game.id === event.game);
         let type = label;
         if (kind === 'claim') type = label.replace(/ 마감$/, '');
         if (kind === 'participate') type = event.type === 'pass' ? '패스 참여 마감' : TYPES[event.type];
         return '<li class="calendar-deadline-item">' + image(game.image, 26) + '<div><strong>' + esc(event.title) + '</strong><small>' +
           esc(game.name) + ' · ' + esc(type) + '</small></div>' + checkControl(event, kind, true) + '</li>';
+    };
+    return groups.map(({ display, entries }) => '<section class="calendar-deadline-group"><h3>' + esc(display) + '</h3><ul role="list">' +
+      deadlineBundles(entries, today).map(bundle => {
+        if (bundle.length === 1) return single(bundle[0]);
+        const { event } = bundle[0];
+        const game = games.find(game => game.id === event.game);
+        const name = event.type === 'gacha' ? '픽업' : TYPES[event.type];
+        const id = JSON.stringify([event.game, event.version, event.type, stamp(event.start) < today ? 'ongoing' : event.start, bundle[0].kind, bundle[0].time]);
+        return '<li><details data-deadline-bundle="' + esc(id) + '"><summary>' + image(game.image, 26) +
+          esc(game.name) + ' · ' + esc(name) + ' ' + bundle.length + '건</summary><ul role="list">' +
+          bundle.map(single).join('') + '</ul></details></li>';
       }).join('') + '</ul></section>').join('');
   }
 
@@ -357,11 +423,15 @@
     return items.join('');
   }
 
+  function inlineRewards(event) {
+    const extra = (event.rewards?.length || 0) - 3;
+    return rewardItems(event, 3) + (extra > 0 ? '<span class="calendar-reward-extra">+' + extra + '</span>' : '');
+  }
+
   function renderRow(event, window, games) {
     const pos = position(event, window);
     const game = games.find(g => g.id === event.game);
     const rewardCount = event.rewards?.length || 0;
-    const extra = rewardCount > 3 ? '<span class="calendar-reward-extra">+' + (rewardCount - 3) + '</span>' : '';
     const types = (event.types || [event.type]).map(type => TYPES[type]).join(' · ');
     const deadline = dDay(event, window);
     const label = [game.name, types, event.title, event.representativeTitle, period(event), deadline].filter(Boolean).map(esc).join(' · ');
@@ -370,7 +440,8 @@
       (event.members ? '<span class="calendar-group-count">' + esc(event.title) + '</span>' : '') +
       '</span><span class="calendar-bar-meta">' + dDayBadge(event, window) + '<span class="calendar-bar-period">' + esc(period(event)) + '</span>' +
       (event.pickups?.length ? '<span class="calendar-banner">' + pickupItems(event) + '</span>' : '') +
-      (rewardCount ? '<span class="calendar-rewards">' + rewardItems(event, 3) + extra + '</span>' : '') + '</span></span>';
+      (rewardCount || event.members?.some(m => m.rewards?.length)
+          ? '<span class="calendar-rewards">' + inlineRewards(event) + '</span>' : '') + '</span></span>';
     const classes = ['calendar-bar', pos.point && 'is-point', event.endUnknown && 'is-unknown'].filter(Boolean).join(' ');
     return '<article class="calendar-row" data-calendar-row="' + esc(event.id) + '" data-game="' + esc(event.game) + '" data-kind="' + esc(event.type) + '">' +
       '<div class="calendar-track" style="--left:' + pos.left + '%;--width:' + pos.width + '%">' + todayLine() +
@@ -408,13 +479,13 @@
       battles.map(battle => '<a class="calendar-battle-link" href="' + esc(battle.href) + '">' +
         esc(battle.label) + ' · ' + esc(battle.boss) + '</a>').join('') + '</div></div>' : '';
     const mode = event.endgameMode;
-    const guide = event.type === 'endgame' && ['hsr', 'genshin', 'wuwa', 'nte'].includes(event.game) &&
+    const guide = event.type === 'endgame' && ['hsr', 'genshin', 'wuwa', 'nte', 'silverpalace'].includes(event.game) &&
       typeof mode === 'string' && /^[a-z]+$/.test(mode) && /^[a-z0-9-]+$/.test(event.id)
       ? '<a class="calendar-battle-link" href="games/' + event.game + '/endgame/index.html?round=' +
         event.id + '#' + mode + '">회차 공략 ↗</a>' : '';
     const now = window?.now ?? Date.now();
     const eligible = ['login', 'event', 'claim'].includes(event.type) || (event.type === 'endgame' && (guide || battleLinks));
-    const preview = eligible && event.drawPreview && event.end && ['hsr', 'zzz', 'genshin', 'wuwa', 'nte'].includes(event.game) &&
+    const preview = eligible && event.drawPreview && event.end && ['hsr', 'zzz', 'genshin', 'wuwa', 'nte', 'silverpalace'].includes(event.game) &&
         /^[a-z0-9-]+$/.test(event.id) && typeof event.start === 'string' && stamp(event.start) <= now && stamp(event.end) > now
       ? '<a class="calendar-reward-link" data-preview-for="' + event.id + '" href="tools/gacha/index.html?game=' +
         event.game + '&amp;event=' + event.id + '#draw-rewards">보상 미리 계산 →</a>' : '';
@@ -506,7 +577,7 @@
       } catch { /* Keep in-memory state when storage is unavailable. */ }
       restoreChecks(tooltip);
       if (deadlineList) restoreChecks(deadlineList);
-      if (hideDone?.checked) render();
+      if (hideDone?.checked || target.dataset.checkKind === 'claim') render();
     }
     tooltip.addEventListener('change', changeCheck);
     deadlineList?.addEventListener('change', changeCheck);
@@ -688,10 +759,12 @@
         if (deadlineCount.textContent !== count) deadlineCount.textContent = count;
       }
       if (deadlinePanel?.open) {
-        const markup = renderDeadlines(entries, data.games);
+        const markup = renderDeadlines(entries, data.games, window.today);
         if (markup !== deadlineMarkup) {
           const focused = root.document.activeElement;
+          const opened = new Set([...deadlineList.querySelectorAll('[data-deadline-bundle][open]')].map(el => el.dataset.deadlineBundle));
           deadlineList.innerHTML = markup;
+          for (const el of deadlineList.querySelectorAll('[data-deadline-bundle]')) el.open = opened.has(el.dataset.deadlineBundle);
           if (focused?.dataset.checkEvent && !focused.isConnected) {
             const replacement = [...deadlineList.querySelectorAll('[data-check-event]')].find(input => checkKey(input) === checkKey(focused));
             (replacement || deadlinePanel.querySelector('summary')).focus({ preventScroll: true });
@@ -703,7 +776,7 @@
       if (resetButton) resetButton.hidden = !hideDone?.checked && isDefaultFilters(gameFilter, typeFilter);
       const events = data.events.filter(event => visible(event, window, gameFilter, typeFilter) &&
         !(hideDone?.checked && taskDone(event, checked)));
-      const items = groupEvents(events, window.today).sort((a, b) => compareRows(a, b, window));
+      const items = groupEvents(events, window.today, checked).sort((a, b) => compareRows(a, b, window));
       if (axisStart !== window.start) {
         axisStart = window.start;
         weeks = weeksFor(window);
@@ -748,6 +821,18 @@
           (replacement || scroll).focus({ preventScroll: true });
         }
         signature = nextSignature;
+      } else {
+        // Keep the open popup, focus and scroll position while a claim changes.
+        const changed = items.filter(item => item.members &&
+          inlineRewards(item) !== inlineRewards(rowById.get(item.id)));
+        if (changed.length) {
+          const buttons = [...rows.querySelectorAll('[data-calendar-event]')];
+          for (const item of changed) {
+            const target = buttons.find(b => b.dataset.calendarEvent === item.id)?.querySelector('.calendar-rewards');
+            if (target) target.innerHTML = inlineRewards(item);
+            rowById.set(item.id, item);
+          }
+        }
       }
       section.querySelector('[data-calendar-empty]').hidden = events.length > 0;
       section.querySelector('[data-calendar-checked]').textContent = data.checkedAt.replaceAll('-', '.') + ' 확인';

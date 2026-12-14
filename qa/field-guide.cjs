@@ -222,9 +222,14 @@ async function verifyArchiveUpdates(page, testUrl, activate) {
 
   await page.goto(testUrl('games/zzz/bosses/index.html') + '#zzz-room-planner');
   const planner = page.locator('[data-zzz-room-planner]');
+  // Flush the anchor focus and scroll while the rotation clock is paused.
+  await page.evaluate(() => document.fonts.ready);
+  await page.clock.runFor(40);
   const rooms = planner.locator('[data-zzz-planner-room]');
   for (const mode of ['shiyu', 'trial']) {
-    await activate(planner.locator(`[data-zzz-room-mode="${mode}"]`));
+    const tab = planner.locator(`[data-zzz-room-mode="${mode}"]`);
+    await activate(tab);
+    await planner.locator(`[data-zzz-room-mode="${mode}"][aria-pressed="true"]`).waitFor();
     assert.equal(await rooms.count(), 3);
     const members = await rooms.locator('a[aria-label$=" 육성 보기"]').evaluateAll(links => links.map(link => link.href));
     const buddies = await rooms.locator('[data-zzz-planner-bangboo]').evaluateAll(links => links.map(link => link.dataset.zzzPlannerBangboo));

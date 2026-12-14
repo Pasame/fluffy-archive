@@ -16,7 +16,7 @@ const EVENT_FIELDS = [
   'instant', 'endUnknown', 'ongoingAsOf', 'endEstimated', 'location',
   'purchaseEnd', 'webPurchaseEnd', 'redemptionEnd', 'endPrecision', 'purchaseDisplay',
 ];
-const REWARD_FIELDS = ['name', 'quantity', 'image', 'note', 'maximum'];
+const REWARD_FIELDS = ['name', 'quantity', 'image', 'note', 'maximum', 'permanent'];
 
 const profileIds = new Map(profiles.map(profile => [profile.id, profile.characterId]));
 const hsrGuideByImage = new Map();
@@ -39,10 +39,17 @@ function compactEvent(event, featured, catalogs) {
   const mode = event.type === 'endgame' && modeByEvent.get(event.game + '/' + event.id);
   if (mode) entry.endgameMode = mode;
   if (event.rewards?.length) {
-    if (drawRules[event.game] && rewardChoices({ ...drawRules[event.game], id: event.game }, [event]).length) {
-      entry.drawPreview = true;
-    }
-    entry.rewards = event.rewards.map(reward => pickFields(reward, REWARD_FIELDS));
+    const reviewed = drawRules[event.game] ? rewardChoices({ ...drawRules[event.game], id: event.game }, [event]) : [];
+    if (reviewed.length) entry.drawPreview = true;
+    entry.rewards = event.rewards.map(reward => {
+      const fields = pickFields(reward, REWARD_FIELDS);
+      if (reward.permanent != null && (!Number.isSafeInteger(reward.permanent) || reward.permanent <= 0 ||
+          !Number.isSafeInteger(reward.quantity) || reward.permanent > reward.quantity)) throw new Error('상시 보상 확인 · ' + event.id);
+      if (reward.drawPreview === true && reviewed.some(item => item.titleUnit === reward.name && item.cap === reward.quantity)) {
+        fields.drawPreview = true;
+      }
+      return fields;
+    });
   }
   // Only premium rate-ups enter the timeline. Other rewards and roster counts are independent.
   const items = (featured || event.pickups || []).filter(pickup =>

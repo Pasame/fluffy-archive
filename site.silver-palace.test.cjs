@@ -52,6 +52,9 @@ test('실버 팰리스 초상·공명·동기는 모두 원본이 기록된 로�
     paths.add(asset.path);
   }
   assert.ok(paths.has(image));
+  const rule = require('./site/draw-rules.json').silverpalace;
+  for (const icon of [rule.ticketIcon, rule.weaponTicketIcon]) assert.ok(paths.has(icon), icon);
+  assert.notEqual(rule.ticketIcon, rule.weaponTicketIcon);
   for (const banner of banners) {
     assert.ok(paths.has(banner.image));
     assert.equal(new URL(banner.source).protocol, 'https:');

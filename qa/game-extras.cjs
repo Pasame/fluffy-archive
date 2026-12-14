@@ -129,8 +129,9 @@ async function checkHubs(page, base, tap) {
     await search.fill(q);
     await openTab('party');
     if (game === 'silverpalace') {
-      assert.equal(await page.locator('[data-squad-explorer]').count(), 0);
-      const preview = page.locator('[data-squad-link="cinderella"]');
+      assert.equal(await page.locator('[data-squad-explorer="4"]').count(), 1);
+      await tap(page.locator('[data-resonance-guide] summary'));
+      const preview = page.locator('[data-resonance-group] [data-squad-link="cinderella"]');
       const partyURL = page.url();
       await tap(preview);
       await page.waitForURL(/\/characters\/cinderella\//);
@@ -442,7 +443,7 @@ async function verifyGameExtras(browser, base = local) {
       await checkPreviews(page, base, tap);
       await checkEquipment(page, base, tap);
       assert.deepEqual(errors, []);
-      console.log('PASS', width, colorScheme, '6게임 자료실·도구 복귀, 뽑기·페이백·교차 저장, 파티 복합 필터와 복귀, 엔드 15종·회차 경계, 5.0 예고, 장비·에코·복귀');
+      console.log('PASS', width, colorScheme, `6게임 자료실·도구 복귀, 뽑기·페이백·교차 저장, 파티 복합 필터와 복귀, 엔드 ${Object.values(modes).flat().length}종·회차 경계, 5.0 예고, 장비·에코·복귀`);
     } catch (err) {
       console.error(width, colorScheme, page.url(), errors);
       throw err;

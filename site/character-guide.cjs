@@ -22,11 +22,11 @@ function partyFinderLink(prefix, game, member) {
   return `<a class="text-link profile-finder" href="${prefix}tools/${game}-parties/index.html?member=${encodeURIComponent(member)}" data-finder-link>내 파티 찾기 →</a>`;
 }
 
-function profileHeading({ owner, name, portrait, classification, status = '', facts = '', role, extraClass = '', roleClass = '', preview = false }, escape) {
+function profileHeading({ owner, prefix, name, portrait, classification, status = '', facts = '', role, extraClass = '', roleClass = '', preview = false }, escape) {
   const tag = preview ? 'div' : 'header';
   return `<${tag} class="profile-header${extraClass ? ` ${extraClass}` : ''}">${portrait}
     <div class="profile-heading-copy">
-      ${owner ? `<p class="eyebrow profile-owner">캐릭터 육성<button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>` : '<p class="eyebrow">캐릭터 육성</p>'}
+      ${owner ? `<p class="eyebrow profile-owner"><a class="text-link" data-material-link href="${prefix}tools/materials/index.html?game=${owner.game}&amp;member=${encodeURIComponent(owner.id)}">육성 재료 →</a><button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>` : '<p class="eyebrow">캐릭터 육성</p>'}
       <h1>${escape(name)}</h1>
       ${classification}
       ${status}

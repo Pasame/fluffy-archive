@@ -2,7 +2,7 @@
   'use strict';
   const root = document.querySelector('[data-party-finder]');
   if (!root || !window.ArchivePartyCollection) return;
-  const { watch, matchTeams, normalizeName, matchesQueryText } = window.ArchivePartyCollection;
+  const { watch, matchTeams, lastSlot, normalizeName, matchesQueryText } = window.ArchivePartyCollection;
   const get = key => root.querySelector('[data-' + key + ']');
   const teams = JSON.parse(get('party-index').textContent);
   const people = new Map([...root.querySelectorAll('[data-own-id]')].map(button => [button.dataset.ownId, {
@@ -40,6 +40,20 @@
   let active = '';
   let total = 0;
   const member = new URLSearchParams(location.search).get('member');
+  const modes = [...root.querySelectorAll('[data-finder-mode]')];
+  const fixes = [...root.querySelectorAll('[data-pin-member]')];
+  const trials = [...root.querySelectorAll('[data-trial-pick]')];
+  const config = new URLSearchParams(location.search);
+  let pane = modes.some(b => b.dataset.finderMode === saved.pane) ? saved.pane : 'basic';
+  if (config.get('compare') === '1') pane = 'compare';
+  const pins = Array.isArray(saved.pins) ? saved.pins.slice(0, fixes.length) : [];
+  const picks = Array.isArray(saved.picks) ? saved.picks.slice(0, 2) : [];
+  let candidate = saved.candidate;
+  let trial = saved.trial;
+  if (!saved.pane && config.has('try') && people.has(config.get('try'))) {
+    picks[0] = config.get('try');
+    pane = 'compare';
+  }
   const collator = new Intl.Collator('ko', { numeric: true });
   for (const [id, person] of [...people].sort((a, b) => collator.compare(a[1].name, b[1].name))) {
     withMember.add(new Option(person.name, id));
@@ -47,10 +61,10 @@
   if (people.has(member)) withMember.value = member;
   if (!search.value && typeof saved.search === 'string') search.value = saved.search.slice(0, search.maxLength);
   if (typeof saved.open === 'boolean') picker.open = saved.open;
-  else if (matchMedia('(max-width: 760px)').matches && choices.some(id => owned.has(id))) picker.open = false;
+  else if (matchMedia('(max-width: 760px)').matches && (pane !== 'basic' || choices.some(id => owned.has(id)))) picker.open = false;
 
   function remember() {
-    const state = { mode, limit, heldOnly, search: search.value, open: picker.open };
+    const state = { mode, limit, heldOnly, search: search.value, open: picker.open, pane, pins, picks, candidate, trial };
     try { history.replaceState({ ...history.state, partyFinder: state }, ''); } catch { /* local file */ }
   }
 
@@ -137,10 +151,79 @@
     more.textContent = '더 보기 · ' + Math.min(limit, matches.length) + ' / ' + matches.length;
   }
 
+  const ordered = choices.slice().sort((a,b) => collator.compare(people.get(a).name, people.get(b).name));
+  function fillSelect(select, ids, value, empty) {
+    select.replaceChildren(...(empty ? [new Option(empty, '')] : []),
+      ...ids.map(id => new Option(people.get(id).name, id)));
+    select.value = ids.includes(value) ? value : '';
+    select.disabled = !ids.length;
+  }
+  function candidateButtons(holder, ids, selected, badge) {
+    const focused = holder.contains(document.activeElement);
+    const buttons = ids.map(id => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.candidate = id;
+      b.setAttribute('aria-pressed', String(id === selected));
+      const name = document.createElement('span');
+      name.textContent = people.get(id).name;
+      const mark = document.createElement('small');
+      mark.textContent = badge(id);
+      b.append(portrait(id).firstElementChild, name, mark);
+      return b;
+    });
+    holder.replaceChildren(...buttons);
+    if (focused) (buttons.find(b => b.dataset.candidate === selected) || modes.find(b => b.dataset.finderMode === pane)).focus({ preventScroll: true });
+  }
+  function renderSlot() {
+    let available = teams;
+    fixes.forEach((select, i) => {
+      const options = new Set(available.flatMap(t => t.members));
+      const ids = ordered.filter(id => options.has(id) && !pins.slice(0,i).includes(id));
+      if (!ids.includes(pins[i]) || (i && !pins[i-1])) pins[i] = '';
+      fillSelect(select, ids, pins[i], '선택');
+      if (i && !pins[i-1]) select.disabled = true;
+      if (pins[i]) available = available.filter(t => t.members.includes(pins[i]));
+    });
+    const candidates = lastSlot(available, pins);
+    const ids = [...candidates.keys()].sort((a,b) => Number(owned.has(b)) - Number(owned.has(a)));
+    if (!candidates.has(candidate)) candidate = ids[0];
+    candidateButtons(get('slot-list'), ids, candidate, id => total ? (owned.has(id) ? '✓ 보유' : '미보유') : '');
+    matches = (candidates.get(candidate) || []).map(team => ({ team, missing: team.members.filter(m => !owned.has(m)) }));
+    summary.textContent = !candidate ? '함께 쓸 멤버 ' + fixes.length + '명을 선택하세요.'
+      : '후보 ' + ids.length + '명 · ' + people.get(candidate).name + ' 포함 ' + matches.length + '개 편성';
+  }
+  function renderTrial() {
+    // A virtual recruit never changes the collection, even on return from a guide.
+    const { matches: all, counts } = matchTeams(teams, owned);
+    const pool = ordered.filter(id => !owned.has(id));
+    const best = pool.slice().sort((a,b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+    for (let i = 0; i < trials.length; i++) {
+      const other = picks[1-i];
+      if (!pool.includes(picks[i]) || other === picks[i]) picks[i] = best.find(id => id !== other);
+    }
+    trials.forEach((select,i) => fillSelect(select, pool.filter(id => id !== picks[1-i]), picks[i], picks[i] ? '' : '후보 없음'));
+    const ids = picks.filter(Boolean);
+    if (!ids.includes(trial)) trial = ids[0];
+    candidateButtons(get('trial-list'), ids, trial, id => '+' + (counts.get(id) || 0) + '개');
+    matches = all.near.filter(row => row.missing[0] === trial);
+    summary.textContent = !total ? '보유 캐릭터를 먼저 선택하세요.' : !ids.length ? '모든 캐릭터를 보유 중입니다.'
+      : people.get(trial).name + ' 영입 시 ' + all.ready.length + ' → ' + (all.ready.length + matches.length) +
+        '개 · ' + (matches.length ? '추가되는 편성' : '추가 편성 없음');
+  }
+
   function update() {
     total = choices.filter(id => owned.has(id)).length;
     if (!total) heldOnly = false;
     updateChoices();
+    for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.finderMode === pane));
+    for (const key of ['basic', 'slot', 'compare']) get(key + '-finder').hidden = pane !== key;
+    if (pane !== 'basic') {
+      if (pane === 'slot') renderSlot();
+      else renderTrial();
+      drawRows();
+      return;
+    }
     const result = matchTeams(teams, owned, withMember.value);
     const groups = result.matches;
     active = mode || (groups.ready.length ? 'ready' : groups.near.length ? 'near' : 'all');
@@ -213,9 +296,9 @@
   });
   get('show-teams').addEventListener('click', () => {
     picker.open = false;
-    const selected = filters.find(button => button.dataset.partyState === active);
+    const selected = pane === 'basic' ? filters.find(button => button.dataset.partyState === active) : modes.find(b => b.dataset.finderMode === pane);
     selected.focus({ preventScroll: true });
-    withMember.scrollIntoView({ block: 'start', behavior: 'instant' });
+    (pane === 'basic' ? withMember : selected).scrollIntoView({ block: 'start', behavior: 'instant' });
   });
   grid.addEventListener('click', event => {
     const button = event.target.closest('[data-own-id]');
@@ -238,6 +321,33 @@
   low?.addEventListener('click', () => change(choices.filter(id => people.get(id).low), []));
   clear.addEventListener('click', () => change([], choices));
   undo.addEventListener('click', () => { if (inverse) change(inverse.put, inverse.remove, false); });
+  function redraw() { limit = pageSize; update(); remember(); }
+  modes.forEach(button => button.addEventListener('click', () => {
+    pane = button.dataset.finderMode;
+    if (pane !== 'basic' && picker.open && matchMedia('(max-width: 760px)').matches) {
+      picker.open = false;
+      button.scrollIntoView({ block:'nearest', behavior:'instant' });
+    }
+    if (pane === 'slot' && !pins[0] && withMember.value) pins[0] = withMember.value;
+    redraw();
+  }));
+  fixes.forEach((select, i) => select.addEventListener('change', () => {
+    pins[i] = select.value;
+    pins.splice(i+1);
+    candidate = '';
+    redraw();
+  }));
+  trials.forEach((select, i) => select.addEventListener('change', () => {
+    trial = picks[i] = select.value;
+    redraw();
+  }));
+  for (const holder of [get('slot-list'), get('trial-list')]) holder.addEventListener('click', e => {
+    const b = e.target.closest('button[data-candidate]');
+    if (!b) return;
+    if (pane === 'slot') candidate = b.dataset.candidate;
+    else trial = b.dataset.candidate;
+    redraw();
+  });
   withMember.addEventListener('change', setMember);
   unpin.addEventListener('click', () => {
     withMember.value = '';

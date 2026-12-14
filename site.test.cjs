@@ -51,17 +51,17 @@ for (const page of [bangbooCatalog, 'games/zzz/index.html', 'games/zzz/agents/16
 console.log('PASS squad rules ship as versioned offline assets only on lineup pages');
 const partyGroups = require('./site/party-groups.json');
 const groupForParty = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group])));
-const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha', 'gacha']);
+const known = new Set([...docs.map(doc => doc.id), ...partyGroups.map(group => group.id), 'aha', 'gacha', 'materials']);
 for (const doc of docs) {
   for (const related of doc.related || []) assert.ok(known.has(related), `${doc.id} has valid related document ${related}`);
 }
 console.log('PASS archive content has unique IDs, valid related documents and six games');
 
 const equipmentGames = ['hsr', 'zzz', 'genshin', 'wuwa', 'nte'];
-const finderPages = equipmentGames.map(id => `tools/${id}-parties/index.html`);
+const finderPages = games.map(({id}) => `tools/${id}-parties/index.html`);
 const archiveToolPages = [...finderPages, 'tools/hsr-teams/index.html', ...equipmentGames.map(id => `tools/${id}-equipment/index.html`)];
 const registeredPages = [...registered.values()].flatMap(catalog => catalog.profiles.map(page => page.path));
-const pages = ['index.html', 'search/index.html', 'tools/index.html', 'tools/gacha/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
+const pages = ['index.html', 'search/index.html', 'tools/index.html', 'tools/gacha/index.html', 'tools/materials/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(html.includes('lang="ko"'));
@@ -741,12 +741,17 @@ for (const group of partyGroups) {
   const first = docs.find(doc => doc.id === group.variants[0]);
   expectedSearchImages.set(`guides/${group.id}/index.html`, [art[first.art] || assets.characters[first.party.coreMemberIds[0]].path]);
 }
-for (const game of equipmentGames) expectedSearchImages.set(`tools/${game}-parties/index.html`, [gameImages[game].local]);
+for (const {id: game} of games) expectedSearchImages.set(`tools/${game}-parties/index.html`, [gameImages[game].local]);
 expectedSearchImages.set('tools/aha/index.html', [assets.characters['1511'].path]);
 expectedSearchImages.set('tools/hsr-equipment/index.html', [assets.relicSets['308'].pieces.sphere]);
 expectedSearchImages.set('tools/zzz-equipment/index.html', [require('./site/zzz-catalog-assets.json').engines['13004'].path]);
 for (const game of ['genshin', 'wuwa', 'nte']) expectedSearchImages.set(`tools/${game}-equipment/index.html`, [gameImages[game].local]);
 expectedSearchImages.set('tools/hsr-teams/index.html', ['1204', '1213'].map(id => assets.characters[id].path));
+for (const game of ['zzz', 'genshin', 'wuwa', 'nte', 'silverpalace']) {
+  expectedSearchImages.set('games/' + game + '/index.html?view=party', [gameImages[game].local]);
+}
+expectedSearchImages.set('games/zzz/bosses/index.html#zzz-room-planner', [gameImages.zzz.local]);
+expectedSearchImages.set('tools/materials/index.html', ['site/assets/calendar/audit-hz/hsr-travelers-guide.png']);
 expectedSearchImages.set('tools/gacha/index.html', ['site/assets/silverpalace/items/770002.png']);
 for (const [index, agent] of zzzAgents.entries()) {
   const href = zzzProfilePages[index];
@@ -880,11 +885,13 @@ const directory = fs.readFileSync('tools/index.html', 'utf8');
 assert.ok(homeOg.includes('href="tools/index.html"') && !homeOg.includes('href="index.html#tools"'));
 assert.equal(games.find(g => g.id === 'silverpalace').compact, '실팰');
 assert.ok(directory.includes('href="../tools/aha/index.html"'));
-assert.equal(searchCards.filter(([markup]) => markup.includes('data-game="all"')).length, 1);
+assert.equal(searchCards.filter(([markup]) => markup.includes('data-game="all"')).length, 2);
 for (const { id } of games) {
-  const url = 'tools/gacha/index.html?game=' + id;
-  assert.ok(directory.includes('href="../' + url + '"'));
-  assert.ok(fs.readFileSync('games/' + id + '/index.html', 'utf8').includes('href="../../' + url + '"'));
+  for (const name of ['gacha','materials']) {
+    const url = 'tools/' + name + '/index.html?game=' + id;
+    assert.ok(directory.includes('href="../' + url + '"'));
+    assert.ok(fs.readFileSync('games/' + id + '/index.html', 'utf8').includes('href="../../' + url + '"'));
+  }
 }
 assert.ok(fs.readFileSync('tools/silverpalace-draws/index.html', 'utf8').includes('tools/gacha/index.html?game=silverpalace'));
 for (const page of archiveToolPages) {

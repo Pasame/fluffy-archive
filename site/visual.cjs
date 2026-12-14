@@ -275,7 +275,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
       ${partyFilters(partyCategories.map(([key, name], index) =>
         `<button type="button" data-category="${key}" aria-pressed="${index === 0}">${name}</button>`).join(''), 'data-party-query')}
       <div class="section-heading"><h2 data-party-heading>메인 딜러 선택</h2><p class="eyebrow">최신 딜러순 · 카드에서 편성 보기</p></div>
-      <div class="party-results"><p class="result-count" role="status" data-party-count></p><button type="button" data-party-clear hidden>검색 지우기</button></div>
+      <div class="party-results"><p class="result-count" role="status" data-party-count></p><button type="button" data-party-widen hidden>다른 유형에서 찾기</button><button type="button" data-party-clear hidden>검색 지우기</button></div>
       <div class="party-grid">${parties.map(doc => partyTile(doc, prefix)).join('')}</div>
       <p class="empty-state" data-party-empty hidden>이 유형에 맞는 파티가 없습니다. 다른 유형을 고르거나 검색어를 바꿔 주세요.</p></div>`;
     return gameCatalog({ game: 'hsr', prefix, characters, parties: partyPanel, toolCards, guideCards });
@@ -500,7 +500,7 @@ ${variantChoices}
     return `<div class="character-guide">
       <a class="back-link" data-catalog-return href="${prefix}games/hsr/index.html?view=character">← 캐릭터 육성</a>
       ${profileHeading({
-        name: profile.name, owner: { game: doc.game, id: profile.characterId },
+        prefix, name: profile.name, owner: { game: doc.game, id: profile.characterId },
         portrait: image('characters', profile.characterId, prefix, 'profile-portrait'),
         classification: characterClassification(profile, rarityById.get(profile.characterId), prefix, characterFilters[doc.game]),
         role,

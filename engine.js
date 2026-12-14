@@ -155,6 +155,7 @@
     const add = additions(cfg, idx), offset = effectiveBase(s) * add.pct / 100 + add.flat;
     const predicate = panel => {
       const snap = snapshot(cfg, { [idx]: panel + offset });
+      if (kind === 'lead') return panel + offset - snap.aha >= target - 1e-9;
       return kind === 'ahead' ? panel + offset > snap.aha + 1e-9 : snap.aha >= target;
     };
     let lo = effectiveBase(s) + s.trace, hi = Math.max(lo, 1000);

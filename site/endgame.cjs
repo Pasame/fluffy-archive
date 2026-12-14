@@ -1,5 +1,6 @@
 'use strict';
 
+const { plannerPanel, plannerIndex } = require('./multi-planner.cjs');
 const modes = require('./endgame.json');
 const art = require('./endgame-images.json');
 const { stamp, period } = require('./calendar.js');
@@ -50,7 +51,7 @@ function zenlessCycles(mode, { recommendations, zzzAssets, events }) {
   return cycles.sort((a, b) => stamp(events.get(a.event).start) - stamp(events.get(b.event).start));
 }
 
-function endgamePage({ game, calendar, escape: esc, profiles, assets, catalog, zzzRoster, zzzAssets, recommendations }) {
+function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, catalog, zzzRoster, zzzAssets, recommendations }) {
   const hsr = game.id === 'hsr', zzz = game.id === 'zzz';
   const records = calendar.events.filter(e => e.game === game.id && e.type === 'endgame');
   // The boss guide may have a confirmed rotation before the reward notice arrives.
@@ -143,6 +144,7 @@ function endgamePage({ game, calendar, escape: esc, profiles, assets, catalog, z
         <details class="eg-rules"${!cycles.length ? ' open' : ''}><summary>${m.preview ? '플레이 방식' : '도전 방법과 보상'}</summary>
           <ul>${m.how.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
       </div>
+      ${finder ? plannerPanel(m.id, prefix, game.id) : ''}
       ${cycles.length ? `<div class="eg-rounds">${cycles.map(cycle).join('')}</div>` : ''}
     </section>`;
   }
@@ -153,6 +155,7 @@ function endgamePage({ game, calendar, escape: esc, profiles, assets, catalog, z
     ${list.length > 1 ? `<nav class="eg-menu" aria-label="콘텐츠 선택">${list.map(m =>
       `<a href="#${m.id}" data-eg-tab="${m.id}" aria-controls="${m.id}">${esc(m.short)}</a>`).join('')}</nav>` : ''}
     ${list.map(panel).join('')}
+    ${finder ? plannerIndex(game.id, finder, list, calendar, profiles, prefix) : ''}
   </div>`;
 }
 
