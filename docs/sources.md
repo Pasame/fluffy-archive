@@ -14,14 +14,33 @@
 
 기한이 공개되지 않은 코드는 `~??/??`로 표시합니다. 코드 배포처를 대조해도 계정별 사용 이력과 서버 제한에 따라 교환이 달라질 수 있습니다.
 
+### 12월 14일 대조 자료
+
+- 실팰은 [한국 공식 발표](https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230)와 [출시 안내](https://www.youtube.com/watch?v=A_kHc4l5gwU), [국내 일정표](https://m.gamechosun.co.kr/news/view.php?from=focus&no=228977), [한국 시각](https://silverpalacelab.com/ko/events/), [드롭스 수령 기준](https://silvernia.dev/guides/twitch-drops/)을 대조했습니다. [탄환 구분](https://loreden.org/games/silver-palace/guides/gacha-rules)과 [게임 이미지 원본](../site/catalog-assets/silverpalace.json)을 따로 보관합니다.
+- 스타레일 [혼돈의 기억 12층](https://www.hsrarchive.cc/endgame/moc/1037/)과 [4.8 예고](https://www.youtube.com/watch?v=eYPJqHbbYZM), 원신 [7.3 전반 기원](https://www.hoyolab.com/article/47788145)과 아시아 서버 한국어 공지(22078·22037·22038·22043·22039·22042·22053·22055)를 확인했습니다. 편성 예시는 직접 구성한 조합으로, 공식 추천과 구분합니다.
+- [젠레스 3.4](https://zenless.hoyoverse.com/ko-kr/news/167559), [명조 4.0 프리뷰](https://www.youtube.com/live/YyHHxH4TY3c), [이환 1.6 프리뷰](https://www.youtube.com/watch?v=NVOMzgo9Bl4)의 시작·종료와 보상은 개별 공지가 있는 범위만 반영합니다.
+
 ## 게임 도구와 엔드 콘텐츠
 
 - [한정 뽑기·교환 한도·중복 환급과 게임별 근거](../site/draw-rules.json) · [실팰 한정 개막 기준](../site/silver-palace.json)
 - [내 파티 찾기 색인](../site/my-parties.cjs) · [스타레일 대체 편성](../site/party-costs.json) · [젠레스 편성](../site/zzz-formation-catalog.cjs)
 - [회차별 전투·보상·공식 공지와 공략](../site/endgame.json) · [보스 이미지 원본과 해시](../site/endgame-images.json)
-- [원신·명조·이환 파티 분류](../site/party-categories.json)와 [캐릭터별 세팅·편성 원본](../site/game-catalogs)
+- [원신·명조·이환·실팰 파티 분류](../site/party-categories.json)와 [캐릭터별 세팅·편성 원본](../site/game-catalogs)
 - 스타레일 [5.0 예고](https://www.hoyolab.com/article/47710157) · [반디•끝빛](https://www.hoyolab.com/article/47766117?lang=ko-kr) · [실향객](https://www.hoyolab.com/article/47766653?lang=ko-kr). 별칭은 검색에만 사용합니다.
 - 명조 [에코별 코스트와 화음](https://wuwabase.com/database/echoes/) · [릴리](https://wuwabase.com/build/lily/) · [수수](https://gamepclog.tistory.com/48) · [경연](https://gamepclog.tistory.com/46) · [금희](https://www.prydwen.gg/wuthering-waves/characters/jinhsi). 기본·대안별 전체 자료는 [명조 원본](../site/game-catalogs/wuwa.json)의 `builds[].sources`와 각 목표 스탯에서 확인합니다.
+
+### 육성 재료
+
+[단계별 요구량](../site/materials.json)은 레벨 상한 돌파에 드는 비용입니다. 레벨업 경험치와 경험치 투입 비용, 장비 강화, 합성 환산은 제외합니다. 원신 특성은 각 스킬의 기본 레벨을 기준으로 합니다.
+
+| 게임 | 비용·명칭 대조 | 범위 |
+| --- | --- | --- |
+| 스타레일 | [StarRailRes 한국어 데이터](https://github.com/Mar-7th/StarRailRes/tree/master/index_new/kr) | 캐릭터와 승급 재료 ID를 연결합니다. 개척자와 Mar. 7th의 형태별 공유 레벨은 한 번만 셉니다. |
+| 젠레스 | [ZZZ.GG 아이템](https://zzz.gg/ko/items) · [에이전트 정보](https://gamelobby.kr/games/zenless-zone-zero/characters/agent-932/) · [한국어 육성표](https://easyjwork.tistory.com/734) | 특성별 인증 휘장과 데니를 합산합니다. |
+| 원신 | [genshin-db 5.2.15](https://www.npmjs.com/package/genshin-db/v/5.2.15) · [특성 재료 요일](https://kuru.co.kr/verticals/genshin-impact/) | 캐릭터·특성·무기. 아시아 05시(KST) 기준이며 일요일에는 모든 요일 재료가 열립니다. 여행자의 특성은 원소별입니다. |
+| 명조 | [WuWa Wiki 한국어 캐릭터별 자료](https://wuwawiki.com/ko/characters/) | 구간별 소모량은 다음 단계 누계에서 직전 누계를 뺀 값입니다. |
+| 이환 | [육성 재료 계산기](https://alkapa.gg/neverness-to-everness/material-planner) · [캐릭터별 대조 자료](../site/game-catalogs/nte.json) | 돌파 단계별 소재와 비틀 코인을 합산합니다. |
+| 실팰 | [Loreden 재료](https://loreden.org/games/silver-palace/tools/materials) · [퍼소 돌파 예시](https://www.silverpalacebuild.com/characters/firtho/materials) · [명단·편성](https://silverpalacelab.com/ko/characters/) | 출시판 동료 19명, 탐정 두 형태는 레벨 공유. 전 단계 돌파 비용은 354,000온스입니다. |
 
 ## 캐릭터와 편성
 

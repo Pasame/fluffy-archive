@@ -21,6 +21,7 @@
     return {
       key, read,
       has: id => ids.has(id),
+      get size() { return ids.size; },
       get saved() { return saved; },
       change(put, remove) {
         // Merge only the current edits with the latest collection in other tabs.
@@ -71,11 +72,27 @@
     return { matches, counts };
   }
 
+  // A candidate can only complete a published team. Keep multiple guides
+  // (including different orders) behind one face.
+  function lastSlot(teams, fixed) {
+    const candidates = new Map();
+    const pins = new Set(fixed);
+    if (pins.size !== fixed.length) return candidates;
+    for (const team of teams) {
+      if (team.members.length !== fixed.length + 1 || !fixed.every(id => team.members.includes(id))) continue;
+      const id = team.members.find(member => !pins.has(member));
+      if (!id) continue;
+      if (!candidates.has(id)) candidates.set(id, []);
+      candidates.get(id).push(team);
+    }
+    return candidates;
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { collection, matchTeams };
+    module.exports = { collection, matchTeams, lastSlot };
     return;
   }
-  scope.ArchivePartyCollection = { watch, matchTeams };
+  scope.ArchivePartyCollection = { watch, matchTeams, lastSlot };
   const toggle = document.querySelector('[data-owner-game]');
   if (!toggle) return;
   const id = toggle.dataset.ownerId;

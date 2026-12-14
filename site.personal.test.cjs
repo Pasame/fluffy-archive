@@ -62,14 +62,11 @@ test('필수 캐릭터, 실제 보유 인원과 한 명 부족 시 겹치는 후
   assert.equal(matchTeams(teams, new Set()).matches.near.length, 0);
 });
 
-test('다섯 게임의 모든 내 파티 링크가 실제 공략의 멤버 및 순서와 일치한다', () => {
+test('여섯 게임의 모든 내 파티 링크가 실제 공략의 멤버 및 순서와 일치한다', () => {
   const directory = read('tools/index.html');
   const registered = new Set();
   for (const { id } of games) {
-    if (id === 'silverpalace') {
-      assert.doesNotMatch(directory, /silverpalace-parties/);
-      continue;
-    }
+    assert.ok(directory.includes(id + '-parties/index.html'), id);
     const file = 'tools/' + id + '-parties/index.html';
     const html = read(file);
     const teams = JSON.parse(html.match(/data-party-index>(.+?)<\/script>/)[1]);
@@ -173,7 +170,7 @@ test('내 파티 보유 목록과 실제 캐릭터 상세가 양방향으로 연
     seen.add(game + '/' + member);
   }
   const expected = new Set();
-  for (const game of games.filter(row => row.id !== 'silverpalace')) {
+  for (const game of games) {
     const html = read('tools/' + game.id + '-parties/index.html');
     for (const [, id] of html.matchAll(/data-own-id="([^"]+)"/g)) expected.add(game.id + '/' + id);
   }

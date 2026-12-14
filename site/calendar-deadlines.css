@@ -2,12 +2,12 @@
 .calendar-tasks { position: relative; }
 .calendar-hide { position: absolute; inset: 4px 12px auto auto; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: .875rem; font-weight: 600; cursor: pointer; }
 .calendar-hide input { margin: 0; width: 17px; height: 17px; min-height: 0; accent-color: var(--accent); }
-.calendar-deadlines summary { min-height: 52px; padding: 12px 7.5rem 12px 14px; font-weight: 700; cursor: pointer; line-height: 1.6; }
+.calendar-deadlines > summary { min-height: 52px; padding: 12px 7.5rem 12px 14px; font-weight: 700; cursor: pointer; line-height: 1.6; }
 @media (max-width: 379px) {
-  .calendar-deadlines summary { padding-inline: 8px 6rem; font-size: .9rem; }
+  .calendar-deadlines > summary { padding-inline: 8px 6rem; font-size: .9rem; }
   .calendar-hide { right: 8px; }
 }
-.calendar-deadlines summary span { margin-inline-start: 6px; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.calendar-deadlines > summary span { margin-inline-start: 6px; color: var(--muted); font-size: .8125rem; font-weight: 600; }
 [data-calendar-deadline-list] { max-height: 32rem; max-height: min(58dvh, 32rem); overflow: auto; overscroll-behavior: contain; }
 [data-calendar-deadline-list]:focus-visible { outline-offset: -3px; }
 .calendar-deadline-group { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 4fr); gap: 8px 16px; padding: 6px 16px; border-top: 1px solid var(--line); }
@@ -30,3 +30,8 @@
   .calendar-deadline-group { grid-template-columns: minmax(0, 1fr); gap: 1px; padding-inline: 12px; }
   .calendar-deadline-group h3 { padding-block: 5px; }
 }
+
+[data-deadline-bundle] > summary { min-height: 46px; padding-block: 9px; font-size: .9375rem; font-weight: 700; cursor: pointer; }
+[data-deadline-bundle] > summary img { margin-right: 8px; border-radius: 7px; vertical-align: middle; }
+[data-deadline-bundle] > ul { padding-left: 12px; border-left: 2px solid var(--line); }
+.calendar-rewards:empty { display: none; }

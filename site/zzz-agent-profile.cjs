@@ -185,7 +185,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 에이전트 도감</a>
     ${profileHeading({
-      name: agent.name, owner: !upcoming && { game: 'zzz', id: agent.id },
+      prefix, name: agent.name, owner: !upcoming && { game: 'zzz', id: agent.id },
       portrait: `<img class="profile-portrait" src="${prefix}${escape(agent.portrait)}" alt="" width="100" height="100" decoding="async">`,
       classification: agentClassification(agent, { catalogAssets, prefix, escape, showRankLabel: true }),
       status: upcoming ? `<p class="zzz-profile-status">${agent.releaseVersion ? `${escape(agent.releaseVersion)} ` : ''}미출시</p>` : '',

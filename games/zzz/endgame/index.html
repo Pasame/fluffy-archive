@@ -38,6 +38,7 @@
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
     if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
@@ -201,9 +202,10 @@
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'calculator'].includes(next)) return;
-    const gameDraws = current === 'catalog' && next === 'draws' && dest.searchParams.get('game') === game;
-    if (!gameDraws && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
+    const sharedTool = (current === 'catalog' && next === 'draws' ||
+      ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
+    if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
@@ -273,7 +275,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=f70331db4c3a"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=6d440c0cc3d4"><style>
 .endgame { max-width: 1060px; margin: 0 auto; padding-block: 18px 42px; word-break: keep-all; overflow-wrap: anywhere; }
 .endgame [hidden] { display: none; }
 /* Keep native hash navigation usable while the deferred script loads. */
@@ -368,7 +370,7 @@
 }
 </style>
 
-    <script src="../../../site/app.js?v=170361cf8844" defer></script>
+    <script src="../../../site/app.js?v=ba3c13e55c57" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -406,6 +408,7 @@
         <details class="eg-rules"><summary>도전 방법과 보상</summary>
           <ul><li>1~4지점은 전반·후반, 마지막 지점은 세 방으로 나뉩니다.</li><li>중복 에이전트와 디스크를 먼저 확인하세요. 적 약점과 이번 효과를 맞추고 시간을 단축하세요.</li></ul></details>
       </div>
+
       <div class="eg-rounds"><details class="eg-round" data-event="zzz-33-shiyu-defense-20261127" data-start="1795723200000" data-end="1796932800000">
       <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 격변 구간 제3기</span>
         <span class="eg-period">11/27 05:00 → 12/11 04:59</span>
@@ -467,6 +470,7 @@
         <details class="eg-rules"><summary>도전 방법과 보상</summary>
           <ul><li>시련은 3분 안에 방마다 6,000 / 14,000 / 20,000점을 달성하면 1 / 2 / 3별입니다.</li><li>절망은 별도 전투입니다. 10,000 / 20,000 / 30,000점 기준으로 평가합니다.</li></ul></details>
       </div>
+
       <div class="eg-rounds"><details class="eg-round" data-event="zzz-33-deadly-assault-20261120" data-start="1795118400000" data-end="1796155200000">
       <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 3.3 제3기</span>
         <span class="eg-period">11/20 05:00 → 12/2 04:59</span>
@@ -527,8 +531,9 @@
       </div>
     </details></div>
     </section>
+
   </div>
-<script src="../../../site/endgame.js?v=9611ed640e8c" defer></script></main>
+<script src="../../../site/endgame.js?v=24251583b8da" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

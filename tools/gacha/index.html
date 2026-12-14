@@ -38,6 +38,7 @@
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
     if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
@@ -201,9 +202,10 @@
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'calculator'].includes(next)) return;
-    const gameDraws = current === 'catalog' && next === 'draws' && dest.searchParams.get('game') === game;
-    if (!gameDraws && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
+    const sharedTool = (current === 'catalog' && next === 'draws' ||
+      ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
+    if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
@@ -273,11 +275,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f70331db4c3a">
+    <link rel="stylesheet" href="../../site/styles.css?v=6d440c0cc3d4">
 
-    <script src="../../site/app.js?v=170361cf8844" defer></script>
-    <link rel="stylesheet" href="../../site/limited-draws.css?v=c8c20ff2c1fc">
-    <script src="../../site/limited-draws.js?v=f19cf66bdda4" defer></script>
+    <script src="../../site/app.js?v=ba3c13e55c57" defer></script>
+    <link rel="stylesheet" href="../../site/limited-draws.css?v=84ee2277d03c">
+    <script src="../../site/limited-draws.js?v=407c2ad17e96" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -574,6 +576,7 @@
         </details>
       </div>
     </details>
+        <a class="text-link draw-compare" href="../../tools/hsr-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 붕괴: 스타레일</summary>
           <ul><li>1회 = 성옥 160개. 캐릭터 90회 · 광추 80회 이내에 최고 등급 1개.</li>
             <li>캐릭터 → 광추 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
@@ -815,6 +818,7 @@
         </details>
       </div>
     </details>
+        <a class="text-link draw-compare" href="../../tools/zzz-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 젠레스 존 제로</summary>
           <ul><li>1회 = 폴리크롬 160개. 캐릭터 90회 · W-엔진 80회 이내에 최고 등급 1개.</li>
             <li>캐릭터 → W-엔진 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
@@ -1082,6 +1086,7 @@
         </details>
       </div>
     </details>
+        <a class="text-link draw-compare" href="../../tools/genshin-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 원신</summary>
           <ul><li>1회 = 원석 160개. 캐릭터 90회 · 무기 80회 이내에 최고 등급 1개.</li>
             <li>캐릭터 → 무기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
@@ -1276,6 +1281,7 @@
         </details>
       </div>
     </details>
+        <a class="text-link draw-compare" href="../../tools/nte-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 이환</summary>
           <ul><li>1회 = 환석 160개. 캐릭터 90회 · 아크 80회 이내에 최고 등급 1개 (아크는 한정 기준).</li>
             <li>캐릭터 → 아크 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
@@ -1514,6 +1520,7 @@
         </details>
       </div>
     </details>
+        <a class="text-link draw-compare" href="../../tools/wuwa-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 명조</summary>
           <ul><li>1회 = 별의 소리 160개. 캐릭터 80회 · 무기 80회 이내에 최고 등급 1개.</li>
             <li>캐릭터 → 무기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
@@ -1521,7 +1528,7 @@
           </ul>
         </details>
         <p class="draw-notice" role="status" data-notice></p>
-      </form></template><template data-game-template="silverpalace" data-rules="{&quot;paid&quot;:&quot;현자의 돌&quot;,&quot;paidUnknown&quot;:true,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;id&quot;:&quot;silverpalace&quot;,&quot;currency&quot;:&quot;리액터 결정&quot;,&quot;weapon&quot;:&quot;동기&quot;,&quot;price&quot;:160,&quot;icon&quot;:&quot;site/assets/silverpalace/items/770002.png&quot;,&quot;ticket&quot;:&quot;판별 탄환&quot;,&quot;weaponTicket&quot;:&quot;추리 탄환&quot;,&quot;charLimit&quot;:100,&quot;weaponLimit&quot;:80}">
+      </form></template><template data-game-template="silverpalace" data-rules="{&quot;ticketIcon&quot;:&quot;site/assets/silverpalace/items/21100002.webp&quot;,&quot;weaponTicketIcon&quot;:&quot;site/assets/silverpalace/items/21100005.webp&quot;,&quot;paid&quot;:&quot;현자의 돌&quot;,&quot;paidUnknown&quot;:true,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;checked&quot;:&quot;2026-12-14&quot;,&quot;id&quot;:&quot;silverpalace&quot;,&quot;currency&quot;:&quot;리액터 결정&quot;,&quot;weapon&quot;:&quot;동기&quot;,&quot;price&quot;:160,&quot;icon&quot;:&quot;site/assets/silverpalace/items/770002.png&quot;,&quot;ticket&quot;:&quot;판별 탄환&quot;,&quot;weaponTicket&quot;:&quot;추리 탄환&quot;,&quot;charLimit&quot;:100,&quot;weaponLimit&quot;:80}">
       <form data-draw-planner autocomplete="off" novalidate>
         <div class="draw-controls">
           <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">동기</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
@@ -1533,7 +1540,22 @@
           <div class="draw-needed"><span data-total-label>부족한 리액터 결정</span><strong data-shortfall>—</strong><small data-conversion></small></div>
 
         </section>
-
+        <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
+    <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
+    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <output class="reward-projection" data-reward-projection></output>
+    <div class="reward-list"><div data-reward-event="silverpalace-opening-checkin" data-start="1797217200000" data-end="1800828000000" data-type="charTickets" hidden>
+        <label><input type="checkbox" aria-label="개막 출석 · 7일 판별 탄환 반영">
+          <span>개막 출석 · 7일<small>~1/25 06:59</small></span>
+        </label>
+        <div class="reward-amount">
+          <img src="../../site/assets/silverpalace/items/21100002.webp" width="23" height="23" alt="판별 탄환">
+          <input type="number" inputmode="numeric" min="0" max="10" value="10" step="1"
+            aria-label="개막 출석 · 7일 남은 판별 탄환" disabled>
+        </div>
+        <small hidden>0~10 사이 정수</small>
+      </div></div>
+  </details>
         <section class="draw-wallet" aria-label="보유 재화">
           <label class="draw-entry"><span><img src="../../site/assets/silverpalace/items/770002.png" alt="" width="25" height="25">리액터 결정</span>
       <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
@@ -1561,7 +1583,7 @@
       <span class="draw-input"><input id="draw-character-count" name="character-count" value="0" inputmode="numeric" type="text" autocomplete="off"
         aria-describedby="draw-error-character-count" data-limit="99"><span>회</span></span>
       <small id="draw-error-character-count" hidden></small></label>
-            <label class="draw-entry"><span>판별 탄환</span>
+            <label class="draw-entry"><span><img src="../../site/assets/silverpalace/items/21100002.webp" alt="" width="25" height="25">판별 탄환</span>
       <span class="draw-input"><input id="draw-character-tickets" name="character-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
         aria-describedby="draw-error-character-tickets" data-limit="1000000000"><span>개</span></span>
       <small id="draw-error-character-tickets" hidden></small></label>
@@ -1575,7 +1597,7 @@
         aria-describedby="draw-error-motive-count" data-limit="79"><span>회</span></span>
       <small id="draw-error-motive-count" hidden></small></label>
 
-            <label class="draw-entry"><span>추리 탄환</span>
+            <label class="draw-entry"><span><img src="../../site/assets/silverpalace/items/21100005.webp" alt="" width="25" height="25">추리 탄환</span>
       <span class="draw-input"><input id="draw-motive-tickets" name="motive-tickets" value="0" inputmode="numeric" type="text" autocomplete="off"
         aria-describedby="draw-error-motive-tickets" data-limit="1000000000"><span>개</span></span>
       <small id="draw-error-motive-tickets" hidden></small></label>
@@ -1583,6 +1605,7 @@
         </div>
         <p data-extra-tickets hidden></p>
 
+        <a class="text-link draw-compare" href="../../tools/silverpalace-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 실버 팰리스</summary>
           <ul><li>1회 = 리액터 결정 160개. 캐릭터 100회 · 동기 80회 이내에 최고 등급 1개.</li>
             <li>캐릭터 → 동기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>

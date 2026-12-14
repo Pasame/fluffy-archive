@@ -17,6 +17,13 @@ const rankFacet = { key: 'rarity', legend: '등급', values: ['S', 'A'], iconKin
 const sortName = name => name.replace(/[「」]/g, '');
 const byName = new Intl.Collator('ko').compare;
 
+function agentTeams(lineups, agents = catalogAgents) {
+  const rosterById = new Map(agents.map(agent => [agent.id, agent]));
+  return lineups.map(({ id, name, tag, members, reason }) => ({
+    id, name, tag, reason: reason && splitTeamReason(reason)[0], members: members.map(({ agentId, role }) => ({ character: rosterById.get(agentId), role })),
+  }));
+}
+
 function agentCatalog({ escape, prefix, catalogAssets, lineups, toolCards, guideCards }) {
   const iconOptions = { catalogAssets, prefix, escape };
   const agents = [...catalogAgents].sort((a, b) =>
@@ -54,10 +61,7 @@ function agentCatalog({ escape, prefix, catalogAssets, lineups, toolCards, guide
     queryId: 'zzz-character-query', facets, count: agents.length,
     hasUpcoming: agents.some(agent => agent.releaseStatus === 'upcoming'), tiles: agents.map(tile),
   }, escape);
-  const rosterById = new Map(agents.map(agent => [agent.id, agent]));
-  const teams = lineups.map(({ id, name, tag, members, reason }) => ({
-    id, name, tag, reason: reason && splitTeamReason(reason)[0], members: members.map(({ agentId, role }) => ({ character: rosterById.get(agentId), role })),
-  }));
+  const teams = agentTeams(lineups, agents);
   const parties = partyBrowser('zzz', teams, prefix, escape, (_, id) => agentProfilePath(id), guideSections.zzz.teams.id)
     || '<div id="catalog-party" data-view-panel="party"><p>아직 확인된 추천 파티가 없습니다.</p></div>';
   return gameCatalog({ game: 'zzz', prefix, variant: 'zzz-catalog', characters, parties, toolCards, guideCards });
@@ -71,4 +75,4 @@ function agentSourceBoard() {
     <a class="text-link" href="https://github.com/Pasame/fluffy-archive/blob/main/site/zzz-library.README.md#자료-출처" target="_blank" rel="noopener noreferrer">자료 출처 <span aria-hidden="true">↗</span></a>`;
 }
 
-module.exports = { agentCatalog, agentSourceBoard, catalogAgents };
+module.exports = { agentCatalog, agentTeams, agentSourceBoard, catalogAgents };

@@ -2,7 +2,7 @@
 .finder-title, .finder-save, .found-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .finder-title h1 { font-size: clamp(1.6rem, 4vw, 2.15rem); }
 .finder-title a { min-height: 44px; padding-block: 10px; }
-.finder-games { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-block: 8px var(--gap); gap: 6px; }
+.finder-games { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-block: 8px var(--gap); gap: 6px; }
 .finder-games a, .finder button, .finder input, .finder select { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-height: 44px; }
 .finder-games a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0; font-size: .9375rem; font-weight: 650; }
 .finder-games img { border-radius: 10px; }
@@ -59,7 +59,8 @@
   .finder-pick { position: static; }
   .finder-pick summary { padding-block: 10px; }
   .finder-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); max-height: clamp(130px, 28dvh, 280px); }
-  .finder-games a { gap: 4px; font-size: .875rem; }
+  .finder-games { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .finder-games a { gap: 4px; font-size: .875rem; min-height: 44px; }
   .finder-games img { width: 26px; height: 26px; border-radius: 8px; }
   .finder-save { min-height: 48px; gap: 4px; }
   .finder-save button { padding-inline: 5px; }
@@ -71,9 +72,25 @@
 }
 @media (max-width: 465px) {
   .finder-games { gap: 4px; margin-top: 4px; }
-  .finder-games a { flex-direction: column; line-height: 1.25; padding-block: 5px; }
+  .finder-games a { line-height: 1.25; padding-block: 5px; }
   .finder-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
   .finder-grid img, .found-members img { width: 44px; height: 44px; }
   .finder-tabs span { display: block; }
   .found-top { gap: 4px; }
+}
+
+.finder-modes { margin: 0 0 12px; padding: 4px; border-radius: 18px; background: var(--soft); }
+.finder-modes button:not([aria-pressed=true]) { background: transparent; border-color: transparent; }
+.finder-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 6px; }
+.finder-options label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: .875rem; }
+.finder-options select { width: 100%; min-width: 0; font-size: 1rem; text-overflow: ellipsis; }
+.finder-candidates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,128px),1fr)); gap: 6px; margin: 10px 0; }
+.finder-candidates button { display: grid; grid-template-columns: 36px minmax(0,1fr); align-items: center; padding: 7px; column-gap: 6px; text-align: left; font-size: .875rem; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.finder-candidates img { grid-row: span 2; width: 36px; height: 36px; object-fit: cover; border-radius: 50%; }
+.finder-candidates small { color: var(--muted); font-size: .8125rem; }
+.trial-picks { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.trial-picks small { color: var(--accent); font-size: 1rem; font-weight: 700; }
+@media(max-width:525px) {
+  .finder-options:has(select[data-pin-member]) { grid-auto-flow: row; }
+  .finder-options:has(select[data-pin-member]) label { grid-template-columns: 54px minmax(0,1fr); align-items: center; }
 }

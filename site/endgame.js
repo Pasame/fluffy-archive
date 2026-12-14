@@ -84,6 +84,7 @@
         row.style.order = i === pinned ? -1 : state[i] === '종료' ? 3 : state[i] === '진행 중' ? 0 : 1;
       });
     }
+    page.querySelectorAll('[data-multi-planner][open]').forEach(el => el.dispatchEvent(new Event('plan-update')));
     if (Number.isFinite(next)) clock = setTimeout(refresh, Math.min(2147483647, Math.max(1, next - now)));
   }
   refresh();

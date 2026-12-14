@@ -33,6 +33,16 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 - 일정 픽업은 [일정 규칙](site/calendar.README.md)에 따라 5성·S급만 등록합니다. 스타레일 예고는 `site/content.json`과 `site/skill-guides/hsr.json`, `site/assets-manifest.json`을 함께 확인합니다. 새 운명의 길은 `site/character-filters.json`에도 등록하세요.
 - `node qa/registered-catalog.cjs`가 통합 도구·내 파티·스탯 저장·일정 보상·엔드 콘텐츠·에코·장비 검색 왕복 검사까지 호출합니다. 공개본은 `node qa/game-extras.cjs https://pasame.github.io/fluffy-archive/`로 확인합니다. 고정 회차와 예고 캐릭터가 교체되면 경계일·공개명·링크 검사도 갱신합니다.
 
+### 편성·재료·저장값 변경 시
+
+- `site/my-parties.cjs`가 만든 게임별 멤버 ID와 슬롯 순서를 파티 검색·한 자리·영입 비교·엔드 편성이 공유합니다. `?compare=1`은 영입 비교, `?try=<ID>`는 후보 지정입니다. 개인 보유값을 바꾸지 않습니다.
+- `site/multi-planner.cjs`는 회차 예시와 일반 공략에 서로 다른 출처 표시를 붙입니다. `site/multi-planner.js`는 고정한 조합을 지키며 미보유 인원·회차 예시·공략 순서로 선택합니다. 동일 인물의 다른 형태, 명조 층별 피로도, 이환 시간 입력을 함께 확인하세요. 젠레스는 `site/zzz-room-planner.js`에서 에이전트와 방부 중복을 검사합니다.
+- `site/materials.json`의 `characters` 키는 출시 명단과 일치해야 합니다. 각 행은 `[재료명, 첫 돌파량, 다음 돌파량, ...]`입니다. 열 수는 `caps` 원소 수와 같고, 누계 자료는 구간별 차로 바꿉니다. 한 게임에서 재료명이 같은 항목은 합산합니다. `shared`는 레벨을 공유하는 형태에만 씁니다. 근거는 [출처 문서](docs/sources.md)에 추가하세요.
+- `tools/materials/index.html?game=<ID>&member=<ID>`는 해당 인물을 검색한 상태로 엽니다. 목표와 보유량은 선택 후에만 `fluffy-materials-v1:<게임 ID>`에 저장합니다. 원신 특성·무기의 요일 검색은 아시아 05시(KST) 기준이며 저장한 목표를 걸러내지 않습니다.
+- `site/stat-library.cjs`로 육성표에서 비교 조건을 추출합니다. 기준·각주·선택지가 달라진 항목은 새로 입력하기 전까지 부족분을 추정하지 않습니다. 에바네시아의 아하 타임 +0.1은 `site/stat-party-speed.js`에서 기존 엔진으로 재계산합니다.
+- 가챠 입력은 저장 직전 다른 탭의 최신 값에 수정한 필드만 반영합니다. 리딤 사용 여부는 `fluffy-redeem-used-v1:` 접두어로 게임·코드별로 저장하며 복사 동작과 분리합니다.
+- `node --test site.planner-upgrades.test.cjs`와 `node qa/archive-upgrades.cjs`로 저장 동시성·연결 경로·회차·재료 비용을 검사합니다. 공개본은 마지막 인수로 `https://pasame.github.io/fluffy-archive/`를 지정합니다. 다음 출시 때는 미출시 명단, 회차와 확인 시각 고정 예시를 함께 갱신하세요.
+
 ## 작업 시작
 
 1. `git fetch origin`과 `gh pr list --repo Pasame/fluffy-archive --state open`을 실행합니다. 관련 PR은 `gh pr diff <번호> --name-only`와 실제 변경 내용을 확인합니다.

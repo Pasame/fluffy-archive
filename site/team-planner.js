@@ -352,6 +352,7 @@
     const readLatest = () => readDraftState(doc.defaultView, parties, characters, teams);
     const pendingClears = new Map();
     const halves = get('halves');
+    const auto = root.querySelector('[data-multi-planner]');
     const panels = [...halves.querySelectorAll('[data-team-half]')].map(panel => ({
       panel,
       heading: panel.querySelector('[data-team-heading]'),
@@ -422,12 +423,13 @@
       return { card, edit, image, name, role, condition, conflict, guide };
     }
 
-    function resetParty(half) {
+    function resetParty(half, selectedIds) {
       const team = teams[half];
       const expected = pendingClears.has(half) ? pendingClears.get(half) :
         team?.needsSave ? team.pendingPartyRevision : currentRevision(half);
       const value = panels[half].select.value;
       teams[half] = value ? createTeam(parties.get(value)) : null;
+      if (selectedIds && !teams[half].party) teams[half].selected = selectedIds.map(id => characters.get(id));
       renderParty(half);
       return persistParty(half, expected);
     }
@@ -587,6 +589,7 @@
     function updateMode(count) {
       activeCount = count;
       halves.dataset.teamHalves = String(count);
+      if (auto?.open) auto.dispatchEvent(new Event('plan-update'));
       panels.forEach((panel, index) => {
         panel.panel.hidden = index >= count;
         panel.heading.textContent = halfLabel(index);
@@ -756,6 +759,25 @@
         panel.select.focus();
       });
       renderParty(half);
+    });
+    auto?.addEventListener('apply-teams', ({ detail: picks }) => {
+      if (!Array.isArray(picks) || picks.length !== activeCount || picks.some(t => t.members?.length !== 4)) return;
+      const ids = picks.flatMap(t => t.members);
+      if (ids.some(id => !characters.has(id)) || new Set(ids.map(deploymentKey)).size !== ids.length) return;
+      const latest = readLatest();
+      if (picks.some((_, i) => latest.revisions[i] !== unavailable && latest.revisions[i] !== currentRevision(i))) {
+        syncDraft(latest);
+        auto.querySelector('[data-mp-status]').textContent = '다른 탭에서 바뀐 편성을 확인 후 다시 적용하세요.';
+        return;
+      }
+      const results = picks.map(({members}, i) => {
+        const party = [...parties.values()].find(p => p.slots.every((slot, j) => slot.member.id === members[j]));
+        panels[i].select.value = party?.id || 'free';
+        return resetParty(i, members);
+      });
+      finishEdit(picks.map((_,i) => i), results.find(r => r.state === 'stale'));
+      auto.open = false;
+      panels[0].select.focus();
     });
     if (exampleParties.every(id => parties.has(id))) {
       example.hidden = false;

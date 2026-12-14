@@ -183,7 +183,8 @@ function normalize(file, game, root) {
       return { id: ownId(face.id, at), label: text(face.label, at), tip: text(face.tip, at, true), icon: image(face.icon, at, true) };
     }), at) };
   });
-  const slots = unique(list(data.slots, `${where}.slots`, { nonempty: !previewsOnly }).map(row => {
+  const hasEquipment = !previewsOnly && (game.id !== 'silverpalace' || records.some(row => row.builds?.length));
+  const slots = unique(list(data.slots, `${where}.slots`, { nonempty: hasEquipment }).map(row => {
     const slot = object(row, where);
     return { id: ownId(slot.id, where), label: text(slot.label, where) };
   }), `${where}.slots`);
@@ -323,23 +324,31 @@ function createCatalog(file, game, root) {
 
   for (const entry of entries) entry.equipmentNames = [...new Set(entry.equipmentLinks.map(([name]) => name))];
 
-  function previewParties(prefix, escape) {
+  function resonanceGuide(prefix, escape) {
     const element = facets.find(facet => facet.key === 'element');
     const groups = element.values.filter(value => value.tip && roster.some(row => row.classification.element?.id === value.id));
-    return `<section id="catalog-party" data-view-panel="party" class="preview-parties">
-      <p>아직 확인된 추천 파티가 없습니다.</p>
-      ${groups.length ? `<h2>${escape(element.label)}별 ${escape(element.tipLabel || '효과')}</h2>
-        <div class="preview-groups">${groups.map(value => `<article>
+    if (!groups.length) return '';
+    return `<details class="preview-parties" data-resonance-guide><summary>${escape(element.label)}별 ${escape(element.tipLabel || '효과')} · 동료 찾기</summary>
+        <div class="resonance-picker" aria-label="공명 기준 캐릭터" role="group">
+          <button type="button" data-resonator="" aria-pressed="true">전체</button>
+          ${roster.filter(row => groups.some(v => v.id === row.classification.element?.id)).map(row =>
+            `<button type="button" data-resonator="${row.id}" data-resonance="${row.classification.element.id}" aria-pressed="false" title="${escape(row.name)}" aria-label="${escape(row.name)}">${iconTag(row.portrait, prefix, escape, 38)}</button>`
+          ).join('')}
+        </div>
+        <p data-resonance-caption role="status"></p>
+        <div class="preview-groups">${groups.map(value => `<article data-resonance-group="${value.id}">
           <h3>${value.icon ? iconTag(value.icon, prefix, escape, 24) : ''}${escape(value.label)}</h3>
           <p>${escape(value.tip)}</p>
           <div>${roster.filter(row => row.classification.element?.id === value.id).map(row =>
             `<a href="${escape(prefix + profilePath(game.id, row.id))}" data-squad-link="${row.id}">${iconTag(row.portrait, prefix, escape, 40)}${escape(row.name)}</a>`
-          ).join('')}</div></article>`).join('')}</div>` : ''}
-    </section>`;
+          ).join('')}</div></article>`).join('')}</div>
+    </details>`;
   }
 
   function hub({ prefix, escape, guideCards, toolCards }) {
-    const parties = partyBrowser(game.id, teams, prefix, escape, profilePath) || previewParties(prefix, escape);
+    const resonance = resonanceGuide(prefix, escape);
+    const parties = partyBrowser(game.id, teams, prefix, escape, profilePath, 'parties', resonance) ||
+      `<section id="catalog-party" data-view-panel="party">${resonance || '<p>아직 확인된 추천 파티가 없습니다.</p>'}</section>`;
     const tiles = [...roster].sort((a, b) => Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
       Number(Boolean(b.released)) - Number(Boolean(a.released)) ||
       (previewsOnly ? a.released.localeCompare(b.released) : b.released.localeCompare(a.released)) ||
@@ -457,15 +466,18 @@ function createCatalog(file, game, root) {
       : '<p class="profile-release-date">출시일 미정</p>';
     const element = character.classification.element;
     const tipTitle = [element?.label, facets.find(f => f.key === 'element')?.tipLabel].filter(Boolean).join(' ');
+    const resonanceLink = element?.tip
+      ? `<a class="text-link" href="${prefix}games/${game.id}/index.html?view=party&amp;resonance=${character.id}">같은 속성 동료 →</a>` : '';
     const tip = element?.tip ? `<div class="element-tip">
       ${element.icon ? iconTag(element.icon, prefix, escape, 28) : ''}
-      <div><strong>${escape(tipTitle)}</strong><p>${escape(element.tip)}</p></div>
+      <div><strong>${escape(tipTitle)}</strong><p>${escape(element.tip)}</p>${resonanceLink}</div>
     </div>` : '';
     return `<div class="character-guide registered-character-guide">
       <a class="back-link" data-catalog-return href="${escape(prefix + `games/${game.id}/index.html?view=character`)}">← ${escape(catalogLabel)}</a>
-      ${profileHeading({ name: character.name, owner: !upcoming && teams.length && { game: game.id, id: character.id }, portrait: iconTag(character.portrait, prefix, escape, 100, 'profile-portrait'),
+      ${profileHeading({ prefix, name: character.name, owner: !upcoming && teams.length && { game: game.id, id: character.id }, portrait: iconTag(character.portrait, prefix, escape, 100, 'profile-portrait'),
         classification: classification(character, prefix, escape), status: upcoming ? characterRelease(character.releaseVersion, escape) : '',
         role: character.role || character.summary, facts }, escape)}
+      ${!upcoming && teams.length && !relevant.length ? partyFinderLink(prefix, game.id, character.id) : ''}
       ${nav}<article class="visual-article character-guide-sections">${tip}
       ${Object.entries(visible).map(([key, section]) => key === 'operations'
         ? profileOperations({ ...section, label: escape(section.label) }, content[key], '', true)

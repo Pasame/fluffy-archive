@@ -21,7 +21,7 @@ function partyGroups(game, teams) {
   return [...groups.values()];
 }
 
-function partyBrowser(game, teams, prefix, escape, profilePath, section = 'parties') {
+function partyBrowser(game, teams, prefix, escape, profilePath, section = 'parties', beforeFilters = '') {
   if (!teams.length) return '';
   const groups = partyGroups(game, teams);
   const tags = categories[game] ? Object.keys(categories[game]).filter(tag => groups.some(g => g.tag === tag))
@@ -49,7 +49,7 @@ function partyBrowser(game, teams, prefix, escape, profilePath, section = 'parti
   const listings = rows.map(group => `<div class="squad-family" data-squad-tag="${escape(group.tag)}">${deferred ? '' : squadRows(group, people, section)}</div>`).join('');
   const index = deferred ? `<script type="application/json" data-squad-rows>${JSON.stringify({ people, rows, section }).replace(/</g, '\\u003c')}</script>` : '';
   return `<section id="catalog-party" data-view-panel="party" data-squad-explorer="${teams[0].members.length}" aria-label="추천 파티"${deferred ? ' hidden' : ''}>
-    ${partyFilters(tags.map(tag =>
+    ${beforeFilters}${partyFilters(tags.map(tag =>
       `<button type="button" data-squad-type="${escape(tag)}" aria-pressed="false">${escape(tag)}</button>`).join(''), 'data-squad-query')}
     <div class="squad-picks">
       <div class="squad-members" id="squad-members" role="group" aria-label="함께할 캐릭터 선택">${options}</div>
@@ -63,4 +63,21 @@ function partyBrowser(game, teams, prefix, escape, profilePath, section = 'parti
   </section>`;
 }
 
-module.exports = { partyBrowser, partyGroups };
+// Keep per-lineup search terms separate. Two incompatible variants must
+// never match just because they belong to the same team or the same game.
+function searchParties(game, teams) {
+  const people = {};
+  const entries = [];
+  for (const { tag, variants } of partyGroups(game.id, teams)) {
+    for (const { name, members } of variants) {
+      const ids = members.map(({ character }) => {
+        people[character.id] = [character.name, ...(character.aliases || [])].join('|');
+        return character.id;
+      });
+      entries.push([tag + '|' + name, ...ids]);
+    }
+  }
+  return { people, entries, labels: [game.name, game.short, game.compact, '파티', '편성'].filter(Boolean) };
+}
+
+module.exports = { partyBrowser, partyGroups, searchParties };

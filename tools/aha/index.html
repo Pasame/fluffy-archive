@@ -273,6 +273,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
     if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
@@ -436,9 +437,10 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'calculator'].includes(next)) return;
-    const gameDraws = current === 'catalog' && next === 'draws' && dest.searchParams.get('game') === game;
-    if (!gameDraws && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
+    const sharedTool = (current === 'catalog' && next === 'draws' ||
+      ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
+    if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
@@ -518,7 +520,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
 <section class="section"><h2>목표 속도 찾기</h2><label>목표 유형<select id="goalKind"><option value="aha">아하 타임 목표 속도 달성</option><option value="beforeAha">아하 첫 자연 행동보다 먼저</option><option value="count">정해진 시간 안에 원하는 횟수만큼 행동</option><option value="beforeActor">다른 캐릭터 첫 자연 행동보다 먼저</option><option value="timedOrder">지정 시점 이후의 다음 자연 행동 순서</option></select></label><div class="grid"><label>속도를 조정할 캐릭터<select id="solveSlot"></select></label><label id="targetWrapper">목표 아하 SPD<input id="target" type="number" step="0.001"></label></div><div class="row presets"><button data-target="133.4">0라 2회 · 133.4</button><button data-target="160.01">0~1라 4회 · 160.01</button><button data-target="200.01">0라 3회 · 200.01</button></div><div id="goalFields" class="grid" style="margin-top:12px"></div><div class="row" style="margin-top:12px"><button id="runGoal">필요한 속도 계산</button><button id="applyGoal" class="secondary" disabled>이 속도 적용</button></div><div id="inverse" class="notebox" role="status"></div><div id="goalComparison" class="help"></div><details><summary>예시 설정·저장·공유</summary><p class="help">현재 설정을 덮어씁니다. 예시는 계산 확인용이며 추천 세팅이 아닙니다.</p><div class="grid"><label>예시<select id="preset"><option value="default">기본 4환락</option><option value="team">효광 2돌 + 곽향 1돌 · 활성 가정</option><option value="start">바커공 + 0 AV 댄댄댄 24%</option><option value="aha">아하 전광 1재 + Joy · 환락도 충족 가정</option></select></label><button id="applyPreset">예시 적용</button></div><p class="help">설정은 이 브라우저에 자동 저장됩니다. 공유 링크를 열면 링크의 설정을 적용합니다.</p><button id="share">현재 설정 공유</button><label id="shareFallback" hidden>복사할 공유 주소<input id="shareURL" type="text" readonly></label><p id="utilityStatus" class="help" role="status"></p></details><details><summary>버프를 켜고 끈 결과 비교</summary><label>버프를 비교할 캐릭터<select id="compareSlot"></select></label><p id="buffComparison" class="help"></p><p class="help">해당 슬롯의 ‘조건부 효과 활성 가정’만 변경한 비교입니다. 장비·돌파·수동 이벤트는 그대로 유지합니다.</p></details></section>
 <details><summary>계산식과 소수점 처리</summary><p class="help">전투 SPD = 마을 SPD + 유효 기초 SPD × 전투 중 속도 % 합계 + 고정 SPD 합계. % 효과는 마을 SPD에 곱하지 않습니다. 아하 타임 SPD = 보유·편성에 따른 기초항 + 빠른 환락 캐릭터부터 전투 SPD × 20% / 10% / 5% / 2.5%. 웨이브 조건을 충족하면 직접 가산 SPD를 추가합니다. 비환락 캐릭터의 속도는 합산되지 않습니다.</p><p class="help">속도가 같거나 소수점이 다르면 게임에서 순서가 달라질 수 있어요.</p></details></div>
 </div><footer class="footer">붕괴: 스타레일 4.7</footer>
-</div><aside><section class="result" aria-live="polite" aria-label="핵심 계산 결과"><div class="result-primary"><div><small>아하 타임 속도</small><div id="aha" class="big"></div></div><div class="result-stats"><div><small>행동 간격</small><strong id="av" aria-label="자연 행동 간격"></strong></div><div><small title="0라운드 자연 행동 횟수">0라 횟수</small><strong id="natural"></strong></div></div></div><p id="goalStatus" class="status" role="status"></p><details class="result-evidence"><summary>상세 결과</summary><p id="status" class="status"></p><dl><div><dt>자연 2회까지</dt><dd id="second"></dd></div><div><dt>환락 캐릭터</dt><dd id="n"></dd></div></dl><div id="characterEvidence"></div><div id="ranks"></div><div id="formula" class="formula"></div><ul id="activeeffects" class="activeeffects"></ul></details></section></aside></div></div></main><dialog id="picturePicker" aria-labelledby="pickerTitle"><div class="picker-body"><div class="picker-header"><h2 id="pickerTitle">선택</h2><button id="pickerClose" type="button" aria-label="선택 창 닫기">닫기</button></div><div id="pickerOptions"></div></div></dialog><script>(function (root) {
+</div><aside><section class="result" aria-live="polite" aria-label="핵심 계산 결과"><div class="result-primary"><div><small>아하 타임 속도</small><div id="aha" class="big"></div></div><div class="result-stats"><div><small>행동 간격</small><strong id="av" aria-label="자연 행동 간격"></strong></div><div><small title="0라운드 자연 행동 횟수">0라 횟수</small><strong id="natural"></strong></div></div></div><p id="goalStatus" class="status" role="status"></p><details class="result-evidence"><summary>상세 결과</summary><p id="status" class="status"></p><dl><div><dt>자연 2회까지</dt><dd id="second"></dd></div><div><dt>환락 캐릭터</dt><dd id="n"></dd></div></dl><a hidden id="evaTarget" class="archive-back" href="../../guides/hsr-evanescia/index.html?build=aha-speed#targets">에바네시아 목표 스탯 →</a><div id="characterEvidence"></div><div id="ranks"></div><div id="formula" class="formula"></div><ul id="activeeffects" class="activeeffects"></ul></details></section></aside></div></div></main><dialog id="picturePicker" aria-labelledby="pickerTitle"><div class="picker-body"><div class="picker-header"><h2 id="pickerTitle">선택</h2><button id="pickerClose" type="button" aria-label="선택 창 닫기">닫기</button></div><div id="pickerOptions"></div></div></dialog><script>(function (root) {
   'use strict';
   const WEIGHTS = [0.2, 0.1, 0.05, 0.025];
   const CHARACTERS = {
@@ -675,6 +677,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     const add = additions(cfg, idx), offset = effectiveBase(s) * add.pct / 100 + add.flat;
     const predicate = panel => {
       const snap = snapshot(cfg, { [idx]: panel + offset });
+      if (kind === 'lead') return panel + offset - snap.aha >= target - 1e-9;
       return kind === 'ahead' ? panel + offset > snap.aha + 1e-9 : snap.aha >= target;
     };
     let lo = effectiveBase(s) + s.trace, hi = Math.max(lo, 1000);
@@ -1259,7 +1262,10 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     const errors=E.validate(cfg),snap=E.snapshot(cfg);
     const globalErrors=errors.filter(t=>!/^슬롯 \d+:/.test(t));$('errors').hidden=!globalErrors.length;$('errors').innerHTML=globalErrors.map(esc).join('<br>');
     cfg.slots.forEach((s,i)=>{const local=errors.filter(t=>t.startsWith('슬롯 '+(i+1)+':')),error=$('slotError'+i),input=$('party').querySelector(`[data-panel="${i}"]`);if(!error)return;error.hidden=!local.length;error.textContent=local.join(' ');input.setAttribute('aria-invalid',String(!!local.length));input.setAttribute('aria-describedby',error.id);});
-    if(save&&!previewing&&!errors.length)saveConfig(cfg);
+    if(save&&!previewing&&!errors.length){
+      const failed=saveConfig(cfg);
+      $('evaTarget').hidden=!!failed||!cfg.slots.some(s=>s.id==='eva');
+    } else if(errors.length||previewing) $('evaTarget').hidden=true;
     cfg.slots.forEach((s,i)=>{if($('combat'+i))$('combat'+i).textContent=f(snap.chars[i].speed);const inp=$('party').querySelector(`[data-panel="${i}"]`);if(s.mode==='build')inp.value=Number.isFinite(E.panelSpeed(s))?E.panelSpeed(s).toFixed(3):'';});
     cfg.slots.forEach((s,i)=>{const notes=[],c=snap.chars[i];
       if(s.eidolon){if(s.id==='wolf')notes.push('은랑 2돌 선택 · 행동 효과 수동');else if(s.id==='aeon')notes.push('아하 2돌 선택 · 웨이브 승격 '+(E.isWaveAscended(cfg)?'+25% 반영':'미적용'));else notes.push((eidolons[s.id]?.[0]||'돌파 선택')+(s.buffActive?' · 적용 중':' · 비활성')+(s.id==='pearl'?' · 필살기 시 반영':s.id==='sparxie'?' · 아하 타임 후 반영':''));}

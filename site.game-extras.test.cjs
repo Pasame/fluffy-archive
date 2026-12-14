@@ -32,17 +32,19 @@ test('여섯 자료실은 같은 세 탭과 도구 순서를 쓰고 게임별 �
     assert.ok(!nav.includes('tools/'), '도구는 한 탭에서 선택');
     const cards = [...html.matchAll(/<a class="catalog-tool" href="\.\.\/\.\.\/([^"]+)" data-hub-tool="([^"]+)"[^>]*>([\s\S]+?)<\/a>/g)];
     assert.deepEqual(cards.map(m => m[2]), ['gacha',
-      ...(id === 'silverpalace' ? [] : [id + '-equipment', id + '-parties']),
-      ...(id === 'hsr' ? ['aha', 'hsr-teams'] : [])], id);
+      ...(id === 'silverpalace' ? [] : [id + '-equipment']), id + '-parties', 'materials',
+      ...(id === 'hsr' ? ['aha', 'hsr-teams'] : id === 'zzz' ? ['zzz-rooms'] : [])], id);
     assert.equal(cards[0][1], 'tools/gacha/index.html?game=' + id);
     assert.ok(cards[0][3].includes(rules[id].ticketIcon || require('./site/silver-palace.json').image));
     for (const [, href, name, body] of cards) {
-      assert.ok(fs.existsSync(href.split('?')[0]), name);
+      assert.ok(fs.existsSync(href.split(/[?#]/)[0]), name);
       assert.ok(body.includes('<img') && body.includes('<strong>') && !body.includes('undefined'));
       for (const [, image] of body.matchAll(/src="\.\.\/\.\.\/([^"]+)"/g)) assert.ok(fs.existsSync(image), image);
     }
     if (id === 'silverpalace') {
-      assert.doesNotMatch(html, /data-squad-explorer=|data-squad-id=|data-gear-tool/);
+      assert.doesNotMatch(html, /data-gear-tool/);
+      assert.match(html, /data-squad-explorer="4"/);
+      assert.match(html, /data-resonance-guide/);
       const data = require('./site/game-catalogs/silverpalace.json');
       for (const el of data.facets.element.values) assert.ok(html.includes(el.tip));
       assert.deepEqual(new Set([...html.matchAll(/data-squad-link="([^"]+)"/g)].map(m => m[1])),

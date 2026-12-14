@@ -106,8 +106,8 @@ function partyFinderTools(input) {
   return pages.map(({ game, data }) => ({
     id: game.id + '-parties', game: game.id, title: game.name + ' 내 파티 찾기', hubHint: '보유 캐릭터로 조합 찾기',
     summary: '보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.',
-    tags: ['내 파티', '보유 캐릭터', '조합', '한 명 부족', '보유 파티', '추천 편성', game.short, game.compact].filter(Boolean),
-    images: [game.image], module: 'my-parties',
+    tags: ['내 파티', '마지막 한 자리', '영입 비교', '가상 영입', '보유 캐릭터', '조합', '한 명 부족', '보유 파티', '추천 편성', game.short, game.compact].filter(Boolean),
+    images: [game.image], module: 'my-parties', partyData: data,
     render: ({ escape, prefix }) => renderFinder(game, data, pages.map(row => row.game), escape, prefix),
   }));
 }
@@ -147,6 +147,12 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
         </div>
       </details>
       <section class="finder-results" aria-label="추천 편성">
+        <div class="finder-tabs finder-modes" role="group" aria-label="파티 찾기 방식">
+          <button type="button" data-finder-mode="basic" aria-pressed="true">내 편성</button>
+          <button type="button" data-finder-mode="slot" aria-pressed="false">한 자리</button>
+          <button type="button" data-finder-mode="compare" aria-pressed="false">영입 비교</button>
+        </div>
+        <div data-basic-finder>
         <div class="finder-result-tools">
           <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>
           <button type="button" data-clear-member hidden>해제</button>
@@ -154,6 +160,18 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
         <div class="finder-tabs" role="group" aria-label="편성 조건">
           ${[['ready','바로 편성'],['near','한 명 부족'],['all','모든 편성']].map(([id, title]) =>
             `<button type="button" data-party-state="${id}" aria-pressed="false">${title} <span>0</span></button>`).join('')}
+        </div>
+        </div>
+        <div data-slot-finder hidden>
+          <div class="finder-options">${teams[0].members.slice(1).map((_, i) =>
+            `<label>고정 ${i+1}<select data-pin-member></select></label>`).join('')}</div>
+          <div class="finder-candidates" role="group" aria-label="마지막 한 자리" data-slot-list></div>
+        </div>
+        <div data-compare-finder hidden>
+          <div class="finder-options">${['A','B'].map(key =>
+            `<label>후보 ${key}<select data-trial-pick></select></label>`).join('')}</div>
+          <div class="finder-candidates trial-picks" role="group" aria-label="영입 시 추가되는 편성" data-trial-list></div>
+          <a class="text-link" href="../gacha/index.html?game=${game.id}">뽑기 계산 →</a>
         </div>
         <p class="finder-summary" role="status" data-found-summary></p>
         <div data-found-list></div>

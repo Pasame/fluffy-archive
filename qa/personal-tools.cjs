@@ -307,7 +307,8 @@ async function visitCalendar({ page, visit, activate }) {
   assert.equal(await page.locator('[name=character-tickets]').inputValue(), amountBefore);
   await checkFit(page);
   await activate(page.locator('[data-draw-game=silverpalace]'));
-  assert.equal(await page.locator('[data-reward-panel]').count(), 0);
+  // No dated Silver Palace rewards are claimable on Dec 12, before launch.
+  assert.equal(await page.locator('[data-reward-panel]:visible').count(), 0);
 }
 
 async function visitFilters({ page, visit, activate }) {

@@ -26,12 +26,16 @@
     return [...repeated];
   }
 
-  function pickBangboos(teams) {
+  function missingCount(ids, owned) {
+    return owned ? ids.filter(id => !owned.has(id)).length : 0;
+  }
+  function pickBangboos(teams, boos) {
     let best = null;
     function visit(picked, ids, cost) {
-      if (best && cost >= best.cost) return;
+      if (best && !best.missing && cost >= best.cost) return;
       if (picked.length === teams.length) {
-        best = { rows: picked, cost };
+        const missing = missingCount(picked.map(b => b.id), boos);
+        if (!best || missing < best.missing || (missing === best.missing && cost < best.cost)) best = { rows: picked, cost, missing };
         return;
       }
       teams[picked.length].bangboos.forEach((item, order) => {
@@ -43,7 +47,7 @@
   }
 
   // Always preserve authored trios and slots; there is no individual-seat assembly.
-  function solveRotation(round, pins) {
+  function solveRotation(round, pins, { agents, boos } = {}) {
     const locked = lockedTeams(round, pins);
     const conflicts = duplicateAgents(locked);
     const missing = round.rooms.filter(room => !room.teams.length);
@@ -59,13 +63,14 @@
       return false;
     };
     function visit(picked, ids, replacements, order) {
-      if (best && (replacements > best.score[0] || (replacements === best.score[0] && order > best.score[1]))) return;
+      const missingAgents = missingCount([...ids], agents);
+      if (best && missingAgents > best.score[0]) return;
       if (picked.length === 3) {
         hasTeams = true;
         if (picked.every(team => team.bangboos.length)) hasBangboos = true;
-        const bangboos = pickBangboos(picked);
+        const bangboos = pickBangboos(picked, boos);
         if (!bangboos) return;
-        const score = [replacements, order, bangboos.cost];
+        const score = [missingAgents, bangboos.missing, replacements, order, bangboos.cost];
         if (!best || prefers(score, best.score)) best = {
           score, picks: picked.map((team, i) => ({ team, bangboo: bangboos.rows[i] })),
         };
@@ -83,11 +88,13 @@
     return { ...results, failure };
   }
 
-  function pickDespair(room, teamId) {
+  function pickDespair(room, teamId, { agents, boos } = {}) {
     if (!room?.teams.length) return null;
     const locked = room.teams.find(team => team.id === teamId);
-    const team = locked || room.teams[0];
-    return { team, locked, bangboo: team.bangboos[0] };
+    const rank = row => missingCount(row.members, agents) * 2 +
+      Number(Boolean(boos) && !row.bangboos.some(b => boos.has(b.id)));
+    const team = locked || room.teams.reduce((a,b) => rank(b) < rank(a) ? b : a);
+    return { team, locked, bangboo: team.bangboos.find(b => boos?.has(b.id)) || team.bangboos[0] };
   }
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -126,7 +133,43 @@
 
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch { /* Tab state is optional. */ }
-  const state = { shiyu: saved?.shiyu, trial: saved?.trial };
+  const state = { shiyu: saved?.shiyu, trial: saved?.trial, prefer: saved?.prefer !== false };
+  const prefer = root.querySelector('[data-prefer-owned]');
+  const chooser = root.querySelector('[data-room-boos]');
+  const agents = window.ArchivePartyCollection?.watch('zzz', () => refresh(true));
+  const boos = window.ArchivePartyCollection?.watch('zzz-bangboos', () => refresh(true));
+  let ownership = {};
+  if (prefer) {
+    prefer.checked = state.prefer;
+    prefer.addEventListener('change', () => { state.prefer = prefer.checked; persist(); refresh(true); });
+  }
+
+  function available() {
+    if (!chooser || !boos || !round) return {};
+    const candidates = new Map([...round.rooms, round.despair].filter(Boolean).flatMap(room =>
+      room.teams.flatMap(team => team.bangboos.map(b => [b.id, b]))));
+    const count = [...candidates.keys()].filter(id => boos.has(id)).length;
+    const who = agents.size > 0;
+    root.querySelector('[data-boo-count]').textContent = boos.size ? count + '종' : '제한 없음';
+    const focused = document.activeElement?.dataset?.roomBoo;
+    chooser.replaceChildren(...[...candidates.values()].map(item => {
+      const b = make('button');
+      b.type = 'button';
+      b.dataset.roomBoo = item.id;
+      b.setAttribute('aria-pressed', String(boos.has(item.id)));
+      b.append(face(item.image, 28), item.name);
+      b.addEventListener('click', () => {
+        if (boos.has(item.id)) boos.change([], [item.id]);
+        else boos.change([item.id], []);
+        state.prefer = prefer.checked = true;
+        persist();
+        refresh(true);
+      });
+      return b;
+    }));
+    if (focused) [...chooser.children].find(b => b.dataset.roomBoo === focused)?.focus({ preventScroll: true });
+    return state.prefer ? { agents: who ? agents : null, boos: boos.size ? boos : null } : {};
+  }
   const now = Date.now();
   const defaultMode = !activeRotation(rotations, 'shiyu', now) && activeRotation(rotations, 'trial', now) ? 'trial' : 'shiyu';
   const linkedMode = new URLSearchParams(location.search).get('mode');
@@ -177,6 +220,7 @@
       link.setAttribute('aria-label', agent.name + ' 육성 보기');
       if (agent.portrait) link.append(face(agent.portrait));
       link.append(make('span', '', agent.name));
+      if (ownership.agents && !ownership.agents.has(id)) link.append(make('small','zzz-room-missing','미보유'));
       tile.append(link);
       list.append(tile);
     }
@@ -279,6 +323,7 @@
       link.append(face(bangboo.image, 34), make('span', '', bangboo.name));
       let label = bangboo.type === 'fallback' ? '범용 방부' : '추천 방부';
       if (bangboo.alternative) label = '대체 방부';
+      if (ownership.boos && !ownership.boos.has(bangboo.id)) label += ' · 미보유';
       link.append(make('small', '', label));
       tile.append(link);
     } else {
@@ -298,6 +343,7 @@
     if (!round) {
       root.dataset.zzzRoomResult = 'no-round';
       renderSources([]);
+      if (chooser) chooser.closest('.zzz-preference').hidden = true;
       rooms.replaceChildren();
       despairContent.replaceChildren();
       delete despair.dataset.zzzRoomDespairResult;
@@ -306,7 +352,9 @@
       announceRoomChange();
       return;
     }
-    const result = solveRotation(round, state[mode].pins);
+    if (chooser) chooser.closest('.zzz-preference').hidden = false;
+    ownership = available();
+    const result = solveRotation(round, state[mode].pins, ownership);
     const tryOther = result.locked.some(Boolean) ? ' 고정을 해제하거나 다른 팀을 고르세요.' : ' 이 회차에 등록된 편성만 비교했습니다.';
     const scope = mode === 'trial' ? '시련 ' : '';
     const notices = {
@@ -320,11 +368,18 @@
     status.textContent = result.picks
       ? (scope ? '시련에 ' : '') + '9명 · 방부 3마리 · 중복 없음'
       : notices[result.failure]();
+    if (state.prefer && result.picks) {
+      const absent = result.picks.flatMap(p => p.team.members).filter(id => ownership.agents && !ownership.agents.has(id));
+      const noBoo = result.picks.filter(p => ownership.boos && !ownership.boos.has(p.bangboo.id));
+      const hints = [!ownership.agents && '보유 캐릭터 미선택', absent.length && '미보유 ' + absent.length + '명',
+        noBoo.length && '미보유 방부 ' + noBoo.length + '종'].filter(Boolean);
+      status.textContent += ' · ' + (hints.join(' · ') || '보유 조건 충족');
+    }
     root.dataset.zzzRoomResult = result.failure || 'ready';
     rooms.replaceChildren(...round.rooms.map((room, index) => renderRoom(room, result.picks?.[index], result.locked[index], openDetails)));
     const activePicks = result.picks ? [...result.picks] : result.locked.filter(Boolean).map(team => ({ team }));
     if (mode === 'trial' && round.despair) {
-      const selection = pickDespair(round.despair, state.trial.pins.despair);
+      const selection = pickDespair(round.despair, state.trial.pins.despair, ownership);
       if (selection) activePicks.push(selection);
       despair.dataset.zzzRoomDespairResult = selection ? 'ready' : 'no-teams';
       despairContent.replaceChildren(renderRoom(round.despair, selection, selection?.locked, openDetails, true));

@@ -22,6 +22,7 @@
     return hasChosung(normalizedQuery) && toChosung(normalizedTarget).includes(normalizedQuery);
   }
 
+  if (document.querySelector('[data-materials]')) window.ArchiveMaterialSearch = { normalizeName, matchesQueryText };
   if (document.querySelector('[data-party-finder]') && window.ArchivePartyCollection) {
     Object.assign(window.ArchivePartyCollection, { normalizeName, matchesQueryText });
   }
@@ -450,6 +451,28 @@
     const partySearch = gameCatalog.querySelector('[data-party-query]');
     const partyTypes = gameCatalog.querySelector('[data-party-types]');
     const typeToggle = gameCatalog.querySelector('[data-party-toggle]');
+    const resonators = [...gameCatalog.querySelectorAll('[data-resonator]')];
+    let resonance;
+    for (const button of resonators) button.addEventListener('click', () => {
+      resonance = button === resonance ? resonators[0] : button;
+      renderCatalog(true);
+    });
+    function renderResonance() {
+      const id = resonance.dataset.resonator;
+      for (const button of resonators) button.setAttribute('aria-pressed', String(resonance === button));
+      let peers = 0;
+      for (const group of gameCatalog.querySelectorAll('[data-resonance-group]')) {
+        group.hidden = !!id && group.dataset.resonanceGroup !== resonance.dataset.resonance;
+        if (group.hidden) continue;
+        for (const link of group.querySelectorAll('[data-squad-link]')) {
+          const peer = link.dataset.squadLink;
+          link.hidden = peer === id || (id.startsWith('detective-') && peer.startsWith('detective-'));
+          if (!link.hidden) peers++;
+        }
+      }
+      const label = gameCatalog.querySelector('[data-resonance-caption]');
+      label.textContent = id ? resonance.title + (peers ? ' · 같은 속성 ' + peers + '명' : ' · 같은 속성 동료 미등록') : '';
+    }
     const squadRoot = gameCatalog.querySelector('[data-squad-explorer]');
     const squad = squadRoot ? createPartyBrowser(squadRoot, normalizeName, matchesQueryText, () => renderCatalog(true)) : null;
     const partyClear = gameCatalog.querySelector('[data-party-clear]');
@@ -493,6 +516,8 @@
     const defaultSort = sortChoices[0];
     let view = gameCatalog.dataset.defaultKind;
     let category = categories[0]?.dataset.category;
+    let explicitCategory = false;
+    const widen = gameCatalog.querySelector('[data-party-widen]');
     let selectedElement = '';
     let selectedPath = '';
     let selectedRarity = '';
@@ -501,12 +526,14 @@
 
     function renderCatalog(writeLocation = false) {
       if (view === 'party') squad?.render();
+      if (view === 'party' && resonance) renderResonance();
       for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view));
       for (const panel of panels) panel.hidden = panel.dataset.viewPanel !== view;
-      for (const button of categories) button.setAttribute('aria-pressed', String(button.dataset.category === category));
+      const acrossTypes = partySearch?.value.trim() && !explicitCategory;
+      for (const button of categories) button.setAttribute('aria-pressed', String(!acrossTypes && button.dataset.category === category));
       if (view === 'party') revealPartyType();
       const partyWords = (partySearch?.value || '').trim().split(/\s+/).filter(Boolean).map(normalizeName);
-      let partyCount = 0;
+      let partyCount = 0, otherMatches = 0;
       for (const party of parties) {
         const variants = partyVariants.get(party);
         const matchingVariant = variants?.find(variant => {
@@ -515,7 +542,8 @@
         });
         const partyTarget = variants ? '' : normalizeName(party.dataset.partySearch || '');
         const matches = variants ? Boolean(matchingVariant) : partyWords.every(word => matchesQueryText(partyTarget, word));
-        party.hidden = party.dataset.party !== category || !matches;
+        party.hidden = (!acrossTypes && party.dataset.party !== category) || !matches;
+        if (party.hidden && matches) otherMatches++;
         if (variants) party.setAttribute('href', partyWords.length && matchingVariant ? matchingVariant.href : partyLinks.get(party));
         const matchLabel = party.querySelector('[data-party-match]');
         if (matchLabel) {
@@ -530,6 +558,10 @@
         gameCatalog.querySelector('[data-party-count]').textContent = `${partyCount}개 파티`;
         gameCatalog.querySelector('[data-party-empty]').hidden = partyCount !== 0;
         partyClear.hidden = !partySearch.value;
+        if (widen) {
+          widen.hidden = !partyWords.length || !otherMatches;
+          widen.textContent = '다른 유형 ' + otherMatches + '건 함께 보기';
+        }
       }
       for (const button of elementButtons) button.setAttribute('aria-pressed', String(button.dataset.characterElement === selectedElement));
       for (const button of pathButtons) button.setAttribute('aria-pressed', String(button.dataset.characterPath === selectedPath));
@@ -561,9 +593,10 @@
       if (writeLocation) {
         const params = new URLSearchParams();
         params.set('view', view);
-        if (category && (view === 'party' || category !== categories[0]?.dataset.category)) params.set('category', category);
+        if (category && explicitCategory) params.set('category', category);
         if (search?.value.trim()) params.set('q', search.value.trim());
         squad?.write(params);
+        if (resonance?.dataset.resonator) params.set('resonance', resonance.dataset.resonator);
         if (partySearch?.value.trim()) params.set('pq', partySearch.value.trim());
         if (selectedElement) params.set('element', selectedElement);
         if (selectedRarity) params.set('rarity', selectedRarity);
@@ -658,9 +691,12 @@
       const requested = params.get('view');
       // Older Zenless links use view=agents for the default character catalog.
       view = views.some(button => button.dataset.view === requested) ? requested : gameCatalog.dataset.defaultKind;
-      category = categories.some(button => button.dataset.category === params.get('category')) ? params.get('category') : categories[0]?.dataset.category;
+      explicitCategory = categories.some(button => button.dataset.category === params.get('category'));
+      category = explicitCategory ? params.get('category') : categories[0]?.dataset.category;
       if (search) search.value = (typedName || params.get('q') || '').slice(0, 80);
       squad?.read(params);
+      resonance = resonators.find(b => b.dataset.resonator === params.get('resonance')) || resonators[0];
+      if (resonance?.dataset.resonator) resonance.closest('details').open = true;
       if (partySearch) partySearch.value = (typedParty || params.get('pq') || '').slice(0, 80);
       selectedElement = elementGroups.get(params.get('element')) || '';
       selectedPath = pathButtons.some(button => button.dataset.characterPath === params.get('path')) ? params.get('path') : '';
@@ -681,7 +717,17 @@
       renderCatalog(true);
       revealSelectedFilters();
     });
-    for (const button of categories) button.addEventListener('click', () => { category = button.dataset.category; renderCatalog(true); });
+    for (const button of categories) button.addEventListener('click', () => {
+      explicitCategory = true;
+      category = button.dataset.category;
+      renderCatalog(true);
+    });
+    widen?.addEventListener('click', () => {
+      explicitCategory = false;
+      category = categories[0]?.dataset.category;
+      renderCatalog(true);
+      partySearch.focus({ preventScroll: true });
+    });
     search?.addEventListener('input', () => renderCatalog(true));
     partySearch?.addEventListener('input', () => renderCatalog(true));
     partyClear?.addEventListener('click', () => {
@@ -729,13 +775,19 @@
   const entries = [...catalog.querySelectorAll('[data-entry]')];
   const chips = [...catalog.querySelectorAll('[data-kind-filter]')];
   let selectedKind = '';
+  const partyIndex = JSON.parse(catalog.querySelector('[data-search-parties]')?.textContent || '{}');
+  for (const page of Object.values(partyIndex)) {
+    page.labels = new Set(page.labels.map(normalizeName));
+    page.entries = page.entries.map(([title, ...members]) => [title, ...members.map(id => page.people[id])].map(normalizeName));
+  }
   const indexedEntries = entries.map(entry => ({
+    teams: entry.dataset.kind === 'party' && partyIndex[entry.dataset.game],
     entry,
     text: normalize(entry.dataset.search),
     name: normalizeName(entry.dataset.searchName || ''),
     aliases: (entry.dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName),
     gear: entry.dataset.searchGear && JSON.parse(entry.dataset.searchGear).map(([name, suffix]) => [normalizeName(name), suffix]),
-    originalHref: (entry.dataset.searchGear || entry.dataset.game === 'all') && entry.getAttribute('href'),
+    originalHref: (entry.dataset.searchGear || entry.dataset.game === 'all' || entry.dataset.kind === 'party') && entry.getAttribute('href'),
     gearMatch: '',
     compact: null,
     chosung: null,
@@ -771,7 +823,18 @@
         const suffix = selectedGame ? '?game=' + encodeURIComponent(selectedGame) : '';
         entry.setAttribute('href', item.originalHref + suffix);
       }
-      const matches = (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind) && (gear || words.every(({ word, namePart }) => {
+      const relevant = (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
+      let squadMatches = 0;
+      if (item.teams && relevant) {
+        const terms = words.filter(({ namePart }) => !item.teams.labels.has(namePart));
+        const needle = terms.map(t => t.word).join(' ').slice(0, 80);
+        squadMatches = item.teams.entries.filter(parts =>
+          terms.every(t => parts.some(part => matchesQueryText(part, t.namePart)))).length;
+        entry.setAttribute('href', item.originalHref + (needle ? '&pq=' + encodeURIComponent(needle) : ''));
+        entry.querySelector('p').textContent = squadMatches + '개 파티';
+        entry.querySelector('.doc-more').firstChild.textContent = '편성 보기 ';
+      }
+      const matches = relevant && (item.teams ? squadMatches : gear || words.every(({ word, namePart }) => {
         if (text.includes(word)) return true;
         if (item.name && namePart && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, namePart))) return true;
         if (item.compact === null) item.compact = text.replace(/\s+/g, '');

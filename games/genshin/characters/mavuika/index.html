@@ -38,6 +38,7 @@
     const relative = path(url).slice(base.pathname.length);
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
     if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
@@ -201,9 +202,10 @@
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry]')) return;
-    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'calculator'].includes(next)) return;
-    const gameDraws = current === 'catalog' && next === 'draws' && dest.searchParams.get('game') === game;
-    if (!gameDraws && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
+    const sharedTool = (current === 'catalog' && next === 'draws' ||
+      ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
+    if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
     if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
@@ -273,12 +275,12 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f70331db4c3a">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=6d440c0cc3d4">
 
-<script src="../../../../site/party-collection.js?v=3b7823eecb64" defer></script>
-    <script src="../../../../site/app.js?v=170361cf8844" defer></script>
-<script src="../../../../site/stat-saves.js?v=1b04168076b1" defer></script>
+<script src="../../../../site/party-collection.js?v=19039e8f52e8" defer></script>
+    <script src="../../../../site/app.js?v=ba3c13e55c57" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
+<script src="../../../../site/stat-saves.js?v=e635ca1bcef8" defer></script>
 <script src="../../../../site/stat-compare.js?v=8247d5a74c1b" defer></script>
   </head>
   <body>
@@ -305,7 +307,7 @@
       <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 캐릭터 육성</a>
       <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/mavuika.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner">캐릭터 육성<button type="button" hidden data-owner-game="genshin" data-owner-id="mavuika" aria-label="마비카 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=genshin&amp;member=mavuika">육성 재료 →</a><button type="button" hidden data-owner-game="genshin" data-owner-id="mavuika" aria-label="마비카 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>마비카</h1>
       <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/pyro.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>불</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/claymore.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>양손검</span></span></span></span>
 
@@ -313,6 +315,7 @@
       <p class="profile-role">짧게 누르면 불 고리로 협동 공격을 하고 홀드하면 바이크에 탑승해 직접 공격합니다.</p>
     </div>
   </header>
+
       <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#targets">목표 스탯</a><a href="#operations">특성 우선순위</a><a href="#parties">추천 파티</a></nav><article class="visual-article character-guide-sections">
       <section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
       <div class="weapon-grid" role="group" aria-label="추천 무기"><button type="button" class="weapon-choice" data-choice="weapon-0" data-choice-id="athousandblazingsuns" aria-controls="weapon-0" aria-pressed="true"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/12514.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">

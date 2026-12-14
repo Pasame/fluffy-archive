@@ -1,5 +1,37 @@
 (function (scope) {
   'use strict';
+  const diff = typeof module !== 'undefined' && module.exports ? require('./stat-difference.js') : scope.ArchiveStatDifference;
+  function basisKey(id, basis) {
+    // A compact change detector for each field, scoped to the source guide.
+    let hash = 2166136261;
+    const text = id + '|' + basis;
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i),16777619);
+    return (hash >>> 0).toString(36);
+  }
+  function gaps(item, goals) {
+    if (!goals || !diff) return '';
+    const missing = [];
+    let valid = 0, above = 0;
+    for (const row of item.rows) {
+      if (!row.basis.startsWith(item.tier)) continue;
+      const entry = goals[basisKey(row.id,row.basis)];
+      if (!Array.isArray(entry)) continue;
+      const [name,text] = entry;
+      const target = diff.targets(text)[row.index]?.target;
+      const result = diff.compare(target,row.value);
+      if (result.state === 'invalid' || result.state === 'empty') continue;
+      valid++;
+      if (result.state === 'above') above++;
+      if (result.state !== 'below') continue;
+      const unit = target.unit === '%p' ? '%p' : '';
+      const label = {'치명타 확률':'치확','치명타 피해':'치피','에너지 자동 회복':'에너지 회복'}[name] || name;
+      missing.push(label + (result.delta === 0 ? ' 초과 필요' :
+        ' ' + Math.abs(result.delta).toLocaleString('ko-KR',{maximumFractionDigits:15}) + unit + ' 부족'));
+    }
+    if (missing.length) return missing[0] + (missing.length > 1 ? ' 외 ' + (missing.length-1) + '개' : '');
+    if (valid !== item.rows.length) return '조건 재확인';
+    return above ? '기준 초과 ' + above + '개' : '입력한 항목 충족';
+  }
   const prefix = 'fluffy-stat-v1:';
   const keyFor = ({ page, build, tier }) => prefix + JSON.stringify([page, build, tier]);
   function parse(raw, key) {
@@ -33,18 +65,18 @@
       if (!key?.startsWith(prefix)) continue;
       const item = parse(storage.getItem(key), key);
       if (!item || !Object.hasOwn(pages, item.page)) continue;
-      const [name, portrait] = pages[item.page];
+      const [name, portrait, goals] = pages[item.page];
       const zzz = item.page.startsWith('games/zzz/');
       const params = new URLSearchParams();
       if (item.build) params.set(zzz ? 'disc' : 'build', item.build);
       params.set('compare', item.tier === '권장' ? 'recommended' : 'final');
-      result.push({ ...item, name, portrait, href: '../' + item.page + '?' + params + (zzz ? '#setup' : '#targets') });
+      result.push({ ...item, name, portrait, gap: gaps(item, goals), href: '../' + item.page + '?' + params + (zzz ? '#setup' : '#targets') });
     }
     return result.sort((a, b) => b.time - a.time);
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { keyFor, parse, list };
+    module.exports = { keyFor, parse, list, basisKey, gaps };
     return;
   }
   scope.ArchiveStatSaves = { read, write, keyFor };
@@ -57,7 +89,7 @@
   function render() {
     let items;
     try { items = list(localStorage, pages); } catch { items = []; }
-    const signature = JSON.stringify(items.map(({ href, label, tier }) => [href, label, tier]));
+    const signature = JSON.stringify(items.map(({ href, label, tier, gap }) => [href, label, tier, gap]));
     if (rendered === signature) return;
     rendered = signature;
     panel.hidden = items.length === 0;
@@ -78,6 +110,12 @@
       const subtitle = document.createElement('small');
       subtitle.textContent = [item.label, item.tier].filter(Boolean).join(' · ');
       copy.append(title, subtitle);
+      if (item.gap) {
+        const gap = document.createElement('small');
+        gap.className = 'saved-gap';
+        gap.textContent = item.gap;
+        copy.append(gap);
+      }
       link.append(image, copy);
       grid.append(link);
     }

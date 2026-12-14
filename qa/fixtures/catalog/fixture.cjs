@@ -111,6 +111,14 @@ function prepareCatalogFixture() {
     const data = makeCatalog();
     copyFiles(path.join(repository, 'site'), path.join(temporary.root, 'site'));
     const registration = installFixture(temporary.root, data);
+    // The isolated site also renders the calculator bridge and the target roster.
+    for (const file of ['engine.js', 'state.js']) {
+      fs.copyFileSync(path.join(repository, file), path.join(temporary.root, file));
+    }
+    const costFile = path.join(temporary.root, 'site', 'materials.json');
+    const costs = JSON.parse(fs.readFileSync(costFile, 'utf8'));
+    costs.wuwa = { caps:[20,40], characters:Object.fromEntries(data.characters.map(c=>[c.id,[['시험 재료',3]]])) };
+    fs.writeFileSync(costFile, JSON.stringify(costs));
     const { buildArchive } = require('../../../site/build.cjs');
     const art = JSON.parse(fs.readFileSync(path.join(repository, 'art.json'), 'utf8'));
     buildArchive(temporary.root, art);

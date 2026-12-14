@@ -28,6 +28,8 @@ function gameRule(game, { hsrRoster, zzzRoster, assets, catalogs }) {
 }
 
 function rewardChoices(rule, events) {
+  // Calendar, calculator and offline checks share the same banner ticket data.
+  if (rule.id === 'silverpalace') rule = gameRule('silverpalace', {});
   const choices = [];
   const seen = new Set();
   for (const event of events) {
@@ -204,11 +206,12 @@ function limitedDrawsPage(options) {
             ${mode('weaponMode',r.weaponType)}
             ${field('motive-count',arc ? '한정 누적 · 10연' : r.weaponType === 'fixed' ? '한정 누적' : '현재 스택',arc ? '묶음' : '회',r.weaponLimit - 1)}
             ${arc ? field('arcSince','S급 이후 · 10연','묶음',5) : ''}
-            ${r.weaponTicket ? field('motive-tickets',r.weaponTicket,'개') : ''}
+            ${r.weaponTicket ? field('motive-tickets',r.weaponTicket,'개',1e9,r.weaponTicketIcon) : ''}
           </section>
         </div>
         <p data-extra-tickets hidden></p>
         ${personalize(r)}
+        <a class="text-link draw-compare" href="${prefix}tools/${game.id}-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · ${escape(game.name)}</summary>
           <ul><li>1회 = ${r.currency} ${r.price}개. 캐릭터 ${r.charLimit}회 · ${r.weapon} ${r.weaponLimit * (arc ? 10 : 1)}회 이내에 최고 등급 1개${arc ? ' (아크는 한정 기준)' : ''}.</li>
             <li>캐릭터 → ${r.weapon} 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
