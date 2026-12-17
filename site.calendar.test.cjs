@@ -638,6 +638,13 @@ assert.match(groupedHsrDetails, /href="guides\/hsr-sparxie\/index\.html"/);
 assert.doesNotMatch(renderRow(embeddedAha, window, games), /<a\b/, 'calendar bar button never nests anchor links');
 const forgedPickupDetails = renderDetails({ ...ongoing, pickups: [{ name: '외부', image: 'site/assets/test.png', guideHref: 'https://evil.example/guide' }] }, games, window);
 assert.doesNotMatch(forgedPickupDetails, /href=/, 'external or forged guideHref values are rejected');
+const zzzPortraits = new Map(require('./site/zzz-agents.json').agents.map(agent => [agent.id, agent.portrait]));
+for (const event of embeddedCalendar.events.filter(row => row.game === 'zzz' && row.pickups?.length)) {
+  for (const [index, pickup] of (pickups[event.id] || []).entries()) {
+    if (zzzPortraits.has(pickup.agentId)) assert.equal(event.pickups[index].image, zzzPortraits.get(pickup.agentId));
+    else assert.equal(event.pickups[index].image, pickup.image, '엔진은 전용 이미지를 유지한다');
+  }
+}
 const zzzPickupDetails = renderDetails(embeddedCalendar.events.find(event => event.id === 'zzz-33-severian'), games, window);
 assert.match(zzzPickupDetails, /href="games\/zzz\/agents\/1631\/index\.html"/);
 assert.equal((zzzPickupDetails.match(/href=/g) || []).length, 1, '세베리안만 도감에 연결한다');
@@ -674,6 +681,8 @@ for (const [id, featured] of Object.entries(pickups)) {
     const href = row.characterId ? `games/${event.game}/characters/${row.characterId}/index.html` : undefined;
     assert.equal(event.pickups[index].guideHref, href, `${id} / ${row.name}`);
     if (href) {
+      const person = require('./site/game-catalogs/' + event.game + '.json').characters.find(c => c.id === row.characterId);
+      assert.equal(event.pickups[index].image, person.portrait, row.name);
       assert.ok(fs.existsSync(href), href);
       assert.ok(renderDetails(event, games, window).includes(`href="${href}"`), href);
     }

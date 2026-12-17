@@ -1,5 +1,10 @@
 # 복슬복슬호 자료실 출처
 
+## 도감 출시 기준
+
+- [스타레일 한국 서버 명단과 출시 기준일](../site/hsr-roster.json) · [출시 순서](../site/hsr-release-order.json)
+- [젠레스 공식 에이전트 소개](https://zenless.hoyoverse.com/ko-kr/main?page=character) · [확인 시각·출시 명단](../site/zzz-agents.json) · [육성 자료 출처](../site/zzz-library.README.md#자료-출처)
+
 [자료실 홈](https://pasame.github.io/fluffy-archive/) · [변경 이력](../versions.md)
 
 일정과 출시일은 **한국 시간** 기준입니다. 시차가 공지되지 않은 마감에는 **서버 시간**을 표시합니다. 상세 화면 맨 아래 **기준과 출처**에서 해당 캐릭터의 공략을 볼 수 있습니다. 표의 링크는 항목별 원문 주소와 확인 기록입니다.
@@ -12,7 +17,15 @@
 | 픽업 대상·이미지 | [5성·S급 캐릭터와 장비](../site/calendar-pickups.json) |
 | 리딤코드·사용 기한 | [배포처와 만료 시각](../site/redeem-codes.json) |
 
-기한이 공개되지 않은 코드는 `~??/??`로 표시합니다. 코드 배포처를 대조해도 계정별 사용 이력과 서버 제한에 따라 교환이 달라질 수 있습니다.
+상시 배포는 `~영구`, 미공개 기한은 `~??/??`로 구분합니다. [원신 GENSHINGIFT 배포 이력](https://genshin-impact.fandom.com/wiki/Promotional_Code/History)에는 한도 소진으로 교환이 멈춘 사례가 있습니다. 코드 배포처를 대조해도 계정별 사용 이력과 서버 제한에 따라 교환이 달라질 수 있습니다.
+
+### 12월 17~18일 대조 자료
+
+- [스타레일 개척자•종말](https://www.hoyolab.com/article/47767188?lang=ko-kr) · [젠레스 세베리안 편성](https://gaming.io.kr/zenless-zone-zero-severian-lowell-guide/) · [세베리안 운용](https://zzz.gg/characters/severian)
+- [원신 7.3](https://genshin.hoyoverse.com/ko/news/detail/168359) · [아나스타샤](https://wiki.bittopup.com/ko/genshin/characters/10000149) · [다니카](https://wiki.bittopup.com/ko/genshin/characters/10000147) · [은빛 백야](https://wiki.bittopup.com/ko/genshin/weapons/15517) · [봄의 파도](https://wiki.bittopup.com/ko/genshin/weapons/12517)
+- [명조 4.0 점검 공지](https://game.naver.com/lounge/WutheringWaves/board/detail/8585476) · [글로벌 점검 시간](https://wutheringwaves.kurogames.com/en/main/news/detail/5930) · [안나·루시엘 시연](https://www.inven.co.kr/webzine/news/?news=324325&vtype=pc)
+- [이환 1.6 방송](https://www.youtube.com/watch?v=NVOMzgo9Bl4)과 [2.0 예고](https://www.inven.co.kr/webzine/news/?news=324385)에서 도요·아이린·마리아·리지외·네미·네모·리아·카르멘의 이름과 모습이 공개됐습니다. 플레이어블 발표가 확인되면 도감에 추가합니다.
+- [명조 추천 조합](https://wuwawiki.com/ko/characters/hsin/#teams) · [이환 신쿠 편성](https://www.icy-veins.com/neverness-to-everness/shinku-teams) · [마음의 고리](https://m.inven.co.kr/board/party/6553/751?vtype=mobile) · [실팰 1.0 편성](https://www.silverpalacebuild.com/best-teams) · [실팰 우편 보상](https://silverpalace.elementagames.com/ko-kr/newsDetail?id=318) · [실팰 한국 공식 채널 추첨](https://silvernia.dev/social/)
 
 ### 12월 14일 대조 자료
 

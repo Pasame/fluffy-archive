@@ -951,13 +951,16 @@ test('세베리안 슬롯과 노르마 앞자리 안내는 선택할 실제 세 
   const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '../../../../', escape });
   const { cards, payload } = selection(html);
   assert.deepEqual(payload.groups.map(group => [group.id, group.entries.length, group.fixedAgentIds]), [
-    ['stun-support', 6, ['1631']], ['double-stun', 1, ['1631', '1621', '1571']], ['pen-ratio', 1, ['1631', '1141', '1211']],
+    ['stun-support', 8, ['1631']], ['double-stun', 1, ['1631', '1621', '1571']], ['pen-ratio', 1, ['1631', '1141', '1211']],
   ]);
   for (const [id, card] of cards) {
     const seats = [...card.matchAll(/data-zzz-formation-seat="([^"]+)"/g)].map(match => match[1]);
     assert.deepEqual(seats, payload.teams[id].members, id);
     assert.equal(seats.filter(value => value === agent.id).length, 1, id);
   }
+  assert.deepEqual(payload.teams['guide-1311-1621-1631'].members, ['1631', '1621', '1311']);
+  assert.deepEqual(payload.teams['guide-1311-1571-1631'].members, ['1631', '1571', '1311']);
+  assert.match(cards.get('guide-1311-1571-1631'), /data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1"/);
   const direct = cards.get('severian-norma');
   const mainNote = direct.match(/<p[^>]*data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1">([\s\S]*?)<\/p>/)[1];
   assert.match(mainNote, /빠른 지원[\s\S]*?2번 노르마[\s\S]*?앞자리 <strong>1번 세베리안/);

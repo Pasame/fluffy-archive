@@ -13,7 +13,8 @@ function active(code) {
   const end = code.validThrough.length === 10 ? Date.parse(code.validThrough + 'T15:00:00Z') : Date.parse(code.validThrough) + 1000;
   return now < end;
 }
-function compactDeadline({ validThrough }) {
+function compactDeadline({ validThrough, availability }) {
+  if (availability === 'permanent') return '~영구';
   if (!validThrough) return '~??/??';
   return '~' + (validThrough.length === 10 ? validThrough.slice(5).replace('-', '/') : kstDay.format(new Date(validThrough)));
 }
@@ -88,7 +89,7 @@ async function verifyRedeemGames(page, home) {
     assert.deepEqual(await rows.locator('.code-deadline').allInnerTexts(), expected.map(compactDeadline), id);
     assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(row => row.dataset.game)), expected.map(() => id), id);
     for (const [rowIndex, item] of expected.entries()) {
-      if (!item.validThrough) continue;
+      if (!item.validThrough && item.availability !== 'permanent') continue;
       const row = rows.nth(rowIndex);
       const title = await row.locator('.code-deadline').getAttribute('title');
       assert.ok(title && (await row.ariaSnapshot()).includes(title), `${item.code} exposes the full deadline to screen readers`);
@@ -101,15 +102,20 @@ async function verifyRedeemGames(page, home) {
       assert.ok(sameLine, `${id}/${code} has the full code, deadline, and copy on one line`);
       assert.ok(fits, `${id}/${code} is not clipped at the viewport edge`);
     }
-    const timed = expected.findIndex(item => item.validThrough?.includes('T'));
-    if (timed >= 0) {
-      const row = rows.nth(timed);
+    for (const [index, item] of expected.entries()) {
+      if (!item.validThrough?.includes('T') && !item.deadlineNote) continue;
+      const row = rows.nth(index);
       const disclosure = row.locator('summary.code-deadline');
       const title = await disclosure.getAttribute('title');
       const detail = row.getByText(title, { exact: true });
       assert.ok(await detail.isHidden());
       await disclosure.press('Enter');
-      assert.ok(await detail.isVisible(), `${expected[timed].code} shows its detailed deadline on demand`);
+      assert.ok(await detail.isVisible(), `${item.code} shows its detailed deadline on demand`);
+      assert.ok(await detail.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        const row = node.closest('li').getBoundingClientRect();
+        return box.left >= row.left - 1 && box.right <= row.right + 1 && node.scrollWidth <= node.clientWidth + 1;
+      }), `${item.code} keeps deadline details inside the list`);
       await disclosure.press('Enter');
       assert.ok(await detail.isHidden());
     }

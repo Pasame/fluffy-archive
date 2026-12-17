@@ -81,11 +81,21 @@ console.log('PASS generated pages have valid links and assets under a Pages proj
 
 const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 assert.deepEqual(new Set(Object.keys(gameImages)), new Set(games.map(game => game.id)));
+const englishTitles = {
+  hsr: 'Honkai: Star Rail', zzz: 'Zenless Zone Zero', genshin: 'Genshin Impact',
+  nte: 'Neverness to Everness', wuwa: 'Wuthering Waves', silverpalace: 'Silver Palace',
+};
 for (const game of games) {
   const { local } = gameImages[game.id];
   const gamePage = fs.readFileSync(path.join(root, `games/${game.id}/index.html`), 'utf8');
   const heading = gamePage.match(/<div class="game-title">[\s\S]*?<h1>([^<]+)<\/h1>/);
   assert.equal(heading?.[1], encodeHtml(game.name), game.id);
+  assert.equal(heading[0].match(/<p class="eyebrow" lang="en">([^<]+)<\/p>/)?.[1], englishTitles[game.id], game.id);
+  const board = gamePage.match(/<aside class="info-board">([\s\S]*?)<\/aside>/)?.[1];
+  assert.ok(board?.includes('<h2>공식 소식</h2>') && board.includes(`href="${game.official}"`), game.id);
+  for (const name of [englishTitles[game.id], game.name, game.short, game.compact].filter(Boolean)) {
+    assert.ok(game.searchNames.includes(name), name);
+  }
   assert.ok(heading[0].includes(`<img class="game-symbol" src="../../${local}" alt=""`), `${game.id} heading uses the shared icon`);
   const homeCard = home.split(`href="games/${game.id}/index.html"`)[1]?.split('</a>')[0];
   assert.ok(homeCard?.includes(`<img class="game-cover" src="${local}" alt=""`), `${game.id} home uses the same icon`);
@@ -108,14 +118,18 @@ const kstDateTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
 const seenCodes = new Set();
-for (const {game, code, sources, validFrom, validThrough, redeemUrl, availability} of redeemCodes.codes) {
+const permanentCodes = new Set(['STARRAILGIFT', 'ZENLESSGIFT', 'GENSHINGIFT', 'WUTHERINGGIFT']);
+assert.deepEqual(new Set(redeemCodes.codes.filter(x => x.availability === 'permanent').map(x => x.code)), permanentCodes);
+for (const {game, code, sources, validFrom, validThrough, redeemUrl, deadlineNote} of redeemCodes.codes) {
   assert.ok(games.some(entry => entry.id === game));
   assert.ok(code && !seenCodes.has(game + ':' + code));
   seenCodes.add(game + ':' + code);
   assert.ok(sources.length && sources.every(url => new URL(url).protocol === 'https:'));
   if (redeemUrl) assert.equal(new URL(redeemUrl).searchParams.get('code'), code);
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(validThrough);
-  let end = '', date = '??/??', time;
+  const permanent = permanentCodes.has(code);
+  let end = '', date = permanent ? '영구' : '??/??', time;
+  if (permanent) assert.ok(!validThrough, code);
   if (validThrough) {
     if (dateOnly) {
       end = Date.parse(validThrough + 'T15:00:00Z');
@@ -141,14 +155,19 @@ for (const {game, code, sources, validFrom, validThrough, redeemUrl, availabilit
   }
   if (redeemUrl) assert.ok(content.includes(`href="${encodeHtml(redeemUrl)}"`), `${code} keeps its official redeem link`);
   const deadline = content.match(/<(\w+)\b([^>]*\bclass="(?:[^" ]+ )*code-deadline(?: [^"]+)?"[^>]*)>([^<]*)<\/\1>/);
-  assert.equal(deadline?.[3], '~' + date, `${code} has a compact date (or an unknown-date marker)`);
+  assert.equal(deadline?.[3], '~' + date, `${code} distinguishes dated, permanent, and unannounced deadlines`);
   const detail = htmlAttribute(deadline[2], 'title') || '';
   if (validThrough) {
     assert.ok(detail.includes(date) && detail.includes('까지'), `${code} has the full date in its deadline title`);
     if (time) assert.ok(detail.includes(time) && detail.includes('KST'), `${code} keeps its last valid KST second in the title`);
+  } else if (permanent) {
+    assert.match(detail, /영구/);
+    assert.doesNotMatch(content, /기한 미공개|마감 시각/);
+    if (code === 'GENSHINGIFT') assert.match(detail, /한도/);
+    if (deadlineNote) assert.ok(content.includes('교환 조건') && detail.includes(deadlineNote));
   } else {
     assert.ok(detail.includes('기한 미공개'), `${code} explains the unknown-date marker`);
-    if (availability === 'long-running') assert.ok(detail.includes('장기 배포'), `${code} keeps its long-running label`);
+    assert.doesNotMatch(content, /영구/);
   }
   assert.ok(content.includes(`aria-label="${encodeHtml(code)} 복사"`), `${code} has its own copy button`);
 }
@@ -377,7 +396,12 @@ for (const rarity of [4, 5]) {
   assert.match(filter, new RegExp(`aria-label="${rarity}성"[^>]*>`));
   assertCharacterStars(filter, rarity, `${rarity}-star filter`);
 }
-assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌', '반디•끝빛', '실향객'].sort());
+const preview50 = {
+  'hsr-firefly-afterflare': ['반디•끝빛', 'fire', 'finality', '반디 이격'],
+  'hsr-hearthlorn': ['실향객', 'physical', 'harmony', '미샤 이격'],
+  'hsr-trailblazer-finality': ['개척자•종말', 'wind', 'finality', '종척자'],
+};
+assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌', ...Object.values(preview50).map(row=>row[0])].sort());
 for (const doc of previews) {
   const tile = characterTiles.get(doc.id);
   const portrait = assets.characters[doc.upcoming.characterId];
@@ -392,14 +416,14 @@ for (const doc of previews) {
   assert.ok(!page.includes('<dt>성급</dt>'), `${doc.id} shows the named rating once, in the shared header`);
   assert.equal(portrait.name, doc.upcoming.name);
   if (doc.upcoming.version === '5.0') {
-    const afterflare = doc.id === 'hsr-firefly-afterflare';
-    assert.equal(doc.upcoming.name, afterflare ? '반디•끝빛' : '실향객');
-    assert.equal(doc.upcoming.element, afterflare ? 'fire' : 'physical');
-    assert.equal(doc.upcoming.path, afterflare ? 'finality' : 'harmony');
+    const [name, element, pathId, alias] = preview50[doc.id];
+    assert.equal(doc.upcoming.name, name);
+    assert.equal(doc.upcoming.element, element);
+    assert.equal(doc.upcoming.path, pathId);
     assert.equal(doc.upcoming.rarity, 5);
     assert.equal(doc.upcoming.released, undefined);
     assert.equal(doc.upcoming.coneId, undefined);
-    assert.ok(tile.includes('data-preview-version="5.0"') && tile.includes(afterflare ? '반디 이격' : '미샤 이격'));
+    assert.ok(tile.includes('data-preview-version="5.0"') && tile.includes(alias));
     assert.doesNotMatch(page, /id="preview-cone"|<time datetime=|undefined/);
     for (const source of [portrait, assets.filters['path-finality']]) {
       assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, source.path))).digest('hex'), source.sha256);
