@@ -33,12 +33,12 @@ test('남궁우의 등록 격파 + 지원 18편성은 실제 10딜러의 강공�
   }
 });
 
-test('현재 자료실의 64명, 범용 546조와 별도 범용 근거가 있는 회차 1조를 빠짐없이 한 번씩 연결한다', () => {
+test('현재 자료실의 64명, 범용 548조와 별도 범용 근거가 있는 회차 1조를 빠짐없이 한 번씩 연결한다', () => {
   const all = new Set();
   const published = agents.filter(agent => agent.releaseStatus !== 'upcoming');
   assert.equal(published.length, 64);
-  assert.equal(raw.teams.filter(team => team.scope === 'general').length, 546);
-  assert.equal(current.size, 547);
+  assert.equal(raw.teams.filter(team => team.scope === 'general').length, 548);
+  assert.equal(current.size, 549);
   for (const agent of published) {
     const catalog = forAgent(agent.id);
     const expected = [...current.values()].filter(team => memberIds(team).includes(agent.id)).map(team => team.id);
@@ -122,7 +122,7 @@ test('레미엘은 실제 3인을 풍화·혼돈·하이퍼로 구분하고 루�
 });
 
 test('트리거와 아스트라는 실제 기전부터 선택하고 그 안에 확인된 주력과 동료를 남긴다', () => {
-  for (const [agentId, total, companionIds] of [['1361', 57, ['1211']], ['1311', 82, ['1391', '1481']]]) {
+  for (const [agentId, total, companionIds] of [['1361', 57, ['1211']], ['1311', 84, ['1391', '1481', '1621', '1571']]]) {
     const catalog = forAgent(agentId);
     assert.equal(catalog.total, total);
     assert.ok(catalog.groups.some(family => family.id === 'aftershock'));
@@ -157,14 +157,19 @@ test('응원 에너지 운용은 AOD 아리아·남궁우를 고정하고 등록
   assert.deepEqual(group(forAgent('1411'), 'aod-aria').entries.map(({ team }) => team.id), ['aria-yuzuha']);
 });
 
-test('세베리안은 격파·지원의 유효한 여섯 조합, 두 자리 교체 근거, 두 독립 운용을 보존한다', () => {
+test('세베리안은 격파·지원의 유효한 여덟 조합, 두 자리 교체 근거, 두 독립 운용을 보존한다', () => {
   const catalog = forAgent('1631');
-  assert.deepEqual(groupCounts(catalog), { 'stun-support': 6, 'double-stun': 1, 'pen-ratio': 1 });
+  assert.deepEqual(groupCounts(catalog), { 'stun-support': 8, 'double-stun': 1, 'pen-ratio': 1 });
   const standard = group(catalog, 'stun-support');
   const first = standard.entries[0];
   assert.equal(first.team.id, 'severian-roxy');
   assert.deepEqual(first.picks, ['1621', '1491']);
   assert.deepEqual(standard.entries.filter(({ picks }) => picks[1] === '1491').map(({ picks }) => picks[0]), ['1621', '1571']);
+  for (const [stun, slots] of [['1621', [3]], ['1571', [2, 3]]]) {
+    const astra = standard.entries.find(({ team }) => team.id === `guide-1311-${stun}-1631`);
+    assert.deepEqual(astra.picks, [stun, '1311']);
+    assert.deepEqual(astra.transitions.find(row => row.fromTeamId === first.team.id).slots, slots);
+  }
   const dialyn = standard.entries.find(({ team }) => team.id === 'severian-dialyn');
   const transition = dialyn.transitions.find(row => row.fromTeamId === 'severian-roxy');
   assert.deepEqual(transition.slots, [2, 3]);

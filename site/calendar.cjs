@@ -9,7 +9,7 @@ const assets = require('./assets-manifest.json');
 const docs = require('./content.json');
 const { agents } = require('./zzz-agents.json');
 const { bossAtlasAppearances, bossEncounterPath } = require('./zzz-boss-atlas.cjs');
-const zzzAgentIds = new Set(agents.map(agent => agent.id));
+const zzzPortraits = new Map(agents.map(agent => [agent.id, agent.portrait]));
 const filterNames = { gacha: '픽업', event: '인게임', endgame: '엔드', web: '웹', login: '출석', claim: '접속', broadcast: '방송', update: '버전', offline: '공식행사' };
 const EVENT_FIELDS = [
   'id', 'version', 'game', 'type', 'title', 'start', 'end', 'endDisplay',
@@ -57,14 +57,17 @@ function compactEvent(event, featured, catalogs) {
   if (items?.length) {
     entry.pickups = items.map(pickup => {
       const characterKey = pickup.characterId && `${event.game}-character-${pickup.characterId}`;
-      let guideHref = catalogs?.get(event.game)?.entries.find(character => characterKey
+      const profile = catalogs?.get(event.game)?.entries.find(character => characterKey
         ? character.id === characterKey && [character.title, ...(character.searchAliases || [])].includes(pickup.name)
-        : character.title === pickup.name && character.portrait === pickup.image)?.href;
+        : character.title === pickup.name && character.portrait === pickup.image);
+      const agentPortrait = event.game === 'zzz' && zzzPortraits.get(pickup.agentId);
+      const image = profile?.portrait || agentPortrait || pickup.image;
+      let guideHref = profile?.href;
       if (event.game === 'hsr') guideHref = hsrGuideByImage.get(pickup.image);
-      if (event.game === 'zzz' && zzzAgentIds.has(pickup.agentId)) guideHref = `games/zzz/agents/${pickup.agentId}/index.html`;
+      if (agentPortrait) guideHref = `games/zzz/agents/${pickup.agentId}/index.html`;
       return {
         name: pickup.name,
-        ...(pickup.image ? { image: pickup.image } : {}),
+        ...(image ? { image } : {}),
         ...(guideHref ? { guideHref } : {}),
       };
     });

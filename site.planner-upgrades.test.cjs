@@ -12,6 +12,28 @@ test('두 탭에서 각각 바꾼 재화·티켓과 다른 목표를 모두 보�
   assert.deepEqual(mergeDrawRecord(before, state('', '0'), remote), state('', '0', 'motive'));
   assert.deepEqual(mergeDrawRecord(before, state('1600', '2'), state('0', '0')), state('0', '2'));
 });
+test('명조는 4.0 점검 직전에 이전 우편이 끝나며 새 우편과 로그인 선물을 분리한다', () => {
+  const { events } = calendar;
+  const get = id => events.find(e => e.id === 'wuwa-' + id);
+  const previous = get('38-maintenance-compensation');
+  assert.equal(previous.end, '2026-12-22T05:00:00+09:00');
+  assert.equal(previous.end, get('40-embers-of-the-everbright').start);
+  assert.ok(!previous.endEstimated);
+  const next = get('40-maintenance-compensation');
+  assert.equal(next.start, '2026-12-22T12:00:00+09:00');
+  assert.ok(next.endUnknown && !next.end);
+  assert.deepEqual(next.rewards.map(r => [r.name, r.quantity]), [['별의 소리', 300], ['결정 용제', 2]]);
+  assert.deepEqual(get('40-launch-mail').rewards.map(r => [r.name, r.quantity]), [['금빛 파도의 무늬', 10], ['결정 용제', 10]]);
+});
+
+test('이환 마음의 고리는 한국 시간 06시에 교체되고 보상 수량을 추정하지 않는다', () => {
+  const route = calendar.events.find(row => row.id === 'nte-15-heart-ring');
+  assert.equal(route.type, 'endgame');
+  assert.equal(Date.parse(route.start), Date.parse('2026-12-17T06:00:00+09:00'));
+  assert.equal(Date.parse(route.end), Date.parse('2026-12-31T06:00:00+09:00'));
+  assert.deepEqual(route.rewards.map(item => [item.name, item.quantity]), [['환석', null], ['폰즈', null], ['운행 기록', null]]);
+});
+
 
 test('확인된 묶음 보상만 합산하고 상시 수량과 수령 완료를 분리한다', () => {
   const rewards = name => ({ name, quantity: 40, drawPreview: true });
@@ -215,6 +237,29 @@ test('실팰 출시판과 명조 누계, 원신 요일 및 재료 합계와 보�
   assert.equal(farmDay(Date.parse('2026-12-14T05:00:00+09:00')),1);
   assert.deepEqual(materialData.genshin.days['「정의」의 가르침'].days,[2,5,0]);
 });
+test('원신 7.3 전반 두 캐릭터의 출시·장비와 돌파, 특성 1종, 무기 비용이 연결된다', () => {
+  const {characters, teams} = require('./site/game-catalogs/genshin.json');
+  const items = materialIndex(materialData.genshin);
+  for (const [id, weapon, herb, boss] of [
+    ['anastasya', '15517', '요정쑥', '부서진 닻'],
+    ['danica', '12517', '복슬풀', '부서진 부싯돌'],
+  ]) {
+    const person = characters.find(ch => ch.id === id);
+    assert.equal(person.released, '2026-12-16');
+    assert.notEqual(person.releaseStatus, 'upcoming');
+    assert.ok(teams.some(team => team.members.some(m => m.id === id)));
+    assert.ok(person.builds.length >= 3 && person.builds.every(build => build.slots.length === 5));
+    const weaponKey = 'w:' + weapon;
+    assert.equal(person.weapons[0].name, items.get(weaponKey).name);
+    const plan = validGoals(items, {['c:' + id]: [0,6], ['t0:' + id]: [0,9], [weaponKey]: [0,6]});
+    const values = new Map(totals(items, plan).map(row => [row.name, row.qty]));
+    assert.equal(values.get('모라'), 420000 + 1652500 + 225000);
+    assert.equal(values.get(herb), 168);
+    assert.equal(values.get(boss), 46);
+    assert.equal(values.get('지식의 왕관'), 1);
+  }
+});
+
 test('실팰 1.0 개막과 원신 7.3 전반 공지를 출시 달력과 일치시킨다',()=>{
   const sp = require('./site/game-catalogs/silverpalace.json');
   const expected = new Set(['bunsen','red-rose']);
@@ -231,8 +276,19 @@ test('실팰 1.0 개막과 원신 7.3 전반 공지를 출시 달력과 일치�
   const opening=calendar.events.find(e=>e.id==='silverpalace-opening-checkin');
   assert.equal(opening.rewards[0].quantity,10);
   const { rewardChoices } = require('./site/limited-draws.cjs');
-  const tickets=rewardChoices({id:'silverpalace'}, calendar.events);
+  const availableAt = date => rewardChoices({id:'silverpalace'}, calendar.events)
+    .filter(t=>t.start<=stamp(date) && stamp(date)<t.end);
+  const tickets=availableAt(opening.start);
   assert.deepEqual(tickets.map(t=>[t.id,t.cap,t.type]),[[opening.id,10,'charTickets']]);
+  const gifts = date => availableAt(date).filter(t=>t.id.startsWith('silverpalace-welcome-'));
+  assert.equal(gifts('2026-12-15T10:59:59+09:00').length,0);
+  assert.equal(gifts('2026-12-16T11:00:00+09:00').length,2);
+  assert.deepEqual(gifts('2026-12-17T11:00:00+09:00').map(t=>[t.id,t.cap,t.type]),[
+    ['silverpalace-welcome-15',10,'charTickets'],
+    ['silverpalace-welcome-16',10,'weaponTickets'],
+    ['silverpalace-welcome-17',10,'charTickets'],
+  ]);
+  assert.equal(gifts('2027-01-25T07:00:00+09:00').length,0);
   const { compactEvent } = require('./site/calendar.cjs');
   const { renderDetails } = require('./site/calendar.js');
   const games = require('./site/build.cjs').games;

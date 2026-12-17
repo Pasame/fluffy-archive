@@ -12,13 +12,26 @@
 | 픽업 대상·이미지 | [5성·S급 캐릭터와 장비](../site/calendar-pickups.json) |
 | 리딤코드·사용 기한 | [배포처와 만료 시각](../site/redeem-codes.json) |
 
-기한이 공개되지 않은 코드는 `~??/??`로 표시합니다. 코드 배포처를 대조해도 계정별 사용 이력과 서버 제한에 따라 교환이 달라질 수 있습니다.
+상시 배포는 `~영구`, 미공개 기한은 `~??/??`로 구분합니다. [원신 GENSHINGIFT 배포 이력](https://genshin-impact.fandom.com/wiki/Promotional_Code/History)에는 한도 소진으로 교환이 멈춘 사례가 있습니다. 코드 배포처를 대조해도 계정별 사용 이력과 서버 제한에 따라 교환이 달라질 수 있습니다.
+
+### 12월 17~18일 대조 자료
+
+- [스타레일 개척자•종말](https://www.hoyolab.com/article/47767188?lang=ko-kr) · [젠레스 세베리안 편성](https://gaming.io.kr/zenless-zone-zero-severian-lowell-guide/) · [세베리안 운용](https://zzz.gg/characters/severian)
+- [원신 7.3](https://genshin.hoyoverse.com/ko/news/detail/168359) · [아나스타샤](https://wiki.bittopup.com/ko/genshin/characters/10000149) · [다니카](https://wiki.bittopup.com/ko/genshin/characters/10000147) · [은빛 백야](https://wiki.bittopup.com/ko/genshin/weapons/15517) · [봄의 파도](https://wiki.bittopup.com/ko/genshin/weapons/12517)
+- [명조 4.0 점검 공지](https://game.naver.com/lounge/WutheringWaves/board/detail/8585476) · [글로벌 점검 시간](https://wutheringwaves.kurogames.com/en/main/news/detail/5930) · [안나·루시엘 시연](https://www.inven.co.kr/webzine/news/?news=324325&vtype=pc)
+- [이환 1.6 방송](https://www.youtube.com/watch?v=NVOMzgo9Bl4)과 [2.0 예고](https://www.inven.co.kr/webzine/news/?news=324385)에서 도요·아이린·마리아·리지외·네미·네모·리아·카르멘의 이름과 모습이 공개됐습니다. 플레이어블 발표가 확인되면 도감에 추가합니다.
+- [명조 추천 조합](https://wuwawiki.com/ko/characters/hsin/#teams) · [이환 신쿠 편성](https://www.icy-veins.com/neverness-to-everness/shinku-teams) · [마음의 고리](https://m.inven.co.kr/board/party/6553/751?vtype=mobile) · [실팰 1.0 편성](https://www.silverpalacebuild.com/best-teams) · [실팰 우편 보상](https://silverpalace.elementagames.com/ko-kr/newsDetail?id=318) · [실팰 한국 공식 채널 추첨](https://silvernia.dev/social/)
 
 ### 12월 14일 대조 자료
 
 - 실팰은 [한국 공식 발표](https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230)와 [출시 안내](https://www.youtube.com/watch?v=A_kHc4l5gwU), [국내 일정표](https://m.gamechosun.co.kr/news/view.php?from=focus&no=228977), [한국 시각](https://silverpalacelab.com/ko/events/), [드롭스 수령 기준](https://silvernia.dev/guides/twitch-drops/)을 대조했습니다. [탄환 구분](https://loreden.org/games/silver-palace/guides/gacha-rules)과 [게임 이미지 원본](../site/catalog-assets/silverpalace.json)을 따로 보관합니다.
 - 스타레일 [혼돈의 기억 12층](https://www.hsrarchive.cc/endgame/moc/1037/)과 [4.8 예고](https://www.youtube.com/watch?v=eYPJqHbbYZM), 원신 [7.3 전반 기원](https://www.hoyolab.com/article/47788145)과 아시아 서버 한국어 공지(22078·22037·22038·22043·22039·22042·22053·22055)를 확인했습니다. 편성 예시는 직접 구성한 조합으로, 공식 추천과 구분합니다.
 - [젠레스 3.4](https://zenless.hoyoverse.com/ko-kr/news/167559), [명조 4.0 프리뷰](https://www.youtube.com/live/YyHHxH4TY3c), [이환 1.6 프리뷰](https://www.youtube.com/watch?v=NVOMzgo9Bl4)의 시작·종료와 보상은 개별 공지가 있는 범위만 반영합니다.
+
+## 도감 출시 기준
+
+- [스타레일 한국 서버 명단과 출시 기준일](../site/hsr-roster.json) · [출시 순서](../site/hsr-release-order.json)
+- [젠레스 공식 에이전트 소개](https://zenless.hoyoverse.com/ko-kr/main?page=character) · [확인 시각·출시 명단](../site/zzz-agents.json) · [육성 자료 출처](../site/zzz-library.README.md#자료-출처)
 
 ## 게임 도구와 엔드 콘텐츠
 

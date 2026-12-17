@@ -57,7 +57,10 @@ async function verifyRosters(browser, { screenshots, origin = pathToFileURL(path
         const list = page.locator('[data-registered-character]:visible');
         assert.equal(await list.count(), characters.length);
         await check(game + '-list', '#catalog-character');
-        await page.locator('[data-show-upcoming]').uncheck();
+        const hasUpcoming = characters.some(row => row.releaseStatus === 'upcoming');
+        const previews = page.locator('[data-show-upcoming]');
+        assert.equal(await previews.count(), Number(hasUpcoming), game);
+        if (hasUpcoming) await previews.uncheck();
         assert.equal(await list.count(), characters.filter(row => row.releaseStatus !== 'upcoming').length);
         for (const facet of ['element', 'path', 'rarity']) {
           await interact(page.locator(`[data-character-${facet}="${lead[facet]}"]`));
@@ -102,7 +105,8 @@ async function verifyRosters(browser, { screenshots, origin = pathToFileURL(path
         await page.waitForURL(hub);
         await page.waitForFunction(key => document.activeElement?.dataset.registeredCharacter === key, id);
         assert.equal(await search.inputValue(), term);
-        assert.equal(await page.locator('[data-show-upcoming]').isChecked(), false);
+        if (hasUpcoming) assert.equal(await previews.isChecked(), false);
+        else assert.equal(await previews.count(), 0);
       }
       assert.deepEqual(errors, []);
     } finally { await page.close(); }

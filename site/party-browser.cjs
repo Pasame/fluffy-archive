@@ -77,7 +77,7 @@ function searchParties(game, teams) {
       entries.push([tag + '|' + name, ...ids]);
     }
   }
-  return { people, entries, labels: [game.name, game.short, game.compact, '파티', '편성'].filter(Boolean) };
+  return { people, entries, labels: [...(game.searchNames || [game.name]), '파티', '편성'] };
 }
 
 module.exports = { partyBrowser, partyGroups, searchParties };

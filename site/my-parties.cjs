@@ -106,7 +106,7 @@ function partyFinderTools(input) {
   return pages.map(({ game, data }) => ({
     id: game.id + '-parties', game: game.id, title: game.name + ' 내 파티 찾기', hubHint: '보유 캐릭터로 조합 찾기',
     summary: '보유 캐릭터로 가능한 편성과 한 명만 더 필요한 편성을 찾습니다.',
-    tags: ['내 파티', '마지막 한 자리', '영입 비교', '가상 영입', '보유 캐릭터', '조합', '한 명 부족', '보유 파티', '추천 편성', game.short, game.compact].filter(Boolean),
+    tags: ['내 파티', '마지막 한 자리', '영입 비교', '가상 영입', '보유 캐릭터', '조합', '한 명 부족', '보유 파티', '추천 편성', ...(game.searchNames || [game.name])],
     images: [game.image], module: 'my-parties', partyData: data,
     render: ({ escape, prefix }) => renderFinder(game, data, pages.map(row => row.game), escape, prefix),
   }));

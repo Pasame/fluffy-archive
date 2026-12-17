@@ -4,7 +4,7 @@ const { specialties } = require('../site/zzz-catalog-assets.json');
 
 const atlas = new Map(agents.map(agent => [agent.id, agent]));
 const ids = {
-  severian: '1631', roxy: '1621', suna: '1491', norma: '1571', dialyn: '1481', rina: '1211',
+  severian: '1631', roxy: '1621', suna: '1491', astra: '1311', norma: '1571', dialyn: '1481', rina: '1211',
   remielle: '1581', vic: '1141', trigger: '1361', claret: '1611', promeia: '1541', burnice: '1171',
 };
 const team = {
@@ -86,12 +86,12 @@ async function verifySeverianSlots(page, address, activate, { touch = false, vis
   const norma = [ids.severian, ids.norma, ids.suna];
   const paired = [ids.severian, ids.dialyn, ids.rina];
   const groups = [
-    ['stun-support', 6, base],
+    ['stun-support', 8, base],
     ['double-stun', 1, [ids.severian, ids.roxy, ids.norma]],
     ['pen-ratio', 1, [ids.severian, ids.vic, ids.rina]],
   ];
   await f.expect(team.starter, base);
-  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), '8');
+  assert.equal(await f.root.getAttribute('data-zzz-formation-count'), String(groups.reduce((sum, [, count]) => sum + count, 0)));
   assert.deepEqual((await f.payload()).groups.map(({ id, entries }) => [id, entries.length]), groups.map(([id, count]) => [id, count]));
   assert.deepEqual(await f.root.locator('[data-zzz-formation-group]').evaluateAll(buttons =>
     buttons.map(button => button.dataset.zzzFormationGroup)), groups.map(([id]) => id));
@@ -99,13 +99,18 @@ async function verifySeverianSlots(page, address, activate, { touch = false, vis
   const preview = f.root.locator('[data-zzz-formation-group="stun-support"]');
   const role = id => preview.locator('[data-zzz-formation-preview-member="' + id + '"] [data-zzz-formation-preview-role]');
   assert.equal(await role(ids.severian).count(), 0, '현재 캐릭터의 얼굴에는 교체 역할이 붙지 않는다');
-  assert.equal(await role(ids.suna).count(), 0, '연동 교체만 있는 수나에게는 독립 교체 역할을 붙이지 않는다');
+  assert.equal(await role(ids.suna).getAttribute('data-zzz-formation-preview-role'), 'support');
   const badge = role(ids.roxy);
   assert.equal(await badge.getAttribute('data-zzz-formation-preview-role'), 'stun');
   assert.equal(await portraitUrl(badge.locator('img')), address(specialties['격파'].path));
   assert.match(await badge.textContent(), /격파/);
   await assertCanonicalRoster(f, address, base, ids.severian);
-  assert.equal(await f.seat(ids.suna).locator('[data-zzz-formation-open], [data-zzz-formation-direct]').count(), 0, '수나의 자리를 독립 교체라고 표시하지 않는다');
+  const astraChip = f.seat(ids.suna).locator('[data-zzz-formation-direct="support"][data-formation-focus="pick:support:1311"]');
+  assert.equal(await astraChip.getAttribute('aria-label'), `${atlas.get(ids.suna).name} 대신 ${atlas.get(ids.astra).name} 편성`);
+  await activate(astraChip);
+  await f.expect('guide-1311-1621-1631', [ids.severian, ids.roxy, ids.astra]);
+  await activate(f.seat(ids.astra).locator('[data-zzz-formation-direct="support"][data-formation-focus="pick:support:1491"]'));
+  await f.expect(team.starter, base);
 
   const normaChip = f.seat(ids.roxy).locator('button[data-zzz-formation-direct="stun"][data-formation-focus="pick:stun:1571"]');
   assert.equal(await normaChip.getAttribute('aria-label'), `${atlas.get(ids.roxy).name} 대신 ${atlas.get(ids.norma).name} 편성`);
@@ -114,7 +119,7 @@ async function verifySeverianSlots(page, address, activate, { touch = false, vis
   await f.expect(team.norma, norma);
   assert.equal(new URL(page.url()).searchParams.get('formation'), team.norma);
   await assertCanonicalRoster(f, address, norma, ids.severian);
-  await groupCountAndPreview(f, address, 'stun-support', 6, norma);
+  await groupCountAndPreview(f, address, 'stun-support', 8, norma);
   const rule = f.current.locator('[data-zzz-slot-rule="1571"]');
   assert.equal(await rule.getAttribute('data-zzz-slot-from'), '2');
   assert.equal(await rule.getAttribute('data-zzz-slot-target'), '1');
@@ -186,7 +191,7 @@ async function verifySeverianSlots(page, address, activate, { touch = false, vis
   await f.expect(team.paired, paired);
   assert.equal(new URL(page.url()).searchParams.get('formation'), team.paired);
   await assertCanonicalRoster(f, address, paired, ids.severian);
-  await groupCountAndPreview(f, address, 'stun-support', 6, paired);
+  await groupCountAndPreview(f, address, 'stun-support', 8, paired);
   await checkPortalWidth(page);
   return f;
 }

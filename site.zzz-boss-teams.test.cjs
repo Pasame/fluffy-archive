@@ -247,18 +247,19 @@ test('3.4 범용 편성과 3.3 전투 기록에 서로 다른 출시·출처 기
   const lateRoster = { ...roster, verifiedAt: '2027-01-02T00:00:00+09:00' }
   futureAgent.generalVerifiedAt = lateRoster.verifiedAt
   assert.throws(() => loadRecommendations({ data: futureAgent, roster: lateRoster }), /미출시/)
-  const newlyReleased = { id: '9991', name: '출시 경계 검증', released: '2026-12-03', releaseAt: '2026-12-03T09:00:00+09:00' }
+  const boundaryDay = new Date(timestamp(data.generalVerifiedAt) + 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+  const newlyReleased = { id: '9991', name: '출시 경계 검증', released: boundaryDay, releaseAt: boundaryDay + 'T09:00:00+09:00' }
   const knownAt = { ...roster, agents: [...roster.agents, newlyReleased] }
   const testRelease = structuredClone(data)
   const releaseTeam = { ...testRelease.teams.find(t => t.id === newer), id: 'release-boundary', alternatives: [] }
   releaseTeam.members = releaseTeam.members.map((member, i) => i === 0 ? { ...member, agentId: newlyReleased.id } : member)
   testRelease.teams.push(releaseTeam)
-  testRelease.generalVerifiedAt = '2026-12-03T10:00:00+09:00'
+  testRelease.generalVerifiedAt = boundaryDay + 'T10:00:00+09:00'
   assert.throws(() => loadRecommendations({ data: testRelease, roster: knownAt }), /미출시/, '팀 근거가 더 늦어도 앞선 도감 확인 시각을 넘겨 출시 판단하지 않는다')
-  testRelease.generalVerifiedAt = '2026-12-03T08:59:59+09:00'
-  assert.throws(() => loadRecommendations({ data: testRelease, roster: { ...knownAt, verifiedAt: '2026-12-03T10:00:00+09:00' } }), /미출시/, '도감이 더 늦어도 앞선 팀 근거 시각을 넘겨 출시 판단하지 않는다')
-  testRelease.generalVerifiedAt = '2026-12-03T09:00:00+09:00'
-  assert.ok(loadRecommendations({ data: testRelease, roster: { ...knownAt, verifiedAt: '2026-12-03T10:00:00+09:00' } }).teams.some(t => t.id === releaseTeam.id))
+  testRelease.generalVerifiedAt = boundaryDay + 'T08:59:59+09:00'
+  assert.throws(() => loadRecommendations({ data: testRelease, roster: { ...knownAt, verifiedAt: boundaryDay + 'T10:00:00+09:00' } }), /미출시/, '도감이 더 늦어도 앞선 팀 근거 시각을 넘겨 출시 판단하지 않는다')
+  testRelease.generalVerifiedAt = boundaryDay + 'T09:00:00+09:00'
+  assert.ok(loadRecommendations({ data: testRelease, roster: { ...knownAt, verifiedAt: boundaryDay + 'T10:00:00+09:00' } }).teams.some(t => t.id === releaseTeam.id))
 })
 
 test('개인 추천은 최신 대체를 보존하고 회차 추천은 당시 사용 가능한 대체만 표시한다', () => {

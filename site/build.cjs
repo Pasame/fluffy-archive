@@ -14,7 +14,7 @@ const zzzSkillBook = require('./skill-guides/zzz.json');
 const zzzPotential = require('./zzz-potential.json');
 const { createVisuals } = require('./visual.cjs');
 const { searchParties } = require('./party-browser.cjs');
-const { agentCatalog, agentTeams, agentSourceBoard, catalogAgents } = require('./zzz-agents.cjs');
+const { agentCatalog, agentTeams, catalogAgents } = require('./zzz-agents.cjs');
 const zzzRoster = require('./zzz-agents.json');
 const { loadRecommendations } = require('./zzz-recommendation-data.cjs');
 const { agentRecommendationContent } = require('./zzz-recommendation-views.cjs');
@@ -35,6 +35,7 @@ const games = [
   {
     id: 'hsr',
     name: '붕괴: 스타레일',
+    englishName: 'Honkai: Star Rail',
     short: 'HSR', compact: '붕스',
     subtitle: '별을 잇는 여행',
     color: 'violet',
@@ -43,6 +44,7 @@ const games = [
   {
     id: 'zzz',
     name: '젠레스 존 제로',
+    englishName: 'Zenless Zone Zero',
     short: 'ZZZ', compact: '젠존제',
     subtitle: '뉴에리두의 일상',
     color: 'orange',
@@ -51,6 +53,7 @@ const games = [
   {
     id: 'genshin',
     name: '원신',
+    englishName: 'Genshin Impact',
     short: 'GENSHIN',
     subtitle: '티바트의 모험',
     color: 'blue',
@@ -59,6 +62,7 @@ const games = [
   {
     id: 'nte',
     name: '이환',
+    englishName: 'Neverness to Everness',
     short: 'NTE',
     subtitle: '도시에서 만나는 이상',
     color: 'pink',
@@ -67,6 +71,7 @@ const games = [
   {
     id: 'wuwa',
     name: '명조',
+    englishName: 'Wuthering Waves',
     short: 'WUWA',
     subtitle: '파도를 넘어서는 여정',
     color: 'green',
@@ -75,12 +80,14 @@ const games = [
   {
     id: 'silverpalace',
     name: '실버 팰리스',
-    short: 'Silver Palace', compact: '실팰', catalogLabel: '캐릭터 도감',
+    englishName: 'Silver Palace',
+    compact: '실팰', catalogLabel: '캐릭터 도감',
     subtitle: '실버니아의 탐정 수첩',
     color: 'silver',
     official: 'https://silverpalace.elementagames.com/ko-kr/',
   },
-].map(game => ({ ...game, image: gameImages[game.id].local }));
+].map(game => ({ ...game, image: gameImages[game.id].local,
+  searchNames: [game.name, game.englishName, game.short, game.compact].filter(Boolean) }));
 const SITE_ORIGIN = 'https://pasame.github.io/fluffy-archive/';
 const kinds = {
   character: '캐릭터 육성',
@@ -228,14 +235,14 @@ function buildArchive(root, art) {
       id: 'materials', game: 'all', title: '육성 재료', hubHint: '여러 캐릭터의 돌파 재료 합산',
       summary: '여러 목표의 공통 재료를 모아 보유량과 부족량을 확인합니다.',
       tags: ['파밍', '재료', '돌파', '승급', '특성', '비경', '요일', '무기', '소재', '육성 계산기',
-        ...games.flatMap(item => [item.name, item.short, item.compact].filter(Boolean))],
+        ...games.flatMap(item => item.searchNames)],
       images: ['site/assets/calendar/audit-hz/hsr-travelers-guide.png'], module: 'materials', render: materialsPage,
     },
     {
       id: 'gacha', game: 'all', title: '통합 가챠 계산기', hubHint: '픽업 확정까지 필요한 뽑기',
       summary: '보유 재화와 티켓, 스택으로 픽업 확정까지 필요한 뽑기와 중복 환급을 계산합니다.',
       tags: ['뽑기', '워프', '기원', '튜닝', '천장', '반천', '확천', '픽뚫', '개막', '페이백', '판별 탄환', '추리 탄환',
-        ...games.flatMap(item => [item.name, item.short, item.compact].filter(Boolean))],
+        ...games.flatMap(item => item.searchNames)],
       images: [limitedDraws.image], module: 'limited-draws', render: limitedDrawsPage,
     },
   ].map(tool => ({ game: 'hsr', ...tool, kind: 'tool', href: `tools/${tool.id}/index.html` }));
@@ -326,8 +333,7 @@ function buildArchive(root, art) {
     ]);
     const searchableText = dedupeSearchText([
       doc.title, characterName,
-      game.name,
-      game.short, game.compact,
+      ...(game.searchNames || [game.name]),
       kinds[doc.kind],
       ...(doc.tags || []),
       ...equipmentNames,
@@ -457,6 +463,8 @@ ${toolAssets}  </head>
   function write(relative, html) {
     if (html.includes('data-stat-page=')) guideGoals.set(relative, guideTargets(html));
     const destination = path.join(root, relative);
+    // Tests rebuild immediately after the CLI. Avoid reopening unchanged pages for writing on Windows.
+    if (fs.existsSync(destination) && fs.readFileSync(destination, 'utf8') === html) return;
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, html);
   }
@@ -492,12 +500,14 @@ ${toolAssets}  </head>
     const label = short ? `<span class="code-game-name">${escape(game.name)}</span><span class="code-game-short">${short}</span>` : escape(game.name);
     return `<button type="button" data-code-filter="${game.id}" aria-pressed="${index === 0}" aria-controls="redeem-code-list" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" alt="" width="20" height="20">${label}</button>`;
   }).join('');
-  const codeRows = redeemCodes.codes.map(({ game, code, validFrom, validThrough, redeemUrl, availability }) => {
+  const codeRows = redeemCodes.codes.map(({ game, code, validFrom, validThrough, redeemUrl, availability, deadlineNote }) => {
     const name = games.find(entry => entry.id === game).name;
     const start = validFrom ? Date.parse(validFrom) : undefined;
     if (validFrom && !Number.isFinite(start)) throw new Error('리딤 시작일 확인 · ' + code);
-    let end = '', date = '??/??';
-    let deadline = availability === 'long-running' ? '장기 배포 · 기한 미공개' : '기한 미공개';
+    const permanent = availability === 'permanent';
+    if (permanent && validThrough) throw new Error('상시 코드의 개별 마감일 확인 · ' + code);
+    let end = '', date = permanent ? '영구' : '??/??';
+    let deadline = permanent ? '영구' : '기한 미공개';
     const timed = Boolean(validThrough && validThrough.length > 10);
     if (validThrough?.length === 10) {
       end = Date.parse(validThrough + 'T00:00:00+09:00') + 86400000;
@@ -511,8 +521,9 @@ ${toolAssets}  </head>
     }
     const value = `<code>${escape(code)}</code>`;
     const link = redeemUrl ? `<a class="code-value" href="${escape(redeemUrl)}" aria-label="${escape(name + ' ' + code + ' 공식 교환 페이지')}">${value}</a>` : `<span class="code-value">${value}</span>`;
-    const expiry = timed
-      ? `<details class="code-expiry" name="redeem-expiry" aria-label="교환 기한 ${deadline}"><summary class="code-deadline" title="${deadline}" aria-label="${date} 마감 시각">~${date}</summary><span class="code-expiry-detail">${deadline}</span></details>`
+    if (deadlineNote) deadline = escape(deadline + ' · ' + deadlineNote);
+    const expiry = timed || deadlineNote
+      ? `<details class="code-expiry" name="redeem-expiry" aria-label="교환 기한 ${deadline}"><summary class="code-deadline" title="${deadline}" aria-label="${date} ${timed ? '마감 시각' : '교환 조건'}">~${date}</summary><span class="code-expiry-detail">${deadline}</span></details>`
       : `<span class="code-deadline" title="${deadline}" aria-hidden="true">~${date}</span><span class="sr-only">교환 기한 ${deadline}</span>`;
     return `<li data-game="${escape(game)}"${start == null ? '' : ` data-start="${start}"`} data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button><label class="code-used" title="사용함"><input type="checkbox" data-code-used aria-label="${escape(code)} 사용함"></label></li>`;
   }).join('');
@@ -673,7 +684,7 @@ ${toolAssets}  </head>
           <div class="game-title">
             ${badge(game)}
             <div>
-              <p class="eyebrow">${game.short}</p>
+              <p class="eyebrow" lang="en">${escape(game.englishName)}</p>
               <h1>${game.name}</h1>
             </div>
           </div>
@@ -682,10 +693,9 @@ ${toolAssets}  </head>
           ${registered ? registered.hub(catalogOptions) : hasAgents
             ? agentCatalog({ ...catalogOptions, catalogAssets: zzzAssets, lineups })
             : visual.starRailCatalog(catalogOptions)}
-          <aside class="info-board">${hasAgents ? agentSourceBoard() : `
-            <h2>${isStarRail ? '한국 서버 출시 기준' : '공식 소식'}</h2>${isStarRail ? `
-            <p>${escape(hsrRoster.version)} · <time datetime="${escape(hsrRoster.checked)}">${escape(hsrRoster.checked)}</time></p>` : ''}
-            <a class="text-link" href="${game.official}" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>`}
+          <aside class="info-board">
+            <h2>공식 소식</h2>
+            <a class="text-link" href="${game.official}" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>
           </aside>
         </div>`,
     }));

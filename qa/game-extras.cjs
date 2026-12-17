@@ -340,14 +340,14 @@ async function checkPreviews(page, base, tap) {
   await page.goto(new URL('games/hsr/index.html?view=character', base).href);
   const cards = page.locator('[data-character]:visible');
   const query = page.locator('[data-character-query]');
-  assert.deepEqual((await cards.locator('.character-name').allTextContents()).slice(0, 2), ['반디•끝빛', '실향객']);
+  assert.deepEqual((await cards.locator('.character-name').allTextContents()).slice(0, 3), ['개척자•종말', '반디•끝빛', '실향객']);
   await tap(page.locator('[data-character-path="finality"]'));
-  assert.equal(await cards.count(), 1);
+  assert.deepEqual(await cards.locator('.character-name').allTextContents(), ['개척자•종말', '반디•끝빛']);
   await tap(page.locator('[data-show-upcoming]'));
   assert.equal(await cards.count(), 0);
   await tap(page.locator('[data-show-upcoming]'));
   await tap(page.locator('[data-character-path="finality"]'));
-  for (const [word, name] of [['반디 이격', '반디•끝빛'], ['미샤이격', '실향객']]) {
+  for (const [word, name] of [['반디 이격', '반디•끝빛'], ['미샤이격', '실향객'], ['종척자', '개척자•종말']]) {
     await query.fill(word);
     assert.deepEqual(await cards.locator('.character-name').allTextContents(), [name]);
     await cards.locator('img').evaluateAll(images => Promise.all(images.map(i => i.decode())));
