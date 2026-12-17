@@ -4,6 +4,7 @@ const types = {
   genshin: { weapon: '무기', set: '성유물' },
   wuwa: { weapon: '무기', set: '화음 이펙트', echo: '에코' },
   nte: { weapon: '아크', cartridge: '카트리지' },
+  silverpalace: { weapon: '동기', set: '장비', epiphany: '깨달음', catalyst: '촉매제' },
 };
 const compare = new Intl.Collator('ko', { numeric: true }).compare;
 const fileStem = url => url.split('/').at(-1).replace(/\.[^.]+$/, '');
@@ -14,8 +15,14 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
   const categories = types[game];
   const characters = {};
   const items = new Map();
+  for (const weapon of catalog.unassignedWeapons) {
+    const id = 'weapon-' + weapon.id;
+    items.set(id, { id, kind: 'weapon', name: weapon.name, image: prefix + weapon.image,
+      detail: weapon.rank + ' · ' + weapon.weaponClass, effect: weapon.effect,
+      aliases: new Set([weapon.weaponClass]), matches: new Map() });
+  }
   for (const person of catalog.roster) {
-    if (!person.weapons.length && !person.builds.length) continue;
+    if (!person.weapons.length && !person.builds.length && !person.equipmentGroups.length) continue;
     const { id: character, name, portrait } = person;
     characters[character] = { id: character, name, image: prefix + portrait,
       href: prefix + `games/${game}/characters/${character}/index.html` };
@@ -25,17 +32,26 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
       if (!items.has(id)) items.set(id, { id, kind, name: source.name, image: prefix + source.image, detail,
         aliases: new Set(), matches: new Map() });
       const item = items.get(id);
-      if (source.name !== item.name || item.detail !== detail) throw new Error(`장비 불일치: ${game}/${id}`);
+      if (source.name !== item.name || item.detail !== detail || (game === 'silverpalace' && item.image !== prefix + source.image)) {
+        throw new Error(`장비 불일치: ${game}/${id}`);
+      }
       for (const alias of aliases) if (alias && alias !== item.name) item.aliases.add(alias);
       if (!item.matches.has(character)) item.matches.set(character, { character, recommendations: [], mains: [] });
       const match = item.matches.get(character);
       (main ? match.mains : match.recommendations).push(recommendation);
     }
 
+    const perCharacter = game === 'genshin' || game === 'silverpalace';
     for (const weapon of person.weapons) {
-      const kind = game === 'genshin' ? '' : weapon.kind;
+      const kind = game === 'silverpalace' ? person.classification.path?.label : !perCharacter && weapon.kind;
       add('weapon', weapon.id, weapon, [weapon.rank, kind].filter(Boolean).join(' · '), [kind],
-        { name: game === 'genshin' ? weapon.kind : weapon.name, detail: weapon.refinement, suffix: `?weapon=${weapon.id}#weapons` });
+        { name: perCharacter ? weapon.kind : weapon.name, detail: weapon.refinement, suffix: `?weapon=${weapon.id}#weapons` });
+    }
+    for (const group of person.equipmentGroups) {
+      if (!categories[group.id]) throw new Error(`장비 분류 확인: ${game}/${group.id}`);
+      for (const item of group.items) {
+        add(group.id, item.id, item, '', [], { name: item.name, detail: item.detail, suffix: `#${group.id}-${item.id}` });
+      }
     }
     for (const build of person.builds) {
       const suffix = `?build=${build.id}#equipment`;
@@ -55,7 +71,8 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
           : build.slots.slice(offset, offset + Number(count));
         offset += Number(count);
         if (pieces.length !== Number(count)) throw new Error(`세트 수량 확인: ${game}/${character}/${part}`);
-        const key = game === 'genshin' ? fileStem(pieces[0].image).split('-')[0] : title.replaceAll(' ', '-');
+        const key = game === 'silverpalace' ? build.id :
+          game === 'genshin' ? fileStem(pieces[0].image).split('-')[0] : title.replaceAll(' ', '-');
         add('set', key, { name: title, image: pieces[0].image }, '',
           game === 'wuwa' ? [part, build.echoPattern] : [part, ...pieces.map(piece => piece.name)],
           { name: label, detail: game === 'wuwa' ? `${count}세트 · 메인 ${build.slots[0].name}` : '', suffix });
@@ -75,7 +92,9 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
 }
 
 function registeredEquipmentTools(games, catalogs) {
-  return games.filter(g => types[g.id] && catalogs.get(g.id)?.roster.some(row => row.builds.length || row.weapons.length)).map(game => {
+  const hasEquipment = catalog => catalog?.unassignedWeapons.length ||
+    catalog?.roster.some(row => row.builds.length || row.weapons.length || row.equipmentGroups.length);
+  return games.filter(g => types[g.id] && hasEquipment(catalogs.get(g.id))).map(game => {
     const tags = Object.values(types[game.id]);
     const summary = tags.join('·') + ' → 추천 캐릭터';
     return { id: game.id + '-equipment', game: game.id, title: game.name + ' 장비 역검색', hubHint: tags.join('·'),

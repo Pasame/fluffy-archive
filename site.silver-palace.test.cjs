@@ -74,6 +74,71 @@ test('실버 팰리스 초상·공명·동기는 모두 원본이 기록된 로�
   assert.equal(catalog.characters.find(c => c.id === 'cordelia').rarity, 'four');
 });
 
+test('실팰 캐릭터별 동기와 4부위 세팅, 깨달음·촉매제, 수법·천성을 원본 이미지와 대조한다', () => {
+  const art = new Map(manifest.assets.map(a => [a.path, a.name]));
+  const motives = new Map();
+  const sets = new Map();
+  for (const c of catalog.characters) {
+    const preview = c.releaseStatus === 'upcoming';
+    if (!preview) assert.ok(c.weapons.length >= 2 && c.builds.length >= 1, c.name);
+    for (const w of c.weapons || []) {
+      assert.equal(art.get(w.image), w.name);
+      assert.match(w.rank, /^[345]성$/);
+      const identity = [c.path, w.name, w.rank, w.image, w.ownerId];
+      if (motives.has(w.id)) assert.deepEqual(motives.get(w.id), identity, w.name);
+      motives.set(w.id, identity);
+      if (w.kind === '전용') assert.equal(w.ownerId, c.id, w.name);
+      if (w.ownerId) assert.equal(catalog.characters.find(p => p.id === w.ownerId).path, c.path);
+    }
+    for (const b of c.builds || []) {
+      assert.match(b.name, / 4세트$/);
+      assert.deepEqual(b.slots.map(s => s.id), ['head', 'neck', 'secondary', 'accessory']);
+      assert.equal(new Set(b.slots.map(s => s.image)).size, 4);
+      for (const s of b.slots) {
+        assert.equal(art.get(s.image), s.name);
+        assert.equal(s.mainStat.split('\n').length, 2, s.name);
+      }
+      if (sets.has(b.id)) assert.deepEqual(sets.get(b.id), b.slots);
+      sets.set(b.id, b.slots);
+    }
+    if (preview && !c.skills) continue;
+    assert.deepEqual(c.equipmentGroups.map(g => g.id), ['epiphany', 'catalyst']);
+    for (const g of c.equipmentGroups) for (const row of g.items) assert.ok(art.has(row.image) && row.detail);
+    assert.deepEqual(c.skills.skills.map(s => s.tier), [1, 2, 3, 4]);
+    const icons = new Set(c.skills.skills.map(s => s.icon));
+    assert.equal(icons.size, 4);
+    for (const icon of icons) assert.ok(art.has(catalog.icons[icon].path), icon);
+    for (const { steps } of c.skills.flows) assert.ok(steps.length && steps.every(s => icons.has(s.icon)), c.name);
+    assert.deepEqual(c.upgrades.map(step => step.label), [1, 2, 3, 4, 5, 6].map(n => n + '단계'));
+    for (const step of c.upgrades) if (step.recommended) assert.ok(step.sources.length >= 2, c.name);
+  }
+  for (const w of catalog.unassignedWeapons) {
+    assert.ok(!motives.has(w.id) && w.effect && w.sources.length, w.name);
+    assert.equal(art.get(w.image), w.name);
+    motives.set(w.id, [w.path, w.name, w.rank, w.image]);
+  }
+  assert.ok(motives.size >= 71 && sets.size >= 16);
+  assert.equal(new Set([...motives.values()].map(v => v[3])).size, motives.size);
+  const allGroups = catalog.characters.flatMap(c => c.equipmentGroups || []);
+  for (const [id, count] of [['epiphany', 29], ['catalyst', 21]]) {
+    const ids = new Set(allGroups.filter(g => g.id === id).flatMap(g => g.items.map(item => item.id)));
+    assert.ok(ids.size >= count, id);
+  }
+  assert.equal(motives.get('cinderella')[1], '돌 속의 흐르는 불 수수께끼');
+  assert.equal(motives.get('cinderella-mystery')[0], 'guardian');
+});
+
+test('실팰 최신순은 가장 최근 출시일의 한정을 미출시와 같은 날 출시된 상시보다 먼저 보여 준다', () => {
+  const page = fs.readFileSync(path.join(__dirname, 'games/silverpalace/index.html'), 'utf8');
+  const ids = [...page.matchAll(/data-registered-character="([^"]+)"/g)].map(m => m[1]);
+  const released = catalog.characters.filter(c => c.releaseStatus === 'released');
+  const latest = released.map(c => c.released).sort().at(-1);
+  const limited = released.filter(c => c.limited && c.released === latest);
+  assert.equal(catalog.characters.find(c => c.id === 'cinderella').limited, true);
+  assert.deepEqual(ids.slice(0, limited.length).sort(), limited.map(c => c.id).sort());
+  assert.equal(page.split('data-latest-limited').length - 1, limited.length);
+});
+
 test('서버 시각·교체일만 알려진 일정은 임의의 한국 시각으로 마감 알림을 만들지 않는다', () => {
   const now = Date.parse('2027-01-03T12:00:00+09:00');
   const event = { id: 'server', type: 'gacha', game: 'silverpalace', version: '1.0',

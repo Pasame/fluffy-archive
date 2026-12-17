@@ -134,6 +134,8 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 초상·장비·스킬 등 새 그림은 `site/assets/<게임ID>/`에 보관하고 [게임별 이미지 기록](site/catalog-assets)에 원문과 해시를 남깁니다. `?weapon=<ID>#weapons`와 `?build=<ID>#equipment`는 장비 검색 결과, `?formation=<ID>`는 같은 편성의 동료 페이지에 사용합니다. 실제 섹션이 없는 예고 캐릭터에는 연결하지 않습니다.
 
+실팰의 [장비 역검색](site/registered-equipment.cjs)은 동기·4세트와 세팅에 독립적인 `#epiphany-<ID>`, `#catalyst-<ID>`를 색인합니다. [등록 규칙](docs/character-guides.md#실버-팰리스-동기장비)에 따라 도감과 이미지 원본을 바꾸고 빌드 후 `node --test site.silver-palace.test.cjs site.game-extras.test.cjs site.registered-catalog.test.cjs`를 실행합니다. `node qa/guide-tools.cjs`는 최신순 복원, 신데렐라 동기·장비 선택, 동명의 깨달음 이동을 확인합니다.
+
 [fixture](qa/fixtures/catalog/fixture.cjs)는 명조 ID로 가상 데이터와 로컬 그림을 임시 루트에만 등록합니다. `node --test site.registered-catalog.test.cjs`는 검색·목록·상세·편성의 정적 출력과 잘못된 등록 거부를 검사합니다. 공개 자료나 운영 도감 데이터에 fixture를 넣지 않습니다.
 
 `node qa/registered-catalog.cjs`는 임시 도감 왕복과 함께 운영 도감의 검색·모바일 장비 선택·편성 동료 이동 및 복귀를 확인합니다. 실제 명단만 검사할 때는 `node qa/catalog-rosters.cjs`를 실행합니다. 공개본 검사는 `node qa/catalog-rosters.cjs https://pasame.github.io/fluffy-archive/`로 실행합니다. 320·390·1280px에서 밝은 테마와 어두운 테마를 나누어 확인합니다.

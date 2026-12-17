@@ -40,6 +40,14 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
       await visit('games/silverpalace/index.html');
       const tiles = page.locator('[data-registered-character]');
       assert.ok(await tiles.count() >= 22);
+      const featured = tiles.and(page.locator('[data-latest-limited]'));
+      if (await featured.count()) {
+        const first = await featured.first().getAttribute('data-registered-character');
+        assert.equal(await tiles.first().getAttribute('data-registered-character'), first);
+        await page.locator('[data-character-sort]').selectOption('name-asc');
+        await page.locator('[data-character-sort]').selectOption('release-desc');
+        assert.equal(await tiles.first().getAttribute('data-registered-character'), first);
+      }
       await check('silver-catalog');
       const search = page.locator('#silverpalace-character-query');
       await search.fill('ㅅㄷㄹㄹ');
@@ -50,12 +58,32 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
       await page.waitForURL('**/silverpalace/characters/cinderella/**');
       assert.match(await page.locator('.element-tip').innerText(), /연소 공명/);
       assert.equal(await page.locator('.stat-compare').count(), 0);
+      assert.match(await page.locator('#weapons .weapon-panel:visible').innerText(), /돌 속의 흐르는 불 수수께끼/);
       await check('silver-detail');
+      await activate(page.locator('[data-choice-id="burned-to-cinders"]'));
+      assert.match(await page.locator('#weapons .weapon-panel:visible').innerText(), /잿더미 신데렐라 수수께끼/);
+      await activate(page.locator('[data-build-choice="queens-divine-right"]'));
+      const gear = page.locator('#equipment [data-build-panel]:visible');
+      assert.equal(await gear.locator('[data-registered-slot] img').count(), 4);
+      assert.match(await gear.innerText(), /치명타 확률 50% 초과/);
+      assert.ok(await page.locator('#epiphany-cinderella').isVisible());
+      assert.equal(await page.locator('#upgrades .eidolon-number').count(), 6);
+      assert.equal(await page.locator('#operations .skill-priority img').count(), 4);
+      await check('silver-loadout');
       await activate(page.locator('[data-catalog-return]'));
       await page.waitForURL(url => url.pathname.endsWith('silverpalace/index.html'));
       await page.waitForFunction(() => document.activeElement?.dataset.registeredCharacter === 'cinderella');
       assert.equal(await search.inputValue(), 'ㅅㄷㄹㄹ');
       await activate(page.locator('[data-view=tool]'));
+      const hub = page.url();
+      await activate(page.locator('[data-hub-tool="silverpalace-equipment"]'));
+      await page.waitForURL('**/tools/silverpalace-equipment/**');
+      await page.locator('[data-equipment-query]').fill('신데렐라');
+      await activate(page.locator('[data-equipment-item="epiphany-cinderella"]'));
+      await activate(page.locator('[data-equipment-character="cinderella"] .equipment-character'));
+      await page.waitForURL(url => url.hash === '#epiphany-cinderella');
+      assert.ok(await page.locator('#epiphany-cinderella:target').isVisible());
+      await page.goto(hub);
       await activate(page.locator('#catalog-tool a[href*="gacha/index.html?game=silverpalace"]'));
       await page.waitForURL('**/tools/gacha/**');
       const tool = page.locator('[data-draw-planner]');
@@ -169,7 +197,7 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
         await check(game + '-stat-compare');
       }
       assert.deepEqual(problems, []);
-      console.log(`PASS ${width}px ${colorScheme} · 실버 팰리스 도감·초성·복귀·개막 계산, 5게임 스탯 비교·세팅·각주`);
+      console.log(`PASS ${width}px ${colorScheme} · 실팰 정렬·동기·장비·역검색·복귀·개막 계산, 5게임 스탯 비교·세팅·각주`);
     } finally { await context.close(); }
   }
 }

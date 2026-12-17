@@ -57,7 +57,7 @@ for (const doc of docs) {
 }
 console.log('PASS archive content has unique IDs, valid related documents and six games');
 
-const equipmentGames = ['hsr', 'zzz', 'genshin', 'wuwa', 'nte'];
+const equipmentGames = ['hsr', 'zzz', 'genshin', 'wuwa', 'nte', 'silverpalace'];
 const finderPages = games.map(({id}) => `tools/${id}-parties/index.html`);
 const archiveToolPages = [...finderPages, 'tools/hsr-teams/index.html', ...equipmentGames.map(id => `tools/${id}-equipment/index.html`)];
 const registeredPages = [...registered.values()].flatMap(catalog => catalog.profiles.map(page => page.path));
@@ -769,7 +769,7 @@ for (const {id: game} of games) expectedSearchImages.set(`tools/${game}-parties/
 expectedSearchImages.set('tools/aha/index.html', [assets.characters['1511'].path]);
 expectedSearchImages.set('tools/hsr-equipment/index.html', [assets.relicSets['308'].pieces.sphere]);
 expectedSearchImages.set('tools/zzz-equipment/index.html', [require('./site/zzz-catalog-assets.json').engines['13004'].path]);
-for (const game of ['genshin', 'wuwa', 'nte']) expectedSearchImages.set(`tools/${game}-equipment/index.html`, [gameImages[game].local]);
+for (const game of ['genshin', 'wuwa', 'nte', 'silverpalace']) expectedSearchImages.set(`tools/${game}-equipment/index.html`, [gameImages[game].local]);
 expectedSearchImages.set('tools/hsr-teams/index.html', ['1204', '1213'].map(id => assets.characters[id].path));
 for (const game of ['zzz', 'genshin', 'wuwa', 'nte', 'silverpalace']) {
   expectedSearchImages.set('games/' + game + '/index.html?view=party', [gameImages[game].local]);

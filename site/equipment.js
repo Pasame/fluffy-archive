@@ -96,7 +96,8 @@
     title.textContent = item?.name || resultLabel;
     back.hidden = !item;
     get('result-count').textContent = item
-      ? [categories[item.kind], item.detail, item.matches.length ? `${resultLabel} ${item.matches.length}명` : '확인된 추천 없음'].filter(Boolean).join(' · ')
+      ? [categories[item.kind], item.detail, item.matches.length ? `${resultLabel} ${item.matches.length}명` : '확인된 추천 없음',
+        item.effect].filter(Boolean).join(' · ')
       : '장비를 선택해 주세요.';
     list.replaceChildren(...(item?.matches.map(match => resultCard(item, match)) || []));
   }
