@@ -31,8 +31,7 @@ test('여섯 자료실은 같은 세 탭과 도구 순서를 쓰고 게임별 �
     assert.equal(nav.includes('data-view="guide"'), id !== 'hsr');
     assert.ok(!nav.includes('tools/'), '도구는 한 탭에서 선택');
     const cards = [...html.matchAll(/<a class="catalog-tool" href="\.\.\/\.\.\/([^"]+)" data-hub-tool="([^"]+)"[^>]*>([\s\S]+?)<\/a>/g)];
-    assert.deepEqual(cards.map(m => m[2]), ['gacha',
-      ...(id === 'silverpalace' ? [] : [id + '-equipment']), id + '-parties', 'materials',
+    assert.deepEqual(cards.map(m => m[2]), ['gacha', id + '-equipment', id + '-parties', 'materials',
       ...(id === 'hsr' ? ['aha', 'hsr-teams'] : id === 'zzz' ? ['zzz-rooms'] : [])], id);
     assert.equal(cards[0][1], 'tools/gacha/index.html?game=' + id);
     assert.ok(cards[0][3].includes(rules[id].ticketIcon || require('./site/silver-palace.json').image));
@@ -42,7 +41,7 @@ test('여섯 자료실은 같은 세 탭과 도구 순서를 쓰고 게임별 �
       for (const [, image] of body.matchAll(/src="\.\.\/\.\.\/([^"]+)"/g)) assert.ok(fs.existsSync(image), image);
     }
     if (id === 'silverpalace') {
-      assert.doesNotMatch(html, /data-gear-tool/);
+      assert.match(html, /data-hub-tool="silverpalace-equipment"/);
       assert.match(html, /data-squad-explorer="4"/);
       assert.match(html, /data-resonance-guide/);
       const data = require('./site/game-catalogs/silverpalace.json');
@@ -53,17 +52,24 @@ test('여섯 자료실은 같은 세 탭과 도구 순서를 쓰고 게임별 �
   }
 });
 
-test('세 게임 장비 역검색에서 정확한 캐릭터·세팅으로 이동하고 중복 추천을 만들지 않는다', () => {
-  for (const game of ['genshin', 'wuwa', 'nte']) {
+test('공통 도감 장비 역검색에서 정확한 캐릭터·세팅으로 이동하고 중복 추천을 만들지 않는다', () => {
+  for (const game of ['genshin', 'wuwa', 'nte', 'silverpalace']) {
     const page = read(`tools/${game}-equipment/index.html`);
     const { categories, items, characters } = JSON.parse(page.match(/data-equipment-data>(.+?)<\/script>/)[1]);
-    const people = new Map(catalogs.get(game).roster.filter(p => p.builds.length).map(p => [p.id, p]));
+    const { roster, unassignedWeapons } = catalogs.get(game);
+    const people = new Map(roster.filter(p => p.builds.length || p.weapons.length || p.equipmentGroups.length).map(p => [p.id, p]));
     assert.deepEqual(Object.keys(characters).sort(), [...people.keys()].sort());
     assert.equal(new Set(items.map(item => item.id)).size, items.length);
     assert.equal(page.split('data-equipment-item=').length - 1, items.length);
     const all = new Set();
     for (const item of items) {
-      assert.ok(categories[item.kind] && item.matches.length && fs.existsSync(item.image.slice(6)), item.name);
+      assert.ok(categories[item.kind] && fs.existsSync(item.image.slice(6)), item.name);
+      if (!item.matches.length) {
+        const source = unassignedWeapons.find(w => 'weapon-' + w.id === item.id);
+        assert.ok(source && source.effect && source.sources.length, item.id);
+        assert.deepEqual([item.kind, item.name, item.image, item.effect], ['weapon', source.name, '../../' + source.image, source.effect]);
+        continue;
+      }
       assert.equal(new Set(item.matches.map(row => row.character)).size, item.matches.length);
       let sub = false;
       for (const { character: id, recommendations } of item.matches) {
@@ -78,6 +84,16 @@ test('세 게임 장비 역검색에서 정확한 캐릭터·세팅으로 이동
         }
         for (const { suffix, name, detail } of recommendations) {
           assert.ok(name);
+          if (item.kind === 'epiphany' || item.kind === 'catalyst') {
+            const group = p.equipmentGroups.find(g => g.id === item.kind);
+            const found = group.items.find(row => suffix === '#' + group.id + '-' + row.id);
+            assert.ok(found, id + suffix);
+            assert.deepEqual([name, item.name, item.image, detail], [found.name, found.name, '../../' + found.image, found.detail]);
+            const html = read(`games/${game}/characters/${id}/index.html`);
+            assert.equal(html.split(`id="${suffix.slice(1)}"`).length, 2, id + suffix);
+            all.add(id + suffix);
+            continue;
+          }
           const [, param, choice, section] = suffix.match(/^\?(weapon|build)=([a-z0-9-]+)#(weapons|equipment)$/);
           const row = p[param + 's'].find(data => data.id === choice);
           assert.ok(row, id + suffix);
@@ -101,9 +117,13 @@ test('세 게임 장비 역검색에서 정확한 캐릭터·세팅으로 이동
         }
       }
     }
+    assert.equal(items.filter(item => !item.matches.length).length, unassignedWeapons.length);
     for (const p of people.values()) {
       for (const weapon of p.weapons) assert.ok(all.has(`${p.id}?weapon=${weapon.id}#weapons`));
       for (const build of p.builds) assert.ok(all.has(`${p.id}?build=${build.id}#equipment`));
+      for (const group of p.equipmentGroups) {
+        for (const item of group.items) assert.ok(all.has(`${p.id}#${group.id}-${item.id}`));
+      }
     }
   }
 });

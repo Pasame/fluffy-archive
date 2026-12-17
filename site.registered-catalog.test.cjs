@@ -15,10 +15,10 @@ function tempRoot(t) {
   return root;
 }
 
-test('원신·이환·명조는 분류별 원본과 대조한 아이콘을 카드와 필터에 함께 쓴다', () => {
+test('원신·이환·명조·실팰은 분류별 원본과 대조한 아이콘을 카드와 필터에 함께 쓴다', () => {
   const manifest = require('./site/catalog-facet-assets.json');
   const hashes = new Set();
-  for (const id of ['genshin', 'nte', 'wuwa']) {
+  for (const id of ['genshin', 'nte', 'wuwa', 'silverpalace']) {
     const { facets } = require(`./site/game-catalogs/${id}.json`);
     const { icons } = manifest.games[id];
     const page = fs.readFileSync(path.join(__dirname, 'games', id, 'index.html'), 'utf8');
@@ -183,6 +183,26 @@ test('날짜와 분류가 미공개인 공식 캐릭터를 예고 카드·검색
   preview.released = '2027-02-30';
   installFixture(root, data);
   assert.throws(() => loadRegisteredCatalogs(root, games), /YYYY-MM-DD/);
+});
+
+test('같은 날의 한정 정렬은 다음 실제 출시일까지 유지하고 장비 중복 등록은 거부한다', t => {
+  const root = tempRoot(t);
+  const data = makeCatalog();
+  const [lead, limited, newcomer] = data.characters;
+  limited.released = lead.released;
+  limited.limited = true;
+  newcomer.released = '2030-01-01';
+  const read = () => {
+    installFixture(root, data);
+    return loadRegisteredCatalogs(root, games).get('wuwa').hub({ prefix: '', escape, guideCards: [] });
+  };
+  const ids = html => [...html.matchAll(/data-registered-character="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids(read()), [newcomer.id, limited.id, lead.id]);
+  newcomer.released = '2020-01-01';
+  assert.deepEqual(ids(read()), [limited.id, lead.id, newcomer.id]);
+  const weapon = lead.weapons[0];
+  data.unassignedWeapons = [{ ...weapon, path: lead.path, effect: weapon.reason }];
+  assert.throws(read, /추천이 있는 무기/);
 });
 
 test('가상 등록 3인에 게임별 분류·검색 항목과 동일 6섹션의 상세를 만든다', t => {

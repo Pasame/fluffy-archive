@@ -133,11 +133,11 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
     <ol>${notes.map(({ ref, note, text, label }) => `<li id="${note}" tabindex="-1"><strong>${escape(label)}</strong> ${escape(text)} <a href="#${ref}" aria-label="${escape(label)} 스탯으로 돌아가기">↑</a></li>`).join('')}</ol></details>` : ''}`;
 }
 
-function profileEquipmentSlot({ slotLabel, labelContext = '', image, mainStat, attrs = '', mainStatAttrs = '' }, escape) {
+function profileEquipmentSlot({ slotLabel, labelContext = '', image, mainStat, statLabel = '주옵션', attrs = '', mainStatAttrs = '' }, escape) {
   return `<li${attrs ? ` ${attrs}` : ''}>
     <span class="profile-gear-slot-label">${escape(slotLabel)}${labelContext ? `<span class="sr-only"> ${escape(labelContext)}</span>` : ''}</span>
     ${image || '<span class="profile-gear-no-image" aria-hidden="true"></span>'}
-    <span class="profile-gear-stat-label">주옵션</span>
+    <span class="profile-gear-stat-label">${escape(statLabel)}</span>
     <strong${mainStatAttrs ? ` ${mainStatAttrs}` : ''}>${escape(mainStat || '—')}</strong>
   </li>`;
 }

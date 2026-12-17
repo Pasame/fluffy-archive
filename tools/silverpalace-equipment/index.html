@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>실버 팰리스 장비 역검색 · Fluffy Archive</title>
+    <meta name="description" content="동기·장비·깨달음·촉매제 → 추천 캐릭터">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="실버 팰리스 장비 역검색 · Fluffy Archive">
+    <meta property="og:description" content="동기·장비·깨달음·촉매제 → 추천 캐릭터">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/tools/silverpalace-equipment/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/game-icon.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="실버 팰리스 장비 역검색 · Fluffy Archive">
+    <meta name="twitter:description" content="동기·장비·깨달음·촉매제 → 추천 캐릭터">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/game-icon.png">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../" data-catalog-game="silverpalace">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
+    if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
+    if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
+    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref } = transfer;
+      source = { href, key, kind, atlasHref };
+      // A fresh party-list click should land below the lineup choices. At pageshow
+      // the deferred selectors have replaced any static default team.
+      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+        // The initial #section scroll may still be animating when images
+        // finish loading. A queued frame can move the new heading offscreen.
+        const style = document.documentElement.style;
+        const previousScroll = style.scrollBehavior;
+        if (here.hash) style.scrollBehavior = 'auto';
+        window.addEventListener('pageshow', () => {
+          if (here.hash) style.scrollBehavior = previousScroll;
+          if (document.activeElement !== document.body && !document.activeElement?.matches(':target')) return;
+          const team = [...document.querySelectorAll(teamScopeSelector)].find(visible);
+          const title = team?.querySelector('h1, h2, h3, h4');
+          if (!title) return;
+          // On short screens the Star Rail lead and summary can push the
+          // second row out of view. Keep the roster heading with the faces.
+          const last = team.querySelector('.roster-slot:last-child [data-member-preview]:not([hidden]) strong');
+          const fits = !last || last.getBoundingClientRect().bottom - title.getBoundingClientRect().top < innerHeight - 32;
+          const heading = fits ? title : team.querySelector('.section-heading h2') || title;
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }, { once: true });
+      }
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과로'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
+      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        if (route(atlas)?.game === game && section(atlas) === 'catalog') {
+          const view = atlas.searchParams.get('view');
+          const key = ['party', 'guide', 'tool'].includes(view) ? view : 'agents';
+          const tab = document.querySelector('a[data-zzz-catalog-tab="' + key + '"]');
+          if (tab) tab.href = atlas.href;
+        }
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
+    const sharedTool = (current === 'catalog' && next === 'draws' ||
+      ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
+    if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
+    if (target) {
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=b9f9a1bb89d4">
+
+    <script src="../../site/app.js?v=73b9c5a014f8" defer></script>
+    <link rel="stylesheet" href="../../site/equipment.css?v=b92deb494a2c">
+    <script src="../../site/equipment.js?v=8347675531b9" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games">게임</a>
+          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div class="equipment-page" data-equipment-tool>
+    <header class="page-heading">
+      <a class="back-link" data-catalog-return href="../../games/silverpalace/index.html">← 실버 팰리스 자료실</a>
+      <h1>장비 역검색</h1>
+      <p>동기·장비·깨달음·촉매제 → 추천 캐릭터</p>
+    </header>
+    <div class="equipment-layout">
+      <section class="equipment-picker" aria-labelledby="equipment-picker-title">
+        <h2 id="equipment-picker-title">장비 선택</h2>
+        <form class="search-box" role="search" data-equipment-search>
+          <label class="sr-only" for="equipment-query">장비 이름 또는 별칭</label>
+          <input type="search" id="equipment-query" name="q" data-equipment-query placeholder="장비 이름 또는 별칭" maxlength="80" autocomplete="off">
+          <button type="submit">검색</button>
+        </form>
+        <div class="filter-chips" role="group" aria-label="장비 분류"><button type="button" data-equipment-filter="weapon" aria-pressed="false">동기</button><button type="button" data-equipment-filter="set" aria-pressed="false">장비</button><button type="button" data-equipment-filter="epiphany" aria-pressed="false">깨달음</button><button type="button" data-equipment-filter="catalyst" aria-pressed="false">촉매제</button></div>
+        <div class="equipment-picker-meta">
+          <p role="status" data-equipment-count>장비 137개</p>
+          <button type="button" data-equipment-reset hidden>조건 지우기</button>
+        </div>
+        <p class="equipment-empty" data-equipment-empty hidden>장비를 찾지 못했어요. 이름을 짧게 입력하거나 분류를 바꿔 보세요.</p>
+        <ul class="equipment-options" data-equipment-options>
+    <li><button type="button" data-equipment-item="weapon-sealed-fortune" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12032003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>거액의 수수께끼<small>동기 · 3성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-doppelganger" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12051001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>거울 속 너와 나의 수수께끼<small>동기 · 5성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-duplicity" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12046001.png" width="44" height="44" alt="" loading="lazy">
+      <span>거짓된 진심의 수수께끼<small>동기 · 4성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-soft-songs" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12034002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>고운 노래의 수수께끼<small>동기 · 3성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-unsung-merit" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12031003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>공훈의 수수께끼<small>동기 · 3성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-furious-speed" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12033002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>광속의 수수께끼<small>동기 · 3성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-mechanical-creations" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12043002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>기계 피조물 수수께끼<small>동기 · 4성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-chivalry" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12052001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>기사도 수수께끼<small>동기 · 5성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-hatching-fledgling" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12041010.webp" width="44" height="44" alt="" loading="lazy">
+      <span>껍질을 깨는 아기 새 수수께끼<small>동기 · 4성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-would-be-adults" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12045002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>꼬마 어른 수수께끼<small>동기 · 4성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-bullet" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12035001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>납탄의 수수께끼<small>동기 · 3성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-scaled-sojourner" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12043005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>낯선 비늘 수수께끼<small>동기 · 4성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-richness" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12032001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>농후함의 수수께끼<small>동기 · 3성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-cinderella" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12053001.png" width="44" height="44" alt="" loading="lazy">
+      <span>돌 속의 흐르는 불 수수께끼<small>동기 · 5성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-coin" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12031001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>동전의 수수께끼<small>동기 · 3성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-resurrection" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>되살아난 시체의 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-wild-trio" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>들개 팸 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-hunted-hunter" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12041009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>몰이사냥꾼의 수수께끼<small>동기 · 4성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-snow-white" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12055003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>백설공주 수수께끼<small>동기 · 5성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-prosperity" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12044001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>번성하는 빛 수수께끼<small>동기 · 4성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-treasure-casket" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12036003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>보물함 수수께끼<small>동기 · 3성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-undying-flesh" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12043003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>불멸의 육신 수수께끼<small>동기 · 4성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-tailbreak" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12033003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>브로큰테일 수수께끼<small>동기 · 3성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-bellowing" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12031002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>비명의 수수께끼<small>동기 · 3성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-shadowed-cult" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12034003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>비밀 교단 수수께끼<small>동기 · 3성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-empty-armour" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12045004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>빈 갑옷 수수께끼<small>동기 · 4성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-little-red-riding-hood" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12053002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>빨간 모자 수수께끼<small>동기 · 5성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-mind-palace" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12045005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사고의 전당 수수께끼<small>동기 · 4성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-hunting-eye" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12046008.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사냥꾼의 눈 수수께끼<small>동기 · 4성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-love-and-death" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12055002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사랑과 죽음 수수께끼<small>동기 · 5성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-office" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12043001.png" width="44" height="44" alt="" loading="lazy">
+      <span>사무실 수수께끼<small>동기 · 4성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-adolescence" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12044002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사춘기 수수께끼<small>동기 · 4성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-ivory-tower" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12045001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>상아탑 수수께끼<small>동기 · 4성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-entwined-fates" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042006.webp" width="44" height="44" alt="" loading="lazy">
+      <span>생사 공존의 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-protection" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12034001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>수호의 수수께끼<small>동기 · 3성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-withering-violets" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12041008.webp" width="44" height="44" alt="" loading="lazy">
+      <span>시든 팬지 수수께끼<small>동기 · 4성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-cinderella-mystery" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12052002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>신데렐라 수수께끼<small>동기 · 5성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-rite-of-awakening" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12044006.webp" width="44" height="44" alt="" loading="lazy">
+      <span>신생 축제 수수께끼<small>동기 · 4성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-heart-rate" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042001.png" width="44" height="44" alt="" loading="lazy">
+      <span>심박수의 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-soulless" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12046005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>영혼 없는 자의 수수께끼<small>동기 · 4성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-remembered-figure" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042008.webp" width="44" height="44" alt="" loading="lazy">
+      <span>옛 그림자의 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-bygone-saint" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12044003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>옛 성인의 수수께끼<small>동기 · 4성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-unrecognised-gear" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12053003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>은밀한 수레바퀴 수수께끼<small>동기 · 5성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-stolen-silver" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12041005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>은화 도난 수수께끼<small>동기 · 4성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-aberrant" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12033001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>이단자의 수수께끼<small>동기 · 3성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-evermore" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12045007.webp" width="44" height="44" alt="" loading="lazy">
+      <span>이터널호의 수수께끼<small>동기 · 4성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-little-mermaid" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12054001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>인어공주 수수께끼<small>동기 · 5성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-toiling-bees" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12043004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>일하는 벌 떼의 수수께끼<small>동기 · 4성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-clever-tricks" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12046004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>잔머리 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-sleeping-beauty" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12056002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>잠자는 숲속의 공주 수수께끼<small>동기 · 5성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-burned-to-cinders" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12044008.webp" width="44" height="44" alt="" loading="lazy">
+      <span>잿더미 신데렐라 수수께끼<small>동기 · 4성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-conjuring" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>죽은 자의 강령 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-buried-coffin" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12043007.webp" width="44" height="44" alt="" loading="lazy">
+      <span>지하 관의 수수께끼<small>동기 · 4성 · 아웃로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-ordinance" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12051002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>질서와 형벌의 수수께끼<small>동기 · 5성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-pincers" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12032002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>집게발의 수수께끼<small>동기 · 3성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-fine-stitches" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12045003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>촘촘한 바늘땀 수수께끼<small>동기 · 4성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-primordial-mother" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12043006.webp" width="44" height="44" alt="" loading="lazy">
+      <span>최초의 성모 수수께끼<small>동기 · 4성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-festival-drinks" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12046003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>축제의 시원한 음료 수수께끼<small>동기 · 4성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-silent-rain" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>침묵의 비 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-blade-wind" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12035002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>칼바람의 수수께끼<small>동기 · 3성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-inquiry" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12041001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>탐구의 수수께끼<small>동기 · 4성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-wingbeats-among-towers" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12044005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>탑 사이 날갯짓의 수수께끼<small>동기 · 4성 · 빅팀</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-lucidity" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12041002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>통찰의 수수께끼<small>동기 · 4성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-cannon-fire" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12035003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>포성의 수수께끼<small>동기 · 3성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-rich-fragrance" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12036002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>풍성한 향의 수수께끼<small>동기 · 3성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-flashbulb" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12046002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>플래시의 수수께끼<small>동기 · 4성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-red-rose" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12055001.png" width="44" height="44" alt="" loading="lazy">
+      <span>피의 세례 수수께끼<small>동기 · 5성 · 세이비어</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-peter-pan" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12051003.webp" width="44" height="44" alt="" loading="lazy">
+      <span>피터팬 수수께끼<small>동기 · 5성 · 히어로</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-cynthia" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12056001.png" width="44" height="44" alt="" loading="lazy">
+      <span>한낮의 꿈 수수께끼<small>동기 · 5성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-formalism" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12042002.webp" width="44" height="44" alt="" loading="lazy">
+      <span>형식주의 수수께끼<small>동기 · 4성 · 가디언</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="weapon-fatuity" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/12036001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>혼란의 수수께끼<small>동기 · 3성 · 윗니스</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-city-grime-alliance" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/16.webp" width="44" height="44" alt="" loading="lazy">
+      <span>거리의 진흙 연맹<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-flora-and-fate" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/14.webp" width="44" height="44" alt="" loading="lazy">
+      <span>꽃들과 운명<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-cogs-of-the-city" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/6.webp" width="44" height="44" alt="" loading="lazy">
+      <span>도시의 나사<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-centuries-of-wisdom" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/9.webp" width="44" height="44" alt="" loading="lazy">
+      <span>백년의 지식<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-to-serve-and-protect" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/2.webp" width="44" height="44" alt="" loading="lazy">
+      <span>봉사와 보호<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-embers-and-flame" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/13.webp" width="44" height="44" alt="" loading="lazy">
+      <span>불꽃과 재<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-the-hunter-and-the-hunted" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/11.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사냥과 사냥감<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-illusion-of-life" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/7.webp" width="44" height="44" alt="" loading="lazy">
+      <span>생명 시뮬라크르<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-retainers-code" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/3.webp" width="44" height="44" alt="" loading="lazy">
+      <span>시종의 규범<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-the-pre-argent-light" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/4.webp" width="44" height="44" alt="" loading="lazy">
+      <span>실버 스트림 이전의 빛<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-hey-jack" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/10.webp" width="44" height="44" alt="" loading="lazy">
+      <span>안녕, 다이아 잭<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-elitism" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/8.webp" width="44" height="44" alt="" loading="lazy">
+      <span>엘리트주의<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-seance-whispers" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/12.webp" width="44" height="44" alt="" loading="lazy">
+      <span>영혼의 속삭임<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-queens-divine-right" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/1.webp" width="44" height="44" alt="" loading="lazy">
+      <span>왕권신수설<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-hippocratic-oath" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/5.webp" width="44" height="44" alt="" loading="lazy">
+      <span>의사의 선서<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="set-born-with-a-silver-spoon" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/gear/15.webp" width="44" height="44" alt="" loading="lazy">
+      <span>타고난 은수저<small>장비</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-diamond-necklace" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-12.webp" width="44" height="44" alt="" loading="lazy">
+      <span>다이아몬드 목걸이<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-resurrected-monstrosity" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-2.webp" width="44" height="44" alt="" loading="lazy">
+      <span>되살아난 괴물<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-cursed-hound" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-21.webp" width="44" height="44" alt="" loading="lazy">
+      <span>마견의 저주<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-last-leaf" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-9.webp" width="44" height="44" alt="" loading="lazy">
+      <span>마지막 잎새<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-death-of-a-clerk" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-27.webp" width="44" height="44" alt="" loading="lazy">
+      <span>말단 관리의 죽음<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-barber-of-meadow" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-30.webp" width="44" height="44" alt="" loading="lazy">
+      <span>메도우구의 이발사<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-murders-in-morgue-street" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-19.webp" width="44" height="44" alt="" loading="lazy">
+      <span>모르그 거리 참사<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-castaways-tale" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-20.webp" width="44" height="44" alt="" loading="lazy">
+      <span>무인도 생존기<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-thunderous-strike" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-22.webp" width="44" height="44" alt="" loading="lazy">
+      <span>벼락의 일격<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-villainous-crown" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-15.webp" width="44" height="44" alt="" loading="lazy">
+      <span>비열한 자의 왕관<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-red-shoes" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-25.webp" width="44" height="44" alt="" loading="lazy">
+      <span>빨간 구두<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-killing-that-which-you-love" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-23.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사랑하는 이를 죽여라<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-song-of-the-paladin" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-14.webp" width="44" height="44" alt="" loading="lazy">
+      <span>성기사의 노래<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-white-beast-of-the-deep" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-1.webp" width="44" height="44" alt="" loading="lazy">
+      <span>성난 바다의 흰 그림자<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-frustrations-of-youth" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-11.webp" width="44" height="44" alt="" loading="lazy">
+      <span>소년의 번뇌<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-fall-of-the-house-of-rot" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-10.webp" width="44" height="44" alt="" loading="lazy">
+      <span>쇠락한 저택의 몰락<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-cinderella" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-17.webp" width="44" height="44" alt="" loading="lazy">
+      <span>신데렐라<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-priest-and-the-bread-thief" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-3.webp" width="44" height="44" alt="" loading="lazy">
+      <span>신부와 빵 도둑<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-flattery-and-honesty" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-13.webp" width="44" height="44" alt="" loading="lazy">
+      <span>아첨과 진심<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-farewell-chivalrous-age" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-24.webp" width="44" height="44" alt="" loading="lazy">
+      <span>안녕, 기사의 시대<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-count-of-the-cavern" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-5.webp" width="44" height="44" alt="" loading="lazy">
+      <span>암굴왕의 복수<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-sword-in-silvernia" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-26.webp" width="44" height="44" alt="" loading="lazy">
+      <span>은 속의 검<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-tragedy-of-man" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-7.webp" width="44" height="44" alt="" loading="lazy">
+      <span>인간 비극<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-metamorphosis" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-29.webp" width="44" height="44" alt="" loading="lazy">
+      <span>일어나 보니 벌레<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-return-from-the-underworld" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-28.webp" width="44" height="44" alt="" loading="lazy">
+      <span>죽은 자의 귀환<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-heros-shoulder-blades" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-8.webp" width="44" height="44" alt="" loading="lazy">
+      <span>죽음을 부르는 어깨<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-till-death-do-us-part" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-18.webp" width="44" height="44" alt="" loading="lazy">
+      <span>죽음이 우리를 갈라놓을 때까지<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-the-price-of-safe-passage" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-4.webp" width="44" height="44" alt="" loading="lazy">
+      <span>통행의 대가<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="epiphany-bloodline-feud" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/epiphanies/epiphany-6.webp" width="44" height="44" alt="" loading="lazy">
+      <span>피맺힌 원한<small>깨달음</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-11" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>골든 스펜<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-01" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>골든 타이거아이<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-13" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>골든 토파즈<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-09" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>녹반<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-18" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>로즈 글로우<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-07" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>루미너스 큐브<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-12" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>모닝 스타<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-06" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>방연광<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-14" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>볼트 틴스톤<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-15" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>사금<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-02" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_005.webp" width="44" height="44" alt="" loading="lazy">
+      <span>석회암<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-08" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>압축 텅스텐<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-20" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>우라니나이트<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-17" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>이화 광석<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-19" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>이화염<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-04" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_004.webp" width="44" height="44" alt="" loading="lazy">
+      <span>중흑연<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-05" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>진한 질산<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-16" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>투르말린<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-03" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_001.webp" width="44" height="44" alt="" loading="lazy">
+      <span>헥소젠<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-21" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>형광 우라늄<small>촉매제</small></span>
+    </button></li>
+    <li><button type="button" data-equipment-item="catalyst-gem-10" aria-pressed="false">
+      <img src="../../site/assets/silverpalace/items/icon_gem_009.webp" width="44" height="44" alt="" loading="lazy">
+      <span>홍련옥<small>촉매제</small></span>
+    </button></li></ul>
+      </section>
+      <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
+        <div class="equipment-results-header">
+          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
+        </div>
+        <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>
+        <ul class="equipment-matches" data-equipment-matches></ul>
+      </section>
+    </div>
+    <script type="application/json" data-equipment-data>{"categories":{"weapon":"동기","set":"장비","epiphany":"깨달음","catalyst":"촉매제"},"characters":{"detective-claw":{"id":"detective-claw","name":"탐정 · 까마귀의 발톱","image":"../../site/assets/silverpalace/portraits/detective-claw.png","href":"../../games/silverpalace/characters/detective-claw/index.html"},"detective-beak":{"id":"detective-beak","name":"탐정 · 까마귀의 부리","image":"../../site/assets/silverpalace/portraits/detective-beak.png","href":"../../games/silverpalace/characters/detective-beak/index.html"},"alf":{"id":"alf","name":"알프","image":"../../site/assets/silverpalace/portraits/alf.png","href":"../../games/silverpalace/characters/alf/index.html"},"argos":{"id":"argos","name":"아르고스","image":"../../site/assets/silverpalace/portraits/argos.png","href":"../../games/silverpalace/characters/argos/index.html"},"cinderella":{"id":"cinderella","name":"신데렐라","image":"../../site/assets/silverpalace/portraits/cinderella.png","href":"../../games/silverpalace/characters/cinderella/index.html"},"cynthia-ii":{"id":"cynthia-ii","name":"신시아 2세","image":"../../site/assets/silverpalace/portraits/cynthia-ii.png","href":"../../games/silverpalace/characters/cynthia-ii/index.html"},"firtho":{"id":"firtho","name":"퍼소","image":"../../site/assets/silverpalace/portraits/firtho.png","href":"../../games/silverpalace/characters/firtho/index.html"},"lorin":{"id":"lorin","name":"로른","image":"../../site/assets/silverpalace/portraits/lorin.png","href":"../../games/silverpalace/characters/lorin/index.html"},"red-rose":{"id":"red-rose","name":"붉은 장미","image":"../../site/assets/silverpalace/portraits/red-rose.png","href":"../../games/silverpalace/characters/red-rose/index.html"},"gratia":{"id":"gratia","name":"그라티아","image":"../../site/assets/silverpalace/portraits/gratia.png","href":"../../games/silverpalace/characters/gratia/index.html"},"rex":{"id":"rex","name":"렉스","image":"../../site/assets/silverpalace/portraits/rex.png","href":"../../games/silverpalace/characters/rex/index.html"},"bentham":{"id":"bentham","name":"벤담","image":"../../site/assets/silverpalace/portraits/bentham.png","href":"../../games/silverpalace/characters/bentham/index.html"},"grimm":{"id":"grimm","name":"그림","image":"../../site/assets/silverpalace/portraits/grimm.png","href":"../../games/silverpalace/characters/grimm/index.html"},"captain-kaboom":{"id":"captain-kaboom","name":"덜커덩 팀장","image":"../../site/assets/silverpalace/portraits/captain-kaboom.png","href":"../../games/silverpalace/characters/captain-kaboom/index.html"},"gucia":{"id":"gucia","name":"구시아","image":"../../site/assets/silverpalace/portraits/gucia.png","href":"../../games/silverpalace/characters/gucia/index.html"},"morgane":{"id":"morgane","name":"모르가네","image":"../../site/assets/silverpalace/portraits/morgane.png","href":"../../games/silverpalace/characters/morgane/index.html"},"cordelia":{"id":"cordelia","name":"코델리아","image":"../../site/assets/silverpalace/portraits/cordelia.png","href":"../../games/silverpalace/characters/cordelia/index.html"},"susan":{"id":"susan","name":"수잔","image":"../../site/assets/silverpalace/portraits/susan.png","href":"../../games/silverpalace/characters/susan/index.html"},"feys":{"id":"feys","name":"페시","image":"../../site/assets/silverpalace/portraits/feys.png","href":"../../games/silverpalace/characters/feys/index.html"},"skink":{"id":"skink","name":"블루텅","image":"../../site/assets/silverpalace/portraits/skink.png","href":"../../games/silverpalace/characters/skink/index.html"},"tinsley":{"id":"tinsley","name":"틴슬리","image":"../../site/assets/silverpalace/portraits/tinsley.png","href":"../../games/silverpalace/characters/tinsley/index.html"},"bunsen":{"id":"bunsen","name":"분젠","image":"../../site/assets/silverpalace/portraits/bunsen.png","href":"../../games/silverpalace/characters/bunsen/index.html"}},"items":[{"id":"weapon-sealed-fortune","kind":"weapon","name":"거액의 수수께끼","image":"../../site/assets/silverpalace/items/12032003.webp","detail":"3성 · 가디언","effect":"1단계 · 공격력 +8% · 정화 피해 +10%","aliases":["가디언"],"matches":[]},{"id":"weapon-doppelganger","kind":"weapon","name":"거울 속 너와 나의 수수께끼","image":"../../site/assets/silverpalace/items/12051001.webp","detail":"5성 · 히어로","aliases":["히어로"],"matches":[{"character":"detective-claw","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=doppelganger#weapons"}]},{"character":"detective-beak","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=doppelganger#weapons"}]}]},{"id":"weapon-duplicity","kind":"weapon","name":"거짓된 진심의 수수께끼","image":"../../site/assets/silverpalace/items/12046001.png","detail":"4성 · 윗니스","aliases":["윗니스"],"matches":[{"character":"cynthia-ii","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=duplicity#weapons"}]},{"character":"argos","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=duplicity#weapons"}]}]},{"id":"weapon-soft-songs","kind":"weapon","name":"고운 노래의 수수께끼","image":"../../site/assets/silverpalace/items/12034002.webp","detail":"3성 · 빅팀","effect":"1단계 · 공격력 +8% · 패링 성공 → 피해 +10% (20초)","aliases":["빅팀"],"matches":[]},{"id":"weapon-unsung-merit","kind":"weapon","name":"공훈의 수수께끼","image":"../../site/assets/silverpalace/items/12031003.webp","detail":"3성 · 히어로","aliases":["히어로"],"matches":[{"character":"rex","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=unsung-merit#weapons"}]}]},{"id":"weapon-furious-speed","kind":"weapon","name":"광속의 수수께끼","image":"../../site/assets/silverpalace/items/12033002.webp","detail":"3성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"cinderella","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=furious-speed#weapons"}]}]},{"id":"weapon-mechanical-creations","kind":"weapon","name":"기계 피조물 수수께끼","image":"../../site/assets/silverpalace/items/12043002.webp","detail":"4성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"skink","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=mechanical-creations#weapons"}]},{"character":"cinderella","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=mechanical-creations#weapons"}]}]},{"id":"weapon-chivalry","kind":"weapon","name":"기사도 수수께끼","image":"../../site/assets/silverpalace/items/12052001.webp","detail":"5성 · 가디언","aliases":["가디언"],"matches":[{"character":"gratia","recommendations":[{"name":"전용","detail":"","suffix":"?weapon=chivalry#weapons"}]},{"character":"feys","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=chivalry#weapons"}]}]},{"id":"weapon-hatching-fledgling","kind":"weapon","name":"껍질을 깨는 아기 새 수수께끼","image":"../../site/assets/silverpalace/items/12041010.webp","detail":"4성 · 히어로","aliases":["히어로"],"matches":[{"character":"detective-claw","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=hatching-fledgling#weapons"}]},{"character":"detective-beak","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=hatching-fledgling#weapons"}]}]},{"id":"weapon-would-be-adults","kind":"weapon","name":"꼬마 어른 수수께끼","image":"../../site/assets/silverpalace/items/12045002.webp","detail":"4성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"captain-kaboom","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=would-be-adults#weapons"}]}]},{"id":"weapon-bullet","kind":"weapon","name":"납탄의 수수께끼","image":"../../site/assets/silverpalace/items/12035001.webp","detail":"3성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"gucia","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=bullet#weapons"}]},{"character":"red-rose","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=bullet#weapons"}]}]},{"id":"weapon-scaled-sojourner","kind":"weapon","name":"낯선 비늘 수수께끼","image":"../../site/assets/silverpalace/items/12043005.webp","detail":"4성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"skink","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=scaled-sojourner#weapons"}]}]},{"id":"weapon-richness","kind":"weapon","name":"농후함의 수수께끼","image":"../../site/assets/silverpalace/items/12032001.webp","detail":"3성 · 가디언","aliases":["가디언"],"matches":[{"character":"lorin","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=richness#weapons"}]},{"character":"susan","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=richness#weapons"}]},{"character":"tinsley","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=richness#weapons"}]},{"character":"firtho","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=richness#weapons"}]}]},{"id":"weapon-cinderella","kind":"weapon","name":"돌 속의 흐르는 불 수수께끼","image":"../../site/assets/silverpalace/items/12053001.png","detail":"5성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"cinderella","recommendations":[{"name":"전용","detail":"","suffix":"?weapon=cinderella#weapons"}]}]},{"id":"weapon-coin","kind":"weapon","name":"동전의 수수께끼","image":"../../site/assets/silverpalace/items/12031001.webp","detail":"3성 · 히어로","aliases":["히어로"],"matches":[{"character":"alf","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=coin#weapons"}]}]},{"id":"weapon-resurrection","kind":"weapon","name":"되살아난 시체의 수수께끼","image":"../../site/assets/silverpalace/items/12042004.webp","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"gratia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=resurrection#weapons"}]},{"character":"lorin","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=resurrection#weapons"}]},{"character":"bunsen","recommendations":[{"name":"출시 전 후보","detail":"","suffix":"?weapon=resurrection#weapons"}]},{"character":"susan","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=resurrection#weapons"}]},{"character":"firtho","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=resurrection#weapons"}]}]},{"id":"weapon-wild-trio","kind":"weapon","name":"들개 팸 수수께끼","image":"../../site/assets/silverpalace/items/12042003.webp","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"gratia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=wild-trio#weapons"}]},{"character":"feys","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=wild-trio#weapons"}]}]},{"id":"weapon-hunted-hunter","kind":"weapon","name":"몰이사냥꾼의 수수께끼","image":"../../site/assets/silverpalace/items/12041009.webp","detail":"4성 · 히어로","aliases":["히어로"],"matches":[{"character":"rex","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=hunted-hunter#weapons"}]}]},{"id":"weapon-snow-white","kind":"weapon","name":"백설공주 수수께끼","image":"../../site/assets/silverpalace/items/12055003.webp","detail":"5성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"gucia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=snow-white#weapons"}]},{"character":"captain-kaboom","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=snow-white#weapons"}]},{"character":"red-rose","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=snow-white#weapons"}]}]},{"id":"weapon-prosperity","kind":"weapon","name":"번성하는 빛 수수께끼","image":"../../site/assets/silverpalace/items/12044001.webp","detail":"4성 · 빅팀","aliases":["빅팀"],"matches":[{"character":"morgane","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=prosperity#weapons"}]},{"character":"cordelia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=prosperity#weapons"}]}]},{"id":"weapon-treasure-casket","kind":"weapon","name":"보물함 수수께끼","image":"../../site/assets/silverpalace/items/12036003.webp","detail":"3성 · 윗니스","effect":"1단계 · 공격력 +8% · 부식 피해 +10%","aliases":["윗니스"],"matches":[]},{"id":"weapon-undying-flesh","kind":"weapon","name":"불멸의 육신 수수께끼","image":"../../site/assets/silverpalace/items/12043003.webp","detail":"4성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"bentham","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=undying-flesh#weapons"}]},{"character":"cinderella","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=undying-flesh#weapons"}]}]},{"id":"weapon-tailbreak","kind":"weapon","name":"브로큰테일 수수께끼","image":"../../site/assets/silverpalace/items/12033003.webp","detail":"3성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"bentham","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=tailbreak#weapons"}]}]},{"id":"weapon-bellowing","kind":"weapon","name":"비명의 수수께끼","image":"../../site/assets/silverpalace/items/12031002.webp","detail":"3성 · 히어로","aliases":["히어로"],"matches":[{"character":"detective-claw","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=bellowing#weapons"}]},{"character":"detective-beak","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=bellowing#weapons"}]}]},{"id":"weapon-shadowed-cult","kind":"weapon","name":"비밀 교단 수수께끼","image":"../../site/assets/silverpalace/items/12034003.webp","detail":"3성 · 빅팀","aliases":["빅팀"],"matches":[{"character":"cordelia","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=shadowed-cult#weapons"}]}]},{"id":"weapon-empty-armour","kind":"weapon","name":"빈 갑옷 수수께끼","image":"../../site/assets/silverpalace/items/12045004.webp","detail":"4성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"gucia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=empty-armour#weapons"}]}]},{"id":"weapon-little-red-riding-hood","kind":"weapon","name":"빨간 모자 수수께끼","image":"../../site/assets/silverpalace/items/12053002.webp","detail":"5성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"bentham","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=little-red-riding-hood#weapons"}]},{"character":"skink","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=little-red-riding-hood#weapons"}]},{"character":"cinderella","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=little-red-riding-hood#weapons"}]}]},{"id":"weapon-mind-palace","kind":"weapon","name":"사고의 전당 수수께끼","image":"../../site/assets/silverpalace/items/12045005.webp","detail":"4성 · 세이비어","effect":"1단계 · 공격력 +14% · 차지 공격 → 일반 공격·스킬 피해 +18% (6초)","aliases":["세이비어"],"matches":[]},{"id":"weapon-hunting-eye","kind":"weapon","name":"사냥꾼의 눈 수수께끼","image":"../../site/assets/silverpalace/items/12046008.webp","detail":"4성 · 윗니스","effect":"1단계 · 공격력 +14% · 주는 피해 +18%","aliases":["윗니스"],"matches":[]},{"id":"weapon-love-and-death","kind":"weapon","name":"사랑과 죽음 수수께끼","image":"../../site/assets/silverpalace/items/12055002.webp","detail":"5성 · 빅팀","aliases":["빅팀"],"matches":[{"character":"morgane","recommendations":[{"name":"전용","detail":"","suffix":"?weapon=love-and-death#weapons"}]}]},{"id":"weapon-office","kind":"weapon","name":"사무실 수수께끼","image":"../../site/assets/silverpalace/items/12043001.png","detail":"4성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"bentham","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=office#weapons"}]}]},{"id":"weapon-adolescence","kind":"weapon","name":"사춘기 수수께끼","image":"../../site/assets/silverpalace/items/12044002.webp","detail":"4성 · 빅팀","aliases":["빅팀"],"matches":[{"character":"cordelia","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=adolescence#weapons"}]}]},{"id":"weapon-ivory-tower","kind":"weapon","name":"상아탑 수수께끼","image":"../../site/assets/silverpalace/items/12045001.webp","detail":"4성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"gucia","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=ivory-tower#weapons"}]},{"character":"captain-kaboom","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=ivory-tower#weapons"}]},{"character":"red-rose","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=ivory-tower#weapons"}]}]},{"id":"weapon-entwined-fates","kind":"weapon","name":"생사 공존의 수수께끼","image":"../../site/assets/silverpalace/items/12042006.webp","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"lorin","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=entwined-fates#weapons"}]},{"character":"susan","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=entwined-fates#weapons"}]}]},{"id":"weapon-protection","kind":"weapon","name":"수호의 수수께끼","image":"../../site/assets/silverpalace/items/12034001.webp","detail":"3성 · 빅팀","aliases":["빅팀"],"matches":[{"character":"morgane","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=protection#weapons"}]}]},{"id":"weapon-withering-violets","kind":"weapon","name":"시든 팬지 수수께끼","image":"../../site/assets/silverpalace/items/12041008.webp","detail":"4성 · 히어로","effect":"1단계 · 필살기 충전 효율 +21% · 기습기 → 파티 공격력 +5% (50초)","aliases":["히어로"],"matches":[]},{"id":"weapon-cinderella-mystery","kind":"weapon","name":"신데렐라 수수께끼","image":"../../site/assets/silverpalace/items/12052002.webp","detail":"5성 · 가디언","aliases":["가디언"],"matches":[{"character":"tinsley","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=cinderella-mystery#weapons"}]}]},{"id":"weapon-rite-of-awakening","kind":"weapon","name":"신생 축제 수수께끼","image":"../../site/assets/silverpalace/items/12044006.webp","detail":"4성 · 빅팀","effect":"1단계 · 필살기 충전 효율 +21% · 주는 피해 +18%","aliases":["빅팀"],"matches":[]},{"id":"weapon-heart-rate","kind":"weapon","name":"심박수의 수수께끼","image":"../../site/assets/silverpalace/items/12042001.png","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"firtho","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=heart-rate#weapons"}]}]},{"id":"weapon-soulless","kind":"weapon","name":"영혼 없는 자의 수수께끼","image":"../../site/assets/silverpalace/items/12046005.webp","detail":"4성 · 윗니스","aliases":["윗니스"],"matches":[{"character":"grimm","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=soulless#weapons"}]},{"character":"cynthia-ii","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=soulless#weapons"}]},{"character":"argos","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=soulless#weapons"}]}]},{"id":"weapon-remembered-figure","kind":"weapon","name":"옛 그림자의 수수께끼","image":"../../site/assets/silverpalace/items/12042008.webp","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"tinsley","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=remembered-figure#weapons"}]}]},{"id":"weapon-bygone-saint","kind":"weapon","name":"옛 성인의 수수께끼","image":"../../site/assets/silverpalace/items/12044003.webp","detail":"4성 · 빅팀","effect":"1단계 · 필살기 충전 효율 +21% · 치료 시 파티 공격력 +5% (50초)","aliases":["빅팀"],"matches":[]},{"id":"weapon-unrecognised-gear","kind":"weapon","name":"은밀한 수레바퀴 수수께끼","image":"../../site/assets/silverpalace/items/12053003.webp","detail":"5성 · 가디언","aliases":["가디언"],"matches":[{"character":"tinsley","recommendations":[{"name":"전용","detail":"","suffix":"?weapon=unrecognised-gear#weapons"}]}]},{"id":"weapon-stolen-silver","kind":"weapon","name":"은화 도난 수수께끼","image":"../../site/assets/silverpalace/items/12041005.webp","detail":"4성 · 히어로","aliases":["히어로"],"matches":[{"character":"rex","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=stolen-silver#weapons"}]},{"character":"alf","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=stolen-silver#weapons"}]}]},{"id":"weapon-aberrant","kind":"weapon","name":"이단자의 수수께끼","image":"../../site/assets/silverpalace/items/12033001.webp","detail":"3성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"skink","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=aberrant#weapons"}]}]},{"id":"weapon-evermore","kind":"weapon","name":"이터널호의 수수께끼","image":"../../site/assets/silverpalace/items/12045007.webp","detail":"4성 · 세이비어","effect":"1단계 · 공격력 +14% · 일반 공격 → 차지 공격 피해 +25.2% (16초)","aliases":["세이비어"],"matches":[]},{"id":"weapon-little-mermaid","kind":"weapon","name":"인어공주 수수께끼","image":"../../site/assets/silverpalace/items/12054001.webp","detail":"5성 · 빅팀","aliases":["빅팀"],"matches":[{"character":"morgane","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=little-mermaid#weapons"}]},{"character":"cordelia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=little-mermaid#weapons"}]}]},{"id":"weapon-toiling-bees","kind":"weapon","name":"일하는 벌 떼의 수수께끼","image":"../../site/assets/silverpalace/items/12043004.webp","detail":"4성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"cinderella","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=toiling-bees#weapons"}]}]},{"id":"weapon-clever-tricks","kind":"weapon","name":"잔머리 수수께끼","image":"../../site/assets/silverpalace/items/12046004.webp","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"gratia","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=clever-tricks#weapons"}]},{"character":"firtho","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=clever-tricks#weapons"}]},{"character":"feys","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=clever-tricks#weapons"}]}]},{"id":"weapon-sleeping-beauty","kind":"weapon","name":"잠자는 숲속의 공주 수수께끼","image":"../../site/assets/silverpalace/items/12056002.webp","detail":"5성 · 윗니스","aliases":["윗니스"],"matches":[{"character":"grimm","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sleeping-beauty#weapons"}]},{"character":"cynthia-ii","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sleeping-beauty#weapons"}]},{"character":"argos","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=sleeping-beauty#weapons"}]}]},{"id":"weapon-burned-to-cinders","kind":"weapon","name":"잿더미 신데렐라 수수께끼","image":"../../site/assets/silverpalace/items/12044008.webp","detail":"4성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"cinderella","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=burned-to-cinders#weapons"}]}]},{"id":"weapon-conjuring","kind":"weapon","name":"죽은 자의 강령 수수께끼","image":"../../site/assets/silverpalace/items/12042009.webp","detail":"4성 · 가디언","effect":"1단계 · 필살기 충전 효율 +21% · 필살기 → 공격력 +18% (16초)","aliases":["가디언"],"matches":[]},{"id":"weapon-buried-coffin","kind":"weapon","name":"지하 관의 수수께끼","image":"../../site/assets/silverpalace/items/12043007.webp","detail":"4성 · 아웃로","aliases":["아웃로"],"matches":[{"character":"bentham","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=buried-coffin#weapons"}]},{"character":"skink","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=buried-coffin#weapons"}]}]},{"id":"weapon-ordinance","kind":"weapon","name":"질서와 형벌의 수수께끼","image":"../../site/assets/silverpalace/items/12051002.webp","detail":"5성 · 히어로","aliases":["히어로"],"matches":[{"character":"rex","recommendations":[{"name":"전용","detail":"","suffix":"?weapon=ordinance#weapons"}]},{"character":"alf","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=ordinance#weapons"}]},{"character":"detective-claw","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=ordinance#weapons"}]},{"character":"detective-beak","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=ordinance#weapons"}]}]},{"id":"weapon-pincers","kind":"weapon","name":"집게발의 수수께끼","image":"../../site/assets/silverpalace/items/12032002.webp","detail":"3성 · 가디언","effect":"1단계 · 공격력 +8% · 적 처치 → 피해 +2%씩 5중첩 (20초)","aliases":["가디언"],"matches":[]},{"id":"weapon-fine-stitches","kind":"weapon","name":"촘촘한 바늘땀 수수께끼","image":"../../site/assets/silverpalace/items/12045003.webp","detail":"4성 · 세이비어","effect":"1단계 · 필살기 충전 효율 +21% · 치료 시 파티 공격력 +5% (50초)","aliases":["세이비어"],"matches":[]},{"id":"weapon-primordial-mother","kind":"weapon","name":"최초의 성모 수수께끼","image":"../../site/assets/silverpalace/items/12043006.webp","detail":"4성 · 세이비어","effect":"1단계 · 필살기 충전 효율 +21% · 스킬 피해 +25.2%","aliases":["세이비어"],"matches":[]},{"id":"weapon-festival-drinks","kind":"weapon","name":"축제의 시원한 음료 수수께끼","image":"../../site/assets/silverpalace/items/12046003.webp","detail":"4성 · 윗니스","aliases":["윗니스"],"matches":[{"character":"grimm","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=festival-drinks#weapons"}]},{"character":"cynthia-ii","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=festival-drinks#weapons"}]},{"character":"argos","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=festival-drinks#weapons"}]}]},{"id":"weapon-silent-rain","kind":"weapon","name":"침묵의 비 수수께끼","image":"../../site/assets/silverpalace/items/12042005.webp","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"susan","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=silent-rain#weapons"}]},{"character":"feys","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=silent-rain#weapons"}]}]},{"id":"weapon-blade-wind","kind":"weapon","name":"칼바람의 수수께끼","image":"../../site/assets/silverpalace/items/12035002.webp","detail":"3성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"red-rose","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=blade-wind#weapons"}]}]},{"id":"weapon-inquiry","kind":"weapon","name":"탐구의 수수께끼","image":"../../site/assets/silverpalace/items/12041001.webp","detail":"4성 · 히어로","aliases":["히어로"],"matches":[{"character":"alf","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=inquiry#weapons"}]}]},{"id":"weapon-wingbeats-among-towers","kind":"weapon","name":"탑 사이 날갯짓의 수수께끼","image":"../../site/assets/silverpalace/items/12044005.webp","detail":"4성 · 빅팀","effect":"1단계 · 공격력 +14% · 스킬 피해 20회 → 차지 공격 피해 +25.2% (20초)","aliases":["빅팀"],"matches":[]},{"id":"weapon-lucidity","kind":"weapon","name":"통찰의 수수께끼","image":"../../site/assets/silverpalace/items/12041002.webp","detail":"4성 · 히어로","aliases":["히어로"],"matches":[{"character":"detective-claw","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=lucidity#weapons"}]},{"character":"detective-beak","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=lucidity#weapons"}]}]},{"id":"weapon-cannon-fire","kind":"weapon","name":"포성의 수수께끼","image":"../../site/assets/silverpalace/items/12035003.webp","detail":"3성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"captain-kaboom","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=cannon-fire#weapons"}]}]},{"id":"weapon-rich-fragrance","kind":"weapon","name":"풍성한 향의 수수께끼","image":"../../site/assets/silverpalace/items/12036002.webp","detail":"3성 · 윗니스","effect":"1단계 · 공격력 +8% · 피격 → 피해 +10% (20초)","aliases":["윗니스"],"matches":[]},{"id":"weapon-flashbulb","kind":"weapon","name":"플래시의 수수께끼","image":"../../site/assets/silverpalace/items/12046002.webp","detail":"4성 · 윗니스","aliases":["윗니스"],"matches":[{"character":"grimm","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=flashbulb#weapons"}]}]},{"id":"weapon-red-rose","kind":"weapon","name":"피의 세례 수수께끼","image":"../../site/assets/silverpalace/items/12055001.png","detail":"5성 · 세이비어","aliases":["세이비어"],"matches":[{"character":"red-rose","recommendations":[{"name":"전용","detail":"","suffix":"?weapon=red-rose#weapons"}]}]},{"id":"weapon-peter-pan","kind":"weapon","name":"피터팬 수수께끼","image":"../../site/assets/silverpalace/items/12051003.webp","detail":"5성 · 히어로","aliases":["히어로"],"matches":[{"character":"rex","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=peter-pan#weapons"}]},{"character":"alf","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=peter-pan#weapons"}]}]},{"id":"weapon-cynthia","kind":"weapon","name":"한낮의 꿈 수수께끼","image":"../../site/assets/silverpalace/items/12056001.png","detail":"5성 · 윗니스","aliases":["윗니스"],"matches":[{"character":"grimm","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=cynthia#weapons"}]},{"character":"cynthia-ii","recommendations":[{"name":"전용","detail":"","suffix":"?weapon=cynthia#weapons"}]},{"character":"argos","recommendations":[{"name":"대체","detail":"","suffix":"?weapon=cynthia#weapons"}]}]},{"id":"weapon-formalism","kind":"weapon","name":"형식주의 수수께끼","image":"../../site/assets/silverpalace/items/12042002.webp","detail":"4성 · 가디언","aliases":["가디언"],"matches":[{"character":"lorin","recommendations":[{"name":"추천","detail":"","suffix":"?weapon=formalism#weapons"}]}]},{"id":"weapon-fatuity","kind":"weapon","name":"혼란의 수수께끼","image":"../../site/assets/silverpalace/items/12036001.webp","detail":"3성 · 윗니스","aliases":["윗니스"],"matches":[{"character":"grimm","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=fatuity#weapons"}]},{"character":"cynthia-ii","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=fatuity#weapons"}]},{"character":"argos","recommendations":[{"name":"초반","detail":"","suffix":"?weapon=fatuity#weapons"}]}]},{"id":"set-city-grime-alliance","kind":"set","name":"거리의 진흙 연맹","image":"../../site/assets/silverpalace/gear/16.webp","detail":"","aliases":["거리의 진흙 연맹 4세트","각자도생의 방식","비바람 속 홀로 선 삶","시선을 부르는 나팔 소리","오늘의 헤드라인"],"matches":[{"character":"gratia","recommendations":[{"name":"거리의 진흙 연맹 4세트","detail":"","suffix":"?build=city-grime-alliance#equipment"}]}]},{"id":"set-flora-and-fate","kind":"set","name":"꽃들과 운명","image":"../../site/assets/silverpalace/gear/14.webp","detail":"","aliases":["꽃들과 운명 4세트","수난자의 가시","죽음과 세 가지 수수께끼","사랑은 반항하는 새","토스카의 입맞춤"],"matches":[{"character":"red-rose","recommendations":[{"name":"꽃들과 운명 4세트","detail":"","suffix":"?build=flora-and-fate#equipment"}]}]},{"id":"set-cogs-of-the-city","kind":"set","name":"도시의 나사","image":"../../site/assets/silverpalace/gear/6.webp","detail":"","aliases":["도시의 나사 4세트","먼지 못 막는 방진 모자","땀 흡수가 안 되는 수건","볼트 하나 못 돌리는 낡은 렌치","보온 안 되는 도시락통"],"matches":[{"character":"captain-kaboom","recommendations":[{"name":"도시의 나사 4세트","detail":"","suffix":"?build=cogs-of-the-city#equipment"}]},{"character":"lorin","recommendations":[{"name":"도시의 나사 4세트","detail":"","suffix":"?build=cogs-of-the-city#equipment"}]},{"character":"cordelia","recommendations":[{"name":"도시의 나사 4세트","detail":"","suffix":"?build=cogs-of-the-city#equipment"}]}]},{"id":"set-centuries-of-wisdom","kind":"set","name":"백년의 지식","image":"../../site/assets/silverpalace/gear/9.webp","detail":"","aliases":["백년의 지식 4세트","진리를 추론하는 법","우주가 움직이는 이치","탐구와 연구의 계단","천체가 거니는 궤도"],"matches":[{"character":"tinsley","recommendations":[{"name":"백년의 지식 4세트","detail":"","suffix":"?build=centuries-of-wisdom#equipment"}]}]},{"id":"set-to-serve-and-protect","kind":"set","name":"봉사와 보호","image":"../../site/assets/silverpalace/gear/2.webp","detail":"","aliases":["봉사와 보호 4세트","정의의 수호자","질서의 파수꾼","죄악의 진압자","불법 근절자"],"matches":[{"character":"rex","recommendations":[{"name":"봉사와 보호 4세트","detail":"","suffix":"?build=to-serve-and-protect#equipment"}]},{"character":"bentham","recommendations":[{"name":"봉사와 보호 4세트","detail":"","suffix":"?build=to-serve-and-protect#equipment"}]},{"character":"alf","recommendations":[{"name":"봉사와 보호 4세트","detail":"","suffix":"?build=to-serve-and-protect#equipment"}]}]},{"id":"set-embers-and-flame","kind":"set","name":"불꽃과 재","image":"../../site/assets/silverpalace/gear/13.webp","detail":"","aliases":["불꽃과 재 4세트","불사조의 둥지가 된 죽음","눈동자 속의 불꽃","영혼을 뒤흔든 불꽃","아직 남아 있는 희망"],"matches":[{"character":"cinderella","recommendations":[{"name":"불꽃과 재 4세트","detail":"","suffix":"?build=embers-and-flame#equipment"}]},{"character":"detective-claw","recommendations":[{"name":"불꽃과 재 4세트","detail":"","suffix":"?build=embers-and-flame#equipment"}]},{"character":"detective-beak","recommendations":[{"name":"불꽃과 재 4세트","detail":"","suffix":"?build=embers-and-flame#equipment"}]}]},{"id":"set-the-hunter-and-the-hunted","kind":"set","name":"사냥과 사냥감","image":"../../site/assets/silverpalace/gear/11.webp","detail":"","aliases":["사냥과 사냥감 4세트","사냥감을 쫓는 그림자","일망타진의 때","혈채 청산","패자는 먹잇감"],"matches":[{"character":"cinderella","recommendations":[{"name":"사냥과 사냥감 4세트","detail":"","suffix":"?build=the-hunter-and-the-hunted#equipment"}]},{"character":"detective-claw","recommendations":[{"name":"사냥과 사냥감 4세트","detail":"","suffix":"?build=the-hunter-and-the-hunted#equipment"}]},{"character":"detective-beak","recommendations":[{"name":"사냥과 사냥감 4세트","detail":"","suffix":"?build=the-hunter-and-the-hunted#equipment"}]}]},{"id":"set-illusion-of-life","kind":"set","name":"생명 시뮬라크르","image":"../../site/assets/silverpalace/gear/7.webp","detail":"","aliases":["생명 시뮬라크르 4세트","사고의 소용돌이","실버 스트림의 순례","되돌아오는 시간의 순환","의식의 바다에 울리는 메아리"],"matches":[{"character":"rex","recommendations":[{"name":"생명 시뮬라크르 4세트","detail":"","suffix":"?build=illusion-of-life#equipment"}]},{"character":"bentham","recommendations":[{"name":"생명 시뮬라크르 4세트","detail":"","suffix":"?build=illusion-of-life#equipment"}]},{"character":"alf","recommendations":[{"name":"생명 시뮬라크르 4세트","detail":"","suffix":"?build=illusion-of-life#equipment"}]}]},{"id":"set-retainers-code","kind":"set","name":"시종의 규범","image":"../../site/assets/silverpalace/gear/3.webp","detail":"","aliases":["시종의 규범 4세트","당신께 바치는 보금자리","당신께 바치는 비밀의 자물쇠","당신께 바치는 평온한 밤","당신께 바치는 오후의 한때"],"matches":[{"character":"gratia","recommendations":[{"name":"시종의 규범 4세트","detail":"","suffix":"?build=retainers-code#equipment"}]},{"character":"firtho","recommendations":[{"name":"시종의 규범 4세트","detail":"","suffix":"?build=retainers-code#equipment"}]},{"character":"feys","recommendations":[{"name":"시종의 규범 4세트","detail":"","suffix":"?build=retainers-code#equipment"}]}]},{"id":"set-the-pre-argent-light","kind":"set","name":"실버 스트림 이전의 빛","image":"../../site/assets/silverpalace/gear/4.webp","detail":"","aliases":["실버 스트림 이전의 빛 4세트","대지를 비추는 빛","가슴에 새긴 교리","사랑으로 여는 깨달음","들녘에 내리는 풍요의 은총"],"matches":[{"character":"red-rose","recommendations":[{"name":"실버 스트림 이전의 빛 4세트","detail":"","suffix":"?build=the-pre-argent-light#equipment"}]},{"character":"susan","recommendations":[{"name":"실버 스트림 이전의 빛 4세트","detail":"","suffix":"?build=the-pre-argent-light#equipment"}]},{"character":"cynthia-ii","recommendations":[{"name":"실버 스트림 이전의 빛 4세트","detail":"","suffix":"?build=the-pre-argent-light#equipment"}]},{"character":"argos","recommendations":[{"name":"실버 스트림 이전의 빛 4세트","detail":"","suffix":"?build=the-pre-argent-light#equipment"}]},{"character":"feys","recommendations":[{"name":"실버 스트림 이전의 빛 4세트","detail":"","suffix":"?build=the-pre-argent-light#equipment"}]}]},{"id":"set-hey-jack","kind":"set","name":"안녕, 다이아 잭","image":"../../site/assets/silverpalace/gear/10.webp","detail":"","aliases":["안녕, 다이아 잭 4세트","눈먼 자","행운을 비는 자","추심자","부정행위자"],"matches":[{"character":"cordelia","recommendations":[{"name":"안녕, 다이아 잭 4세트","detail":"","suffix":"?build=hey-jack#equipment"}]}]},{"id":"set-elitism","kind":"set","name":"엘리트주의","image":"../../site/assets/silverpalace/gear/8.webp","detail":"","aliases":["엘리트주의 4세트","시대를 밝히는 과학 기술","미래를 이끄는 기술","산업이 빚어낸 영광","낭비 없는 효율"],"matches":[{"character":"captain-kaboom","recommendations":[{"name":"엘리트주의 4세트","detail":"","suffix":"?build=elitism#equipment"}]},{"character":"lorin","recommendations":[{"name":"엘리트주의 4세트","detail":"","suffix":"?build=elitism#equipment"}]},{"character":"tinsley","recommendations":[{"name":"엘리트주의 4세트","detail":"","suffix":"?build=elitism#equipment"}]}]},{"id":"set-seance-whispers","kind":"set","name":"영혼의 속삭임","image":"../../site/assets/silverpalace/gear/12.webp","detail":"","aliases":["영혼의 속삭임 4세트","\"살려주세요!!\"","\"여긴 어디지…?\"","\"곧 대가를 치르리라\"","\"날 용서해 줘…\""],"matches":[{"character":"gucia","recommendations":[{"name":"영혼의 속삭임 4세트","detail":"","suffix":"?build=seance-whispers#equipment"}]},{"character":"grimm","recommendations":[{"name":"영혼의 속삭임 4세트","detail":"","suffix":"?build=seance-whispers#equipment"}]},{"character":"morgane","recommendations":[{"name":"영혼의 속삭임 4세트","detail":"","suffix":"?build=seance-whispers#equipment"}]},{"character":"skink","recommendations":[{"name":"영혼의 속삭임 4세트","detail":"","suffix":"?build=seance-whispers#equipment"}]}]},{"id":"set-queens-divine-right","kind":"set","name":"왕권신수설","image":"../../site/assets/silverpalace/gear/1.webp","detail":"","aliases":["왕권신수설 4세트","군주가 곧 국가","여우와 사자처럼","사랑보다 두려움","잔혹하다는 평을 두려워 말라"],"matches":[{"character":"cinderella","recommendations":[{"name":"왕권신수설 4세트","detail":"","suffix":"?build=queens-divine-right#equipment"}]},{"character":"detective-claw","recommendations":[{"name":"왕권신수설 4세트","detail":"","suffix":"?build=queens-divine-right#equipment"}]},{"character":"detective-beak","recommendations":[{"name":"왕권신수설 4세트","detail":"","suffix":"?build=queens-divine-right#equipment"}]}]},{"id":"set-hippocratic-oath","kind":"set","name":"의사의 선서","image":"../../site/assets/silverpalace/gear/5.webp","detail":"","aliases":["의사의 선서 4세트","숨을 수 없는 병마","생명의 고동 경청","회복의 필수 경로","평생 배움의 증명"],"matches":[{"character":"firtho","recommendations":[{"name":"의사의 선서 4세트","detail":"","suffix":"?build=hippocratic-oath#equipment"}]}]},{"id":"set-born-with-a-silver-spoon","kind":"set","name":"타고난 은수저","image":"../../site/assets/silverpalace/gear/15.webp","detail":"","aliases":["타고난 은수저 4세트","기품 있는 화관","보석의 광채","부채로 전하는 마음","타고난 고귀함"],"matches":[{"character":"gucia","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]},{"character":"grimm","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]},{"character":"morgane","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]},{"character":"bunsen","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]},{"character":"skink","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]},{"character":"susan","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]},{"character":"cynthia-ii","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]},{"character":"argos","recommendations":[{"name":"타고난 은수저 4세트","detail":"","suffix":"?build=born-with-a-silver-spoon#equipment"}]}]},{"id":"epiphany-diamond-necklace","kind":"epiphany","name":"다이아몬드 목걸이","image":"../../site/assets/silverpalace/epiphanies/epiphany-12.webp","detail":"","aliases":[],"matches":[{"character":"gratia","recommendations":[{"name":"다이아몬드 목걸이","detail":"기습기 → 파티 필살기 충전 효율 +10% · 출전 중 보호막 부여 → 파티 공격력 +10% (50초)","suffix":"#epiphany-diamond-necklace"}]},{"character":"feys","recommendations":[{"name":"다이아몬드 목걸이","detail":"기습기 → 파티 필살기 충전 효율 +10% · 출전 중 보호막 부여 → 파티 공격력 +10% (50초)","suffix":"#epiphany-diamond-necklace"}]}]},{"id":"epiphany-resurrected-monstrosity","kind":"epiphany","name":"되살아난 괴물","image":"../../site/assets/silverpalace/epiphanies/epiphany-2.webp","detail":"","aliases":[],"matches":[{"character":"captain-kaboom","recommendations":[{"name":"되살아난 괴물","detail":"격파 강화 +200pt · 180pt 초과분에 따라 치명타 확률 최대 +9.6% (260pt)","suffix":"#epiphany-resurrected-monstrosity"}]},{"character":"cordelia","recommendations":[{"name":"되살아난 괴물","detail":"격파 강화 +200pt · 180pt 초과분에 따라 치명타 확률 최대 +9.6% (260pt)","suffix":"#epiphany-resurrected-monstrosity"}]}]},{"id":"epiphany-the-cursed-hound","kind":"epiphany","name":"마견의 저주","image":"../../site/assets/silverpalace/epiphanies/epiphany-21.webp","detail":"","aliases":[],"matches":[{"character":"rex","recommendations":[{"name":"마견의 저주","detail":"공격력 +12% · 잃은 HP에 따라 피해 최대 +12% (천둥의 분노 중 최대 HP 기준)","suffix":"#epiphany-the-cursed-hound"}]}]},{"id":"epiphany-the-last-leaf","kind":"epiphany","name":"마지막 잎새","image":"../../site/assets/silverpalace/epiphanies/epiphany-9.webp","detail":"","aliases":[],"matches":[{"character":"susan","recommendations":[{"name":"마지막 잎새","detail":"스킬로 표식 → 대상에게 치명타 피해 +57.6% (8초)","suffix":"#epiphany-the-last-leaf"}]},{"character":"cinderella","recommendations":[{"name":"마지막 잎새","detail":"스킬로 표식 → 대상에게 치명타 피해 +57.6% (8초)","suffix":"#epiphany-the-last-leaf"}]},{"character":"detective-claw","recommendations":[{"name":"마지막 잎새","detail":"스킬로 표식 → 대상에게 치명타 피해 +57.6% (8초)","suffix":"#epiphany-the-last-leaf"}]},{"character":"detective-beak","recommendations":[{"name":"마지막 잎새","detail":"스킬로 표식 → 대상에게 치명타 피해 +57.6% (8초)","suffix":"#epiphany-the-last-leaf"}]}]},{"id":"epiphany-death-of-a-clerk","kind":"epiphany","name":"말단 관리의 죽음","image":"../../site/assets/silverpalace/epiphanies/epiphany-27.webp","detail":"","aliases":[],"matches":[{"character":"grimm","recommendations":[{"name":"말단 관리의 죽음","detail":"필살기로 전격 피해 → 파티 공격력 +12% (50초)","suffix":"#epiphany-death-of-a-clerk"}]}]},{"id":"epiphany-the-barber-of-meadow","kind":"epiphany","name":"메도우구의 이발사","image":"../../site/assets/silverpalace/epiphanies/epiphany-30.webp","detail":"","aliases":[],"matches":[{"character":"gratia","recommendations":[{"name":"메도우구의 이발사","detail":"대기 중 응결 피해 → 파티 공격력 +4%씩 3중첩 (50초)","suffix":"#epiphany-the-barber-of-meadow"}]},{"character":"argos","recommendations":[{"name":"메도우구의 이발사","detail":"대기 중 응결 피해 → 파티 공격력 +4%씩 3중첩 (50초)","suffix":"#epiphany-the-barber-of-meadow"}]}]},{"id":"epiphany-the-murders-in-morgue-street","kind":"epiphany","name":"모르그 거리 참사","image":"../../site/assets/silverpalace/epiphanies/epiphany-19.webp","detail":"","aliases":[],"matches":[{"character":"detective-claw","recommendations":[{"name":"모르그 거리 참사","detail":"기습기 → 중력 피해 +10% · 스킬 3회마다 스킬 피해 +7% (최대 2중첩)","suffix":"#epiphany-the-murders-in-morgue-street"}]},{"character":"detective-beak","recommendations":[{"name":"모르그 거리 참사","detail":"기습기 → 중력 피해 +10% · 스킬 3회마다 스킬 피해 +7% (최대 2중첩)","suffix":"#epiphany-the-murders-in-morgue-street"}]}]},{"id":"epiphany-the-castaways-tale","kind":"epiphany","name":"무인도 생존기","image":"../../site/assets/silverpalace/epiphanies/epiphany-20.webp","detail":"","aliases":[],"matches":[{"character":"captain-kaboom","recommendations":[{"name":"무인도 생존기","detail":"기습기로 표식 후 차지 적중 → 방사 피해 +4%씩 6중첩 (5초)","suffix":"#epiphany-the-castaways-tale"}]}]},{"id":"epiphany-thunderous-strike","kind":"epiphany","name":"벼락의 일격","image":"../../site/assets/silverpalace/epiphanies/epiphany-22.webp","detail":"","aliases":[],"matches":[{"character":"rex","recommendations":[{"name":"벼락의 일격","detail":"일반 공격 5회 적중 또는 회피·패링 성공 → 전격 피해 +24% (8초)","suffix":"#epiphany-thunderous-strike"}]},{"character":"lorin","recommendations":[{"name":"벼락의 일격","detail":"일반 공격 5회 적중 또는 회피·패링 성공 → 전격 피해 +24% (8초)","suffix":"#epiphany-thunderous-strike"}]}]},{"id":"epiphany-villainous-crown","kind":"epiphany","name":"비열한 자의 왕관","image":"../../site/assets/silverpalace/epiphanies/epiphany-15.webp","detail":"","aliases":[],"matches":[{"character":"skink","recommendations":[{"name":"비열한 자의 왕관","detail":"방사 캐릭터 한 명당 방사 동료의 방사 피해 +3%","suffix":"#epiphany-villainous-crown"}]}]},{"id":"epiphany-the-red-shoes","kind":"epiphany","name":"빨간 구두","image":"../../site/assets/silverpalace/epiphanies/epiphany-25.webp","detail":"","aliases":[],"matches":[{"character":"red-rose","recommendations":[{"name":"빨간 구두","detail":"필살기로 연소 피해 → 파티 연소 피해 +4%씩 3중첩 (50초)","suffix":"#epiphany-the-red-shoes"}]}]},{"id":"epiphany-killing-that-which-you-love","kind":"epiphany","name":"사랑하는 이를 죽여라","image":"../../site/assets/silverpalace/epiphanies/epiphany-23.webp","detail":"","aliases":[],"matches":[{"character":"bentham","recommendations":[{"name":"사랑하는 이를 죽여라","detail":"일반 공격·스킬로 응결 피해 최대 +15% · 5중첩 시 피해 +8% (16초)","suffix":"#epiphany-killing-that-which-you-love"}]}]},{"id":"epiphany-song-of-the-paladin","kind":"epiphany","name":"성기사의 노래","image":"../../site/assets/silverpalace/epiphanies/epiphany-14.webp","detail":"","aliases":[],"matches":[{"character":"tinsley","recommendations":[{"name":"성기사의 노래","detail":"차지로 표식 후 스킬 적중 → 정화 피해 +3%씩 8중첩 (10초)","suffix":"#epiphany-song-of-the-paladin"}]}]},{"id":"epiphany-white-beast-of-the-deep","kind":"epiphany","name":"성난 바다의 흰 그림자","image":"../../site/assets/silverpalace/epiphanies/epiphany-1.webp","detail":"","aliases":[],"matches":[{"character":"cinderella","recommendations":[{"name":"성난 바다의 흰 그림자","detail":"필살기 → 치명타 확률 1%당 공격력 +1% (최대 16%, 16초)","suffix":"#epiphany-white-beast-of-the-deep"}]},{"character":"detective-claw","recommendations":[{"name":"성난 바다의 흰 그림자","detail":"필살기 → 치명타 확률 1%당 공격력 +1% (최대 16%, 16초)","suffix":"#epiphany-white-beast-of-the-deep"}]},{"character":"detective-beak","recommendations":[{"name":"성난 바다의 흰 그림자","detail":"필살기 → 치명타 확률 1%당 공격력 +1% (최대 16%, 16초)","suffix":"#epiphany-white-beast-of-the-deep"}]}]},{"id":"epiphany-frustrations-of-youth","kind":"epiphany","name":"소년의 번뇌","image":"../../site/assets/silverpalace/epiphanies/epiphany-11.webp","detail":"","aliases":[],"matches":[{"character":"susan","recommendations":[{"name":"소년의 번뇌","detail":"공격력 100pt당 중력 동료의 중력 피해 +1% (최대 12%)","suffix":"#epiphany-frustrations-of-youth"}]}]},{"id":"epiphany-the-fall-of-the-house-of-rot","kind":"epiphany","name":"쇠락한 저택의 몰락","image":"../../site/assets/silverpalace/epiphanies/epiphany-10.webp","detail":"","aliases":[],"matches":[{"character":"morgane","recommendations":[{"name":"쇠락한 저택의 몰락","detail":"필살기로 부식 피해 → 파티 공격력 +2%씩 6중첩 (50초)","suffix":"#epiphany-the-fall-of-the-house-of-rot"}]}]},{"id":"epiphany-cinderella","kind":"epiphany","name":"신데렐라","image":"../../site/assets/silverpalace/epiphanies/epiphany-17.webp","detail":"","aliases":[],"matches":[{"character":"cinderella","recommendations":[{"name":"신데렐라","detail":"필살기 적중 후 15초간 표식 · 표식 대상에게 치명타 시 연소 피해 +24%","suffix":"#epiphany-cinderella"}]}]},{"id":"epiphany-the-priest-and-the-bread-thief","kind":"epiphany","name":"신부와 빵 도둑","image":"../../site/assets/silverpalace/epiphanies/epiphany-3.webp","detail":"","aliases":[],"matches":[{"character":"red-rose","recommendations":[{"name":"신부와 빵 도둑","detail":"같은 속성 파티원의 치명타 피해 +19.2%","suffix":"#epiphany-the-priest-and-the-bread-thief"}]},{"character":"skink","recommendations":[{"name":"신부와 빵 도둑","detail":"같은 속성 파티원의 치명타 피해 +19.2%","suffix":"#epiphany-the-priest-and-the-bread-thief"}]}]},{"id":"epiphany-flattery-and-honesty","kind":"epiphany","name":"아첨과 진심","image":"../../site/assets/silverpalace/epiphanies/epiphany-13.webp","detail":"","aliases":[],"matches":[{"character":"cordelia","recommendations":[{"name":"아첨과 진심","detail":"스태미나 소모 → 연소 피해 +24% (16초)","suffix":"#epiphany-flattery-and-honesty"}]}]},{"id":"epiphany-farewell-chivalrous-age","kind":"epiphany","name":"안녕, 기사의 시대","image":"../../site/assets/silverpalace/epiphanies/epiphany-24.webp","detail":"","aliases":[],"matches":[{"character":"gratia","recommendations":[{"name":"안녕, 기사의 시대","detail":"보호막 부여 → 파티 공격력 +10% (50초) · 받은 동료가 필살기 사용 시 에너지 5pt 회복","suffix":"#epiphany-farewell-chivalrous-age"}]},{"character":"feys","recommendations":[{"name":"안녕, 기사의 시대","detail":"보호막 부여 → 파티 공격력 +10% (50초) · 받은 동료가 필살기 사용 시 에너지 5pt 회복","suffix":"#epiphany-farewell-chivalrous-age"}]}]},{"id":"epiphany-the-count-of-the-cavern","kind":"epiphany","name":"암굴왕의 복수","image":"../../site/assets/silverpalace/epiphanies/epiphany-5.webp","detail":"","aliases":[],"matches":[{"character":"rex","recommendations":[{"name":"암굴왕의 복수","detail":"기습기 → 공명 치명타 확률 +19.2% (16초)","suffix":"#epiphany-the-count-of-the-cavern"}]},{"character":"bentham","recommendations":[{"name":"암굴왕의 복수","detail":"기습기 → 공명 치명타 확률 +19.2% (16초)","suffix":"#epiphany-the-count-of-the-cavern"}]},{"character":"alf","recommendations":[{"name":"암굴왕의 복수","detail":"기습기 → 공명 치명타 확률 +19.2% (16초)","suffix":"#epiphany-the-count-of-the-cavern"}]}]},{"id":"epiphany-the-sword-in-silvernia","kind":"epiphany","name":"은 속의 검","image":"../../site/assets/silverpalace/epiphanies/epiphany-26.webp","detail":"","aliases":[],"matches":[{"character":"gucia","recommendations":[{"name":"은 속의 검","detail":"필살기로 정화 피해 → 파티 정화 피해 +12% (50초)","suffix":"#epiphany-the-sword-in-silvernia"}]},{"character":"cynthia-ii","recommendations":[{"name":"은 속의 검","detail":"필살기로 정화 피해 → 파티 정화 피해 +12% (50초)","suffix":"#epiphany-the-sword-in-silvernia"}]}]},{"id":"epiphany-the-tragedy-of-man","kind":"epiphany","name":"인간 비극","image":"../../site/assets/silverpalace/epiphanies/epiphany-7.webp","detail":"","aliases":[],"matches":[{"character":"grimm","recommendations":[{"name":"인간 비극","detail":"같은 속성 파티원의 공명 치명타 배율 +19.2%","suffix":"#epiphany-the-tragedy-of-man"}]},{"character":"morgane","recommendations":[{"name":"인간 비극","detail":"같은 속성 파티원의 공명 치명타 배율 +19.2%","suffix":"#epiphany-the-tragedy-of-man"}]},{"character":"argos","recommendations":[{"name":"인간 비극","detail":"같은 속성 파티원의 공명 치명타 배율 +19.2%","suffix":"#epiphany-the-tragedy-of-man"}]}]},{"id":"epiphany-the-metamorphosis","kind":"epiphany","name":"일어나 보니 벌레","image":"../../site/assets/silverpalace/epiphanies/epiphany-29.webp","detail":"","aliases":[],"matches":[{"character":"gucia","recommendations":[{"name":"일어나 보니 벌레","detail":"스킬·기습기·필살기로 기록 축적 → 정화 피해 시 파티 공격력 최대 +12% (50초)","suffix":"#epiphany-the-metamorphosis"}]},{"character":"cynthia-ii","recommendations":[{"name":"일어나 보니 벌레","detail":"스킬·기습기·필살기로 기록 축적 → 정화 피해 시 파티 공격력 최대 +12% (50초)","suffix":"#epiphany-the-metamorphosis"}]}]},{"id":"epiphany-return-from-the-underworld","kind":"epiphany","name":"죽은 자의 귀환","image":"../../site/assets/silverpalace/epiphanies/epiphany-28.webp","detail":"","aliases":[],"matches":[{"character":"firtho","recommendations":[{"name":"죽은 자의 귀환","detail":"기습기 → 파티 필살기 충전 효율 +15% · 치료받은 동료 공격력 최대 +10% (50초)","suffix":"#epiphany-return-from-the-underworld"}]}]},{"id":"epiphany-the-heros-shoulder-blades","kind":"epiphany","name":"죽음을 부르는 어깨","image":"../../site/assets/silverpalace/epiphanies/epiphany-8.webp","detail":"","aliases":[],"matches":[{"character":"firtho","recommendations":[{"name":"죽음을 부르는 어깨","detail":"필살기 충전 효율 140% 이상에서 치료 → 파티 공명 치명타 배율 +19.2% (50초)","suffix":"#epiphany-the-heros-shoulder-blades"}]}]},{"id":"epiphany-till-death-do-us-part","kind":"epiphany","name":"죽음이 우리를 갈라놓을 때까지","image":"../../site/assets/silverpalace/epiphanies/epiphany-18.webp","detail":"","aliases":[],"matches":[{"character":"cinderella","recommendations":[{"name":"죽음이 우리를 갈라놓을 때까지","detail":"스킬 사용 시 연소 피해 +8%씩 3중첩 (16초)","suffix":"#epiphany-till-death-do-us-part"}]},{"character":"alf","recommendations":[{"name":"죽음이 우리를 갈라놓을 때까지","detail":"스킬 사용 시 연소 피해 +8%씩 3중첩 (16초)","suffix":"#epiphany-till-death-do-us-part"}]}]},{"id":"epiphany-the-price-of-safe-passage","kind":"epiphany","name":"통행의 대가","image":"../../site/assets/silverpalace/epiphanies/epiphany-4.webp","detail":"","aliases":[],"matches":[{"character":"firtho","recommendations":[{"name":"통행의 대가","detail":"필살기 충전 효율 140% 이상에서 치료 → 파티 치명타 피해 +19.2% (50초)","suffix":"#epiphany-the-price-of-safe-passage"}]}]},{"id":"epiphany-bloodline-feud","kind":"epiphany","name":"피맺힌 원한","image":"../../site/assets/silverpalace/epiphanies/epiphany-6.webp","detail":"","aliases":[],"matches":[{"character":"lorin","recommendations":[{"name":"피맺힌 원한","detail":"격파 강화 +200pt · 300pt 초과분에 따라 공명 치명타 배율 최대 +19.2% (380pt)","suffix":"#epiphany-bloodline-feud"}]},{"character":"tinsley","recommendations":[{"name":"피맺힌 원한","detail":"격파 강화 +200pt · 300pt 초과분에 따라 공명 치명타 배율 최대 +19.2% (380pt)","suffix":"#epiphany-bloodline-feud"}]}]},{"id":"catalyst-gem-11","kind":"catalyst","name":"골든 스펜","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"","aliases":[],"matches":[{"character":"detective-claw","recommendations":[{"name":"골든 스펜","detail":"골든 토파즈와 함께 장착 → 초당 별가루 +1 · 12중첩에서 목성 재발동","suffix":"#catalyst-gem-11"}]},{"character":"detective-beak","recommendations":[{"name":"골든 스펜","detail":"골든 토파즈와 함께 장착 → 초당 별가루 +1 · 12중첩에서 목성 재발동","suffix":"#catalyst-gem-11"}]}]},{"id":"catalyst-gem-01","kind":"catalyst","name":"골든 타이거아이","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"","aliases":[],"matches":[{"character":"cinderella","recommendations":[{"name":"골든 타이거아이","detail":"기습기 후 20초간 스킬 적중마다 차지 치명타 피해 +0.72% (최대 20중첩)","suffix":"#catalyst-gem-01"}]}]},{"id":"catalyst-gem-13","kind":"catalyst","name":"골든 토파즈","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"","aliases":[],"matches":[{"character":"detective-claw","recommendations":[{"name":"골든 토파즈","detail":"피격 또는 별가루 12중첩 → 소모한 중첩당 중력 피해 +1% (10초)","suffix":"#catalyst-gem-13"}]},{"character":"detective-beak","recommendations":[{"name":"골든 토파즈","detail":"피격 또는 별가루 12중첩 → 소모한 중첩당 중력 피해 +1% (10초)","suffix":"#catalyst-gem-13"}]}]},{"id":"catalyst-gem-09","kind":"catalyst","name":"녹반","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"","aliases":[],"matches":[{"character":"gratia","recommendations":[{"name":"녹반","detail":"압축 텅스텐의 출혈을 파티 전원 HP 소모로 전환 · 헌신 추가 획득","suffix":"#catalyst-gem-09"}]},{"character":"firtho","recommendations":[{"name":"녹반","detail":"압축 텅스텐의 출혈을 파티 전원 HP 소모로 전환 · 헌신 추가 획득","suffix":"#catalyst-gem-09"}]},{"character":"feys","recommendations":[{"name":"녹반","detail":"압축 텅스텐의 출혈을 파티 전원 HP 소모로 전환 · 헌신 추가 획득","suffix":"#catalyst-gem-09"}]}]},{"id":"catalyst-gem-18","kind":"catalyst","name":"로즈 글로우","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"","aliases":[],"matches":[{"character":"red-rose","recommendations":[{"name":"로즈 글로우","detail":"파티원이 화염 폭발 발동 → 파티 피해 +3% (50초)","suffix":"#catalyst-gem-18"}]}]},{"id":"catalyst-gem-07","kind":"catalyst","name":"루미너스 큐브","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"","aliases":[],"matches":[{"character":"lorin","recommendations":[{"name":"루미너스 큐브","detail":"스킬·일반·차지에 각각 공명 치명타 배율 +7.2% · 세 종류 사용 후 갱신","suffix":"#catalyst-gem-07"}]}]},{"id":"catalyst-gem-12","kind":"catalyst","name":"모닝 스타","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"","aliases":[],"matches":[{"character":"detective-claw","recommendations":[{"name":"모닝 스타","detail":"별가루 12중첩으로 혜성 충돌 → 파티 피해 +3% (50초)","suffix":"#catalyst-gem-12"}]},{"character":"detective-beak","recommendations":[{"name":"모닝 스타","detail":"별가루 12중첩으로 혜성 충돌 → 파티 피해 +3% (50초)","suffix":"#catalyst-gem-12"}]}]},{"id":"catalyst-gem-06","kind":"catalyst","name":"방연광","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"","aliases":[],"matches":[{"character":"morgane","recommendations":[{"name":"방연광","detail":"20초 안에 회피 6회 성공 → 파티 공명 치명타 배율 +14.4% (50초)","suffix":"#catalyst-gem-06"}]},{"character":"tinsley","recommendations":[{"name":"방연광","detail":"20초 안에 회피 6회 성공 → 파티 공명 치명타 배율 +14.4% (50초)","suffix":"#catalyst-gem-06"}]}]},{"id":"catalyst-gem-14","kind":"catalyst","name":"볼트 틴스톤","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"","aliases":[],"matches":[{"character":"rex","recommendations":[{"name":"볼트 틴스톤","detail":"투르말린의 낙뢰 필요 중첩 절반 · 낙뢰 발동 시 시간 갱신","suffix":"#catalyst-gem-14"}]}]},{"id":"catalyst-gem-15","kind":"catalyst","name":"사금","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"","aliases":[],"matches":[{"character":"rex","recommendations":[{"name":"사금","detail":"파티원이 낙뢰 발동 → 파티 피해 +3% (50초)","suffix":"#catalyst-gem-15"}]}]},{"id":"catalyst-gem-02","kind":"catalyst","name":"석회암","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"","aliases":[],"matches":[{"character":"susan","recommendations":[{"name":"석회암","detail":"공격력 −10% · 스킬 피해 +17.2% → 스킬 8회 후 필살기 피해 +17.2%로 전환","suffix":"#catalyst-gem-02"}]}]},{"id":"catalyst-gem-08","kind":"catalyst","name":"압축 텅스텐","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"","aliases":[],"matches":[{"character":"gratia","recommendations":[{"name":"압축 텅스텐","detail":"10초간 초당 HP 1% 소모 · 퇴장 시 헌신 1중첩당 파티 공격력 +0.3% (50초)","suffix":"#catalyst-gem-08"}]},{"character":"firtho","recommendations":[{"name":"압축 텅스텐","detail":"10초간 초당 HP 1% 소모 · 퇴장 시 헌신 1중첩당 파티 공격력 +0.3% (50초)","suffix":"#catalyst-gem-08"}]},{"character":"feys","recommendations":[{"name":"압축 텅스텐","detail":"10초간 초당 HP 1% 소모 · 퇴장 시 헌신 1중첩당 파티 공격력 +0.3% (50초)","suffix":"#catalyst-gem-08"}]}]},{"id":"catalyst-gem-20","kind":"catalyst","name":"우라니나이트","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"","aliases":[],"matches":[{"character":"gucia","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"grimm","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"captain-kaboom","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"lorin","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"morgane","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"bentham","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"skink","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"susan","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"cinderella","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"cynthia-ii","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"argos","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"cordelia","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]},{"character":"tinsley","recommendations":[{"name":"우라니나이트","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)","suffix":"#catalyst-gem-20"}]}]},{"id":"catalyst-gem-17","kind":"catalyst","name":"이화 광석","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"","aliases":[],"matches":[{"character":"red-rose","recommendations":[{"name":"이화 광석","detail":"이화염과 함께 장착 → 간파 획득 2배 · 폭발 후 시간 갱신","suffix":"#catalyst-gem-17"}]},{"character":"alf","recommendations":[{"name":"이화 광석","detail":"이화염과 함께 장착 → 간파 획득 2배 · 폭발 후 시간 갱신","suffix":"#catalyst-gem-17"}]}]},{"id":"catalyst-gem-19","kind":"catalyst","name":"이화염","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"","aliases":[],"matches":[{"character":"red-rose","recommendations":[{"name":"이화염","detail":"회피·패링으로 간파 8중첩 → 화염 폭발 · 연소 피해 +12% (10초)","suffix":"#catalyst-gem-19"}]},{"character":"alf","recommendations":[{"name":"이화염","detail":"회피·패링으로 간파 8중첩 → 화염 폭발 · 연소 피해 +12% (10초)","suffix":"#catalyst-gem-19"}]}]},{"id":"catalyst-gem-04","kind":"catalyst","name":"중흑연","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"","aliases":[],"matches":[{"character":"captain-kaboom","recommendations":[{"name":"중흑연","detail":"20초 안에 패링 6회 성공 → 파티 치명타 피해 +14.4% (50초)","suffix":"#catalyst-gem-04"}]},{"character":"cordelia","recommendations":[{"name":"중흑연","detail":"20초 안에 패링 6회 성공 → 파티 치명타 피해 +14.4% (50초)","suffix":"#catalyst-gem-04"}]}]},{"id":"catalyst-gem-05","kind":"catalyst","name":"진한 질산","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"","aliases":[],"matches":[{"character":"bentham","recommendations":[{"name":"진한 질산","detail":"공명 치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환","suffix":"#catalyst-gem-05"}]},{"character":"alf","recommendations":[{"name":"진한 질산","detail":"공명 치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환","suffix":"#catalyst-gem-05"}]}]},{"id":"catalyst-gem-16","kind":"catalyst","name":"투르말린","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"","aliases":[],"matches":[{"character":"rex","recommendations":[{"name":"투르말린","detail":"일반 공격 적중으로 전도 16중첩 → 낙뢰 · 전격 피해 +12% (10초)","suffix":"#catalyst-gem-16"}]}]},{"id":"catalyst-gem-03","kind":"catalyst","name":"헥소젠","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"","aliases":[],"matches":[{"character":"grimm","recommendations":[{"name":"헥소젠","detail":"치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환","suffix":"#catalyst-gem-03"}]}]},{"id":"catalyst-gem-21","kind":"catalyst","name":"형광 우라늄","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"","aliases":[],"matches":[{"character":"gucia","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"grimm","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"captain-kaboom","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"lorin","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"morgane","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"bentham","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"skink","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"susan","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"cinderella","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"cynthia-ii","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"argos","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"cordelia","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]},{"character":"tinsley","recommendations":[{"name":"형광 우라늄","detail":"우라니나이트의 상처 지속시간을 50초로 연장","suffix":"#catalyst-gem-21"}]}]},{"id":"catalyst-gem-10","kind":"catalyst","name":"홍련옥","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"","aliases":[],"matches":[{"character":"gratia","recommendations":[{"name":"홍련옥","detail":"출혈·혈제로 잃는 HP를 회복으로 전환 · 헌신 추가 획득 (50초)","suffix":"#catalyst-gem-10"}]},{"character":"firtho","recommendations":[{"name":"홍련옥","detail":"출혈·혈제로 잃는 HP를 회복으로 전환 · 헌신 추가 획득 (50초)","suffix":"#catalyst-gem-10"}]},{"character":"feys","recommendations":[{"name":"홍련옥","detail":"출혈·혈제로 잃는 HP를 회복으로 전환 · 헌신 추가 획득 (50초)","suffix":"#catalyst-gem-10"}]}]}]}</script>
+  </div></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>

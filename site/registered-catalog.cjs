@@ -171,6 +171,7 @@ function normalize(file, game, root) {
   const image = readAsset(root);
   const labels = object(data.labels, `${where}.labels`);
   const weaponName = text(labels.weaponName, `${where}.labels.weaponName`, true) || '무기';
+  const slotStats = text(labels.slotStats, `${where}.labels.slotStats`, true) || '주옵션';
   const guideSections = Object.fromEntries(Object.entries(sections).map(([key, section]) => [key,
     { ...section, label: text(labels[key], `${where}.labels.${key}`, true) || section.label },
   ]));
@@ -183,7 +184,7 @@ function normalize(file, game, root) {
       return { id: ownId(face.id, at), label: text(face.label, at), tip: text(face.tip, at, true), icon: image(face.icon, at, true) };
     }), at) };
   });
-  const hasEquipment = !previewsOnly && (game.id !== 'silverpalace' || records.some(row => row.builds?.length));
+  const hasEquipment = !previewsOnly || records.some(row => row.builds?.length);
   const slots = unique(list(data.slots, `${where}.slots`, { nonempty: hasEquipment }).map(row => {
     const slot = object(row, where);
     return { id: ownId(slot.id, where), label: text(slot.label, where) };
@@ -214,6 +215,7 @@ function normalize(file, game, root) {
       }
     }
     const releaseVersion = text(record.releaseVersion ?? undefined, `${at}.releaseVersion`, true);
+    if (record.limited !== undefined && typeof record.limited !== 'boolean') invalid(at, '한정 여부는 true 또는 false로 입력하세요.');
     const weapons = unique(list(record.weapons, `${at}.weapons`, { optional: true }).map(weapon => {
       const label = `${at}.weapons`;
       return { ...named(weapon, label), image: image(weapon.image, label), rank: text(weapon.rank, label),
@@ -248,12 +250,20 @@ function normalize(file, game, root) {
         slots: slots.map(slot => ({ ...changes.find(piece => piece.id === slot.id), label: slot.label })),
         targetStats: statRows(build.targetStats, label), sources: references(build.sources, label) };
     }), `${at}.builds`);
+    // Some equipment (e.g. Epiphanies) is chosen independently of a four-piece set.
+    const equipmentGroups = unique(list(record.equipmentGroups, `${at}.equipmentGroups`, { optional: true }).map(group => {
+      const label = `${at}.equipmentGroups`;
+      return { ...named(group, label), note: text(group.note, label, true), sources: references(group.sources, label),
+        items: unique(list(group.items, label, { nonempty: true }).map(item => ({
+          ...named(item, label), image: image(item.image, label), detail: text(item.detail, label),
+        })), label) };
+    }), `${at}.equipmentGroups`);
     const upgrades = unique(list(record.upgrades, `${at}.upgrades`, { optional: true }).map(upgrade => {
       const label = `${at}.upgrades`;
       return { ...named(upgrade, label), label: text(upgrade.label, label), summary: text(upgrade.summary, label),
         detail: text(upgrade.detail, label, true), recommended: upgrade.recommended === true, sources: references(upgrade.sources, label) };
     }), `${at}.upgrades`);
-    return { id, name, classification, released, releaseStatus, releaseVersion, weapons, builds, upgrades,
+    return { id, name, classification, released, releaseStatus, releaseVersion, limited: record.limited === true, weapons, builds, equipmentGroups, upgrades,
       skills: skillEntry(record.skills, `${at}.skills`, icons),
       summary: text(record.summary, at), role: text(record.role, at, true), portrait: image(record.portrait, at),
       aliases: snippets(record.aliases, `${at}.aliases`), tags: snippets(record.tags, `${at}.tags`), sources: references(record.sources, at) };
@@ -267,6 +277,16 @@ function normalize(file, game, root) {
     if (weaponIdentities.has(weapon.id) && weaponIdentities.get(weapon.id) !== identity) invalid(where, `무기 ID ${weapon.id}의 정체성이 다릅니다.`);
     weaponIdentities.set(weapon.id, identity);
   }
+  // The item index can cover a released weapon before a build recommends it.
+  const unassignedWeapons = unique(list(data.unassignedWeapons, `${where}.unassignedWeapons`, { optional: true }).map(row => {
+    const at = `${where}.unassignedWeapons`;
+    const item = named(row, at);
+    const weaponClass = facets.find(f => f.key === 'path').values.find(v => v.id === row.path);
+    if (!weaponClass) invalid(at, `등록되지 않은 클래스: ${row.path}`);
+    if (weaponIdentities.has(item.id)) invalid(at, `추천이 있는 무기: ${item.id}`);
+    return { ...item, image: image(row.image, at), rank: text(row.rank, at), weaponClass: weaponClass.label,
+      effect: text(row.effect, at), sources: references(row.sources, at) };
+  }), `${where}.unassignedWeapons`);
   const teams = unique(list(data.teams, `${where}.teams`, { optional: true }).map((row, index) => {
     const at = `${where}.teams[${index}]`;
     const identity = named(row, at);
@@ -284,7 +304,8 @@ function normalize(file, game, root) {
   }), `${where}.teams`);
   unique(teams, `${where}.teams`, team =>
     JSON.stringify([team.scope, team.scope === 'scenario' ? team.condition : '', team.members.map(member => member.character.id).sort()]));
-  return { facets, roster, previewsOnly, byId, guideSections, icons, teams, weaponName, costLabel: text(data.costLabel, where, true) || '코스트' };
+  return { facets, roster, previewsOnly, byId, guideSections, icons, teams, weaponName, unassignedWeapons,
+    slotStats, costLabel: text(data.costLabel, where, true) || '코스트' };
 }
 
 function iconTag(source, prefix, escape, size, className = '') {
@@ -292,7 +313,8 @@ function iconTag(source, prefix, escape, size, className = '') {
 }
 
 function createCatalog(file, game, root) {
-  const { facets, roster, previewsOnly, byId, guideSections, icons, teams, weaponName, costLabel } = normalize(file, game, root);
+  const { facets, roster, previewsOnly, byId, guideSections, icons, teams, weaponName, unassignedWeapons,
+    slotStats, costLabel } = normalize(file, game, root);
   const catalogLabel = game.catalogLabel || (previewsOnly ? '출시 예정 캐릭터' : '캐릭터 육성');
   const stars = rank => !rank.icon && /^[1-5]성$/.test(rank.label) ? characterRarityStars(Number(rank.label[0])) : '';
   const classification = (character, prefix, escape) => {
@@ -313,6 +335,7 @@ function createCatalog(file, game, root) {
     searchAliases: character.aliases,
     equipmentLinks: [
       ...character.weapons.map(weapon => [weapon.name, `?weapon=${weapon.id}#weapons`]),
+      ...character.equipmentGroups.flatMap(group => group.items.map(item => [item.name, `#${group.id}-${item.id}`])),
       ...character.builds.flatMap(build => [
         build.name, ...(build.echoPattern ? [build.echoPattern] : []), ...build.name.split(' + ').flatMap(part => / \d세트$/.test(part) ? [part.replace(/ \d세트$/, '')] : []),
         ...build.slots.map(slot => slot.name),
@@ -349,15 +372,21 @@ function createCatalog(file, game, root) {
     const resonance = resonanceGuide(prefix, escape);
     const parties = partyBrowser(game.id, teams, prefix, escape, profilePath, 'parties', resonance) ||
       `<section id="catalog-party" data-view-panel="party">${resonance || '<p>아직 확인된 추천 파티가 없습니다.</p>'}</section>`;
-    const tiles = [...roster].sort((a, b) => Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
+    // The latest released limited unit precedes previews. A newer release retires this priority.
+    const latest = roster.reduce((date, c) => c.releaseStatus === 'released' && c.released > date ? c.released : date, '');
+    const featured = c => c.limited && c.releaseStatus === 'released' && c.released === latest;
+    const tiles = [...roster].sort((a, b) => Number(featured(b)) - Number(featured(a)) ||
+      Number(b.releaseStatus === 'upcoming') - Number(a.releaseStatus === 'upcoming') ||
       Number(Boolean(b.released)) - Number(Boolean(a.released)) ||
       (previewsOnly ? a.released.localeCompare(b.released) : b.released.localeCompare(a.released)) ||
+      Number(b.limited) - Number(a.limited) ||
       byName(a.name, b.name)).map(character => characterCard({
       href: prefix + profilePath(game.id, character.id), name: character.name,
       data: { character: true, 'registered-character': character.id, name: character.name,
         search: [character.name, ...character.aliases].join('|'),
         element: character.classification.element?.id || '', path: character.classification.path?.id || '',
-        rarity: character.classification.rarity?.id || '', 'release-date': character.released },
+        rarity: character.classification.rarity?.id || '', 'release-date': character.released,
+        ...(character.limited && { limited: true }), ...(featured(character) && { 'latest-limited': true }) },
       portrait: iconTag(character.portrait, prefix, escape, 100, 'character-portrait'),
       classification: classification(character, prefix, escape),
       upcomingVersion: character.releaseStatus === 'upcoming' ? character.releaseVersion : undefined,
@@ -409,14 +438,19 @@ function createCatalog(file, game, root) {
     const equipmentPanels = character.builds.map(build =>
       `<div id="build-equipment-${build.id}" data-build-panel="${build.id}"><h3${character.builds.length > 1 && !build.usage ? ' class="sr-only"' : ''}>${escape(build.name)}</h3>
       ${buildInfo(build)}
-      <ul class="profile-gear-slots${build.echoPattern ? ' echo-slots' : ''}" style="--gear-columns:${build.slots.length}" role="list" aria-label="${escape(equipment.label)} 주옵션">${build.slots.map((slot, index) =>
+      <ul class="profile-gear-slots${build.echoPattern ? ' echo-slots' : ''}" style="--gear-columns:${build.slots.length}" role="list" aria-label="${escape(equipment.label)} ${escape(slotStats)}">${build.slots.map((slot, index) =>
         profileEquipmentSlot({ slotLabel: build.echoPattern ? `${index ? '' : '메인 · '}${slot.cost}코` : slot.label,
-          labelContext: build.echoPattern ? slot.label : '', mainStat: slot.mainStat, attrs: `data-registered-slot="${slot.id}"`,
+          labelContext: build.echoPattern ? slot.label : '', mainStat: slot.mainStat, statLabel: slotStats, attrs: `data-registered-slot="${slot.id}"`,
           image: iconTag(slot.image, prefix, escape, 80) +
             `<small class="registered-slot-name">${escape(slot.name)}${slot.harmony ? `<span class="echo-harmony">${escape(slot.harmony)}</span>` : ''}${slot.cost === undefined || build.echoPattern ? '' : ` · ${escape(costLabel)} ${slot.cost}`}</small>`,
         }, escape)).join('')}</ul>
       ${profileSubstats({ general: build.substats, slots: build.slots.map(slot => ({ ...slot, stats: slot.substats })).filter(slot => slot.stats.length),
         attrsPrefix: 'registered', separator: ' → ', escape })}</div>`).join('');
+    const otherGear = character.equipmentGroups.map(group => `<div class="registered-gear-group">
+      <h3>${escape(group.name)}</h3>${group.note ? `<p>${escape(group.note)}</p>` : ''}
+      <ul role="list">${group.items.map(item => `<li id="${group.id}-${item.id}">
+        ${iconTag(item.image, prefix, escape, 44)}<span><strong>${escape(item.name)}</strong><small>${escape(item.detail)}</small></span>
+      </li>`).join('')}</ul></div>`).join('');
     const statPanels = hasTargets ? character.builds.map(build => {
       sources.add(build.targetStats.flatMap(row => row.sources), stats.label);
       return `<div id="build-target-${build.id}" data-build-panel="${build.id}">
@@ -455,7 +489,7 @@ function createCatalog(file, game, root) {
       <summary>편성 선택 <small>${relevant.length}개</small></summary>${choices}</details>` : choices;
     const browse = relevant.length ? `<a class="text-link party-browse-link" href="${prefix}games/${game.id}/index.html?view=party&amp;with=${character.id}">${escape(character.name)} 파티 모아보기 →</a>` : '';
     const teamHtml = choices ? `<div data-choice-group data-choice-param="formation">${picker}${teamSelection}</div>` : teamSelection;
-    const content = { weapons, equipment: equipmentPanels ? buttonGroup(equipment.label) + equipmentPanels : '',
+    const content = { weapons, equipment: buttonGroup(equipment.label) + equipmentPanels + otherGear,
       stats: statPanels ? buttonGroup(stats.label) + statPanels : '', operations,
       upgrades: upgrades ? `<div class="eidolon-list">${upgrades}</div>` : '', teams: teamHtml + browse };
     const upcoming = character.releaseStatus === 'upcoming';
@@ -472,7 +506,7 @@ function createCatalog(file, game, root) {
       ${element.icon ? iconTag(element.icon, prefix, escape, 28) : ''}
       <div><strong>${escape(tipTitle)}</strong><p>${escape(element.tip)}</p>${resonanceLink}</div>
     </div>` : '';
-    return `<div class="character-guide registered-character-guide">
+    return `<div class="character-guide registered-character-guide" data-guide-game="${game.id}">
       <a class="back-link" data-catalog-return href="${escape(prefix + `games/${game.id}/index.html?view=character`)}">← ${escape(catalogLabel)}</a>
       ${profileHeading({ prefix, name: character.name, owner: !upcoming && teams.length && { game: game.id, id: character.id }, portrait: iconTag(character.portrait, prefix, escape, 100, 'profile-portrait'),
         classification: classification(character, prefix, escape), status: upcoming ? characterRelease(character.releaseVersion, escape) : '',
@@ -486,7 +520,7 @@ function createCatalog(file, game, root) {
       ${sources.render()}</article></div>`;
   }
 
-  return { entries, hub, previewsOnly, roster, teams, weaponName, profiles: roster.map(character => ({
+  return { entries, hub, previewsOnly, roster, teams, weaponName, unassignedWeapons, profiles: roster.map(character => ({
     path: profilePath(game.id, character.id), title: character.name, description: character.summary,
     portrait: character.portrait, render: options => profile(character, options),
   })) };

@@ -70,6 +70,8 @@ W-엔진 카드는 장비 등급과 원래 전용 에이전트를 보여 줍니�
 
 ## 실버 팰리스
 
+[신데렐라 육성](games/silverpalace/characters/cinderella/index.html)에서 동기를 고르고 장비 세트별 네 부위의 수치와 획득처를 비교할 수 있습니다. 깨달음·촉매제, 수법 순서와 추천 천성도 같은 페이지에 있습니다. 최신순은 가장 최근에 출시된 한정 캐릭터를 먼저 표시합니다.
+
 [캐릭터 도감](games/silverpalace/index.html)에서 이름·초성과 속성·클래스·성급으로 캐릭터를 찾습니다. 초상에서 [속성별 공명](games/silverpalace/index.html?view=party&resonance=cinderella)으로 이동해 같은 속성의 동료를 찾거나, [내 파티 찾기](tools/silverpalace-parties/index.html)에서 4인 조합을 확인하세요. [첫날 체크리스트](guides/silverpalace-first-day/index.html)는 우편 보상과 탄환 사용처를 안내합니다.
 
 ## 게임 도구
@@ -96,6 +98,7 @@ W-엔진 카드는 장비 등급과 원래 전용 에이전트를 보여 줍니�
 | [역경의 탑](games/wuwa/endgame/index.html#toa) · [궤도 너머](games/nte/endgame/index.html#orbit) | 명조는 탑·층별 피로도, 이환은 제한 시간과 목표 잔여에 따른 후반 사용 가능 시간을 확인합니다. |
 | [엔드게임 파티 편성](tools/hsr-teams/index.html) | 2·3파티를 추천 또는 자유 편성으로 구성합니다. 슬롯에서 이름이나 초성(`ㅅㄷㅇ` → 선데이)으로 교체하고 중복 출전을 확인하세요. 같은 브라우저에서 다시 열면 저장된 빈자리와 숨긴 세 번째 파티도 복원됩니다. |
 | [원신](tools/genshin-equipment/index.html) · [명조](tools/wuwa-equipment/index.html) · [이환](tools/nte-equipment/index.html) 장비 역검색 | 무기·성유물·에코·아크·카트리지에서 연결된 세팅을 엽니다. 명조는 메인 에코와 서브 예시를 구분합니다. |
+| [실팰 장비 역검색](tools/silverpalace-equipment/index.html) | 동기·장비·깨달음·촉매제를 고르면 추천 캐릭터의 해당 항목으로 이동합니다. 추천이 확인되지 않은 동기는 클래스와 효과만 표시합니다. |
 
 오프라인 계산기는 [tools/aha/index.html](tools/aha/index.html) 파일 하나를 저장해 사용하세요. 자료실 전체를 오프라인에서 보려면 저장소 파일을 함께 내려받아야 합니다.
 

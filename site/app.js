@@ -501,10 +501,13 @@
     const byName = new Intl.Collator('ko').compare;
     const nameOrder = (left, right) => byName(left.dataset.name, right.dataset.name);
     const releaseOrder = (left, right, direction) => (
-      direction * (Number(left.dataset.upcoming !== undefined) - Number(right.dataset.upcoming !== undefined))
+      (direction < 0 && Number(right.dataset.latestLimited !== undefined) - Number(left.dataset.latestLimited !== undefined))
+      || direction * (Number(left.dataset.upcoming !== undefined) - Number(right.dataset.upcoming !== undefined))
       || direction * (left.dataset.previewVersion || '').localeCompare(right.dataset.previewVersion || '', 'ko', { numeric: true })
       || Number(Boolean(right.dataset.releaseDate)) - Number(Boolean(left.dataset.releaseDate))
-      || direction * left.dataset.releaseDate.localeCompare(right.dataset.releaseDate) || nameOrder(left, right)
+      || direction * left.dataset.releaseDate.localeCompare(right.dataset.releaseDate)
+      || Number(right.dataset.limited !== undefined) - Number(left.dataset.limited !== undefined)
+      || nameOrder(left, right)
     );
     const characterOrders = {
       'release-desc': (left, right) => releaseOrder(left, right, -1),
