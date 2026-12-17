@@ -507,7 +507,7 @@ ${toolAssets}  </head>
     const permanent = availability === 'permanent';
     if (permanent && validThrough) throw new Error('상시 코드의 개별 마감일 확인 · ' + code);
     let end = '', date = permanent ? '영구' : '??/??';
-    let deadline = permanent ? '영구 · 상시 배포' : '기한 미공개';
+    let deadline = permanent ? '영구' : '기한 미공개';
     const timed = Boolean(validThrough && validThrough.length > 10);
     if (validThrough?.length === 10) {
       end = Date.parse(validThrough + 'T00:00:00+09:00') + 86400000;

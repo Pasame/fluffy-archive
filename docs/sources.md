@@ -1,10 +1,5 @@
 # 복슬복슬호 자료실 출처
 
-## 도감 출시 기준
-
-- [스타레일 한국 서버 명단과 출시 기준일](../site/hsr-roster.json) · [출시 순서](../site/hsr-release-order.json)
-- [젠레스 공식 에이전트 소개](https://zenless.hoyoverse.com/ko-kr/main?page=character) · [확인 시각·출시 명단](../site/zzz-agents.json) · [육성 자료 출처](../site/zzz-library.README.md#자료-출처)
-
 [자료실 홈](https://pasame.github.io/fluffy-archive/) · [변경 이력](../versions.md)
 
 일정과 출시일은 **한국 시간** 기준입니다. 시차가 공지되지 않은 마감에는 **서버 시간**을 표시합니다. 상세 화면 맨 아래 **기준과 출처**에서 해당 캐릭터의 공략을 볼 수 있습니다. 표의 링크는 항목별 원문 주소와 확인 기록입니다.
@@ -32,6 +27,11 @@
 - 실팰은 [한국 공식 발표](https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230)와 [출시 안내](https://www.youtube.com/watch?v=A_kHc4l5gwU), [국내 일정표](https://m.gamechosun.co.kr/news/view.php?from=focus&no=228977), [한국 시각](https://silverpalacelab.com/ko/events/), [드롭스 수령 기준](https://silvernia.dev/guides/twitch-drops/)을 대조했습니다. [탄환 구분](https://loreden.org/games/silver-palace/guides/gacha-rules)과 [게임 이미지 원본](../site/catalog-assets/silverpalace.json)을 따로 보관합니다.
 - 스타레일 [혼돈의 기억 12층](https://www.hsrarchive.cc/endgame/moc/1037/)과 [4.8 예고](https://www.youtube.com/watch?v=eYPJqHbbYZM), 원신 [7.3 전반 기원](https://www.hoyolab.com/article/47788145)과 아시아 서버 한국어 공지(22078·22037·22038·22043·22039·22042·22053·22055)를 확인했습니다. 편성 예시는 직접 구성한 조합으로, 공식 추천과 구분합니다.
 - [젠레스 3.4](https://zenless.hoyoverse.com/ko-kr/news/167559), [명조 4.0 프리뷰](https://www.youtube.com/live/YyHHxH4TY3c), [이환 1.6 프리뷰](https://www.youtube.com/watch?v=NVOMzgo9Bl4)의 시작·종료와 보상은 개별 공지가 있는 범위만 반영합니다.
+
+## 도감 출시 기준
+
+- [스타레일 한국 서버 명단과 출시 기준일](../site/hsr-roster.json) · [출시 순서](../site/hsr-release-order.json)
+- [젠레스 공식 에이전트 소개](https://zenless.hoyoverse.com/ko-kr/main?page=character) · [확인 시각·출시 명단](../site/zzz-agents.json) · [육성 자료 출처](../site/zzz-library.README.md#자료-출처)
 
 ## 게임 도구와 엔드 콘텐츠
 
