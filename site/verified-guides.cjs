@@ -1,0 +1,94 @@
+const { equipment, catalysts } = require('./verified-silver.json');
+const rotations = require('./verified-rotations.json');
+const { statValues } = require('./verified-guides.js');
+
+function verifiedSetReason(game, build, escape) {
+  const condition = game === 'silverpalace' && equipment.sets[build.id]?.condition;
+  if (!condition) return escape(build.reason);
+  const at = build.reason.indexOf(condition);
+  if (at === -1) throw new Error(`장비 발동 조건을 다시 확인하세요. ${build.id}`);
+  return escape(build.reason.slice(0, at))
+    + `<mark class="verified-trigger"><span class="sr-only">장비 발동 조건 </span>${escape(condition)}</mark>`
+    + escape(build.reason.slice(at + condition.length));
+}
+
+// The slot, main stat and unenhanced extra line must match the actual piece.
+// A set added later without a verified table simply gets no comparison.
+function verifiedEquipment(game, build, escape) {
+  const set = game === 'silverpalace' && equipment.sets[build.id];
+  if (!set) return '';
+  const level = equipment.levels.at(-1);
+  const rows = build.slots.map(slot => {
+    const piece = set.pieces[slot.id];
+    const baseName = slot.mainStat.split('\n')[0].split(' ')[0];
+    const main = equipment.base[baseName];
+    const stages = equipment.stages[piece?.stage];
+    const expected = `${baseName} ${main?.at(-1).toLocaleString('ko-KR')}\n${piece?.bonus} ${piece?.stage}`;
+    if (!stages || piece.name !== slot.name || slot.mainStat !== expected) {
+      throw new Error(`강화표의 장비명과 기본 수치 불일치. ${build.id} ${slot.id}`);
+    }
+    const percent = piece.stage.endsWith('%');
+    const { values, increase } = statValues(stages, stages.length - 1, percent);
+    const options = stages.map((_, n) =>
+      `<option value="${n}"${n === stages.length - 1 ? ' selected' : ''}>+${n}</option>`).join('');
+    return `<tr data-vg-main="${main.join(',')}" data-vg-stages="${stages.join(',')}" data-vg-rate="${percent}">
+      <th scope="row">${escape(slot.label)}<small>${escape(baseName)} <span data-vg-base>${main.at(-1).toLocaleString('ko-KR')}</span></small></th>
+      <td>${escape(piece.bonus)}<strong data-vg-values>${values}</strong><small data-vg-increase>${increase}</small></td>
+      <td><select aria-label="${escape(slot.label)} 강화 단계" data-vg-stage>${options}</select></td>
+    </tr>`;
+  });
+  return `<details class="verified-equipment">
+    <summary>강화 전후 비교 <small>${equipment.rarity}성 · <span data-vg-current>Lv.${level}</span></small></summary>
+    <div class="verified-equipment-tools">
+      <label>장비 레벨 <select data-vg-level>${equipment.levels.map((lv, n) =>
+        `<option value="${n}"${lv === level ? ' selected' : ''}>Lv.${lv}</option>`).join('')}</select></label>
+      <button type="button" data-vg-max>모두 +5</button>
+    </div>
+    <table><caption class="sr-only">${escape(build.name)} 강화 전후 수치</caption>
+      <thead><tr><th scope="col">부위</th><th scope="col">추가 능력치</th><th scope="col">강화</th></tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table>
+    <span class="sr-only" role="status"></span>
+  </details>`;
+}
+
+// Store one small candidate dictionary per page, not a second copy inside each party.
+function verifiedPartyData(game, teams, prefix) {
+  if (game !== 'silverpalace') return '';
+  const people = {}, items = {}, lineups = {};
+  for (const team of teams) {
+    const members = team.members.map(row => row.character);
+    const candidates = members.map(m => m.equipmentGroups.find(g => g.id === 'catalyst')?.items);
+    if (members.length !== 4 || candidates.some(group => !group?.length)) continue;
+    lineups[team.id] = members.map(m => m.id);
+    members.forEach((m, i) => {
+      if (Object.hasOwn(people, m.id)) return;
+      people[m.id] = { name: m.name, choices: candidates[i].map(item => item.id) };
+      for (const item of candidates[i]) {
+        items[item.id] = { name: item.name, image: prefix + item.image, detail: item.detail };
+      }
+    });
+  }
+  if (!Object.keys(lineups).length) return '';
+  const { costs, sameHolder, inParty } = catalysts;
+  const payload = { lineups, people, items, costs, sameHolder, inParty };
+  return `<script type="application/json" data-verified-catalysts>${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>`;
+}
+
+function verifiedFlows(game, character, icons, teams = []) {
+  const original = character.skills.flows || [];
+  if (original.length || !['genshin', 'wuwa'].includes(game)) return original;
+  return teams.flatMap(team => {
+    const rotation = rotations[game][team.id];
+    if (!rotation || !team.members.some(m => m.character.id === character.id)) return [];
+    const steps = rotation.steps.map(([id, key, condition]) => {
+      const member = team.members.find(m => m.character.id === id)?.character;
+      const ability = member?.skills?.skills.find(skill => skill.key === key);
+      if (!ability || !icons[ability.icon]) throw new Error(`편성 운용 참조 오류. ${game} ${team.id} ${id} ${key}`);
+      return { key, icon: ability.icon, label: member.name, condition };
+    });
+    return [{ formation: team.id, name: '운용 예시 · ' + team.name, steps }];
+  });
+}
+
+module.exports = { verifiedSetReason, verifiedEquipment, verifiedPartyData, verifiedFlows };

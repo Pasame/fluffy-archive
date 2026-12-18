@@ -9,7 +9,7 @@ function skillGuide(book, entry, prefix, escape, { skills = entry?.skills, flows
   const operations = (flows || []).map(flow => {
     const details = flow.steps.filter(step => step.detail);
     const steps = flow.steps.map(step => `<li>${icon(step)}<span><strong>${escape(step.label)}</strong>${condition(step)}</span></li>`);
-    return `<div class="guide-flow"><h3>${escape(flow.name || '운용 순서')}</h3><ol class="skill-flow">${steps.join('')}</ol>
+    return `<div class="guide-flow"${flow.formation ? ` data-verified-flows="${escape(flow.formation)}"` : ''}><h3>${escape(flow.name || '운용 순서')}</h3><ol class="skill-flow">${steps.join('')}</ol>
       ${details.length ? `<details class="equipment-reason"><summary>입력 조건 자세히</summary><dl>${details.map(step =>
         `<dt>${escape(step.label)}</dt><dd>${escape(step.detail)}</dd>`).join('')}</dl></details>` : ''}</div>`;
   }).join('');

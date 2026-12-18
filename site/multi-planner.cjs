@@ -7,7 +7,8 @@ const supported = { manual: 2, memory: 2, fiction: 2, shadow: 2, arbitration: 3,
 
 function plannerIndex(game, data, modes, calendar, profiles, prefix) {
   if (!data || !modes.length) return '';
-  const people = Object.fromEntries(data.roster.map(p => [p.id, { name:p.name, img:prefix + p.portrait }]));
+  const people = Object.fromEntries(data.roster.map(p => [p.id, { name:p.name, img:prefix + p.portrait,
+    href: p.detail && prefix + p.detail, aliases: p.aliases }]));
   const lookup = new Map(profiles.map(p => [p.id, p.characterId]));
   const teams = data.teams.map(t => ({ members: t.members, href: prefix + t.href }));
   const events = new Map(calendar.events.map(e => [e.id, e]));
@@ -43,9 +44,11 @@ function plannerPanel(id, prefix, game) {
       <label><input type="checkbox" data-mp-own checked> 보유 우선</label>
       <a href="${prefix}tools/${game}-parties/index.html">보유 목록 →</a>
       <button type="button" data-mp-reset>고정 해제</button>
+      <small data-mp-storage></small>
     </div>
     <div class="mp-status" data-mp-status role="status"></div>
     <div class="mp-grid" data-mp-grid></div>
+    <div data-mp-materials></div>
     ${id === 'manual' ? '<button type="button" data-mp-apply>현재 편성에 적용</button>' : ''}
     ${id === 'orbit' ? `<fieldset class="mp-timer"><legend>6번째 역부터 · 공유 시간(초)</legend>
       ${['제한 시간','목표 잔여','전반 소요'].map(label => `<label>${label}<input type="number" min="0" step="1" inputmode="numeric"></label>`).join('')}

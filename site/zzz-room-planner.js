@@ -8,6 +8,20 @@
       .sort((a, b) => b.start - a.start || b.end - a.end || a.id.localeCompare(b.id))[0];
   }
 
+  function pastRotation(rotations, mode, now, query) {
+    const id = query.get('round');
+    if (!id && query.get('past') !== '1') return;
+    return rotations.filter(r => r.end <= now && (id ? r.id === id : r.mode === mode))
+      .sort((a, b) => b.end - a.end || b.start - a.start)[0];
+  }
+
+  function buddyChoices(round, all, owned) {
+    const candidates = new Map([...(round?.rooms || []), round?.despair].filter(Boolean).flatMap(room =>
+      room.teams.flatMap(team => team.bangboos.map(b => [b.id, b]))));
+    const count = [...candidates.keys()].filter(id => owned.has(id)).length;
+    return { all, current: [...candidates.values()], count };
+  }
+
   function nextBoundary(rotations, now) {
     return rotations.reduce((next, { start, end }) =>
       Math.min(next, start > now ? start : Infinity, end > now ? end : Infinity), Infinity);
@@ -98,7 +112,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { activeRotation, nextBoundary, solveRotation, pickDespair };
+    module.exports = { activeRotation, pastRotation, buddyChoices, nextBoundary, solveRotation, pickDespair };
     return;
   }
 
@@ -115,6 +129,8 @@
   const trialTitle = root.querySelector('[data-zzz-room-trial-title]');
   const despair = root.querySelector('[data-zzz-room-despair]');
   const despairContent = root.querySelector('[data-zzz-room-despair-content]');
+  const materials = root.querySelector('[data-zzz-room-materials]');
+  const despairMaterials = root.querySelector('[data-zzz-despair-materials]');
   const buttons = [...root.querySelectorAll('[data-zzz-room-mode]')];
   const make = (tag, className, label) => {
     const element = document.createElement(tag);
@@ -131,28 +147,32 @@
     return item;
   };
 
-  let saved;
-  try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch { /* Tab state is optional. */ }
+  let saved, tabSaved = true;
+  try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch { tabSaved = false; }
   const state = { shiyu: saved?.shiyu, trial: saved?.trial, prefer: saved?.prefer !== false };
   const prefer = root.querySelector('[data-prefer-owned]');
   const chooser = root.querySelector('[data-room-boos]');
+  const showAll = root.querySelector('[data-all-boos]');
+  const current = root.querySelector('[data-zzz-room-current]');
+  const saving = root.querySelector('[data-zzz-room-storage]');
   const agents = window.ArchivePartyCollection?.watch('zzz', () => refresh(true));
   const boos = window.ArchivePartyCollection?.watch('zzz-bangboos', () => refresh(true));
   let ownership = {};
+  showAll?.addEventListener('change', available);
   if (prefer) {
     prefer.checked = state.prefer;
     prefer.addEventListener('change', () => { state.prefer = prefer.checked; persist(); refresh(true); });
   }
 
   function available() {
-    if (!chooser || !boos || !round) return {};
-    const candidates = new Map([...round.rooms, round.despair].filter(Boolean).flatMap(room =>
-      room.teams.flatMap(team => team.bangboos.map(b => [b.id, b]))));
-    const count = [...candidates.keys()].filter(id => boos.has(id)).length;
+    if (!chooser || !boos) return {};
+    const { all, current, count } = buddyChoices(round, data.bangboos, boos);
+    if (showAll) showAll.closest('label').hidden = !current.length;
     const who = agents.size > 0;
-    root.querySelector('[data-boo-count]').textContent = boos.size ? count + '종' : '제한 없음';
+    root.querySelector('[data-boo-count]').textContent = '내 방부 ' + boos.size +
+      (round ? (past ? ' · 지난 회차 ' : ' · 이번 회차 ') + count : '');
     const focused = document.activeElement?.dataset?.roomBoo;
-    chooser.replaceChildren(...[...candidates.values()].map(item => {
+    chooser.replaceChildren(...(showAll?.checked || !current.length ? all : current).map(item => {
       const b = make('button');
       b.type = 'button';
       b.dataset.roomBoo = item.id;
@@ -172,11 +192,20 @@
   }
   const now = Date.now();
   const defaultMode = !activeRotation(rotations, 'shiyu', now) && activeRotation(rotations, 'trial', now) ? 'trial' : 'shiyu';
-  const linkedMode = new URLSearchParams(location.search).get('mode');
+  const params = new URLSearchParams(location.search);
+  const linkedMode = params.get('mode');
   let mode = Object.hasOwn(modes, linkedMode) ? linkedMode : Object.hasOwn(modes, saved?.mode) ? saved.mode : defaultMode;
+  let past = pastRotation(rotations, mode, now, params);
+  if (past) mode = past.mode;
+  // Archived pins are local to this view. Never replace the current round's pins.
+  const archived = past && { id: past.id, pins: {} };
+  const selection = () => past ? archived : state[mode];
   let timer, round, currentKey;
   const persist = () => {
-    try { sessionStorage.setItem(storageKey, JSON.stringify({ mode, ...state })); } catch { /* In-memory fallback. */ }
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ mode: past ? saved?.mode : mode, ...state }));
+      tabSaved = true;
+    } catch { tabSaved = false; }
   };
 
   function setOpen(open, store = true) {
@@ -195,15 +224,16 @@
       if (location.hash !== '#zzz-room-planner' || body.hidden) return;
       toggle.focus({ preventScroll: true });
       root.scrollIntoView({ block: 'start' });
+      if (params.has('battle')) root.dispatchEvent(new CustomEvent('zzz:room-anchor'));
     });
   }
 
   function updatePin(key, teamId) {
-    const pinState = state[mode];
+    const pinState = selection();
     if (!round || pinState?.id !== round.id) return;
     if (!teamId) delete pinState.pins[key];
     else pinState.pins[key] = teamId;
-    persist();
+    if (!past) persist();
     refresh(true);
   }
 
@@ -262,6 +292,7 @@
   function renderRoom(room, picked, locked, openDetails, isDespair = false) {
     const key = isDespair ? 'despair' : room.number;
     const tile = make('article', 'zzz-room-planner__room');
+    tile.dataset.zzzEncounterId = room.id;
     if (isDespair) tile.dataset.zzzPlannerDespair = '';
     else tile.dataset.zzzPlannerRoom = room.number;
     const title = make(mode === 'trial' ? 'h4' : 'h3', '', room.label);
@@ -338,13 +369,17 @@
     const openDetails = new Set([...root.querySelectorAll('[data-zzz-room-evidence]')].filter(row => row.open)
       .map(row => row.dataset.zzzRoomEvidence));
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.zzzRoomMode === mode)));
-    period.textContent = round ? round.label + ' · ' + round.period : '';
+    period.textContent = round ? (past ? '지난 회차 · ' : '') + round.label + ' · ' + round.period : '';
+    if (current) current.hidden = !past;
+    ownership = available();
+    if (saving) saving.textContent = '고정 · ' + (tabSaved && !past ? '이 탭' : '이 화면에서만 유지') +
+      ' / 보유 · ' + (agents?.saved && boos?.saved ? '이 기기' : '이 화면에서만 유지');
     trialTitle.hidden = despair.hidden = mode !== 'trial' || !round;
     if (!round) {
       root.dataset.zzzRoomResult = 'no-round';
       renderSources([]);
-      if (chooser) chooser.closest('.zzz-preference').hidden = true;
       rooms.replaceChildren();
+      if (materials) materials.hidden = true;
       despairContent.replaceChildren();
       delete despair.dataset.zzzRoomDespairResult;
       status.textContent = '현재 ' + modes[mode] + '에 등록된 회차가 없습니다.';
@@ -352,9 +387,8 @@
       announceRoomChange();
       return;
     }
-    if (chooser) chooser.closest('.zzz-preference').hidden = false;
-    ownership = available();
-    const result = solveRotation(round, state[mode].pins, ownership);
+    const { pins } = selection();
+    const result = solveRotation(round, pins, ownership);
     const tryOther = result.locked.some(Boolean) ? ' 고정을 해제하거나 다른 팀을 고르세요.' : ' 이 회차에 등록된 편성만 비교했습니다.';
     const scope = mode === 'trial' ? '시련 ' : '';
     const notices = {
@@ -377,13 +411,18 @@
     }
     root.dataset.zzzRoomResult = result.failure || 'ready';
     rooms.replaceChildren(...round.rooms.map((room, index) => renderRoom(room, result.picks?.[index], result.locked[index], openDetails)));
+    if (materials) window.ArchivePartyCollection.materialPicker(materials, 'zzz',
+      result.picks?.flatMap(pick => pick.team.members) || [], id => people[id], data.prefix);
     const activePicks = result.picks ? [...result.picks] : result.locked.filter(Boolean).map(team => ({ team }));
     if (mode === 'trial' && round.despair) {
-      const selection = pickDespair(round.despair, state.trial.pins.despair, ownership);
-      if (selection) activePicks.push(selection);
-      despair.dataset.zzzRoomDespairResult = selection ? 'ready' : 'no-teams';
-      despairContent.replaceChildren(renderRoom(round.despair, selection, selection?.locked, openDetails, true));
+      const picked = pickDespair(round.despair, pins.despair, ownership);
+      if (picked) activePicks.push(picked);
+      despair.dataset.zzzRoomDespairResult = picked ? 'ready' : 'no-teams';
+      despairContent.replaceChildren(renderRoom(round.despair, picked, picked?.locked, openDetails, true));
+      if (despairMaterials) window.ArchivePartyCollection.materialPicker(despairMaterials, 'zzz',
+        picked?.team.members || [], id => people[id], data.prefix);
     } else if (mode === 'trial') {
+      if (despairMaterials) despairMaterials.hidden = true;
       despair.dataset.zzzRoomDespairResult = 'no-encounter';
       despairContent.replaceChildren(make('p', 'zzz-room-planner__empty', '이번 회차 절망 정보 없음'));
     } else {
@@ -400,14 +439,15 @@
   }
 
   function announceRoomChange() {
-    root.dispatchEvent(new CustomEvent('zzz:room-change', { bubbles: true }));
+    root.dataset.zzzRoundId = round?.id || '';
+    root.dispatchEvent(new CustomEvent('zzz:room-change', { bubbles: true, detail: { agents, boos } }));
   }
 
   function refresh(force = false) {
     clearTimeout(timer);
     const now = Date.now();
-    round = activeRotation(rotations, mode, now);
-    if (round && (state[mode]?.id !== round.id || !state[mode].pins || typeof state[mode].pins !== 'object')) {
+    round = past || activeRotation(rotations, mode, now);
+    if (round && !past && (state[mode]?.id !== round.id || !state[mode].pins || typeof state[mode].pins !== 'object')) {
       state[mode] = { id: round.id, pins: {} };
       persist();
     }
@@ -420,15 +460,25 @@
     if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(2147483000, Math.max(1, next - now)));
   }
 
-  for (const button of buttons) button.addEventListener('click', () => {
-    mode = button.dataset.zzzRoomMode;
-    if (Object.hasOwn(modes, linkedMode)) {
+  function selectMode(nextMode) {
+    mode = nextMode;
+    past = null;
+    if (Object.hasOwn(modes, linkedMode) || params.has('round') || params.has('past')) {
       const url = new URL(location.href);
       url.searchParams.set('mode', mode);
+      url.searchParams.delete('round');
+      url.searchParams.delete('past');
+      url.searchParams.delete('battle');
+      params.delete('battle');
       try { history.replaceState(history.state, '', url); } catch { /* file URL */ }
     }
     persist();
     refresh();
+  }
+  for (const button of buttons) button.addEventListener('click', () => selectMode(button.dataset.zzzRoomMode));
+  current?.addEventListener('click', () => {
+    selectMode(mode);
+    buttons.find(button => button.dataset.zzzRoomMode === mode)?.focus({ preventScroll: true });
   });
   toggle.addEventListener('click', () => setOpen(body.hidden));
   window.addEventListener('hashchange', openAnchor);

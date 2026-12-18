@@ -57,6 +57,7 @@
   function matchTeams(teams, owned, withId) {
     const matches = { ready: [], near: [], all: [] };
     const counts = new Map();
+    const combinations = new Map();
     for (const team of teams) {
       if (withId && !team.members.includes(withId)) continue;
       const missing = team.members.filter(id => !owned.has(id));
@@ -66,10 +67,103 @@
       if (missing.length === 1) {
         matches.near.push(match);
         counts.set(missing[0], (counts.get(missing[0]) || 0) + 1);
+        if (!combinations.has(missing[0])) combinations.set(missing[0], new Set());
+        combinations.get(missing[0]).add([...team.members].sort().join(','));
       }
     }
     matches.all.sort((a, b) => a.missing.length - b.missing.length);
-    return { matches, counts };
+    return { matches, counts, combinations };
+  }
+
+  // Preserve the order in each guide even when a roster is counted only once.
+  function groupedMatches(matches) {
+    const groups = new Map();
+    for (const match of matches) {
+      const key = match.team.group ?? match.team;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(match);
+    }
+    return [...groups.values()];
+  }
+
+  function trialParams(picks, trial) {
+    const index = picks.indexOf(trial);
+    if (!trial || index < 0) return {};
+    const other = picks[1-index];
+    return { try: trial, ...(other && { other }), slot: String(index) };
+  }
+
+  function finderParams(params, pane, picks, trial) {
+    for (const key of ['compare', 'mode', 'try', 'other', 'slot']) params.delete(key);
+    if (pane === 'compare') {
+      params.set('compare', '1');
+      for (const [key, value] of Object.entries(trialParams(picks, trial))) params.set(key, value);
+    } else if (pane === 'slot') params.set('mode', 'slot');
+    return params;
+  }
+
+  function followMember(pins, member, manual) {
+    if (manual || (pins[0] || '') === member) return false;
+    pins.splice(0, pins.length, member);
+    return true;
+  }
+
+  // A link only opens the materials preview. It never changes the targets.
+  function materialPath(game, members) {
+    const ids = [...new Set(members)];
+    return ids.length ? 'tools/materials/index.html?' + new URLSearchParams({ game, members: ids.join(',') }) : '';
+  }
+
+  function materialPicker(host, game, members, person, prefix) {
+    const ids = [...new Set(members.filter(id => person(id)))];
+    const key = ids.join(',');
+    host.hidden = !ids.length;
+    if (host.dataset.materialTeam === key) return;
+    host.dataset.materialTeam = key;
+    host.replaceChildren();
+    if (!ids.length) return;
+    host.classList.add('team-materials');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.textContent = '육성 재료';
+    toggle.setAttribute('aria-label', '육성 재료 · ' + ids.map(id => person(id).name).join(' · '));
+    toggle.setAttribute('aria-expanded', 'false');
+    const panel = document.createElement('div');
+    panel.hidden = true;
+    const link = document.createElement('a');
+    const inputs = [];
+    function refresh() {
+      const selected = inputs.filter(input => input.checked).map(input => input.value);
+      if (selected.length) {
+        link.href = prefix + materialPath(game,selected);
+        link.textContent = '선택한 ' + selected.length + '명 보기 →';
+      } else {
+        link.removeAttribute('href');
+        link.textContent = '멤버를 선택하세요.';
+      }
+    }
+    toggle.addEventListener('click', () => {
+      // Large catalogs can contain hundreds of grouped alternatives. Create
+      // the controls only for a party the reader is actually preparing.
+      if (!inputs.length) {
+        for (const id of ids) {
+          const label = document.createElement('label');
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.checked = true;
+          input.value = id;
+          inputs.push(input);
+          label.append(input, person(id).name);
+          panel.append(label);
+        }
+        panel.addEventListener('change', refresh);
+        refresh();
+        panel.append(link);
+      }
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    host.append(toggle, panel);
   }
 
   // A candidate can only complete a published team. Keep multiple guides
@@ -89,10 +183,10 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { collection, matchTeams, lastSlot };
+    module.exports = { collection, matchTeams, lastSlot, groupedMatches, trialParams, finderParams, followMember, materialPath };
     return;
   }
-  scope.ArchivePartyCollection = { watch, matchTeams, lastSlot };
+  scope.ArchivePartyCollection = { watch, matchTeams, lastSlot, groupedMatches, trialParams, finderParams, followMember, materialPicker };
   const toggle = document.querySelector('[data-owner-game]');
   if (!toggle) return;
   const id = toggle.dataset.ownerId;

@@ -9,11 +9,53 @@ const types = {
 const compare = new Intl.Collator('ko', { numeric: true }).compare;
 const fileStem = url => url.split('/').at(-1).replace(/\.[^.]+$/, '');
 
+// Arc compatibility uses the character's Arc type, never their element or role.
+// https://thegameswiki.com/nte/wiki/arcs-and-weapons
+// https://www.prydwen.gg/neverness-to-everness/arcs
+// The Korean types, modules and target values are sourced per profile in nte.json.
+const arcLabels = { solid: '고체', liquid: '액체', gas: '기체', plasma: '플라스마', combination: '결합' };
+function addArcCompatibility(catalog, characters, items, prefix) {
+  const classes = new Map();
+  const arcTypes = new Map();
+  for (const person of catalog.roster) {
+    const type = person.classification?.path;
+    const profile = characters[person.id];
+    if (!profile || person.releaseStatus !== 'released' || !person.sources?.length
+      || !type || !Object.hasOwn(arcLabels, type.id) || arcLabels[type.id] !== type.label) continue;
+    classes.set(person.id, type.label);
+    for (const weapon of person.weapons) {
+      if (weapon.kind === type.label + ' 아크' && weapon.sources?.length) arcTypes.set('weapon-' + weapon.id, type.label);
+    }
+    profile.consoleBuilds = person.builds.flatMap(build => {
+      const cartridge = build.slots.find(row => row.id === 'cartridge');
+      const modules = build.slots.find(row => row.id === 'modules');
+      if (!cartridge || !modules || !build.sources?.length) return [];
+      const stats = !!build.targetStats?.some(row => row.sources?.length &&
+        [row.recommended, row.final].some(value => value && value !== '—'));
+      return [{ id: build.id, name: build.name, cartridge: cartridge.name,
+        image: prefix + cartridge.image, modules: modules.name, stats }];
+    });
+  }
+  const released = [...classes.keys()].sort((a, b) => compare(characters[a].name, characters[b].name));
+  for (const weapon of catalog.unassignedWeapons) {
+    if (weapon.sources?.length && Object.values(arcLabels).includes(weapon.weaponClass)) {
+      arcTypes.set('weapon-' + weapon.id, weapon.weaponClass);
+    }
+  }
+  for (const [id, type] of arcTypes) {
+    const item = items.get(id);
+    if (!item || [...item.matches.keys()].some(character => classes.get(character) !== type)) continue;
+    // Keep the existing recommendation index and its counts entirely separate.
+    item.compatible = released.filter(character => classes.get(character) === type && !item.matches.has(character));
+  }
+}
+
 // Read the same validated pieces and build IDs that render the character page.
 // A two-piece set may start at a different slot on a different character.
 function registeredEquipmentIndex(game, catalog, prefix = '') {
   const categories = types[game];
   const characters = {};
+  const people = new Map(catalog.roster.map(person => [person.id, person]));
   const items = new Map();
   for (const weapon of catalog.unassignedWeapons) {
     const id = 'weapon-' + weapon.id;
@@ -44,8 +86,10 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
     const perCharacter = game === 'genshin' || game === 'silverpalace';
     for (const weapon of person.weapons) {
       const kind = game === 'silverpalace' ? person.classification.path?.label : !perCharacter && weapon.kind;
-      add('weapon', weapon.id, weapon, [weapon.rank, kind].filter(Boolean).join(' · '), [kind],
+      const owner = people.get(weapon.ownerId);
+      add('weapon', weapon.id, weapon, [weapon.rank, kind, owner?.name].filter(Boolean).join(' · '), [kind],
         { name: perCharacter ? weapon.kind : weapon.name, detail: weapon.refinement, suffix: `?weapon=${weapon.id}#weapons` });
+      if (owner) Object.assign(items.get('weapon-' + weapon.id), { owner: owner.name, ownerAliases: owner.aliases });
     }
     for (const group of person.equipmentGroups) {
       if (!categories[group.id]) throw new Error(`장비 분류 확인: ${game}/${group.id}`);
@@ -57,7 +101,8 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
       const suffix = `?build=${build.id}#equipment`;
       const label = [build.echoPattern, build.usage || build.name].filter(Boolean).join(' · ');
       if (game === 'nte') {
-        const [cartridge] = build.slots;
+        const cartridge = build.slots.find(slot => slot.id === 'cartridge');
+        if (!cartridge) continue;
         add('cartridge', fileStem(cartridge.image), cartridge, '', [], { name: build.name, detail: cartridge.mainStat, suffix });
         continue;
       }
@@ -83,6 +128,7 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
       });
     }
   }
+  if (game === 'nte') addArcCompatibility(catalog, characters, items, prefix);
   const order = Object.keys(categories);
   return { categories, characters, items: [...items.values()]
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || compare(a.name, b.name))

@@ -187,7 +187,7 @@ test('예고 에이전트 상세는 예정 한국 시간과 자료에서 지정�
   const upcoming = { ...agent, releaseStatus: 'upcoming', releaseVersion: '3.4', released: '2027-01-01', releaseAt: '2027-01-01T13:00:00+09:00' };
   const html = agentProfilePage({ agent: upcoming, prefix: '../../../../', escape });
   assert.match(html, /class="zzz-profile-status">3\.4 미출시<\/p>/);
-  assert.match(html, /한국 출시 예정<\/dt><dd><time datetime="2027-01-01T13:00:00\+09:00">2027-01-01 13:00 KST<\/time>/);
+  assert.match(html, /출시 예정<\/dt><dd><time datetime="2027-01-01T13:00:00\+09:00">2027-01-01 13:00 KST<\/time>/);
   assert.doesNotMatch(html, /한국 출시일/);
 });
 

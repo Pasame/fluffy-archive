@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>니샤 · Fluffy Archive</title>
+    <title>니샤 · 이환 · Fluffy Archive</title>
     <meta name="description" content="E.T.D 6팀 소속 수습 대원. 확산적 사고를 채워 초공감 상태에 진입하고 응축된 감정을 소비해 울티메이트를 강화하는 혼 속성 메인 딜러입니다.">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="니샤 · Fluffy Archive">
+    <meta property="og:title" content="니샤 · 이환 · Fluffy Archive">
     <meta property="og:description" content="E.T.D 6팀 소속 수습 대원. 확산적 사고를 채워 초공감 상태에 진입하고 응축된 감정을 소비해 울티메이트를 강화하는 혼 속성 메인 딜러입니다.">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/nte/characters/nitsa/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/calendar/dec10-nte/nte-nitsa.jpg">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="니샤 · Fluffy Archive">
+    <meta name="twitter:title" content="니샤 · 이환 · Fluffy Archive">
     <meta name="twitter:description" content="E.T.D 6팀 소속 수습 대원. 확산적 사고를 채워 초공감 상태에 진입하고 응축된 감정을 소비해 울티메이트를 강화하는 혼 속성 메인 딜러입니다.">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/calendar/dec10-nte/nte-nitsa.jpg">
     <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,9 +294,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b9f9a1bb89d4">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71">
 
-    <script src="../../../../site/app.js?v=73b9c5a014f8" defer></script>
+
+<script src="../../../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
+<link rel="stylesheet" href="../../../../site/party-upgrades.css?v=e263ec70c10f">
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -300,10 +321,10 @@
       </div>
     </header>
     <main id="main" tabindex="-1"><div class="character-guide registered-character-guide" data-guide-game="nte">
-      <a class="back-link" data-catalog-return href="../../../../games/nte/index.html?view=character">← 캐릭터 육성</a>
+      <a class="back-link" data-catalog-return href="../../../../games/nte/index.html?view=character">← 캐릭터 목록</a>
       <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/calendar/dec10-nte/nte-nitsa.jpg" alt="" width="100" height="100" loading="lazy" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow">캐릭터 육성</p>
+      <p class="eyebrow profile-owner"><span>캐릭터 육성</span><button type="button" hidden data-favorite-guide aria-label="니샤 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>니샤</h1>
       <span class="character-classification"><span class="character-rank"><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/psyche.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>혼</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/solid.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">아크 유형 </span><span>고체</span></span></span></span>
       <small class="character-release">1.6 미출시</small>
@@ -315,7 +336,7 @@
       <article class="visual-article character-guide-sections">
 
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.youtube.com/watch?v=NVOMzgo9Bl4" target="_blank" rel="noopener noreferrer">이환 공식 1.6 프리뷰 특별 방송 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://www.youtube.com/watch?v=t9OeVIBZtuI" target="_blank" rel="noopener noreferrer">이환 공식 니샤 전투 쇼케이스 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://static.inven.co.kr/column/2026/12/09/news/i1346044778.jpg" target="_blank" rel="noopener noreferrer">한국 공식 방송의 전후반 한정 보드 일정표 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://pf.kakao.com/_uSxfcG/115233585" target="_blank" rel="noopener noreferrer">이환 한국 공식 니샤 소개 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://k.kakaocdn.net/dn/IAtMH/dJMcaagwWTh/Fq8QsFj5UxKvGMtuRPqOnK/img.jpg" target="_blank" rel="noopener noreferrer">한국 공식 니샤 이미지 원본 ↗</a><small>프로필</small></li><li id="profile-source-6"><a href="https://www.inven.co.kr/webzine/news/?news=324385" target="_blank" rel="noopener noreferrer">인벤 공식 방송 상세 정리 ↗</a><small>프로필</small></li></ul></details></article></div></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.youtube.com/watch?v=NVOMzgo9Bl4" target="_blank" rel="noopener noreferrer">이환 공식 1.6 프리뷰 특별 방송 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://www.youtube.com/watch?v=t9OeVIBZtuI" target="_blank" rel="noopener noreferrer">이환 공식 니샤 전투 쇼케이스 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://static.inven.co.kr/column/2026/12/09/news/i1346044778.jpg" target="_blank" rel="noopener noreferrer">한국 공식 방송의 전후반 한정 보드 일정표 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://pf.kakao.com/_uSxfcG/115233585" target="_blank" rel="noopener noreferrer">이환 한국 공식 니샤 소개 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://k.kakaocdn.net/dn/IAtMH/dJMcaagwWTh/Fq8QsFj5UxKvGMtuRPqOnK/img.jpg" target="_blank" rel="noopener noreferrer">한국 공식 니샤 이미지 원본 ↗</a><small>프로필</small></li><li id="profile-source-6"><a href="https://www.inven.co.kr/webzine/news/?news=324385" target="_blank" rel="noopener noreferrer">인벤 공식 방송 상세 정리 ↗</a><small>프로필</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"nte","path":"games/nte/characters/nitsa/index.html","events":[]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

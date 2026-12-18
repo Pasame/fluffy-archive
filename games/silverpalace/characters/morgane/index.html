@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>모르가네 · Fluffy Archive</title>
+    <title>모르가네 · 실버 팰리스 · Fluffy Archive</title>
     <meta name="description" content="자신을 찾아온 이의 영혼을 바라보고 그 존재를 기억하겠다고 약속하는 묘지기입니다.">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="모르가네 · Fluffy Archive">
+    <meta property="og:title" content="모르가네 · 실버 팰리스 · Fluffy Archive">
     <meta property="og:description" content="자신을 찾아온 이의 영혼을 바라보고 그 존재를 기억하겠다고 약속하는 묘지기입니다.">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/silverpalace/characters/morgane/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/portraits/morgane.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="모르가네 · Fluffy Archive">
+    <meta name="twitter:title" content="모르가네 · 실버 팰리스 · Fluffy Archive">
     <meta name="twitter:description" content="자신을 찾아온 이의 영혼을 바라보고 그 존재를 기억하겠다고 약속하는 묘지기입니다.">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/portraits/morgane.png">
     <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,10 +294,15 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b9f9a1bb89d4">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71">
 
-<script src="../../../../site/party-collection.js?v=19039e8f52e8" defer></script>
-    <script src="../../../../site/app.js?v=73b9c5a014f8" defer></script>
+<script src="../../../../site/party-collection.js?v=2485ff56d1be" defer></script>
+
+<script src="../../../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
+<link rel="stylesheet" href="../../../../site/verified-guides.css?v=474dbe308a26"><link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=e263ec70c10f">
+<script src="../../../../site/verified-guides.js?v=f752e8858753" defer></script>
+<script src="../../../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
+<script src="../../../../site/guide-parties.js?v=f3c18e23a959" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -301,10 +325,10 @@
       </div>
     </header>
     <main id="main" tabindex="-1"><div class="character-guide registered-character-guide" data-guide-game="silverpalace">
-      <a class="back-link" data-catalog-return href="../../../../games/silverpalace/index.html?view=character">← 캐릭터 도감</a>
+      <a class="back-link" data-catalog-return href="../../../../games/silverpalace/index.html?view=character">← 캐릭터 목록</a>
       <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="100" height="100" loading="lazy" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=silverpalace&amp;member=morgane">육성 재료 →</a><button type="button" hidden data-owner-game="silverpalace" data-owner-id="morgane" aria-label="모르가네 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=silverpalace&amp;member=morgane">육성 재료 →</a><button type="button" hidden data-owner-game="silverpalace" data-owner-id="morgane" aria-label="모르가네 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="모르가네 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>모르가네</h1>
       <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/corrosion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>부식</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/class-victim.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>빅팀</span></span></span></span>
 
@@ -313,7 +337,7 @@
     </div>
   </header>
 
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons">추천 동기</a><a href="#equipment">추천 장비</a><a href="#operations">수법과 운용</a><a href="#upgrades">천성</a><a href="#parties">추천 편성</a></nav><article class="visual-article character-guide-sections"><div class="element-tip">
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 동기">동기</a><a href="#equipment" aria-label="추천 장비">장비</a><a href="#operations" aria-label="수법과 운용">운용</a><a href="#upgrades">천성</a><a href="#parties" aria-label="추천 편성">편성</a></nav><article class="visual-article character-guide-sections"><div class="element-tip">
       <img src="../../../../site/assets/silverpalace/facets/corrosion.png" alt="" width="28" height="28" loading="lazy" decoding="async">
       <div><strong>부식 공명</strong><p>분해 → 지속 피해 최대 3회 후 추가 피해</p><a class="text-link" href="../../../../games/silverpalace/index.html?view=party&amp;resonance=morgane">같은 속성 동료 →</a></div>
     </div>
@@ -325,15 +349,15 @@
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="prosperity" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12044001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">번성하는 빛 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">빅팀</span>
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-2" data-choice-id="little-mermaid" aria-controls="weapon-2" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12054001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">인어공주 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">빅팀</span>
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-3" data-choice-id="protection" aria-controls="weapon-3" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12034001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">수호의 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="3성">★★★</span><small>초반</small></span>
-
+    <span class="weapon-owner">빅팀</span>
   </span></span></button></div>
       <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12055002.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">사랑과 죽음 수수께끼</span>
@@ -343,20 +367,20 @@
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 필살기 충전 효율 +30% · 기습기를 쓰면 자신의 부식 피해도 16초간 10% 증가합니다.</p></details></div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12044001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">번성하는 빛 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">빅팀</span>
   </span></span></h3><p>피해를 줄 때마다 파티 공격력 +1%씩 5중첩</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 필살기 충전 효율 +21% · 연속 공격으로 파티 공격력을 최대 5% 높입니다 (50초).</p></details></div><div class="weapon-panel" id="weapon-2" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12054001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">인어공주 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">빅팀</span>
   </span></span></h3><p>기습기·필살기 → 파티 공격력 +4%씩 2중첩</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 필살기 충전 효율 +21% · 기습기로 들어와 필살기를 쓰면 파티 공격력 +8% (50초). · 내부 정보 교환 · 목록 등장 시 골동품 은화 500,000개</p></details></div><div class="weapon-panel" id="weapon-3" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12034001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">수호의 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="3성">★★★</span><small>초반</small></span>
-
+    <span class="weapon-owner">빅팀</span>
   </span></span></h3><p>기습기 → 피해 +10% (6초)</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 필살기 충전 효율 +12% · 교대 직후 짧게 공격하기 좋은 초반용입니다.</p></details></div></div></section><section class="visual-section" id="equipment"><h2>추천 장비</h2><div class="filter-chips build-choices" role="group" aria-label="추천 장비 세팅"><button type="button" data-build-choice="seance-whispers" aria-controls="build-equipment-seance-whispers" aria-pressed="true"><span>영혼의 속삭임 4세트</span></button><button type="button" data-build-choice="born-with-a-silver-spoon" aria-controls="build-equipment-born-with-a-silver-spoon" aria-pressed="false"><span>타고난 은수저 4세트</span></button></div><div id="build-equipment-seance-whispers" data-build-panel="seance-whispers"><h3 class="sr-only">영혼의 속삭임 4세트</h3>
-      <p>필살기 충전 효율 125% 이상에서 기습기 → 파티 공명 치명타 배율 +20.2% (50초) · 획득 질주하는 등불</p>
+      <p><mark class="verified-trigger"><span class="sr-only">장비 발동 조건 </span>필살기 충전 효율 125% 이상</mark>에서 기습기 → 파티 공명 치명타 배율 +20.2% (50초) · 획득 질주하는 등불</p>
       <ul class="profile-gear-slots" style="--gear-columns:4" role="list" aria-label="추천 장비 5성 Lv.70 · 강화 전"><li data-registered-slot="head">
     <span class="profile-gear-slot-label">머리</span>
     <img src="../../../../site/assets/silverpalace/gear/12.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">&quot;살려주세요!!&quot;</small>
@@ -382,7 +406,34 @@ HP 15%</strong>
     <strong>방어력 248
 HP 10%</strong>
   </li></ul>
-      </div><div id="build-equipment-born-with-a-silver-spoon" data-build-panel="born-with-a-silver-spoon"><h3 class="sr-only">타고난 은수저 4세트</h3>
+      <details class="verified-equipment">
+    <summary>강화 전후 비교 <small>5성 · <span data-vg-current>Lv.70</span></small></summary>
+    <div class="verified-equipment-tools">
+      <label>장비 레벨 <select data-vg-level><option value="0">Lv.20</option><option value="1">Lv.40</option><option value="2">Lv.60</option><option value="3" selected>Lv.70</option></select></label>
+      <button type="button" data-vg-max>모두 +5</button>
+    </div>
+    <table><caption class="sr-only">영혼의 속삭임 4세트 강화 전후 수치</caption>
+      <thead><tr><th scope="col">부위</th><th scope="col">추가 능력치</th><th scope="col">강화</th></tr></thead>
+      <tbody><tr data-vg-main="529,705,970,1764" data-vg-stages="162,194,226,259,291,324" data-vg-rate="false">
+      <th scope="row">머리<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>공격력<strong data-vg-values>162 → 324</strong><small data-vg-increase>+162</small></td>
+      <td><select aria-label="머리 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="97,130,179,325" data-vg-stages="15,18,21,24,27,30" data-vg-rate="true">
+      <th scope="row">목걸이<small>공격력 <span data-vg-base>325</span></small></th>
+      <td>HP<strong data-vg-values>15% → 30%</strong><small data-vg-increase>+15%p</small></td>
+      <td><select aria-label="목걸이 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="529,705,970,1764" data-vg-stages="22.5,27,31.5,36,40.5,45" data-vg-rate="true">
+      <th scope="row">보조 무기<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>필살기 충전 효율<strong data-vg-values>22.5% → 45%</strong><small data-vg-increase>+22.5%p</small></td>
+      <td><select aria-label="보조 무기 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="74,99,136,248" data-vg-stages="10,12,14,16,18,20" data-vg-rate="true">
+      <th scope="row">장신구<small>방어력 <span data-vg-base>248</span></small></th>
+      <td>HP<strong data-vg-values>10% → 20%</strong><small data-vg-increase>+10%p</small></td>
+      <td><select aria-label="장신구 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr></tbody>
+    </table>
+    <span class="sr-only" role="status"></span>
+  </details></div><div id="build-equipment-born-with-a-silver-spoon" data-build-panel="born-with-a-silver-spoon"><h3 class="sr-only">타고난 은수저 4세트</h3>
       <p>필살기 충전 효율 +18% · 필살기 사용 → 파티 공격력 +12% (50초) · 획득 도주범의 계략</p>
       <ul class="profile-gear-slots" style="--gear-columns:4" role="list" aria-label="추천 장비 5성 Lv.70 · 강화 전"><li data-registered-slot="head">
     <span class="profile-gear-slot-label">머리</span>
@@ -409,7 +460,34 @@ HP 10%</strong>
     <strong>방어력 248
 정화 피해 보너스 10%</strong>
   </li></ul>
-      </div><div class="registered-gear-group">
+      <details class="verified-equipment">
+    <summary>강화 전후 비교 <small>5성 · <span data-vg-current>Lv.70</span></small></summary>
+    <div class="verified-equipment-tools">
+      <label>장비 레벨 <select data-vg-level><option value="0">Lv.20</option><option value="1">Lv.40</option><option value="2">Lv.60</option><option value="3" selected>Lv.70</option></select></label>
+      <button type="button" data-vg-max>모두 +5</button>
+    </div>
+    <table><caption class="sr-only">타고난 은수저 4세트 강화 전후 수치</caption>
+      <thead><tr><th scope="col">부위</th><th scope="col">추가 능력치</th><th scope="col">강화</th></tr></thead>
+      <tbody><tr data-vg-main="529,705,970,1764" data-vg-stages="162,194,226,259,291,324" data-vg-rate="false">
+      <th scope="row">머리<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>공격력<strong data-vg-values>162 → 324</strong><small data-vg-increase>+162</small></td>
+      <td><select aria-label="머리 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="97,130,179,325" data-vg-stages="15,18,21,24,27,30" data-vg-rate="true">
+      <th scope="row">목걸이<small>공격력 <span data-vg-base>325</span></small></th>
+      <td>방어력<strong data-vg-values>15% → 30%</strong><small data-vg-increase>+15%p</small></td>
+      <td><select aria-label="목걸이 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="529,705,970,1764" data-vg-stages="22.5,27,31.5,36,40.5,45" data-vg-rate="true">
+      <th scope="row">보조 무기<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>필살기 충전 효율<strong data-vg-values>22.5% → 45%</strong><small data-vg-increase>+22.5%p</small></td>
+      <td><select aria-label="보조 무기 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="74,99,136,248" data-vg-stages="10,12,14,16,18,20" data-vg-rate="true">
+      <th scope="row">장신구<small>방어력 <span data-vg-base>248</span></small></th>
+      <td>정화 피해 보너스<strong data-vg-values>10% → 20%</strong><small data-vg-increase>+10%p</small></td>
+      <td><select aria-label="장신구 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr></tbody>
+    </table>
+    <span class="sr-only" role="status"></span>
+  </details></div><div class="registered-gear-group">
       <h3>깨달음</h3><p>추천 옵션 · 필살기 충전 효율 → 공격력 비율</p>
       <ul role="list"><li id="epiphany-the-fall-of-the-house-of-rot">
         <img src="../../../../site/assets/silverpalace/epiphanies/epiphany-10.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><span><strong>쇠락한 저택의 몰락</strong><small>필살기로 부식 피해 → 파티 공격력 +2%씩 6중첩 (50초)</small></span>
@@ -450,19 +528,19 @@ HP 10%</strong>
           <span>알프 · 틴슬리 · 신시아 2세 · 모르가네</span><span class="registered-companions"><img src="../../../../site/assets/silverpalace/portraits/alf.png" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/silverpalace/portraits/tinsley.png" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-3" data-choice-id="team-rex-tinsley-cynthia-ii-morgane" aria-controls="team-3" aria-pressed="false">
           <span>렉스 · 틴슬리 · 신시아 2세 · 모르가네</span><span class="registered-companions"><img src="../../../../site/assets/silverpalace/portraits/rex.png" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/silverpalace/portraits/tinsley.png" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button></div><article class="registered-team" data-registered-team="team-detective-claw-lorin-morgane-gratia" data-formation-scope="general" id="team-0" data-choice-panel>
       <h3>탐정(발톱) · 로른 · 모르가네 · 그라티아</h3>
-      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="detective-claw"><a class="text-link" href="../../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-lorin-morgane-gratia" data-party-member="team-detective-claw-lorin-morgane-gratia:1:detective-claw"><img src="../../../../site/assets/silverpalace/portraits/detective-claw.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>탐정 · 까마귀의 발톱</strong><span class="sr-only"> 육성 보기</span></a><p>스킬 딜러</p></li><li data-registered-member="lorin"><a class="text-link" href="../../../../games/silverpalace/characters/lorin/index.html?formation=team-detective-claw-lorin-morgane-gratia" data-party-member="team-detective-claw-lorin-morgane-gratia:2:lorin"><img src="../../../../site/assets/silverpalace/portraits/lorin.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로른</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="morgane" data-formation-current><span><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>모르가네</strong><small>현재 캐릭터</small></span><p>서포터</p></li><li data-registered-member="gratia"><a class="text-link" href="../../../../games/silverpalace/characters/gratia/index.html?formation=team-detective-claw-lorin-morgane-gratia" data-party-member="team-detective-claw-lorin-morgane-gratia:4:gratia"><img src="../../../../site/assets/silverpalace/portraits/gratia.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>그라티아</strong><span class="sr-only"> 육성 보기</span></a><p>프로텍터</p></li></ol><p>모르가네의 소환을 유지하고 로른의 제압 뒤 탐정으로 교대합니다.</p>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="detective-claw"><a class="text-link" href="../../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-lorin-morgane-gratia" data-party-member="team-detective-claw-lorin-morgane-gratia:1:detective-claw"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/detective-claw.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>탐정 · 까마귀의 발톱</strong><span class="sr-only"> 육성 보기</span></a><p>스킬 딜러</p></li><li data-registered-member="lorin"><a class="text-link" href="../../../../games/silverpalace/characters/lorin/index.html?formation=team-detective-claw-lorin-morgane-gratia" data-party-member="team-detective-claw-lorin-morgane-gratia:2:lorin"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/lorin.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>로른</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="morgane" data-formation-current><span><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>모르가네</strong><small>현재 캐릭터</small></span><p>서포터</p></li><li data-registered-member="gratia"><a class="text-link" href="../../../../games/silverpalace/characters/gratia/index.html?formation=team-detective-claw-lorin-morgane-gratia" data-party-member="team-detective-claw-lorin-morgane-gratia:4:gratia"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/gratia.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>그라티아</strong><span class="sr-only"> 육성 보기</span></a><p>프로텍터</p></li></ol><p>모르가네의 소환을 유지하고 로른의 제압 뒤 탐정으로 교대합니다.</p>
       </article><article class="registered-team" data-registered-team="team-detective-beak-lorin-morgane-gratia" data-formation-scope="general" id="team-1" data-choice-panel>
       <h3>탐정(부리) · 로른 · 모르가네 · 그라티아</h3>
-      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="detective-beak"><a class="text-link" href="../../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-lorin-morgane-gratia" data-party-member="team-detective-beak-lorin-morgane-gratia:1:detective-beak"><img src="../../../../site/assets/silverpalace/portraits/detective-beak.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>탐정 · 까마귀의 부리</strong><span class="sr-only"> 육성 보기</span></a><p>스킬 딜러</p></li><li data-registered-member="lorin"><a class="text-link" href="../../../../games/silverpalace/characters/lorin/index.html?formation=team-detective-beak-lorin-morgane-gratia" data-party-member="team-detective-beak-lorin-morgane-gratia:2:lorin"><img src="../../../../site/assets/silverpalace/portraits/lorin.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>로른</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="morgane" data-formation-current><span><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>모르가네</strong><small>현재 캐릭터</small></span><p>서포터</p></li><li data-registered-member="gratia"><a class="text-link" href="../../../../games/silverpalace/characters/gratia/index.html?formation=team-detective-beak-lorin-morgane-gratia" data-party-member="team-detective-beak-lorin-morgane-gratia:4:gratia"><img src="../../../../site/assets/silverpalace/portraits/gratia.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>그라티아</strong><span class="sr-only"> 육성 보기</span></a><p>프로텍터</p></li></ol><p>모르가네의 소환을 유지하고 로른의 제압 뒤 탐정으로 교대합니다.</p>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="detective-beak"><a class="text-link" href="../../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-lorin-morgane-gratia" data-party-member="team-detective-beak-lorin-morgane-gratia:1:detective-beak"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/detective-beak.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>탐정 · 까마귀의 부리</strong><span class="sr-only"> 육성 보기</span></a><p>스킬 딜러</p></li><li data-registered-member="lorin"><a class="text-link" href="../../../../games/silverpalace/characters/lorin/index.html?formation=team-detective-beak-lorin-morgane-gratia" data-party-member="team-detective-beak-lorin-morgane-gratia:2:lorin"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/lorin.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>로른</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="morgane" data-formation-current><span><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>모르가네</strong><small>현재 캐릭터</small></span><p>서포터</p></li><li data-registered-member="gratia"><a class="text-link" href="../../../../games/silverpalace/characters/gratia/index.html?formation=team-detective-beak-lorin-morgane-gratia" data-party-member="team-detective-beak-lorin-morgane-gratia:4:gratia"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/gratia.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>그라티아</strong><span class="sr-only"> 육성 보기</span></a><p>프로텍터</p></li></ol><p>모르가네의 소환을 유지하고 로른의 제압 뒤 탐정으로 교대합니다.</p>
       </article><article class="registered-team" data-registered-team="team-alf-tinsley-cynthia-ii-morgane" data-formation-scope="general" id="team-2" data-choice-panel>
       <h3>알프 · 틴슬리 · 신시아 2세 · 모르가네</h3>
-      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="alf"><a class="text-link" href="../../../../games/silverpalace/characters/alf/index.html?formation=team-alf-tinsley-cynthia-ii-morgane" data-party-member="team-alf-tinsley-cynthia-ii-morgane:1:alf"><img src="../../../../site/assets/silverpalace/portraits/alf.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>알프</strong><span class="sr-only"> 육성 보기</span></a><p>연소 딜러</p></li><li data-registered-member="tinsley"><a class="text-link" href="../../../../games/silverpalace/characters/tinsley/index.html?formation=team-alf-tinsley-cynthia-ii-morgane" data-party-member="team-alf-tinsley-cynthia-ii-morgane:2:tinsley"><img src="../../../../site/assets/silverpalace/portraits/tinsley.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>틴슬리</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="cynthia-ii"><a class="text-link" href="../../../../games/silverpalace/characters/cynthia-ii/index.html?formation=team-alf-tinsley-cynthia-ii-morgane" data-party-member="team-alf-tinsley-cynthia-ii-morgane:3:cynthia-ii"><img src="../../../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>신시아 2세</strong><span class="sr-only"> 육성 보기</span></a><p>피해 지원</p></li><li data-registered-member="morgane" data-formation-current><span><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>모르가네</strong><small>현재 캐릭터</small></span><p>공명 지원</p></li></ol><p>틴슬리로 제압하고 모르가네로 공명을 강화합니다. 알프는 교대 출전과 필살기로 자원을 채워 연소를 터뜨리세요.</p>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="alf"><a class="text-link" href="../../../../games/silverpalace/characters/alf/index.html?formation=team-alf-tinsley-cynthia-ii-morgane" data-party-member="team-alf-tinsley-cynthia-ii-morgane:1:alf"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/alf.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>알프</strong><span class="sr-only"> 육성 보기</span></a><p>연소 딜러</p></li><li data-registered-member="tinsley"><a class="text-link" href="../../../../games/silverpalace/characters/tinsley/index.html?formation=team-alf-tinsley-cynthia-ii-morgane" data-party-member="team-alf-tinsley-cynthia-ii-morgane:2:tinsley"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/tinsley.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>틴슬리</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="cynthia-ii"><a class="text-link" href="../../../../games/silverpalace/characters/cynthia-ii/index.html?formation=team-alf-tinsley-cynthia-ii-morgane" data-party-member="team-alf-tinsley-cynthia-ii-morgane:3:cynthia-ii"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>신시아 2세</strong><span class="sr-only"> 육성 보기</span></a><p>피해 지원</p></li><li data-registered-member="morgane" data-formation-current><span><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>모르가네</strong><small>현재 캐릭터</small></span><p>공명 지원</p></li></ol><p>틴슬리로 제압하고 모르가네로 공명을 강화합니다. 알프는 교대 출전과 필살기로 자원을 채워 연소를 터뜨리세요.</p>
       </article><article class="registered-team" data-registered-team="team-rex-tinsley-cynthia-ii-morgane" data-formation-scope="general" id="team-3" data-choice-panel>
       <h3>렉스 · 틴슬리 · 신시아 2세 · 모르가네</h3>
-      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="rex"><a class="text-link" href="../../../../games/silverpalace/characters/rex/index.html?formation=team-rex-tinsley-cynthia-ii-morgane" data-party-member="team-rex-tinsley-cynthia-ii-morgane:1:rex"><img src="../../../../site/assets/silverpalace/portraits/rex.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>렉스</strong><span class="sr-only"> 육성 보기</span></a><p>전격 딜러</p></li><li data-registered-member="tinsley"><a class="text-link" href="../../../../games/silverpalace/characters/tinsley/index.html?formation=team-rex-tinsley-cynthia-ii-morgane" data-party-member="team-rex-tinsley-cynthia-ii-morgane:2:tinsley"><img src="../../../../site/assets/silverpalace/portraits/tinsley.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>틴슬리</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="cynthia-ii"><a class="text-link" href="../../../../games/silverpalace/characters/cynthia-ii/index.html?formation=team-rex-tinsley-cynthia-ii-morgane" data-party-member="team-rex-tinsley-cynthia-ii-morgane:3:cynthia-ii"><img src="../../../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>신시아 2세</strong><span class="sr-only"> 육성 보기</span></a><p>피해 지원</p></li><li data-registered-member="morgane" data-formation-current><span><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"><strong>모르가네</strong><small>현재 캐릭터</small></span><p>공명 지원</p></li></ol><p>틴슬리로 제압하고 모르가네로 공명을 강화한 뒤 렉스가 전하를 쌓아 소모합니다.</p>
-      </article></div><a class="text-link party-browse-link" href="../../../../games/silverpalace/index.html?view=party&amp;with=morgane">모르가네 파티 모아보기 →</a></section>
+      <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="rex"><a class="text-link" href="../../../../games/silverpalace/characters/rex/index.html?formation=team-rex-tinsley-cynthia-ii-morgane" data-party-member="team-rex-tinsley-cynthia-ii-morgane:1:rex"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/rex.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>렉스</strong><span class="sr-only"> 육성 보기</span></a><p>전격 딜러</p></li><li data-registered-member="tinsley"><a class="text-link" href="../../../../games/silverpalace/characters/tinsley/index.html?formation=team-rex-tinsley-cynthia-ii-morgane" data-party-member="team-rex-tinsley-cynthia-ii-morgane:2:tinsley"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/tinsley.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>틴슬리</strong><span class="sr-only"> 육성 보기</span></a><p>제압</p></li><li data-registered-member="cynthia-ii"><a class="text-link" href="../../../../games/silverpalace/characters/cynthia-ii/index.html?formation=team-rex-tinsley-cynthia-ii-morgane" data-party-member="team-rex-tinsley-cynthia-ii-morgane:3:cynthia-ii"><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>신시아 2세</strong><span class="sr-only"> 육성 보기</span></a><p>피해 지원</p></li><li data-registered-member="morgane" data-formation-current><span><span class="formation-portrait" data-portrait-game="silverpalace"><img src="../../../../site/assets/silverpalace/portraits/morgane.png" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>모르가네</strong><small>현재 캐릭터</small></span><p>공명 지원</p></li></ol><p>틴슬리로 제압하고 모르가네로 공명을 강화한 뒤 렉스가 전하를 쌓아 소모합니다.</p>
+      </article></div><a class="text-link party-browse-link" href="../../../../games/silverpalace/index.html?view=party&amp;with=morgane">모르가네 파티 모아보기 →</a><script type="application/json" data-verified-catalysts>{"lineups":{"team-detective-claw-lorin-morgane-gratia":["detective-claw","lorin","morgane","gratia"],"team-detective-beak-lorin-morgane-gratia":["detective-beak","lorin","morgane","gratia"],"team-alf-tinsley-cynthia-ii-morgane":["alf","tinsley","cynthia-ii","morgane"],"team-rex-tinsley-cynthia-ii-morgane":["rex","tinsley","cynthia-ii","morgane"]},"people":{"detective-claw":{"name":"탐정 · 까마귀의 발톱","choices":["gem-13","gem-11","gem-12"]},"lorin":{"name":"로른","choices":["gem-20","gem-21","gem-07"]},"morgane":{"name":"모르가네","choices":["gem-20","gem-21","gem-06"]},"gratia":{"name":"그라티아","choices":["gem-10","gem-08","gem-09"]},"detective-beak":{"name":"탐정 · 까마귀의 부리","choices":["gem-13","gem-11","gem-12"]},"alf":{"name":"알프","choices":["gem-05","gem-19","gem-17"]},"tinsley":{"name":"틴슬리","choices":["gem-20","gem-21","gem-06"]},"cynthia-ii":{"name":"신시아 2세","choices":["gem-20","gem-21"]},"rex":{"name":"렉스","choices":["gem-16","gem-14","gem-15"]}},"items":{"gem-13":{"name":"골든 토파즈","image":"../../../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"피격 또는 별가루 12중첩 → 소모한 중첩당 중력 피해 +1% (10초)"},"gem-11":{"name":"골든 스펜","image":"../../../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"골든 토파즈와 함께 장착 → 초당 별가루 +1 · 12중첩에서 목성 재발동"},"gem-12":{"name":"모닝 스타","image":"../../../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"별가루 12중첩으로 혜성 충돌 → 파티 피해 +3% (50초)"},"gem-20":{"name":"우라니나이트","image":"../../../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)"},"gem-21":{"name":"형광 우라늄","image":"../../../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"우라니나이트의 상처 지속시간을 50초로 연장"},"gem-07":{"name":"루미너스 큐브","image":"../../../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"스킬·일반·차지에 각각 공명 치명타 배율 +7.2% · 세 종류 사용 후 갱신"},"gem-06":{"name":"방연광","image":"../../../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"20초 안에 회피 6회 성공 → 파티 공명 치명타 배율 +14.4% (50초)"},"gem-10":{"name":"홍련옥","image":"../../../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"출혈·혈제로 잃는 HP를 회복으로 전환 · 헌신 추가 획득 (50초)"},"gem-08":{"name":"압축 텅스텐","image":"../../../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"10초간 초당 HP 1% 소모 · 퇴장 시 헌신 1중첩당 파티 공격력 +0.3% (50초)"},"gem-09":{"name":"녹반","image":"../../../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"압축 텅스텐의 출혈을 파티 전원 HP 소모로 전환 · 헌신 추가 획득"},"gem-05":{"name":"진한 질산","image":"../../../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"공명 치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환"},"gem-19":{"name":"이화염","image":"../../../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"회피·패링으로 간파 8중첩 → 화염 폭발 · 연소 피해 +12% (10초)"},"gem-17":{"name":"이화 광석","image":"../../../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"이화염과 함께 장착 → 간파 획득 2배 · 폭발 후 시간 갱신"},"gem-16":{"name":"투르말린","image":"../../../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"일반 공격 적중으로 전도 16중첩 → 낙뢰 · 전격 피해 +12% (10초)"},"gem-14":{"name":"볼트 틴스톤","image":"../../../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"투르말린의 낙뢰 필요 중첩 절반 · 낙뢰 발동 시 시간 갱신"},"gem-15":{"name":"사금","image":"../../../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"파티원이 낙뢰 발동 → 파티 피해 +3% (50초)"}},"costs":[1,2,4],"sameHolder":{"gem-09":"gem-08","gem-11":"gem-13","gem-14":"gem-16","gem-17":"gem-19","gem-21":"gem-20"},"inParty":{"gem-10":"gem-08","gem-12":"gem-13","gem-15":"gem-16","gem-18":"gem-19"}}</script></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://silverpalace.elementagames.com/ko-kr/roles" target="_blank" rel="noopener noreferrer">실버 팰리스 공식 캐릭터 도감 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230" target="_blank" rel="noopener noreferrer">정식 출시 프리뷰 · 공연별 캐릭터와 클래스 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=210" target="_blank" rel="noopener noreferrer">공식 버전 일정표 · 파트너 데뷔와 공연 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=222" target="_blank" rel="noopener noreferrer">탐정 실전 매뉴얼 1 · 속성별 공명 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://silvernia.dev/characters/" target="_blank" rel="noopener noreferrer">실버니아 서고 · 성급과 클래스 ↗</a><small>프로필</small></li><li id="profile-source-6"><a href="https://silpal.gg/ko/characters/" target="_blank" rel="noopener noreferrer">실팰지지 · 전투 역할 ↗</a><small>프로필</small></li><li id="profile-source-7"><a href="https://silvernia.dev/guides/builds/morgane/" target="_blank" rel="noopener noreferrer">수법 우선순위 · 모르가네 ↗</a><small>수법과 운용</small></li><li id="profile-source-8"><a href="https://silverpalace.life/ko/database/skills/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 수법 ↗</a><small>수법과 운용</small></li><li id="profile-source-9"><a href="https://silverpalace.life/ko/database/psyche/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 천성 ↗</a><small>천성</small></li><li id="profile-source-10"><a href="https://silverpalacetools.com/ko/characters/morgane" target="_blank" rel="noopener noreferrer">추천 천성 · 모르가네 ↗</a><small>천성</small></li><li id="profile-source-11"><a href="https://silverpalacelab.com/ko/characters/" target="_blank" rel="noopener noreferrer">실버 팰리스 연구소 · 1.0 파티 및 대체 명단 ↗</a><small>추천 편성</small></li><li id="profile-source-12"><a href="https://www.silverpalacebuild.com/best-teams" target="_blank" rel="noopener noreferrer">1.0 출시 조합별 실전 기록 ↗</a><small>추천 편성</small></li><li id="profile-source-13"><a href="https://www.prydwen.gg/silver-palace/team-tier-list" target="_blank" rel="noopener noreferrer">Prydwen · 출시 파티별 역할 ↗</a><small>추천 편성</small></li></ul></details></article></div></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://silverpalace.elementagames.com/ko-kr/roles" target="_blank" rel="noopener noreferrer">실버 팰리스 공식 캐릭터 도감 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230" target="_blank" rel="noopener noreferrer">정식 출시 프리뷰 · 공연별 캐릭터와 클래스 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=210" target="_blank" rel="noopener noreferrer">공식 버전 일정표 · 파트너 데뷔와 공연 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=222" target="_blank" rel="noopener noreferrer">탐정 실전 매뉴얼 1 · 속성별 공명 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://silvernia.dev/characters/" target="_blank" rel="noopener noreferrer">실버니아 서고 · 성급과 클래스 ↗</a><small>프로필</small></li><li id="profile-source-6"><a href="https://silpal.gg/ko/characters/" target="_blank" rel="noopener noreferrer">실팰지지 · 전투 역할 ↗</a><small>프로필</small></li><li id="profile-source-7"><a href="https://silvernia.dev/guides/builds/morgane/" target="_blank" rel="noopener noreferrer">수법 우선순위 · 모르가네 ↗</a><small>수법과 운용</small></li><li id="profile-source-8"><a href="https://silverpalace.life/ko/database/skills/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 수법 ↗</a><small>수법과 운용</small></li><li id="profile-source-9"><a href="https://silverpalace.life/ko/database/psyche/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 천성 ↗</a><small>천성</small></li><li id="profile-source-10"><a href="https://silverpalacetools.com/ko/characters/morgane" target="_blank" rel="noopener noreferrer">추천 천성 · 모르가네 ↗</a><small>천성</small></li><li id="profile-source-11"><a href="https://silverpalacelab.com/ko/characters/" target="_blank" rel="noopener noreferrer">실버 팰리스 연구소 · 1.0 파티 및 대체 명단 ↗</a><small>추천 편성</small></li><li id="profile-source-12"><a href="https://www.silverpalacebuild.com/best-teams" target="_blank" rel="noopener noreferrer">1.0 출시 조합별 실전 기록 ↗</a><small>추천 편성</small></li><li id="profile-source-13"><a href="https://www.prydwen.gg/silver-palace/team-tier-list" target="_blank" rel="noopener noreferrer">Prydwen · 출시 파티별 역할 ↗</a><small>추천 편성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"silverpalace","path":"games/silverpalace/characters/morgane/index.html","events":[]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

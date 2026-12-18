@@ -1,10 +1,35 @@
 (() => {
+  'use strict';
+
+  function matchingTeams(room, people, agents, boos, { owned, weak }) {
+    const weaknesses = room.affinity?.weaknesses || [];
+    return room.teams.filter(team => {
+      if (owned && (!team.members.every(id => agents?.has(id)) ||
+          !team.bangboos.some(boo => !boos?.size || boos.has(boo.id)))) return false;
+      return !weak || team.members.some(id => weaknesses.includes(people[id]?.element));
+    });
+  }
+
+  function differentAffinity(actual, fixed) {
+    return ['weaknesses', 'resistances'].some(key => {
+      const here = actual?.[key] ?? null, usual = fixed?.[key] ?? null;
+      return here !== usual && (!here || !usual || here.length !== usual.length ||
+        here.some(element => !usual.includes(element)));
+    });
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { matchingTeams, differentAffinity };
+    return;
+  }
+
   const appearance = '[data-zzz-appearance]';
   const dated = element => {
     const [start, end] = element.dataset.zzzAppearance.split(' ').map(Number);
     return { element, start, end };
   };
   const markers = [...document.querySelectorAll(appearance + ':not([data-zzz-current-card])')].map(dated);
+  const roomLinks = [...document.querySelectorAll('[data-zzz-room-from]')];
   const search = document.querySelector('[data-zzz-boss-search]');
   const tools = document.querySelector('[data-zzz-boss-tools]');
   const toggle = document.querySelector('[data-zzz-boss-active]');
@@ -12,6 +37,9 @@
   const count = document.querySelector('[data-zzz-boss-count]');
   const empty = document.querySelector('[data-zzz-boss-empty]');
   const current = document.querySelector('[data-zzz-current-section]');
+  const strip = document.querySelector('[data-zzz-current-strip]');
+  const missing = document.querySelector('[data-zzz-missing-modes]');
+  const appearances = document.querySelector('[data-zzz-appearances-count]');
   const archive = document.querySelector('[data-zzz-boss-history]');
   const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu, '');
   const initials = value => value.replace(/[가-힣]/g, char =>
@@ -22,7 +50,6 @@
   };
   const slots = [...document.querySelectorAll('[data-zzz-current-slot]')].map(slot => ({
     slot,
-    empty: slot.querySelector('[data-zzz-current-slot-empty]'),
     candidates: [...slot.querySelectorAll('[data-zzz-current-card]')].map(link => ({
       ...searchable(link), ...dated(link), id: link.dataset.zzzBossLink,
     })),
@@ -44,18 +71,30 @@
       names.some(name => name.includes(query)) || (choseong && namesByInitial.some(name => name.includes(query)));
     const activeBosses = new Set();
     const shown = new Set();
-    for (const { slot, candidates, empty } of slots) {
+    let matches = 0;
+    const modes = new Set();
+    for (const { slot, candidates } of slots) {
       // Candidates are rendered newest first. A newer overlapping rotation
       // wins the slot even when the search matches only an older candidate.
       const active = candidates.find(item => activeAt(item, now));
-      if (active) activeBosses.add(active.id);
+      if (active) {
+        activeBosses.add(active.id);
+        modes.add(slot.dataset?.zzzCurrentSlot?.split('-')[0]);
+      }
       const match = active && matchesQuery(active);
       for (const item of candidates) item.card.hidden = !(match && item === active);
-      if (match) shown.add(active.id);
-      empty.hidden = Boolean(match);
-      slot.hidden = Boolean(query && !match);
+      if (match) { shown.add(active.id); matches++; }
+      slot.hidden = !match;
     }
     current.hidden = !shown.size;
+    if (strip) strip.dataset.rooms = String(matches);
+    if (appearances) appearances.textContent = matches > shown.size ? shown.size + '종 · ' + matches + '회 출전' : '';
+    if (missing) {
+      const names = [['shiyu','시유'],['trial','강습'],['despair','절망']]
+        .filter(([key]) => !modes.has(key)).map(([,name]) => name);
+      missing.hidden = Boolean(query || !names.length);
+      missing.textContent = names.join('·') + ' 자료 미등록';
+    }
 
     let shownArchive = false;
     for (const { group, cards } of groups) {
@@ -72,7 +111,7 @@
     }
     archive.hidden = !shownArchive;
     count.textContent = shown.size + '종';
-    empty.hidden = shown.size > 0;
+    empty.hidden = shown.size > 0 || Boolean(missing && !missing.hidden && !activeBosses.size);
   }
 
   function refresh() {
@@ -86,6 +125,11 @@
     for (const marker of markers) {
       marker.element.hidden = !activeAt(marker, now);
       consider(marker);
+    }
+    for (const link of roomLinks) {
+      const start = Number(link.dataset.zzzRoomFrom);
+      link.hidden = start > now;
+      if (link.hidden) next = Math.min(next, start);
     }
     for (const { candidates } of slots) candidates.forEach(consider);
     filter(now);
@@ -130,6 +174,130 @@
     else url.searchParams.delete('current');
     try { history.replaceState(history.state, '', url); } catch { /* In-memory filtering works on local files too. */ }
   }
+
+  function addRoomFilters(planner) {
+    const { rotations, people } = JSON.parse(planner.querySelector('[data-zzz-room-data]').textContent);
+    const elements = JSON.parse(document.querySelector('[data-zzz-room-elements]')?.textContent || '{}');
+    const filters = new Map();
+    function make(tag, label) {
+      const el = document.createElement(tag);
+      if (label) el.textContent = label;
+      return el;
+    }
+    function traits(title, values) {
+      const line = make('div');
+      line.className = 'zzz-room-traits';
+      line.append(make('strong', title));
+      for (const [key, label] of [['weaknesses','약점'],['resistances','저항']]) {
+        const names = values?.[key];
+        const group = make('span', label + ' ');
+        if (!names?.length) group.append(names ? '없음' : '미확인');
+        else for (const name of names) {
+          const badge = make('span');
+          if (elements[name]) {
+            const icon = make('img');
+            icon.alt = '';
+            icon.src = elements[name];
+            icon.width = icon.height = 18;
+            badge.append(icon);
+          }
+          badge.append(name);
+          group.append(badge);
+        }
+        line.append(group);
+      }
+      return line;
+    }
+    function controls(tile, room, agents, boos) {
+      if (!room || tile.querySelector('.zzz-room-traits')) return;
+      const info = make('div');
+      info.className = 'zzz-room-affinity';
+      info.append(traits('이 방', room.affinity));
+      if (differentAffinity(room.affinity, room.fixed)) info.append(traits('고정', room.fixed));
+      tile.querySelector('.zzz-room-planner__title').after(info);
+      const select = tile.querySelector('select');
+      if (!select || !room.teams.length) return;
+      const prefs = filters.get(room.id) || {
+        owned: Boolean(agents?.size && atlasParams.get('battle') === room.id),
+        weak: false,
+      };
+      if (!agents?.size) prefs.owned = false;
+      filters.set(room.id, prefs);
+      const choices = make('div');
+      choices.className = 'zzz-room-filter';
+      choices.setAttribute('role','group');
+      choices.setAttribute('aria-label',room.label + ' 직접 선택 조건');
+      const count = make('small');
+      count.setAttribute('role','status');
+      const options = [...select.options];
+      const pinned = select.value;
+      const pin = tile.querySelector('.zzz-room-planner__controls button');
+      const canPin = pin && !pin.disabled;
+      function update() {
+        const valid = matchingTeams(room, people, agents, boos, prefs);
+        const ids = new Set(valid.map(team => team.id));
+        // Filter the manual choices, never silently change a lock or rebuild a team.
+        select.replaceChildren(...options.filter(opt => !opt.value || opt.value === pinned || ids.has(opt.value)));
+        select.value = pinned;
+        select.disabled = !valid.length && !pinned;
+        const outside = tile.dataset.zzzPlannerTeam && !ids.has(tile.dataset.zzzPlannerTeam);
+        if (pin && !pinned) pin.disabled = !canPin || Boolean(outside);
+        const status = ['직접 선택 ' + valid.length + '팀'];
+        if (pinned && !ids.has(pinned)) status.push('고정 팀은 조건 밖');
+        else if (outside) status.push('자동 팀은 조건 밖');
+        if (prefs.owned && boos?.size) status.push('보유 방부 포함');
+        count.textContent = status.join(' · ');
+      }
+      function filterButton(key, label) {
+        const control = make('button', label);
+        control.type = 'button';
+        control.dataset.zzzFilter = key;
+        control.setAttribute('aria-pressed', String(prefs[key]));
+        control.addEventListener('click', () => {
+          prefs[key] = !prefs[key];
+          control.setAttribute('aria-pressed', String(prefs[key]));
+          update();
+        });
+        choices.append(control);
+      }
+      if (agents?.size) filterButton('owned', '보유 3인');
+      else {
+        const target = planner.querySelector('.zzz-preference a');
+        if (target) {
+          const register = make('a','보유 등록 →');
+          register.href = target.href;
+          choices.append(register);
+        }
+      }
+      if (room.affinity?.weaknesses?.length) filterButton('weak', '약점 속성 포함');
+      choices.append(count);
+      info.after(choices);
+      update();
+    }
+    planner.addEventListener('zzz:room-change', event => {
+      const active = rotations.find(row => row.id === planner.dataset.zzzRoundId);
+      if (!active) return;
+      const rooms = [...active.rooms, active.despair].filter(Boolean);
+      for (const tile of planner.querySelectorAll('[data-zzz-encounter-id]')) {
+        const room = rooms.find(row => row.id === tile.dataset.zzzEncounterId);
+        controls(tile, room, event.detail?.agents, event.detail?.boos);
+      }
+    });
+    planner.addEventListener('zzz:room-anchor', () => {
+      const params = new URLSearchParams(location.search);
+      if (params.get('round') !== planner.dataset.zzzRoundId) return;
+      const tile = [...planner.querySelectorAll('[data-zzz-encounter-id]')]
+        .find(row => row.dataset.zzzEncounterId === params.get('battle'));
+      if (!tile) return;
+      const heading = tile.querySelector('h3,h4');
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+      tile.scrollIntoView({block:'start'});
+    });
+  }
+
+  const planner = document.querySelector('[data-zzz-room-planner]');
+  if (planner) addRoomFilters(planner);
 
   if (search) {
     search.addEventListener('input', persistFilter);

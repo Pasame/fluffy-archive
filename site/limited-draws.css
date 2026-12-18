@@ -1,4 +1,5 @@
-.draw-tool { max-width: 920px; margin-inline: auto; font-variant-numeric: tabular-nums; }
+.draw-tool { font-variant-numeric: tabular-nums; }
+[data-draw-mount] { max-width: 920px; margin-inline: auto; }
 .draw-tool :is(h1, h2, h3, p) { margin: 0; }
 .draw-tool > h1 { margin-bottom: 18px; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.35; }
 .draw-tool p, .draw-tool small, .draw-tool li { line-height: 1.5; color: var(--muted); font-size: .875rem; }
@@ -24,8 +25,35 @@
 .draw-totals > div { display: grid; gap: 4px; align-content: start; }
 .draw-totals span, .draw-toggle, .draw-owned { font-weight: 550; font-size: .9rem; color: var(--muted); }
 .draw-totals strong { font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.28; overflow-wrap: anywhere; }
+.draw-totals strong[data-needed] { font-size: 1.075rem; }
 .draw-needed { text-align: right; }
-.draw-projection { grid-column: 1/-1; text-align: right; padding-top: 8px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 650; font-size: .875rem; line-height: 1.5; }
+.draw-totals [data-draw-funds] { grid-column: 1/-1; text-align: right; }
+.draw-projection { grid-column: 1/-1; display: flex; align-items: center; justify-content: flex-end; min-height: 44px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 650; font-size: .875rem; line-height: 1.5; }
+.draw-totals:has(.draw-projection:not([hidden])) { padding-bottom: 0; }
+.draw-recruit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-block: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 16px;
+}
+.draw-recruit > div { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.draw-recruit strong { display: block; }
+.draw-recruit img { border-radius: 50%; object-fit: cover; background: var(--soft); }
+.draw-recruit a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; }
+.draw-tool [data-paid-projection] { font-size: .875rem; font-weight: 650; }
+.draw-order-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-block: 8px; }
+.draw-order-cards section { background: var(--soft); border-radius: 14px; padding: 12px; overflow-wrap: anywhere; }
+.draw-order-cards h3 { font-size: 1rem; }
+.draw-order-cards p { margin-top: 10px; }
+.draw-order-cards strong, .draw-order-cards small { display: block; line-height: 1.5; }
+.draw-order [data-order-same] { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; }
+.draw-order .draw-toggle { min-height: 44px; }
+.draw-order [data-order-note] { padding-bottom: 6px; }
 #draw-payback { scroll-margin-top: 76px; }
 @media (max-width: 745px) {
   main:has(.draw-tool) { padding-top: 8px; }
@@ -111,7 +139,9 @@
   .draw-entry img { width: 21px; height: 21px; }
   .draw-tool select { padding-inline: 5px; }
   .draw-totals { column-gap: 6px; }
-  .draw-needed strong { font-size: 1.1rem; }
+  .draw-needed strong { font-size: 1.2rem; }
+  .draw-order-cards section { padding: 9px; }
+  .draw-order-cards strong { font-size: .9375rem; }
   .draw-person { gap: 6px; }
   .draw-person label { gap: 5px; }
 }

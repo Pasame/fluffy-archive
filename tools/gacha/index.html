@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,11 +294,12 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b9f9a1bb89d4">
+    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
 
-    <script src="../../site/app.js?v=73b9c5a014f8" defer></script>
-    <link rel="stylesheet" href="../../site/limited-draws.css?v=84ee2277d03c">
-    <script src="../../site/limited-draws.js?v=407c2ad17e96" defer></script>
+    <script src="../../site/app.js?v=bd68afb55e93" defer></script>
+    <link rel="stylesheet" href="../../site/limited-draws.css?v=f9eca7267dfc">
+    <script src="../../site/limited-draws.js?v=03eae3d7b1cf" defer></script>
+
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -308,6 +328,14 @@
     <div data-draw-mount></div>
     <template data-game-template="hsr" data-rules="{&quot;currency&quot;:&quot;성옥&quot;,&quot;paid&quot;:&quot;오래된 꿈&quot;,&quot;icon&quot;:&quot;site/assets/calendar/hsr-item-1.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;별의 궤도 전용티켓&quot;,&quot;weapon&quot;:&quot;광추&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;split&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;exclude&quot;:[&quot;1224&quot;],&quot;ticketIcon&quot;:&quot;site/assets/calendar/hsr-item-102.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;꺼지지 않는 스타라이트&quot;,&quot;unit&quot;:20,&quot;low&quot;:[0,8,20],&quot;high&quot;:[0,40,100],&quot;lowerWeapon&quot;:8,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[&quot;1003&quot;,&quot;1004&quot;,&quot;1101&quot;,&quot;1104&quot;,&quot;1107&quot;,&quot;1209&quot;,&quot;1211&quot;],&quot;extra&quot;:[&quot;1102&quot;,&quot;1205&quot;,&quot;1208&quot;,&quot;1006&quot;,&quot;1221&quot;,&quot;1302&quot;]},&quot;lowNote&quot;:&quot;Mar. 7th는 보존만 포함&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;꺼지지 않은 잔화&quot;,&quot;unit&quot;:90,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;hsr&quot;,&quot;lowAll&quot;:22,&quot;lowSize&quot;:22}">
       <form data-draw-planner autocomplete="off" novalidate>
+        <script type="application/json" data-recruits>[["1511","에이언즈★아하","../../site/assets/hsr/characters/1511.png",false],["1503","펄","../../site/assets/hsr/characters/1503.png",false],["1513","어벤츄린•웨이브","../../site/assets/hsr/characters/1513.png",false],["1512","로빈•서머레토","../../site/assets/hsr/characters/1512.png",false],["1509","길가메시","../../site/assets/hsr/characters/1509.png",false],["1508","토오사카 린","../../site/assets/hsr/characters/1508.png",false],["1510","히메코•노바","../../site/assets/hsr/characters/1510.png",false],["1507","천야•블레이드","../../site/assets/hsr/characters/1507.png",false],["1505","에바네시아","../../site/assets/hsr/characters/1505.png",false],["8010","개척자(환락)","../../site/assets/hsr/characters/8010.png",false],["1506","은랑 LV.999","../../site/assets/hsr/characters/1506.png",false],["1504","애쉬베일","../../site/assets/hsr/characters/1504.png",false],["1501","스파키","../../site/assets/hsr/characters/1501.png",false],["1502","효광","../../site/assets/hsr/characters/1502.png",false],["1321","달리아","../../site/assets/hsr/characters/1321.png",false],["1415","키레네","../../site/assets/hsr/characters/1415.png",false],["1414","단항•등황","../../site/assets/hsr/characters/1414.png",false],["1413","에버나이트","../../site/assets/hsr/characters/1413.png",false],["1412","케리드라","../../site/assets/hsr/characters/1412.png",false],["1410","히실렌스","../../site/assets/hsr/characters/1410.png",false],["1014","세이버","../../site/assets/hsr/characters/1014.png",false],["1015","아처","../../site/assets/hsr/characters/1015.png",false],["1408","파이논","../../site/assets/hsr/characters/1408.png",false],["1406","사이퍼","../../site/assets/hsr/characters/1406.png",false],["1409","히아킨","../../site/assets/hsr/characters/1409.png",false],["1405","아낙사","../../site/assets/hsr/characters/1405.png",false],["1407","카스토리스","../../site/assets/hsr/characters/1407.png",false],["1404","마이데이","../../site/assets/hsr/characters/1404.png",false],["1403","트리비","../../site/assets/hsr/characters/1403.png",false],["1402","아글라이아","../../site/assets/hsr/characters/1402.png",false],["8008","개척자(기억)","../../site/assets/hsr/characters/8008.png",false],["1401","더 헤르타","../../site/assets/hsr/characters/1401.png",false],["1225","망귀인","../../site/assets/hsr/characters/1225.png",false],["1313","선데이","../../site/assets/hsr/characters/1313.png",false],["1317","라파","../../site/assets/hsr/characters/1317.png",false],["1222","영사","../../site/assets/hsr/characters/1222.png",false],["1223","맥택","../../site/assets/hsr/characters/1223.png",true],["1220","비소","../../site/assets/hsr/characters/1220.png",false],["1218","초구","../../site/assets/hsr/characters/1218.png",false],["1221","운리","../../site/assets/hsr/characters/1221.png",false],["1224","Mar. 7th · 수렵","../../site/assets/hsr/characters/1224.png",true],["1314","제이드","../../site/assets/hsr/characters/1314.png",false],["1310","반디","../../site/assets/hsr/characters/1310.png",false],["1315","부트힐","../../site/assets/hsr/characters/1315.png",false],["8006","개척자(화합)","../../site/assets/hsr/characters/8006.png",false],["1309","로빈","../../site/assets/hsr/characters/1309.png",false],["1304","어벤츄린","../../site/assets/hsr/characters/1304.png",false],["1301","갤러거","../../site/assets/hsr/characters/1301.png",true],["1308","아케론","../../site/assets/hsr/characters/1308.png",false],["1306","스파클","../../site/assets/hsr/characters/1306.png",false],["1312","미샤","../../site/assets/hsr/characters/1312.png",true],["1307","블랙 스완","../../site/assets/hsr/characters/1307.png",false],["1305","Dr. 레이시오","../../site/assets/hsr/characters/1305.png",false],["1214","설의","../../site/assets/hsr/characters/1214.png",true],["1303","완·매","../../site/assets/hsr/characters/1303.png",false],["1302","아젠티","../../site/assets/hsr/characters/1302.png",false],["1215","한아","../../site/assets/hsr/characters/1215.png",true],["1217","곽향","../../site/assets/hsr/characters/1217.png",false],["1210","계네빈","../../site/assets/hsr/characters/1210.png",true],["1112","토파즈&복순이","../../site/assets/hsr/characters/1112.png",false],["1212","경류","../../site/assets/hsr/characters/1212.png",false],["1110","링스","../../site/assets/hsr/characters/1110.png",true],["1208","부현","../../site/assets/hsr/characters/1208.png",false],["1213","단항·음월","../../site/assets/hsr/characters/1213.png",false],["1111","루카","../../site/assets/hsr/characters/1111.png",true],["1005","카프카","../../site/assets/hsr/characters/1005.png",false],["1205","블레이드","../../site/assets/hsr/characters/1205.png",false],["1203","나찰","../../site/assets/hsr/characters/1203.png",false],["1207","어공","../../site/assets/hsr/characters/1207.png",true],["1006","은랑","../../site/assets/hsr/characters/1006.png",false],["1204","경원","../../site/assets/hsr/characters/1204.png",false],["8004","개척자(보존)","../../site/assets/hsr/characters/8004.png",false],["8002","개척자(파멸)","../../site/assets/hsr/characters/8002.png",false],["1104","게파드","../../site/assets/hsr/characters/1104.png",false],["1105","나타샤","../../site/assets/hsr/characters/1105.png",true],["1002","단항","../../site/assets/hsr/characters/1002.png",true],["1211","백로","../../site/assets/hsr/characters/1211.png",false],["1101","브로냐","../../site/assets/hsr/characters/1101.png",false],["1108","삼포","../../site/assets/hsr/characters/1108.png",true],["1103","서벌","../../site/assets/hsr/characters/1103.png",true],["1206","소상","../../site/assets/hsr/characters/1206.png",true],["1008","아를란","../../site/assets/hsr/characters/1008.png",true],["1009","아스타","../../site/assets/hsr/characters/1009.png",true],["1209","연경","../../site/assets/hsr/characters/1209.png",false],["1004","웰트","../../site/assets/hsr/characters/1004.png",false],["1202","정운","../../site/assets/hsr/characters/1202.png",true],["1102","제레","../../site/assets/hsr/characters/1102.png",false],["1201","청작","../../site/assets/hsr/characters/1201.png",true],["1107","클라라","../../site/assets/hsr/characters/1107.png",false],["1106","페라","../../site/assets/hsr/characters/1106.png",true],["1013","헤르타","../../site/assets/hsr/characters/1013.png",true],["1109","후크","../../site/assets/hsr/characters/1109.png",true],["1003","히메코","../../site/assets/hsr/characters/1003.png",false],["1001","Mar. 7th","../../site/assets/hsr/characters/1001.png",true]]</script>
+        <div class="draw-recruit" data-recruit hidden>
+          <img width="44" height="44" alt="">
+          <div><small>가상 영입</small><strong data-recruit-name></strong></div>
+          <a class="text-link" data-recruit-return>비교로 돌아가기</a>
+          <button type="button" data-recruit-apply>명함으로 계산</button>
+          <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
+        </div>
         <div class="draw-controls">
           <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">광추</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
           </div>
@@ -316,7 +344,8 @@
         <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 성옥</span><strong data-shortfall>—</strong><small data-conversion></small></div>
-          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+          <small data-draw-funds hidden></small>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
@@ -471,8 +500,20 @@
           </section>
         </div>
         <p data-extra-tickets hidden></p>
+        <details class="draw-basis draw-order" data-draw-order>
+          <summary>두 픽업 순서 비교</summary>
+          <p data-order-targets></p>
+          <div data-order-same hidden>
+            <label class="draw-select"><span data-order-quantity></span>
+              <select data-order-copies><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option></select>
+            </label>
+            <label class="draw-toggle"><input type="checkbox" data-order-confirm> 같은 천장·티켓, 순서 선택 가능</label>
+          </div>
+          <div class="draw-order-cards" data-order-results aria-live="polite"></div>
+          <p data-order-note></p>
+        </details>
         <details class="draw-refund" id="draw-payback">
-      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <summary>페이백 가정 시 <span data-estimate-label></span></summary>
       <div class="refund-content">
         <p class="refund-result" data-refund-detail></p>
         <div class="draw-grid">
@@ -579,13 +620,21 @@
         <a class="text-link draw-compare" href="../../tools/hsr-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 붕괴: 스타레일</summary>
           <ul><li>1회 = 성옥 160개. 캐릭터 90회 · 광추 80회 이내에 최고 등급 1개.</li>
-            <li>캐릭터 → 광추 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>확정 예산은 보유 재화와 선택한 교환분 기준입니다. 페이백은 캐릭터 → 광추 순서로 가정합니다.</li>
             <li>기본 캐릭터 이벤트 워프와 광추 이벤트 워프 기준. 콜라보·별도 워프 제외.</li><li>별빛 인연의 초대에서 지정한 7명을 선택하세요.</li>
           </ul>
         </details>
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="zzz" data-rules="{&quot;currency&quot;:&quot;폴리크롬&quot;,&quot;paid&quot;:&quot;모노크롬&quot;,&quot;icon&quot;:&quot;site/assets/calendar/zzz-polychrome.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;기밀 마스터 테이프&quot;,&quot;weapon&quot;:&quot;W-엔진&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;split&quot;,&quot;lowRank&quot;:&quot;A급&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/zzz-encrypted-master-tape.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;잔류 신호&quot;,&quot;unit&quot;:20,&quot;low&quot;:[0,8,20],&quot;high&quot;:[0,40,100],&quot;lowerWeapon&quot;:8,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[&quot;1021&quot;,&quot;1041&quot;,&quot;1101&quot;,&quot;1141&quot;,&quot;1181&quot;,&quot;1211&quot;],&quot;extra&quot;:[&quot;1221&quot;,&quot;1071&quot;,&quot;1241&quot;]},&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;잔향 신호&quot;,&quot;unit&quot;:90,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;zzz&quot;,&quot;lowAll&quot;:13,&quot;lowSize&quot;:13}">
       <form data-draw-planner autocomplete="off" novalidate>
+        <script type="application/json" data-recruits>[["1661","로빈","../../site/assets/zzz/agents/1661.webp",false],["1601","태양을 가져온 자","../../site/assets/zzz/agents/1601.webp",false],["1631","세베리안 로웰","../../site/assets/zzz/agents/1631.webp",false],["1641","피닉스 레파엘라","../../site/assets/zzz/agents/1641.webp",false],["1621","록시·이프리타·프라이스","../../site/assets/zzz/agents/1621.webp",false],["1611","클라렛·플린트","../../site/assets/zzz/agents/1611.webp",false],["1591","시그리드·드라주르","../../site/assets/zzz/agents/1591.webp",false],["1581","레미엘 댄","../../site/assets/zzz/agents/1581.webp",false],["1571","노르마·할로웰","../../site/assets/zzz/agents/1571.webp",false],["1561","벨리나·에어기드","../../site/assets/zzz/agents/1561.webp",false],["1551","피로이스","../../site/assets/zzz/agents/1551.webp",false],["1531","스타라이트·빌리","../../site/assets/zzz/agents/1531.webp",false],["1541","프로미아","../../site/assets/zzz/agents/1541.webp",false],["1521","시시아","../../site/assets/zzz/agents/1521.webp",false],["1511","남궁우","../../site/assets/zzz/agents/1511.webp",false],["1501","아리아","../../site/assets/zzz/agents/1501.webp",false],["1491","수나","../../site/assets/zzz/agents/1491.webp",false],["1431","엽빛나","../../site/assets/zzz/agents/1431.webp",false],["1341","자오","../../site/assets/zzz/agents/1341.webp",false],["1471","반악","../../site/assets/zzz/agents/1471.webp",false],["1481","다이아린","../../site/assets/zzz/agents/1481.webp",false],["1051","이드하리","../../site/assets/zzz/agents/1051.webp",false],["1451","루시아","../../site/assets/zzz/agents/1451.webp",false],["1441","코마노 마나토","../../site/assets/zzz/agents/1441.webp",true],["1301","오피 & 「도깨비불」","../../site/assets/zzz/agents/1301.webp",false],["1461","「시드」","../../site/assets/zzz/agents/1461.webp",false],["1401","앨리스 타임필드","../../site/assets/zzz/agents/1401.webp",false],["1411","우키나미 유즈하","../../site/assets/zzz/agents/1411.webp",false],["1391","귤복복","../../site/assets/zzz/agents/1391.webp",false],["1421","반인호","../../site/assets/zzz/agents/1421.webp",true],["1371","의현","../../site/assets/zzz/agents/1371.webp",false],["1291","휴고","../../site/assets/zzz/agents/1291.webp",false],["1331","비비안","../../site/assets/zzz/agents/1331.webp",false],["1361","「트리거」","../../site/assets/zzz/agents/1361.webp",false],["1381","0호·엔비","../../site/assets/zzz/agents/1381.webp",false],["1351","펄크라 페리니","../../site/assets/zzz/agents/1351.webp",true],["1321","이블린 슈발리에","../../site/assets/zzz/agents/1321.webp",false],["1311","아스트라","../../site/assets/zzz/agents/1311.webp",false],["1201","아사바 하루마사","../../site/assets/zzz/agents/1201.webp",false],["1091","호시미 미야비","../../site/assets/zzz/agents/1091.webp",false],["1161","라이터","../../site/assets/zzz/agents/1161.webp",false],["1221","츠키시로 야나기","../../site/assets/zzz/agents/1221.webp",false],["1171","버니스","../../site/assets/zzz/agents/1171.webp",false],["1071","카이사르 킹","../../site/assets/zzz/agents/1071.webp",false],["1271","세스 로웰","../../site/assets/zzz/agents/1271.webp",true],["1261","제인 도","../../site/assets/zzz/agents/1261.webp",false],["1251","청의","../../site/assets/zzz/agents/1251.webp",false],["1241","주연","../../site/assets/zzz/agents/1241.webp",false],["1041","「11호」","../../site/assets/zzz/agents/1041.webp",false],["1181","그레이스 하워드","../../site/assets/zzz/agents/1181.webp",false],["1021","네코미야 마나","../../site/assets/zzz/agents/1021.webp",false],["1031","니콜 데마라","../../site/assets/zzz/agents/1031.webp",true],["1151","루시","../../site/assets/zzz/agents/1151.webp",true],["1121","벤 비거","../../site/assets/zzz/agents/1121.webp",true],["1141","본 리카온","../../site/assets/zzz/agents/1141.webp",false],["1081","빌리 키드","../../site/assets/zzz/agents/1081.webp",true],["1131","소우카쿠","../../site/assets/zzz/agents/1131.webp",true],["1211","알렉산드리나 세바스티안","../../site/assets/zzz/agents/1211.webp",false],["1111","앤톤 이바노프","../../site/assets/zzz/agents/1111.webp",true],["1011","엔비 데마라","../../site/assets/zzz/agents/1011.webp",true],["1191","엘렌 조","../../site/assets/zzz/agents/1191.webp",false],["1061","코린 위크스","../../site/assets/zzz/agents/1061.webp",true],["1101","콜레다 벨로보그","../../site/assets/zzz/agents/1101.webp",false],["1281","파이퍼 휠","../../site/assets/zzz/agents/1281.webp",true]]</script>
+        <div class="draw-recruit" data-recruit hidden>
+          <img width="44" height="44" alt="">
+          <div><small>가상 영입</small><strong data-recruit-name></strong></div>
+          <a class="text-link" data-recruit-return>비교로 돌아가기</a>
+          <button type="button" data-recruit-apply>명함으로 계산</button>
+          <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
+        </div>
         <div class="draw-controls">
           <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">W-엔진</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
           </div>
@@ -594,7 +643,8 @@
         <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 폴리크롬</span><strong data-shortfall>—</strong><small data-conversion></small></div>
-          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+          <small data-draw-funds hidden></small>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
@@ -729,8 +779,20 @@
           </section>
         </div>
         <p data-extra-tickets hidden></p>
+        <details class="draw-basis draw-order" data-draw-order>
+          <summary>두 픽업 순서 비교</summary>
+          <p data-order-targets></p>
+          <div data-order-same hidden>
+            <label class="draw-select"><span data-order-quantity></span>
+              <select data-order-copies><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option></select>
+            </label>
+            <label class="draw-toggle"><input type="checkbox" data-order-confirm> 같은 천장·티켓, 순서 선택 가능</label>
+          </div>
+          <div class="draw-order-cards" data-order-results aria-live="polite"></div>
+          <p data-order-note></p>
+        </details>
         <details class="draw-refund" id="draw-payback">
-      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <summary>페이백 가정 시 <span data-estimate-label></span></summary>
       <div class="refund-content">
         <p class="refund-result" data-refund-detail></p>
         <div class="draw-grid">
@@ -821,13 +883,21 @@
         <a class="text-link draw-compare" href="../../tools/zzz-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 젠레스 존 제로</summary>
           <ul><li>1회 = 폴리크롬 160개. 캐릭터 90회 · W-엔진 80회 이내에 최고 등급 1개.</li>
-            <li>캐릭터 → W-엔진 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>확정 예산은 보유 재화와 선택한 교환분 기준입니다. 페이백은 캐릭터 → W-엔진 순서로 가정합니다.</li>
             <li>독점 채널과 W-엔진 채널 기준. 첫 S급 확정 등 별도 복각 채널은 제외.</li><li>커스텀 변조에서 지정한 6명을 선택하세요.</li>
           </ul>
         </details>
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="genshin" data-rules="{&quot;currency&quot;:&quot;원석&quot;,&quot;paid&quot;:&quot;창세의 결정&quot;,&quot;icon&quot;:&quot;site/assets/calendar/genshin-primogem.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;뒤얽힌 인연&quot;,&quot;weapon&quot;:&quot;무기&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;fate&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;exclude&quot;:[&quot;amber&quot;,&quot;kaeya&quot;,&quot;lisa&quot;,&quot;valeriy&quot;],&quot;ticketIcon&quot;:&quot;site/assets/calendar/audit-gw/genshin-intertwined-fate.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;주인 없는 스타라이트&quot;,&quot;unit&quot;:5,&quot;low&quot;:[0,2,5],&quot;high&quot;:[0,10,25],&quot;lowerWeapon&quot;:2,&quot;higherWeapon&quot;:10,&quot;pool&quot;:[&quot;diluc&quot;,&quot;jean&quot;,&quot;keqing&quot;,&quot;mona&quot;,&quot;qiqi&quot;,&quot;tighnari&quot;,&quot;dehya&quot;,&quot;yumemizuki-mizuki&quot;],&quot;extra&quot;:[]},&quot;lowNote&quot;:&quot;7.2 후반 · 엠버, 케이아, 리사, 발레리 제외&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;주인 없는 스타더스트&quot;,&quot;unit&quot;:75,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;genshin&quot;,&quot;lowAll&quot;:52,&quot;lowSize&quot;:48}">
       <form data-draw-planner autocomplete="off" novalidate>
+        <script type="application/json" data-recruits>[["danica","다니카","../../site/assets/genshin/portraits/danica.png",false],["anastasya","아나스타샤","../../site/assets/genshin/portraits/anastasya.png",false],["mitya","미탸","../../site/assets/genshin/portraits/mitya.webp",false],["valeriy","발레리","../../site/assets/genshin/portraits/valeriy.webp",true],["vesna","베스나","../../site/assets/genshin/portraits/vesna.webp",false],["vodyanitsa","보댜니차","../../site/assets/genshin/portraits/vodyanitsa.webp",false],["alyosha","알료샤","../../site/assets/genshin/portraits/alyosha.webp",true],["traveler-cryo","여행자(얼음)","../../site/assets/genshin/portraits/traveler.webp",false],["odette","오데트","../../site/assets/genshin/portraits/odette.webp",false],["sandrone","산드로네","../../site/assets/genshin/portraits/sandrone.webp",false],["lohen","로엔","../../site/assets/genshin/portraits/lohen.webp",false],["nicole","니콜","../../site/assets/genshin/portraits/nicole.webp",false],["prune","프루네","../../site/assets/genshin/portraits/prune.webp",true],["linnea","린네아","../../site/assets/genshin/portraits/linnea.webp",false],["varka","바르카","../../site/assets/genshin/portraits/varka.webp",false],["illuga","일루가","../../site/assets/genshin/portraits/illuga.webp",true],["zibai","자백","../../site/assets/genshin/portraits/zibai.webp",false],["columbina","콜롬비나","../../site/assets/genshin/portraits/columbina.webp",false],["durin","두린","../../site/assets/genshin/portraits/durin.webp",false],["jahoda","야호다","../../site/assets/genshin/portraits/jahoda.webp",true],["nefer","네페르","../../site/assets/genshin/portraits/nefer.webp",false],["flins","플린스","../../site/assets/genshin/portraits/flins.webp",false],["lauma","라우마","../../site/assets/genshin/portraits/lauma.webp",false],["aino","아이노","../../site/assets/genshin/portraits/aino.webp",true],["ineffa","이네파","../../site/assets/genshin/portraits/ineffa.webp",false],["dahlia","달리아","../../site/assets/genshin/portraits/dahlia.webp",true],["skirk","스커크","../../site/assets/genshin/portraits/skirk.webp",false],["escoffier","에스코피에","../../site/assets/genshin/portraits/escoffier.webp",false],["ifa","이파","../../site/assets/genshin/portraits/ifa.webp",true],["varesa","바레사","../../site/assets/genshin/portraits/varesa.webp",false],["iansan","얀사","../../site/assets/genshin/portraits/iansan.webp",true],["yumemizuki-mizuki","유메미즈키 미즈키","../../site/assets/genshin/portraits/yumemizuki-mizuki.webp",false],["lan-yan","남연","../../site/assets/genshin/portraits/lan-yan.webp",true],["mavuika","마비카","../../site/assets/genshin/portraits/mavuika.webp",false],["citlali","시틀라리","../../site/assets/genshin/portraits/citlali.webp",false],["traveler-pyro","여행자(불)","../../site/assets/genshin/portraits/traveler.webp",false],["ororon","올로룬","../../site/assets/genshin/portraits/ororon.webp",true],["chasca","차스카","../../site/assets/genshin/portraits/chasca.webp",false],["xilonen","실로닌","../../site/assets/genshin/portraits/xilonen.webp",false],["kinich","키니치","../../site/assets/genshin/portraits/kinich.webp",false],["mualani","말라니","../../site/assets/genshin/portraits/mualani.webp",false],["kachina","카치나","../../site/assets/genshin/portraits/kachina.webp",true],["emilie","에밀리","../../site/assets/genshin/portraits/emilie.webp",false],["sigewinne","시그윈","../../site/assets/genshin/portraits/sigewinne.webp",false],["sethos","세토스","../../site/assets/genshin/portraits/sethos.webp",true],["clorinde","클로린드","../../site/assets/genshin/portraits/clorinde.webp",false],["arlecchino","아를레키노","../../site/assets/genshin/portraits/arlecchino.webp",false],["chiori","치오리","../../site/assets/genshin/portraits/chiori.webp",false],["gaming","가명","../../site/assets/genshin/portraits/gaming.webp",true],["xianyun","한운","../../site/assets/genshin/portraits/xianyun.webp",false],["chevreuse","슈브르즈","../../site/assets/genshin/portraits/chevreuse.webp",true],["navia","나비아","../../site/assets/genshin/portraits/navia.webp",false],["charlotte","샤를로트","../../site/assets/genshin/portraits/charlotte.webp",true],["furina","푸리나","../../site/assets/genshin/portraits/furina.webp",false],["wriothesley","라이오슬리","../../site/assets/genshin/portraits/wriothesley.webp",false],["neuvillette","느비예트","../../site/assets/genshin/portraits/neuvillette.webp",false],["freminet","프레미네","../../site/assets/genshin/portraits/freminet.webp",true],["lynette","리넷","../../site/assets/genshin/portraits/lynette.webp",true],["lyney","리니","../../site/assets/genshin/portraits/lyney.webp",false],["traveler-hydro","여행자(물)","../../site/assets/genshin/portraits/traveler.webp",false],["kirara","키라라","../../site/assets/genshin/portraits/kirara.webp",true],["baizhu","백출","../../site/assets/genshin/portraits/baizhu.webp",false],["kaveh","카베","../../site/assets/genshin/portraits/kaveh.webp",true],["mika","미카","../../site/assets/genshin/portraits/mika.webp",true],["dehya","데히야","../../site/assets/genshin/portraits/dehya.webp",false],["alhaitham","알하이탐","../../site/assets/genshin/portraits/alhaitham.webp",false],["yaoyao","요요","../../site/assets/genshin/portraits/yaoyao.webp",true],["wanderer","방랑자","../../site/assets/genshin/portraits/wanderer.webp",false],["faruzan","파루잔","../../site/assets/genshin/portraits/faruzan.webp",true],["layla","레일라","../../site/assets/genshin/portraits/layla.webp",true],["nahida","나히다","../../site/assets/genshin/portraits/nahida.webp",false],["nilou","닐루","../../site/assets/genshin/portraits/nilou.webp",false],["cyno","사이노","../../site/assets/genshin/portraits/cyno.webp",false],["candace","캔디스","../../site/assets/genshin/portraits/candace.webp",true],["dori","도리","../../site/assets/genshin/portraits/dori.webp",true],["traveler-dendro","여행자(풀)","../../site/assets/genshin/portraits/traveler.webp",false],["collei","콜레이","../../site/assets/genshin/portraits/collei.webp",true],["tighnari","타이나리","../../site/assets/genshin/portraits/tighnari.webp",false],["shikanoin-heizou","시카노인 헤이조","../../site/assets/genshin/portraits/shikanoin-heizou.webp",true],["kuki-shinobu","쿠키 시노부","../../site/assets/genshin/portraits/kuki-shinobu.webp",true],["yelan","야란","../../site/assets/genshin/portraits/yelan.webp",false],["kamisato-ayato","카미사토 아야토","../../site/assets/genshin/portraits/kamisato-ayato.webp",false],["yae-miko","야에 미코","../../site/assets/genshin/portraits/yae-miko.webp",false],["shenhe","신학","../../site/assets/genshin/portraits/shenhe.webp",false],["yun-jin","운근","../../site/assets/genshin/portraits/yun-jin.webp",true],["gorou","고로","../../site/assets/genshin/portraits/gorou.webp",true],["arataki-itto","아라타키 이토","../../site/assets/genshin/portraits/arataki-itto.webp",false],["thoma","토마","../../site/assets/genshin/portraits/thoma.webp",true],["sangonomiya-kokomi","산고노미야 코코미","../../site/assets/genshin/portraits/sangonomiya-kokomi.webp",false],["raiden-shogun","라이덴 쇼군","../../site/assets/genshin/portraits/raiden-shogun.webp",false],["aloy","에일로이","../../site/assets/genshin/portraits/aloy.webp",false],["kujou-sara","쿠죠 사라","../../site/assets/genshin/portraits/kujou-sara.webp",true],["sayu","사유","../../site/assets/genshin/portraits/sayu.webp",true],["yoimiya","요이미야","../../site/assets/genshin/portraits/yoimiya.webp",false],["traveler-electro","여행자(번개)","../../site/assets/genshin/portraits/traveler.webp",false],["kamisato-ayaka","카미사토 아야카","../../site/assets/genshin/portraits/kamisato-ayaka.webp",false],["kaedehara-kazuha","카에데하라 카즈하","../../site/assets/genshin/portraits/kaedehara-kazuha.webp",false],["eula","유라","../../site/assets/genshin/portraits/eula.webp",false],["yanfei","연비","../../site/assets/genshin/portraits/yanfei.webp",true],["rosaria","로자리아","../../site/assets/genshin/portraits/rosaria.webp",true],["hu-tao","호두","../../site/assets/genshin/portraits/hu-tao.webp",false],["xiao","소","../../site/assets/genshin/portraits/xiao.webp",false],["ganyu","감우","../../site/assets/genshin/portraits/ganyu.webp",false],["albedo","알베도","../../site/assets/genshin/portraits/albedo.webp",false],["xinyan","신염","../../site/assets/genshin/portraits/xinyan.webp",true],["zhongli","종려","../../site/assets/genshin/portraits/zhongli.webp",false],["diona","디오나","../../site/assets/genshin/portraits/diona.webp",true],["tartaglia","타르탈리아","../../site/assets/genshin/portraits/tartaglia.webp",false],["klee","클레","../../site/assets/genshin/portraits/klee.webp",false],["keqing","각청","../../site/assets/genshin/portraits/keqing.webp",false],["noelle","노엘","../../site/assets/genshin/portraits/noelle.webp",true],["diluc","다이루크","../../site/assets/genshin/portraits/diluc.webp",false],["razor","레이저","../../site/assets/genshin/portraits/razor.webp",true],["lisa","리사","../../site/assets/genshin/portraits/lisa.webp",true],["mona","모나","../../site/assets/genshin/portraits/mona.webp",false],["barbara","바바라","../../site/assets/genshin/portraits/barbara.webp",true],["bennett","베넷","../../site/assets/genshin/portraits/bennett.webp",true],["venti","벤티","../../site/assets/genshin/portraits/venti.webp",false],["beidou","북두","../../site/assets/genshin/portraits/beidou.webp",true],["sucrose","설탕","../../site/assets/genshin/portraits/sucrose.webp",true],["amber","엠버","../../site/assets/genshin/portraits/amber.webp",true],["traveler-anemo","여행자(바람)","../../site/assets/genshin/portraits/traveler.webp",false],["traveler-geo","여행자(바위)","../../site/assets/genshin/portraits/traveler.webp",false],["ningguang","응광","../../site/assets/genshin/portraits/ningguang.webp",true],["chongyun","중운","../../site/assets/genshin/portraits/chongyun.webp",true],["jean","진","../../site/assets/genshin/portraits/jean.webp",false],["qiqi","치치","../../site/assets/genshin/portraits/qiqi.webp",false],["kaeya","케이아","../../site/assets/genshin/portraits/kaeya.webp",true],["fischl","피슬","../../site/assets/genshin/portraits/fischl.webp",true],["xingqiu","행추","../../site/assets/genshin/portraits/xingqiu.webp",true],["xiangling","향릉","../../site/assets/genshin/portraits/xiangling.webp",true]]</script>
+        <div class="draw-recruit" data-recruit hidden>
+          <img width="44" height="44" alt="">
+          <div><small>가상 영입</small><strong data-recruit-name></strong></div>
+          <a class="text-link" data-recruit-return>비교로 돌아가기</a>
+          <button type="button" data-recruit-apply>명함으로 계산</button>
+          <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
+        </div>
         <div class="draw-controls">
           <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">무기</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
           </div>
@@ -836,7 +906,8 @@
         <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 원석</span><strong data-shortfall>—</strong><small data-conversion></small></div>
-          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+          <small data-draw-funds hidden></small>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
@@ -1021,8 +1092,20 @@
           </section>
         </div>
         <p data-extra-tickets hidden></p>
+        <details class="draw-basis draw-order" data-draw-order>
+          <summary>두 픽업 순서 비교</summary>
+          <p data-order-targets></p>
+          <div data-order-same hidden>
+            <label class="draw-select"><span data-order-quantity></span>
+              <select data-order-copies><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option></select>
+            </label>
+            <label class="draw-toggle"><input type="checkbox" data-order-confirm> 같은 천장·티켓, 순서 선택 가능</label>
+          </div>
+          <div class="draw-order-cards" data-order-results aria-live="polite"></div>
+          <p data-order-note></p>
+        </details>
         <details class="draw-refund" id="draw-payback">
-      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <summary>페이백 가정 시 <span data-estimate-label></span></summary>
       <div class="refund-content">
         <p class="refund-result" data-refund-detail></p>
         <div class="draw-grid">
@@ -1109,13 +1192,21 @@
         <a class="text-link draw-compare" href="../../tools/genshin-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 원신</summary>
           <ul><li>1회 = 원석 160개. 캐릭터 90회 · 무기 80회 이내에 최고 등급 1개.</li>
-            <li>캐릭터 → 무기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>확정 예산은 보유 재화와 선택한 교환분 기준입니다. 페이백은 캐릭터 → 무기 순서로 가정합니다.</li>
             <li>캐릭터 이벤트 기원·신의 주조 기준. 묶음 기원은 제외.</li><li>목표 무기를 신의 궤도에 지정한 상태 기준. 운명 포인트는 기원 종료·경로 변경 시 사라집니다.</li><li>별빛 포착으로 일찍 얻을 가능성은 천장 예산에서 제외합니다.</li>
           </ul>
         </details>
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="nte" data-rules="{&quot;currency&quot;:&quot;환석&quot;,&quot;paid&quot;:&quot;이상 수정&quot;,&quot;icon&quot;:&quot;site/assets/calendar/nte-annulith.webp&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;진실의 주사위&quot;,&quot;weapon&quot;:&quot;아크&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:8,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;arc&quot;,&quot;weaponTicket&quot;:&quot;삼중 열쇠&quot;,&quot;lowRank&quot;:&quot;A급&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/nte-solid-dice.webp&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;탈차원 기물&quot;,&quot;unit&quot;:24,&quot;low&quot;:[0,6,12],&quot;high&quot;:[0,40,80],&quot;lowerWeapon&quot;:4,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[],&quot;extra&quot;:[]},&quot;lowNote&quot;:&quot;해당 한정 보드의 A급 3명만 입력&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;방향치 기물&quot;,&quot;unit&quot;:70,&quot;character&quot;:5,&quot;weapon&quot;:20,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;nte&quot;,&quot;lowAll&quot;:6,&quot;lowSize&quot;:3}">
       <form data-draw-planner autocomplete="off" novalidate>
+        <script type="application/json" data-recruits>[["exe","Exe","../../site/assets/nte/characters/exe.webp",false],["elyms","엘림","../../site/assets/nte/characters/elyms.webp",false],["akane-rin","아카네 린","../../site/assets/nte/characters/akane-rin.webp",false],["raven","레이븐","../../site/assets/nte/characters/raven.webp",false],["linko","링코","../../site/assets/nte/characters/linko.webp",false],["zankou","잔홍","../../site/assets/nte/characters/zankou.webp",false],["iroi","일로이","../../site/assets/nte/characters/iroi.webp",false],["shinku","신쿠","../../site/assets/nte/characters/shinku.webp",false],["chaos","카오스","../../site/assets/nte/characters/chaos.webp",false],["lacrimosa","라크리모사","../../site/assets/nte/characters/lacrimosa.webp",false],["hotori","호토리","../../site/assets/nte/characters/hotori.webp",false],["jiuyuan","구원","../../site/assets/nte/characters/jiuyuan.webp",false],["nanally","나나리","../../site/assets/nte/characters/nanally.webp",false],["daffodill","다포딜","../../site/assets/nte/characters/daffodill.webp",false],["mint","민트","../../site/assets/nte/characters/mint.webp",true],["baicang","백장","../../site/assets/nte/characters/baicang.webp",false],["sakiri","사키리","../../site/assets/nte/characters/sakiri.webp",false],["skia","스키아","../../site/assets/nte/characters/skia.webp",true],["adler","아들러","../../site/assets/nte/characters/adler.webp",true],["edgar","에드가","../../site/assets/nte/characters/edgar.webp",true],["aurelia","우미츠키","../../site/assets/nte/characters/aurelia.webp",true],["zero","제로","../../site/assets/nte/characters/zero.webp",false],["chiz","치즈","../../site/assets/nte/characters/chiz.webp",false],["fadia","파디아","../../site/assets/nte/characters/fadia.webp",false],["haniel","하니엘","../../site/assets/nte/characters/haniel.webp",true],["hathor","하토르","../../site/assets/nte/characters/hathor.webp",false]]</script>
+        <div class="draw-recruit" data-recruit hidden>
+          <img width="44" height="44" alt="">
+          <div><small>가상 영입</small><strong data-recruit-name></strong></div>
+          <a class="text-link" data-recruit-return>비교로 돌아가기</a>
+          <button type="button" data-recruit-apply>명함으로 계산</button>
+          <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
+        </div>
         <div class="draw-controls">
           <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">아크</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
           </div>
@@ -1124,7 +1215,8 @@
         <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 환석</span><strong data-shortfall>—</strong><small data-conversion></small></div>
-          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+          <small data-draw-funds hidden></small>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
@@ -1255,8 +1347,20 @@
           </section>
         </div>
         <p data-extra-tickets hidden></p>
+        <details class="draw-basis draw-order" data-draw-order>
+          <summary>두 픽업 순서 비교</summary>
+          <p data-order-targets></p>
+          <div data-order-same hidden>
+            <label class="draw-select"><span data-order-quantity></span>
+              <select data-order-copies><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option></select>
+            </label>
+            <label class="draw-toggle"><input type="checkbox" data-order-confirm> 같은 천장·티켓, 순서 선택 가능</label>
+          </div>
+          <div class="draw-order-cards" data-order-results aria-live="polite"></div>
+          <p data-order-note></p>
+        </details>
         <details class="draw-refund" id="draw-payback">
-      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <summary>페이백 가정 시 <span data-estimate-label></span></summary>
       <div class="refund-content">
         <p class="refund-result" data-refund-detail></p>
         <div class="draw-grid">
@@ -1304,13 +1408,21 @@
         <a class="text-link draw-compare" href="../../tools/nte-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 이환</summary>
           <ul><li>1회 = 환석 160개. 캐릭터 90회 · 아크 80회 이내에 최고 등급 1개 (아크는 한정 기준).</li>
-            <li>캐릭터 → 아크 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>확정 예산은 보유 재화와 선택한 교환분 기준입니다. 페이백은 캐릭터 → 아크 순서로 가정합니다.</li>
             <li>한정 보드에는 픽뚫이 없습니다. 아크 연구는 10연씩 진행합니다.</li><li>일반 S급 아크는 한정 아크의 8묶음 카운트를 초기화하지 않습니다.</li><li>아크는 6묶음 안에 S급, 8묶음 안에 한정 S급을 받습니다.</li>
           </ul>
         </details>
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="wuwa" data-rules="{&quot;currency&quot;:&quot;별의 소리&quot;,&quot;paid&quot;:&quot;달빛&quot;,&quot;icon&quot;:&quot;site/assets/calendar/wuwa-astrite.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;금빛 파도의 무늬&quot;,&quot;weapon&quot;:&quot;무기&quot;,&quot;charLimit&quot;:80,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;weaponTicket&quot;:&quot;울린 조수의 무늬&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/audit-gw/wuwa-radiant-tide.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;여파의 산호&quot;,&quot;unit&quot;:8,&quot;low&quot;:[3,3,8],&quot;high&quot;:[15,15,40],&quot;lowerWeapon&quot;:3,&quot;higherWeapon&quot;:15,&quot;pool&quot;:[&quot;calcharo&quot;,&quot;encore&quot;,&quot;verina&quot;,&quot;lingyang&quot;,&quot;jianxin&quot;],&quot;extra&quot;:[],&quot;offBonus&quot;:30},&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;잔진의 산호&quot;,&quot;unit&quot;:70,&quot;character&quot;:7,&quot;weapon&quot;:7,&quot;period&quot;:&quot;이번 버전&quot;},&quot;id&quot;:&quot;wuwa&quot;,&quot;lowAll&quot;:12,&quot;lowSize&quot;:12}">
       <form data-draw-planner autocomplete="off" novalidate>
+        <script type="application/json" data-recruits>[["lily","릴리","../../site/assets/wuwa/characters/lily.webp",false],["suoming","쇄명","../../site/assets/wuwa/characters/suoming.webp",false],["hsin","여우의 별자리","../../site/assets/wuwa/characters/hsin.webp",false],["jingran","경연","../../site/assets/wuwa/characters/jingran.webp",false],["qingxiao","청초","../../site/assets/wuwa/characters/qingxiao.webp",false],["suisui","수수","../../site/assets/wuwa/characters/suisui.webp",false],["rover-electro","방랑자 · 전도","../../site/assets/wuwa/characters/rover.webp",false],["yangyang-xuanling","양양 · 현령","../../site/assets/wuwa/characters/yangyang-xuanling.webp",false],["lucilla","루실라","../../site/assets/wuwa/characters/lucilla.webp",false],["rebecca","레베카","../../site/assets/wuwa/characters/rebecca.webp",false],["lucy","루시","../../site/assets/wuwa/characters/lucy.webp",false],["denia","데니아","../../site/assets/wuwa/characters/denia.webp",false],["hiyuki","히유키","../../site/assets/wuwa/characters/hiyuki.webp",false],["sigrika","시그리카","../../site/assets/wuwa/characters/sigrika.webp",false],["luuk-herssen","루크 · 헤르센","../../site/assets/wuwa/characters/luuk-herssen.webp",false],["aemeath","에이메스","../../site/assets/wuwa/characters/aemeath.webp",false],["mornye","모니에","../../site/assets/wuwa/characters/mornye.webp",false],["lynae","린네","../../site/assets/wuwa/characters/lynae.webp",false],["buling","복링","../../site/assets/wuwa/characters/buling.webp",true],["chisa","치사","../../site/assets/wuwa/characters/chisa.webp",false],["qiuyuan","구원","../../site/assets/wuwa/characters/qiuyuan.webp",false],["galbrena","갈브레나","../../site/assets/wuwa/characters/galbrena.webp",false],["iuno","유노","../../site/assets/wuwa/characters/iuno.webp",false],["augusta","아우구스타","../../site/assets/wuwa/characters/augusta.webp",false],["phrolova","플로로","../../site/assets/wuwa/characters/phrolova.webp",false],["lupa","루파","../../site/assets/wuwa/characters/lupa.webp",false],["cartethyia","카르티시아","../../site/assets/wuwa/characters/cartethyia.webp",false],["ciaccona","샤콘","../../site/assets/wuwa/characters/ciaccona.webp",false],["zani","젠니","../../site/assets/wuwa/characters/zani.webp",false],["rover-aero","방랑자 · 기류","../../site/assets/wuwa/characters/rover.webp",false],["cantarella","칸타렐라","../../site/assets/wuwa/characters/cantarella.webp",false],["brant","브렌트","../../site/assets/wuwa/characters/brant.webp",false],["phoebe","페비","../../site/assets/wuwa/characters/phoebe.webp",false],["roccia","로코코","../../site/assets/wuwa/characters/roccia.webp",false],["carlotta","카를로타","../../site/assets/wuwa/characters/carlotta.webp",false],["lumi","루미","../../site/assets/wuwa/characters/lumi.webp",true],["camellya","카멜리아","../../site/assets/wuwa/characters/camellya.webp",false],["youhu","유호","../../site/assets/wuwa/characters/youhu.webp",true],["shorekeeper","파수인","../../site/assets/wuwa/characters/shorekeeper.webp",false],["xiangli-yao","상리요","../../site/assets/wuwa/characters/xiangli-yao.webp",false],["zhezhi","절지","../../site/assets/wuwa/characters/zhezhi.webp",false],["changli","장리","../../site/assets/wuwa/characters/changli.webp",false],["jinhsi","금희","../../site/assets/wuwa/characters/jinhsi.webp",false],["yinlin","음림","../../site/assets/wuwa/characters/yinlin.webp",false],["jianxin","감심","../../site/assets/wuwa/characters/jianxin.webp",false],["jiyan","기염","../../site/assets/wuwa/characters/jiyan.webp",false],["lingyang","능양","../../site/assets/wuwa/characters/lingyang.webp",false],["danjin","단근","../../site/assets/wuwa/characters/danjin.webp",true],["taoqi","도기","../../site/assets/wuwa/characters/taoqi.webp",true],["mortefi","모르테피","../../site/assets/wuwa/characters/mortefi.webp",true],["rover-havoc","방랑자 · 인멸","../../site/assets/wuwa/characters/rover.webp",false],["rover-spectro","방랑자 · 회절","../../site/assets/wuwa/characters/rover.webp",false],["verina","벨리나","../../site/assets/wuwa/characters/verina.webp",false],["sanhua","산화","../../site/assets/wuwa/characters/sanhua.webp",true],["baizhi","설지","../../site/assets/wuwa/characters/baizhi.webp",true],["aalto","알토","../../site/assets/wuwa/characters/aalto.webp",true],["encore","앙코","../../site/assets/wuwa/characters/encore.webp",false],["yangyang","양양","../../site/assets/wuwa/characters/yangyang.webp",true],["yuanwu","연무","../../site/assets/wuwa/characters/yuanwu.webp",true],["chixia","치샤","../../site/assets/wuwa/characters/chixia.webp",true],["calcharo","카카루","../../site/assets/wuwa/characters/calcharo.webp",false]]</script>
+        <div class="draw-recruit" data-recruit hidden>
+          <img width="44" height="44" alt="">
+          <div><small>가상 영입</small><strong data-recruit-name></strong></div>
+          <a class="text-link" data-recruit-return>비교로 돌아가기</a>
+          <button type="button" data-recruit-apply>명함으로 계산</button>
+          <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
+        </div>
         <div class="draw-controls">
           <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">무기</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
           </div>
@@ -1319,7 +1431,8 @@
         <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 별의 소리</span><strong data-shortfall>—</strong><small data-conversion></small></div>
-          <a class="draw-projection" href="#draw-payback" data-projection hidden></a>
+          <small data-draw-funds hidden></small>
+          <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
@@ -1467,8 +1580,20 @@
           </section>
         </div>
         <p data-extra-tickets hidden></p>
+        <details class="draw-basis draw-order" data-draw-order>
+          <summary>두 픽업 순서 비교</summary>
+          <p data-order-targets></p>
+          <div data-order-same hidden>
+            <label class="draw-select"><span data-order-quantity></span>
+              <select data-order-copies><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option></select>
+            </label>
+            <label class="draw-toggle"><input type="checkbox" data-order-confirm> 같은 천장·티켓, 순서 선택 가능</label>
+          </div>
+          <div class="draw-order-cards" data-order-results aria-live="polite"></div>
+          <p data-order-note></p>
+        </details>
         <details class="draw-refund" id="draw-payback">
-      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <summary>페이백 가정 시 <span data-estimate-label></span></summary>
       <div class="refund-content">
         <p class="refund-result" data-refund-detail></p>
         <div class="draw-grid">
@@ -1543,13 +1668,21 @@
         <a class="text-link draw-compare" href="../../tools/wuwa-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 명조</summary>
           <ul><li>1회 = 별의 소리 160개. 캐릭터 80회 · 무기 80회 이내에 최고 등급 1개.</li>
-            <li>캐릭터 → 무기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>확정 예산은 보유 재화와 선택한 교환분 기준입니다. 페이백은 캐릭터 → 무기 순서로 가정합니다.</li>
             <li>한정 캐릭터·무기 이벤트 튜닝 기준. 특수 튜닝과 주파수 대역 구매는 제외.</li><li>대상 외 5성 공명자는 여파의 산호 30개를 추가로 받습니다.</li>
           </ul>
         </details>
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="silverpalace" data-rules="{&quot;ticketIcon&quot;:&quot;site/assets/silverpalace/items/21100002.webp&quot;,&quot;weaponTicketIcon&quot;:&quot;site/assets/silverpalace/items/21100005.webp&quot;,&quot;paid&quot;:&quot;현자의 돌&quot;,&quot;paidUnknown&quot;:true,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;checked&quot;:&quot;2026-12-14&quot;,&quot;id&quot;:&quot;silverpalace&quot;,&quot;currency&quot;:&quot;리액터 결정&quot;,&quot;weapon&quot;:&quot;동기&quot;,&quot;price&quot;:160,&quot;icon&quot;:&quot;site/assets/silverpalace/items/770002.png&quot;,&quot;ticket&quot;:&quot;판별 탄환&quot;,&quot;weaponTicket&quot;:&quot;추리 탄환&quot;,&quot;charLimit&quot;:100,&quot;weaponLimit&quot;:80}">
       <form data-draw-planner autocomplete="off" novalidate>
+        <script type="application/json" data-recruits>[["cinderella","신데렐라","../../site/assets/silverpalace/portraits/cinderella.png",false],["gucia","구시아","../../site/assets/silverpalace/portraits/gucia.png",true],["gratia","그라티아","../../site/assets/silverpalace/portraits/gratia.png",false],["grimm","그림","../../site/assets/silverpalace/portraits/grimm.png",true],["captain-kaboom","덜커덩 팀장","../../site/assets/silverpalace/portraits/captain-kaboom.png",true],["rex","렉스","../../site/assets/silverpalace/portraits/rex.png",false],["lorin","로른","../../site/assets/silverpalace/portraits/lorin.png",true],["morgane","모르가네","../../site/assets/silverpalace/portraits/morgane.png",false],["bentham","벤담","../../site/assets/silverpalace/portraits/bentham.png",true],["skink","블루텅","../../site/assets/silverpalace/portraits/skink.png",true],["susan","수잔","../../site/assets/silverpalace/portraits/susan.png",true],["cynthia-ii","신시아 2세","../../site/assets/silverpalace/portraits/cynthia-ii.png",false],["argos","아르고스","../../site/assets/silverpalace/portraits/argos.png",true],["alf","알프","../../site/assets/silverpalace/portraits/alf.png",true],["cordelia","코델리아","../../site/assets/silverpalace/portraits/cordelia.png",true],["detective-claw","탐정 · 까마귀의 발톱","../../site/assets/silverpalace/portraits/detective-claw.png",false],["detective-beak","탐정 · 까마귀의 부리","../../site/assets/silverpalace/portraits/detective-beak.png",false],["tinsley","틴슬리","../../site/assets/silverpalace/portraits/tinsley.png",false],["firtho","퍼소","../../site/assets/silverpalace/portraits/firtho.png",true],["feys","페시","../../site/assets/silverpalace/portraits/feys.png",true]]</script>
+        <div class="draw-recruit" data-recruit hidden>
+          <img width="44" height="44" alt="">
+          <div><small>가상 영입</small><strong data-recruit-name></strong></div>
+          <a class="text-link" data-recruit-return>비교로 돌아가기</a>
+          <button type="button" data-recruit-apply>명함으로 계산</button>
+          <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
+        </div>
         <div class="draw-controls">
           <div role="group" aria-label="목표"><button type="button" aria-pressed="false" data-draw-goal="character">캐릭터</button><button type="button" aria-pressed="false" data-draw-goal="motive">동기</button><button type="button" aria-pressed="true" data-draw-goal="both">둘 다</button>
           </div>
@@ -1558,6 +1691,7 @@
         <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 리액터 결정</span><strong data-shortfall>—</strong><small data-conversion></small></div>
+          <small data-draw-funds hidden></small>
 
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
@@ -1612,7 +1746,7 @@
         aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
       <small id="draw-error-crystals" hidden></small></label>
 
-          <div><label class="draw-toggle"><input type="checkbox" name="convert"> 유료 재화 포함</label>
+          <div><label class="draw-toggle"><input type="checkbox" name="convert"> 유료 재화 환산 가정</label>
           <label class="draw-entry"><span>현자의 돌</span>
       <span class="draw-input"><input id="draw-paid" name="paid" value="0" inputmode="numeric" type="text" autocomplete="off"
         aria-describedby="draw-error-paid" data-limit="1000000000"><span>개</span></span>
@@ -1620,7 +1754,8 @@
           <div data-paid-convert hidden><label class="draw-entry"><span>교환 후 결정 합계</span>
       <span class="draw-input"><input id="draw-paidEquivalent" name="paidEquivalent" value="0" inputmode="numeric" type="text" autocomplete="off"
         aria-describedby="draw-error-paidEquivalent" data-limit="1000000000"><span>개</span></span>
-      <small id="draw-error-paidEquivalent" hidden></small></label><p>유료 교환비 미확인 · 직접 환산</p></div></div>
+      <small id="draw-error-paidEquivalent" hidden></small></label>
+            <p>교환비 미확인 · 확정 예산 제외</p><output data-paid-projection></output></div></div>
 
         </section>
 
@@ -1654,11 +1789,23 @@
           </section>
         </div>
         <p data-extra-tickets hidden></p>
+        <details class="draw-basis draw-order" data-draw-order>
+          <summary>두 픽업 순서 비교</summary>
+          <p data-order-targets></p>
+          <div data-order-same hidden>
+            <label class="draw-select"><span data-order-quantity></span>
+              <select data-order-copies><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option></select>
+            </label>
+            <label class="draw-toggle"><input type="checkbox" data-order-confirm> 같은 천장·티켓, 순서 선택 가능</label>
+          </div>
+          <div class="draw-order-cards" data-order-results aria-live="polite"></div>
+          <p data-order-note></p>
+        </details>
 
         <a class="text-link draw-compare" href="../../tools/silverpalace-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · 실버 팰리스</summary>
           <ul><li>1회 = 리액터 결정 160개. 캐릭터 100회 · 동기 80회 이내에 최고 등급 1개.</li>
-            <li>캐릭터 → 동기 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>확정 예산은 보유 재화와 선택한 교환분 기준입니다.</li>
             <li>한정 공연·한정 독백 기준. 마지막 한정 5성 이후의 개막 횟수를 입력하세요.</li><li>유료 재화의 교환비와 중복 환급표는 확인 전입니다. 직접 확인한 결정 환산값만 반영합니다.</li>
           </ul>
         </details>

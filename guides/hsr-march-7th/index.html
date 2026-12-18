@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>Mar. 7th 육성 가이드 · Fluffy Archive</title>
+    <title>Mar. 7th 육성 가이드 · 붕괴: 스타레일 · Fluffy Archive</title>
     <meta name="description" content="단일 실드·정화 · 광역 빙결과 반격">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="Mar. 7th 육성 가이드 · Fluffy Archive">
+    <meta property="og:title" content="Mar. 7th 육성 가이드 · 붕괴: 스타레일 · Fluffy Archive">
     <meta property="og:description" content="단일 실드·정화 · 광역 빙결과 반격">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/guides/hsr-march-7th/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1001.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Mar. 7th 육성 가이드 · Fluffy Archive">
+    <meta name="twitter:title" content="Mar. 7th 육성 가이드 · 붕괴: 스타레일 · Fluffy Archive">
     <meta name="twitter:description" content="단일 실드·정화 · 광역 빙결과 반격">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1001.png">
     <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,14 +294,18 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b9f9a1bb89d4">
+    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=19039e8f52e8" defer></script>
-    <script src="../../site/app.js?v=73b9c5a014f8" defer></script>
+<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+
+<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
 <script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=e635ca1bcef8" defer></script>
-<script src="../../site/stat-compare.js?v=8247d5a74c1b" defer></script>
+<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
+<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
+<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
+<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -305,18 +328,18 @@
       </div>
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-march-7th/index.html"><div class="character-guide">
-      <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 육성</a>
+      <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
       <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1001">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1001" aria-label="Mar. 7th 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1001">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1001" aria-label="Mar. 7th 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="Mar. 7th 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>Mar. 7th</h1>
       <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-ice.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-preservation.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>보존</span></span></span></span>
 
-
+      <p class="profile-release-date">출시일 <time datetime="2023-04-26">2023-04-26</time></p>
       <p class="profile-role">단일 실드·정화 · 광역 빙결과 반격</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations">기본 운영</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties">추천 편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
@@ -472,7 +495,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">Mar. 7th 은둔자 · 보호막 지원 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-march-7th-shield-stat-row-1"><th scope="row" data-stat-name="방어력" id="build-march-7th-shield-stat-row-1-label">방어력</th><td id="build-march-7th-shield-stat-row-1-value" data-stat-value="3000" data-tier="권장"><span class="stat-annotated">3000<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-1" href="#build-march-7th-shield-stat-note-1" aria-label="방어력 · 권장 각주 1" aria-describedby="build-march-7th-shield-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-1" role="tooltip">Prydwen의 보호막 중심 범위는 2800~3400+.</span></span></span></td><td id="build-march-7th-shield-stat-row-1-final" data-stat-value="2800~3400+" data-tier="종결">2800~3400+</td></tr><tr id="build-march-7th-shield-stat-row-2"><th scope="row" data-stat-name="속도" id="build-march-7th-shield-stat-row-2-label">속도</th><td id="build-march-7th-shield-stat-row-2-value" data-stat-value="134" data-tier="권장">134</td><td id="build-march-7th-shield-stat-row-2-final" data-stat-value="134 / 143 / 160" data-tier="종결">134 / 143 / <span class="stat-annotated">160<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-2" href="#build-march-7th-shield-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-march-7th-shield-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-2" role="tooltip">보호막 지원의 일반 속도 목표는 134입니다. · 은둔자 · 용골</span></span></span></td></tr><tr id="build-march-7th-shield-stat-row-3"><th scope="row" data-stat-name="효과 저항" id="build-march-7th-shield-stat-row-3-label">효과 저항</th><td id="build-march-7th-shield-stat-row-3-value" data-stat-value="30%" data-tier="권장"><span class="stat-annotated">30%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-3" href="#build-march-7th-shield-stat-note-3" aria-label="효과 저항 · 권장 각주 3" aria-describedby="build-march-7th-shield-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-3" role="tooltip">용골 발동 조건.</span></span></span></td><td id="build-march-7th-shield-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="효과 저항 종결 수치 미확인">—</td></tr><tr id="build-march-7th-shield-stat-row-4"><th scope="row" data-stat-name="에너지 회복효율" id="build-march-7th-shield-stat-row-4-label">에너지 회복효율</th><td id="build-march-7th-shield-stat-row-4-value" data-stat-value="119.44%+" data-tier="권장"><span class="stat-annotated">119.44%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-4" href="#build-march-7th-shield-stat-note-4" aria-label="에너지 회복효율 · 권장 각주 4" aria-describedby="build-march-7th-shield-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-4" role="tooltip">기본 100% + 5성 매듭(+15) 19.44%p.</span></span></span></td><td id="build-march-7th-shield-stat-row-4-final" data-tier="종결" class="stat-unlisted" aria-label="에너지 회복효율 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-march-7th-shield-stat-row-1"><th scope="row" data-stat-name="방어력" id="build-march-7th-shield-stat-row-1-label">방어력</th><td id="build-march-7th-shield-stat-row-1-value" data-stat-value="3000" data-tier="권장"><span class="stat-annotated">3,000<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-1" href="#build-march-7th-shield-stat-note-1" aria-label="방어력 · 권장 각주 1" aria-describedby="build-march-7th-shield-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-1" role="tooltip">Prydwen의 보호막 중심 범위는 2800~3400+.</span></span></span></td><td id="build-march-7th-shield-stat-row-1-final" data-stat-value="2800~3400+" data-tier="종결">2,800 ~ 3,400+</td></tr><tr id="build-march-7th-shield-stat-row-2"><th scope="row" data-stat-name="속도" id="build-march-7th-shield-stat-row-2-label">속도</th><td id="build-march-7th-shield-stat-row-2-value" data-stat-value="134" data-tier="권장">134</td><td id="build-march-7th-shield-stat-row-2-final" data-stat-value="134 / 143 / 160" data-tier="종결">134 / 143 / <span class="stat-annotated">160<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-2" href="#build-march-7th-shield-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-march-7th-shield-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-2" role="tooltip">보호막 지원의 일반 속도 목표는 134입니다. · 은둔자 · 용골</span></span></span></td></tr><tr id="build-march-7th-shield-stat-row-3"><th scope="row" data-stat-name="효과 저항" id="build-march-7th-shield-stat-row-3-label">효과 저항</th><td id="build-march-7th-shield-stat-row-3-value" data-stat-value="30%" data-tier="권장"><span class="stat-annotated">30%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-3" href="#build-march-7th-shield-stat-note-3" aria-label="효과 저항 · 권장 각주 3" aria-describedby="build-march-7th-shield-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-3" role="tooltip">용골 발동 조건.</span></span></span></td><td id="build-march-7th-shield-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="효과 저항 종결 수치 미확인">—</td></tr><tr id="build-march-7th-shield-stat-row-4"><th scope="row" data-stat-name="에너지 회복효율" id="build-march-7th-shield-stat-row-4-label">에너지 회복효율</th><td id="build-march-7th-shield-stat-row-4-value" data-stat-value="119.44%+" data-tier="권장"><span class="stat-annotated">119.44%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-shield-stat-ref-4" href="#build-march-7th-shield-stat-note-4" aria-label="에너지 회복효율 · 권장 각주 4" aria-describedby="build-march-7th-shield-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-march-7th-shield-stat-tooltip-4" role="tooltip">기본 100% + 5성 매듭(+15) 19.44%p.</span></span></span></td><td id="build-march-7th-shield-stat-row-4-final" data-tier="종결" class="stat-unlisted" aria-label="에너지 회복효율 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 4</summary>
     <ol><li id="build-march-7th-shield-stat-note-1" tabindex="-1"><strong>방어력 · 권장</strong> Prydwen의 보호막 중심 범위는 2800~3400+. <a href="#build-march-7th-shield-stat-ref-1" aria-label="방어력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-march-7th-shield-stat-note-2" tabindex="-1"><strong>속도 · 종결</strong> 보호막 지원의 일반 속도 목표는 134입니다. · 은둔자 · 용골 <a href="#build-march-7th-shield-stat-ref-2" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-march-7th-shield-stat-note-3" tabindex="-1"><strong>효과 저항 · 권장</strong> 용골 발동 조건. <a href="#build-march-7th-shield-stat-ref-3" aria-label="효과 저항 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-march-7th-shield-stat-note-4" tabindex="-1"><strong>에너지 회복효율 · 권장</strong> 기본 100% + 5성 매듭(+15) 19.44%p. <a href="#build-march-7th-shield-stat-ref-4" aria-label="에너지 회복효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div><div id="build-target-march-7th-freeze" data-build-panel="march-7th-freeze">
@@ -480,7 +503,7 @@
       <table class="stat-tier-table">
     <caption class="sr-only">Mar. 7th 팔라딘 · 빙결 권장·종결 비교</caption>
     <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-march-7th-freeze-stat-row-1"><th scope="row" data-stat-name="방어력" id="build-march-7th-freeze-stat-row-1-label">방어력</th><td id="build-march-7th-freeze-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="방어력 권장 수치 미확인">—</td><td id="build-march-7th-freeze-stat-row-1-final" data-stat-value="1800~2200+" data-tier="종결">1800~2200+</td></tr><tr id="build-march-7th-freeze-stat-row-2"><th scope="row" data-stat-name="속도" id="build-march-7th-freeze-stat-row-2-label">속도</th><td id="build-march-7th-freeze-stat-row-2-value" data-stat-value="134" data-tier="권장">134</td><td id="build-march-7th-freeze-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-march-7th-freeze-stat-row-3"><th scope="row" data-stat-name="효과 명중" id="build-march-7th-freeze-stat-row-3-label">효과 명중</th><td id="build-march-7th-freeze-stat-row-3-value" data-tier="권장" class="stat-unlisted" aria-label="효과 명중 권장 수치 미확인">—</td><td id="build-march-7th-freeze-stat-row-3-final" data-stat-value="64~92%" data-tier="종결"><span class="stat-annotated">64~92%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-freeze-stat-ref-1" href="#build-march-7th-freeze-stat-note-1" aria-label="효과 명중 · 종결 각주 1" aria-describedby="build-march-7th-freeze-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-march-7th-freeze-stat-tooltip-1" role="tooltip">빙결 세팅 기준. 벨로보그 추가 방어력은 효과 명중 50%부터.</span></span></span></td></tr><tr id="build-march-7th-freeze-stat-row-4"><th scope="row" data-stat-name="에너지 회복효율" id="build-march-7th-freeze-stat-row-4-label">에너지 회복효율</th><td id="build-march-7th-freeze-stat-row-4-value" data-stat-value="119.44%+" data-tier="권장"><span class="stat-annotated">119.44%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-freeze-stat-ref-2" href="#build-march-7th-freeze-stat-note-2" aria-label="에너지 회복효율 · 권장 각주 2" aria-describedby="build-march-7th-freeze-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-march-7th-freeze-stat-tooltip-2" role="tooltip">기본 100% + 5성 매듭(+15) 19.44%p.</span></span></span></td><td id="build-march-7th-freeze-stat-row-4-final" data-tier="종결" class="stat-unlisted" aria-label="에너지 회복효율 종결 수치 미확인">—</td></tr></tbody>
+    <tbody><tr id="build-march-7th-freeze-stat-row-1"><th scope="row" data-stat-name="방어력" id="build-march-7th-freeze-stat-row-1-label">방어력</th><td id="build-march-7th-freeze-stat-row-1-value" data-tier="권장" class="stat-unlisted" aria-label="방어력 권장 수치 미확인">—</td><td id="build-march-7th-freeze-stat-row-1-final" data-stat-value="1800~2200+" data-tier="종결">1,800 ~ 2,200+</td></tr><tr id="build-march-7th-freeze-stat-row-2"><th scope="row" data-stat-name="속도" id="build-march-7th-freeze-stat-row-2-label">속도</th><td id="build-march-7th-freeze-stat-row-2-value" data-stat-value="134" data-tier="권장">134</td><td id="build-march-7th-freeze-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-march-7th-freeze-stat-row-3"><th scope="row" data-stat-name="효과 명중" id="build-march-7th-freeze-stat-row-3-label">효과 명중</th><td id="build-march-7th-freeze-stat-row-3-value" data-tier="권장" class="stat-unlisted" aria-label="효과 명중 권장 수치 미확인">—</td><td id="build-march-7th-freeze-stat-row-3-final" data-stat-value="64~92%" data-tier="종결">64 ~ <span class="stat-annotated">92%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-freeze-stat-ref-1" href="#build-march-7th-freeze-stat-note-1" aria-label="효과 명중 · 종결 각주 1" aria-describedby="build-march-7th-freeze-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-march-7th-freeze-stat-tooltip-1" role="tooltip">빙결 세팅 기준. 벨로보그 추가 방어력은 효과 명중 50%부터.</span></span></span></td></tr><tr id="build-march-7th-freeze-stat-row-4"><th scope="row" data-stat-name="에너지 회복효율" id="build-march-7th-freeze-stat-row-4-label">에너지 회복효율</th><td id="build-march-7th-freeze-stat-row-4-value" data-stat-value="119.44%+" data-tier="권장"><span class="stat-annotated">119.44%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-march-7th-freeze-stat-ref-2" href="#build-march-7th-freeze-stat-note-2" aria-label="에너지 회복효율 · 권장 각주 2" aria-describedby="build-march-7th-freeze-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-march-7th-freeze-stat-tooltip-2" role="tooltip">기본 100% + 5성 매듭(+15) 19.44%p.</span></span></span></td><td id="build-march-7th-freeze-stat-row-4-final" data-tier="종결" class="stat-unlisted" aria-label="에너지 회복효율 종결 수치 미확인">—</td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="build-march-7th-freeze-stat-note-1" tabindex="-1"><strong>효과 명중 · 종결</strong> 빙결 세팅 기준. 벨로보그 추가 방어력은 효과 명중 50%부터. <a href="#build-march-7th-freeze-stat-ref-1" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-march-7th-freeze-stat-note-2" tabindex="-1"><strong>에너지 회복효율 · 권장</strong> 기본 100% + 5성 매듭(+15) 19.44%p. <a href="#build-march-7th-freeze-stat-ref-2" aria-label="에너지 회복효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
       </div>
@@ -502,18 +525,18 @@
           <p class="investment-note">4돌 반격 횟수 증가 · 6돌 스킬 실드에 회복 추가.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>빙결 적당 에너지 +6pt</span></summary><p>필살기로 빙결한 적 1기당 에너지 6pt 회복.</p></details><details><summary><span class="eidolon-number">2</span><span>전투 시작 시 아군 1인 실드</span></summary><p>HP 비율 최저의 아군에게 방어력 24%+320 실드 3턴.</p></details><details><summary><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></summary><p>필살기·일반 공격 레벨 상한 각각 15·10.</p></details><details><summary><span class="eidolon-number">4</span><span>반격 +1회 · 피해 증가</span><span class="recommend-tag">추천</span></summary><p>턴당 반격 한도 +1회 · 반격 피해에 방어력 30% 추가.</p></details><details><summary><span class="eidolon-number">5</span><span>전투 스킬·특성 +2</span></summary><p>스킬·특성 레벨 상한 각각 15.</p></details><details><summary><span class="eidolon-number">6</span><span>스킬 실드 아군 턴 시작 시 회복</span><span class="recommend-tag">추천</span></summary><p>각자 HP 최대치 4%+106 회복.</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1001" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><div class="party-grid"><a class="party-tile" href="../../guides/hsr-arlan-team/index.html?member=1001&amp;slot=1104" data-party="hp" data-party-open>
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1001" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">아를란</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-arlan-team/index.html?member=1001&amp;slot=1104" data-party="hp" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-arlan-team&quot;,&quot;pinned&quot;:&quot;1001&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1008&quot;,&quot;name&quot;:&quot;아를란&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1008.png&quot;,&quot;guide&quot;:&quot;hsr-arlan&quot;},{&quot;id&quot;:&quot;1001&quot;,&quot;name&quot;:&quot;Mar. 7th&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1001.png&quot;,&quot;guide&quot;:&quot;hsr-march-7th&quot;},{&quot;id&quot;:&quot;1202&quot;,&quot;name&quot;:&quot;정운&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1202.png&quot;,&quot;guide&quot;:&quot;hsr-tingyun&quot;},{&quot;id&quot;:&quot;1009&quot;,&quot;name&quot;:&quot;아스타&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1009.png&quot;,&quot;guide&quot;:&quot;hsr-asta&quot;}],&quot;choices&quot;:[]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1008.png" alt="아를란" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="Mar. 7th" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="정운" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="아스타" loading="lazy" width="256" height="256"></div>
-      <strong>아를란</strong><span>게파드 대체 · 대체 후보 1명</span>
+      <strong>저HP·실드</strong><span>게파드 대체</span>
       <span class="pinned-party-roster">아를란 · Mar. 7th · 정운 · 아스타</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-clara-team/index.html?member=1001&amp;slot=1110" data-party="followup" data-party-open>
+    </a></div><h3 class="party-lead">클라라</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-clara-team/index.html?member=1001&amp;slot=1110" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-clara-team&quot;,&quot;pinned&quot;:&quot;1001&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1107&quot;,&quot;name&quot;:&quot;클라라&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1107.png&quot;,&quot;guide&quot;:&quot;hsr-clara&quot;},{&quot;id&quot;:&quot;1001&quot;,&quot;name&quot;:&quot;Mar. 7th&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1001.png&quot;,&quot;guide&quot;:&quot;hsr-march-7th&quot;},{&quot;id&quot;:&quot;1309&quot;,&quot;name&quot;:&quot;로빈&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1309.png&quot;,&quot;guide&quot;:&quot;hsr-robin&quot;},{&quot;id&quot;:&quot;1112&quot;,&quot;name&quot;:&quot;토파즈&amp;복순이&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1112.png&quot;,&quot;guide&quot;:&quot;hsr-topaz&quot;}],&quot;choices&quot;:[]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1107.png" alt="클라라" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="Mar. 7th" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1112.png" alt="토파즈&amp;복순이" loading="lazy" width="256" height="256"></div>
-      <strong>클라라</strong><span>링스 대체 · 대체 후보 2명</span>
+      <strong>링스 반격</strong><span>링스 대체</span>
       <span class="pinned-party-roster">클라라 · Mar. 7th · 로빈 · 토파즈&amp;복순이</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 데이터 · Prydwen 장비 참고 · 자료실 편성 예시</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/march-7th" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬과 추가 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 추가 행적 효과 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A122:P125" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-5"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 성혼 효과 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-6"><a href="https://www.ejk.gg/hsr/characters/march-7th-preservation" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
-      </article></div></main>
+      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-march-7th/index.html","events":[]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

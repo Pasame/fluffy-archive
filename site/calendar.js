@@ -284,7 +284,9 @@
         if (kind === 'claim') type = label.replace(/ 마감$/, '');
         if (kind === 'participate') type = event.type === 'pass' ? '패스 참여 마감' : TYPES[event.type];
         return '<li class="calendar-deadline-item">' + image(game.image, 26) + '<div><strong>' + esc(event.title) + '</strong><small>' +
-          esc(game.name) + ' · ' + esc(type) + '</small></div>' + checkControl(event, kind, true) + '</li>';
+          esc(game.name) + ' · ' + esc(type) + '</small>' +
+          (kind && event.rewards?.length ? '<details class="deadline-benefits"><summary>보상 ' + event.rewards.length + '</summary><span class="calendar-rewards">' + rewardItems(event) + '</span></details>' : '') +
+          '</div>' + checkControl(event, kind, true) + '</li>';
     };
     return groups.map(({ display, entries }) => '<section class="calendar-deadline-group"><h3>' + esc(display) + '</h3><ul role="list">' +
       deadlineBundles(entries, today).map(bundle => {
@@ -294,7 +296,7 @@
         const name = event.type === 'gacha' ? '픽업' : TYPES[event.type];
         const id = JSON.stringify([event.game, event.version, event.type, stamp(event.start) < today ? 'ongoing' : event.start, bundle[0].kind, bundle[0].time]);
         return '<li><details data-deadline-bundle="' + esc(id) + '"><summary>' + image(game.image, 26) +
-          esc(game.name) + ' · ' + esc(name) + ' ' + bundle.length + '건</summary><ul role="list">' +
+          '<span>' + esc(game.compact || game.name) + ' · ' + esc(name) + ' ' + bundle.length + '건</span></summary><ul role="list">' +
           bundle.map(single).join('') + '</ul></details></li>';
       }).join('') + '</ul></section>').join('');
   }
@@ -613,6 +615,18 @@
 
     const restored = readFilters(storage, validGames, validTypes);
     if (restored) applyFilterState(restored.games, restored.types);
+    const schedule = () => new URLSearchParams(root.location?.search || '').get('schedule');
+    const linkedGame = schedule();
+    if (validGames.has(linkedGame)) applyFilterState(new Set([linkedGame]), restored?.types || DEFAULT_TYPES);
+    const tools = root.ArchiveCalendarTools?.mount(section, data, { stamp, period, checked, types: TYPES });
+    function clearLinkedGame() {
+      if (schedule() === null) return;
+      try {
+        const url = new URL(root.location.href);
+        url.searchParams.delete('schedule');
+        root.history.replaceState(root.history.state, '', url);
+      } catch { /* file: */ }
+    }
 
     function positionPopup(anchor, popup, prefix) {
       const size = popup.getBoundingClientRect();
@@ -776,6 +790,7 @@
       if (resetButton) resetButton.hidden = !hideDone?.checked && isDefaultFilters(gameFilter, typeFilter);
       const events = data.events.filter(event => visible(event, window, gameFilter, typeFilter) &&
         !(hideDone?.checked && taskDone(event, checked)));
+      tools?.update(events, gameFilter, window);
       const items = groupEvents(events, window.today, checked).sort((a, b) => compareRows(a, b, window));
       if (axisStart !== window.start) {
         axisStart = window.start;
@@ -840,12 +855,14 @@
 
     for (const button of [...games, ...types]) {
       button.addEventListener('click', () => {
+        clearLinkedGame();
         button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
         saveFilters(storage, selected(games, 'calendarGame'), selected(types, 'calendarType'), validGames);
         render();
       });
     }
     resetButton?.addEventListener('click', () => {
+      clearLinkedGame();
       applyFilterState(validGames, DEFAULT_TYPES);
       if (hideDone) hideDone.checked = false;
       try { storage?.removeItem(FILTER_STORAGE_KEY); storage?.removeItem(HIDE_KEY); } catch { /* Ignore storage restrictions. */ }

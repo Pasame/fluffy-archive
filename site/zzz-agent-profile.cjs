@@ -183,7 +183,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
       <h2 id="zzz-profile-announcement">에이전트 소개</h2><p>${escape(agent.summary)}</p>
     </section>` : '';
   return `<article class="zzz-profile" data-zzz-agent-profile="${escape(agent.id)}">
-    <a class="back-link zzz-profile-back" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 에이전트 도감</a>
+    <a class="back-link zzz-profile-back" data-zzz-catalog-return href="${prefix}games/zzz/index.html">← 캐릭터 목록</a>
     ${profileHeading({
       prefix, name: agent.name, owner: !upcoming && { game: 'zzz', id: agent.id },
       portrait: `<img class="profile-portrait" src="${prefix}${escape(agent.portrait)}" alt="" width="100" height="100" decoding="async">`,
@@ -193,7 +193,7 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
           ${agent.faction ? `<div><dt>소속</dt>${factionMark
             ? `<dd class="zzz-profile-affiliation">${factionMark}<span>${escape(agent.faction)}</span></dd>`
             : `<dd>${escape(agent.faction)}</dd>`}</div>` : ''}
-          <div><dt>${upcoming ? '한국 출시 예정' : '한국 출시일'}</dt><dd>${releaseDateTime
+          <div><dt>${upcoming ? '출시 예정' : '출시일'}</dt><dd>${releaseDateTime
             ? `<time datetime="${escape(releaseDateTime)}">${escape(releaseDate)}</time>` : '출시일 미정'}</dd></div>
         </dl>`,
       role: profile?.role,

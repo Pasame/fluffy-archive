@@ -6,6 +6,11 @@
 
 ## 두 화면에서 조회하기
 
+현재 회차의 방만 첫 줄에 표시합니다. 종료된 방의 링크에서는 회차와 기한을 유지하며 과거 추천과 일반 편성의 출처를 구분합니다. 방이 없는 회차에 새 3파티 편성 버튼을 표시하지 않습니다. 지난 보유 방부는 현행 추천과 따로 관리합니다.
+
+육성에서 편성을 바꾸면 `zzz:formation-change`로 재료 선택도 다시 채웁니다. 레미엘 직접 선택은 `zzz:formation-manual-change`의 세 명만 별도로 사용하며 두 동료 중 한 자리를 비우면 미리보기를 제거합니다. [편성 왕복 검사](../qa/formation-journeys.cjs)와 [회차 검사](../qa/endgame-upgrades.cjs)를 함께 확인합니다.
+
+
 ```js
 const data = require('./site/zzz-boss-teams.json')
 const { activeRotations, teamsForAgent, battleGuide, alternativesForTeam } = require('./site/zzz-boss-teams.cjs')

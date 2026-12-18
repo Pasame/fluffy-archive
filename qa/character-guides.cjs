@@ -221,7 +221,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
       await isolated.goto(legacyZzz.href);
       assert.deepEqual(await members(isolated.locator('[data-zzz-formation-active] [data-zzz-team]')), ['1611', '1621', '1661']);
       await isolated.goto(address('games/zzz/agents/1621/index.html'));
-      assert.match(await isolated.locator('[data-zzz-catalog-return]').innerText(), /에이전트 도감/);
+      assert.match(await isolated.locator('[data-zzz-catalog-return]').innerText(), /^← 캐릭터 목록$/);
     } finally {
       await isolated.close();
     }
@@ -234,7 +234,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     ]);
     try {
       await newTab.waitForURL(address('games/zzz/agents/1621/index.html'));
-      assert.match(await newTab.locator('[data-zzz-catalog-return]').innerText(), /에이전트 도감/);
+      assert.match(await newTab.locator('[data-zzz-catalog-return]').innerText(), /^← 캐릭터 목록$/);
       assert.equal(page.url(), sharedZzz);
       assert.deepEqual(await members(current), ['1611', '1621', '1661']);
     } finally {

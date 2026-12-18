@@ -106,7 +106,7 @@ for (const [card, id] of cards) {
   if (agent.rank) assert.ok(rows.includes('character-rank'));
   if (agent.releaseStatus === 'upcoming') {
     assert.match(card, /data-upcoming/);
-    assert.match(card, agent.releaseVersion ? /3\.4 미출시/ : /출시 예정|출시일 미정/);
+    assert.match(card, agent.releaseVersion ? /3\.4 미출시/ : /class="character-release">미출시</);
     rows.push('character-release');
   } else {
     assert.doesNotMatch(card, /data-upcoming|미출시/);

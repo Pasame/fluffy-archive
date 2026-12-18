@@ -410,7 +410,7 @@ async function verifyDecemberCalendar(page, home) {
     const list = deadlines.locator('[data-calendar-deadline-list]');
     await list.locator('li, p').first().waitFor();
     const rows = list.locator('li').filter({has: page.getByText(title, {exact:true})});
-    assert.deepEqual((await rows.locator('small').allInnerTexts()).map(text => text.split(' · ').pop()), expected);
+    assert.deepEqual((await rows.locator(':scope > div > small').allInnerTexts()).map(text => text.split(' · ').pop()), expected);
     return rows;
   }
   const fundTitle = '3.4 리두 펀드';
@@ -681,6 +681,8 @@ async function verifyGuidePreview(browser) {
   await verifyZzzRecommendations(browser);
   await verifyGameAtlas(browser, testUrl('index.html'));
   await verifyFieldGuide(browser, qaContext, testUrl);
+  await require('./qa/endgame-upgrades.cjs').verifyEndgameUpgrades(browser, qaContext, testUrl);
+  await require('./qa/material-upgrades.cjs').verifyMaterialUpgrades(browser, qaContext, testUrl);
   console.log('PASS ZZZ party slots, boss matchups, mobile return state and schedule-only entry');
   await verifyGuidePreview(browser);
   console.log('PASS QA: guide party links, rejected payloads, preview drafts, explicit apply, storage failures and discard restoration');

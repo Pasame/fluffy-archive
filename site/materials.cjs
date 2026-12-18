@@ -1,5 +1,19 @@
 // These rows and team search share IDs, aliases and portraits. Only the game
 // data is embedded, never the research notes or a user's saved stock.
+function materialBackupRules(table) {
+  const types = [table.characters, table.talents || {}];
+  const weapons = Object.entries(table.weapons || {});
+  const costs = [...types.flatMap(type => Object.values(type)), ...weapons.map(([,weapon]) => weapon.cost)];
+  return {
+    levels: table.caps.length,
+    characters: Object.keys(table.characters),
+    talents: Object.keys(table.talents || {}),
+    weapons: Object.fromEntries(weapons.map(([id,weapon]) => [id, weapon.cost[0].length])),
+    shared: table.shared || [],
+    stock: [...new Set(costs.flatMap(rows => rows.map(row => row[0])))],
+  };
+}
+
 function materialsPage({ games, finders, prefix, escape, materialCosts: costs }) {
   const payload = {};
   for (const game of games) {
@@ -22,6 +36,19 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
     <div class="materials-games" role="group" aria-label="게임 선택">${games.map(game =>
       `<button type="button" data-material-game="${game.id}" aria-label="${escape(game.name)}" aria-pressed="false"><img src="${prefix + escape(game.image)}" width="28" height="28" alt="">${escape(game.compact || game.name)}</button>`
     ).join('')}</div>
+    <div class="material-import" data-material-import hidden>
+      <div class="material-title"><h2>편성 가져오기</h2><small data-import-summary role="status"></small></div>
+      <div class="material-members" data-import-members></div>
+      <details data-import-preview>
+        <summary data-import-caption></summary>
+        <div data-import-delta role="region" aria-label="필요량과 부족량 변화" tabindex="0"></div>
+      </details>
+      <p data-import-note role="status"></p>
+      <div class="material-confirm">
+        <button type="button" data-import-apply>목표에 추가</button>
+        <button type="button" data-import-cancel>취소</button>
+      </div>
+    </div>
     <div class="materials-layout">
       <section class="materials-select">
         <h2>육성 대상</h2>
@@ -37,7 +64,7 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
         <div data-material-options class="materials-options" role="group" aria-label="육성 대상 선택"></div>
         <p data-material-no-match hidden>검색 결과가 없습니다.</p>
         <p class="material-note" data-material-note></p>
-        <div class="material-title"><h2>목표 <small data-goal-count></small></h2>
+        <div class="material-title" data-material-goal-title><h2>목표 <small data-goal-count></small></h2>
           <span data-material-status role="status"></span></div>
         <div data-material-goals></div>
       </section>
@@ -46,6 +73,11 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
           <label><input type="checkbox" data-material-short> 부족만</label>
         </div>
         <p data-material-summary role="status"></p>
+        <details class="material-farms" data-material-farms hidden>
+          <summary>주간 파밍 <span data-farm-summary></span></summary>
+          <div data-farm-groups></div>
+          <p>아시아 서버 · 한국 시간 05시 초기화</p>
+        </details>
         <div class="material-grid material-labels" data-material-labels hidden>
           <span>재료 · 대상</span><span>필요</span><span>보유</span><span>부족</span>
         </div>
@@ -57,4 +89,4 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
     <noscript>재료를 합산하려면 자바스크립트를 켜 주세요.</noscript>
   </div>`;
 }
-module.exports = { materialsPage };
+module.exports = { materialsPage, materialBackupRules };

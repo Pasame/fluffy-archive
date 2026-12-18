@@ -25,7 +25,7 @@ async function verifyFacets(page, panel, width) {
   const groups = page.locator(panel + ' fieldset');
   assert.equal(await groups.count(), 3);
   for (const group of await groups.all()) {
-    const choices = group.getByRole('button');
+    const choices = group.locator('[data-character-filter-row] button');
     assert.ok(await choices.first().isVisible(), '세 필터는 목록 진입 즉시 사용할 수 있다');
     assert.equal(await group.evaluate(node => Boolean(node.closest('details:not([open])'))), false);
     if (width === 320) {
@@ -187,7 +187,7 @@ async function verifyGameAtlas(browser, home) {
         await page.goto(home);
         const gameNames = await page.locator('.game-card').evaluateAll(links =>
           Object.fromEntries(links.map(link => [link.href, link.querySelector('.game-full').textContent])));
-        assert.equal(Object.keys(gameNames).length, 6);
+        assert.equal(Object.keys(gameNames).length, Object.keys(gameImages).length);
         assert.ok(await page.locator('.game-card').evaluateAll(links => links.every(link =>
           link.getAttribute('aria-label') === link.querySelector('.game-full').textContent
             && link.querySelector('strong').scrollWidth <= link.clientWidth)));
@@ -221,7 +221,8 @@ async function verifyGameAtlas(browser, home) {
         await page.locator('[data-query]').fill('엘렌 조');
         const preview = page.locator('a[data-entry]:visible').filter({ has: page.getByRole('heading', { name: '엘렌', exact: true }) });
         assert.equal(await preview.count(), 1);
-        const [portrait] = await loadImages(preview.locator('img'));
+        assert.deepEqual(await loadImages(preview.locator('img.search-game-icon')), [address(gameImages.hsr.local)]);
+        const [portrait] = await loadImages(preview.locator('img.doc-avatar'));
         await activate(preview);
         const heading = page.locator('.profile-preview');
         assert.match(await heading.innerText(), /4\.8 미출시/);
@@ -257,7 +258,14 @@ async function verifyGameAtlas(browser, home) {
           const controls = page.locator('#catalog-agents fieldset button');
           const expand = page.locator('#catalog-agents legend button.facet-expand');
           const options = page.locator('#catalog-agents [data-character-filter-row] button');
-          assert.equal(await controls.count(), await options.count() + await expand.count());
+          const overflow = page.locator('#catalog-agents fieldset .facet-tail');
+          assert.equal(await overflow.count(), 3);
+          assert.equal(await controls.count(), await options.count() + await expand.count() + await overflow.count());
+          assert.ok(await overflow.evaluateAll(buttons => buttons.every(b => {
+            const row = document.getElementById(b.getAttribute('aria-controls'));
+            return row && b.hidden === (row.scrollWidth <= row.clientWidth + 1)
+              && (b.hidden || /^\+[1-9]\d*$/.test(b.textContent));
+          })));
           assert.ok(await expand.evaluateAll(buttons => buttons.every(b => {
             const row = document.getElementById(b.getAttribute('aria-controls'));
             return b.hasAttribute('aria-expanded') && row && row.scrollWidth > row.clientWidth;
@@ -270,7 +278,7 @@ async function verifyGameAtlas(browser, home) {
         for (const agent of roster.announced) {
           const preview = page.locator(`[data-agent="${agent.id}"]`);
           assert.equal((await loadImages(preview.locator('.character-portrait'))).length, 1);
-          assert.match(await preview.innerText(), /출시 예정|출시일 미정/);
+          assert.match(await preview.locator('.character-release').innerText(), /미출시$/);
         }
         await verifyFacets(page, '#catalog-agents', width);
         await page.locator('[data-character-query]').fill('ㅋㄹㄹ');

@@ -16,7 +16,7 @@ function characterClassification({ rank, traits = [], reserveRank = false }, esc
 }
 
 function characterRelease(version, escape) {
-  return `<small class="character-release">${version ? escape(version) + ' 미출시' : '출시 예정'}</small>`;
+  return `<small class="character-release">${version ? escape(version) + ' 미출시' : '미출시'}</small>`;
 }
 
 function characterCard({ href, variant, data, portrait, name, classification, upcomingVersion }, escape) {
@@ -34,7 +34,7 @@ function characterFacet({ key, legend, choices }, escape) {
 }
 
 function characterCatalogContent({ queryId, facets = [], count, hasUpcoming, previewsOnly = false, releaseSort = true, tiles }, escape) {
-  return `<div class="search-box character-search"><label class="sr-only" for="${queryId}">${searchHint}</label><span aria-hidden="true">⌕</span><input id="${queryId}" type="search" placeholder="${searchHint}" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
+  return `<div class="search-box character-search"><label class="sr-only" for="${queryId}">${searchHint}</label><span aria-hidden="true">⌕</span><input id="${queryId}" type="search" placeholder="${searchHint}" maxlength="80" data-character-query><label class="owned-only" hidden><input type="checkbox" data-character-owned>보유만</label><button type="button" data-character-clear hidden>조건 초기화</button></div>
     ${facets.length ? `<div class="character-filters" role="group" aria-label="캐릭터 필터">${facets.map(facet => characterFacet(facet, escape)).join('')}</div>` : ''}
     <div class="character-results"><p class="result-count" role="status" data-character-count>${count}명</p>
       ${hasUpcoming && !previewsOnly ? '<label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>' : ''}
@@ -42,7 +42,7 @@ function characterCatalogContent({ queryId, facets = [], count, hasUpcoming, pre
         ${releaseSort ? (previewsOnly
           ? '<option value="release-asc">출시일 빠른 순</option><option value="release-desc">출시일 늦은 순</option>'
           : '<option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>') : ''}
-        <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
+        <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option><option value="favorite">즐겨찾기순</option>
       </select></label>` : ''}</div>
     <div class="character-grid" data-character-grid>${tiles.join('\n')}</div>
     <p class="empty-state" data-character-empty hidden>${noResults}</p>`.replace(/^[ \t]+$/gm, '');

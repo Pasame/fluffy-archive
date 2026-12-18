@@ -20,8 +20,10 @@ async function checkFit(page) {
 async function checkDraws(page, base, tap) {
   await page.goto(new URL('index.html', base).href);
   await page.locator('header a[href="tools/index.html"]').first().click();
-  assert.equal(await page.locator('[href="../tools/gacha/index.html"]').count(), 1);
-  await page.locator('[href="../tools/gacha/index.html"]').click();
+  const shared = page.locator('[data-directory-tool="gacha"]:visible');
+  assert.equal(await shared.count(), 1);
+  assert.match(await shared.getAttribute('href'), /^\.\.\/tools\/gacha\/index\.html\?game=[a-z]+$/);
+  await shared.click();
   const form = page.locator('[data-draw-planner]');
   const tab = game => page.locator('[data-draw-game="' + game + '"]');
   const input = name => form.locator('[name="' + name + '"]');
@@ -191,7 +193,15 @@ async function checkParties(page, base, game, tap) {
   const root = page.locator('[data-squad-explorer]');
   const text = root.locator('[data-squad-count]');
   await root.waitFor();
-  assert.equal(await text.innerText(), data.teams.length + '개 파티');
+  const groups = zenless ? await root.locator('[data-squad-rows]').evaluate(el => JSON.parse(el.textContent).rows)
+    : await root.locator('.squad-family').evaluateAll(cards => cards.map(el => ({
+      variants: [...el.querySelectorAll('[data-squad-id]')].map(t => ({ id: t.dataset.squadId })),
+    })));
+  const groupCount = teams => {
+    const ids = new Set(teams.map(team => team.id));
+    return groups.filter(g => g.variants.some(v => ids.has(v.id))).length;
+  };
+  assert.equal(await text.innerText(), groups.length + '묶음 · ' + data.teams.length + '편성');
   const variants = root.locator('[data-squad-choice]:visible');
   if (await variants.count() > 1) {
     const pick = variants.nth(1), id = await pick.getAttribute('data-squad-choice');
@@ -215,7 +225,7 @@ async function checkParties(page, base, game, tap) {
     await root.locator('[data-squad-person="' + id + '"]').first().click();
   }
   const possible = data.teams.filter(t => [one,two].every(id => t.members.some(row => row.id === id)));
-  assert.equal(await text.innerText(), possible.length + '개 파티 · 2명 고정');
+  assert.equal(await text.innerText(), groupCount(possible) + '묶음 · ' + possible.length + '편성 · 2명 고정');
   const id = await line.getAttribute('data-squad-id');
   assert.ok(possible.some(t => t.id === id));
   await search.fill('결과없음zz');
@@ -234,7 +244,7 @@ async function checkParties(page, base, game, tap) {
   await tap(back);
   await page.waitForURL(address);
   await page.waitForFunction(() => document.activeElement?.matches('[data-squad-link]'));
-  assert.equal(await text.innerText(), possible.length + '개 파티 · 2명 고정');
+  assert.equal(await text.innerText(), groupCount(possible) + '묶음 · ' + possible.length + '편성 · 2명 고정');
   await checkFit(page);
 }
 

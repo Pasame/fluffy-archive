@@ -1,5 +1,14 @@
 # 개발 안내
 
+## 공용 도구와 개인 자료
+
+게임 등록·도구·저장 범위·회차 검수는 [화면별 유지 기준](docs/archive-workflows.md)을 따릅니다. 게임을 추가하면 `site/game-images.json`, `site/build.cjs`의 도구 등록과 게임별 도구 경로를 함께 확인합니다. 원본 변경 후 `npm run build`로 생성물을 갱신합니다.
+
+- [도구 순서와 게임 선택](site/tool-directory.cjs) · [주소 복원](site/tool-directory.js) · [검색](site/archive-search.js) · [진입 경로 복귀](site/catalog-navigation.js)
+- [추천 편성](site/guide-parties.js) · [보유·재료 미리보기](site/party-collection.js) · [목록 개인화](site/catalog-personal.js) · [내 세팅](site/guide-loadouts.js)
+- [브라우저 백업 검증](site/archive-backup.js) · [허용 ID](site/archive-backup.cjs) · [가챠 검증](site/draw-backup.js) · [재료 검증](site/material-backup.js)
+- [회차 경계 점검](qa/time-boundaries.cjs) · [달력 파일과 미수령 보상](site/calendar-tools.js) · [검증된 장비와 운용](site/verified-guides.cjs)
+
 ## 검색·편성·장비 연결
 
 - 전역 검색에서 `data-search-name`은 원래 이름이나 도구 제목, `data-search-aliases`는 그 대상의 다른 이름입니다. 방부의 추천 동료와 장비 이름은 일반 검색어로 둡니다. 이름을 붙여 쓰거나 초성으로 입력해도 같은 결과로 이동해야 합니다.

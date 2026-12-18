@@ -23,7 +23,7 @@
   }
 
   if (document.querySelector('[data-materials]')) window.ArchiveMaterialSearch = { normalizeName, matchesQueryText };
-  if (document.querySelector('[data-party-finder]') && window.ArchivePartyCollection) {
+  if (document.querySelector('[data-party-finder], [data-multi-planner]') && window.ArchivePartyCollection) {
     Object.assign(window.ArchivePartyCollection, { normalizeName, matchesQueryText });
   }
 
@@ -485,6 +485,12 @@
     const rarityButtons = [...gameCatalog.querySelectorAll('[data-character-rarity]')];
     const filterRows = gameCatalog.querySelectorAll('[data-character-filter-row]');
     const upcomingSwitch = gameCatalog.querySelector('[data-show-upcoming]');
+    const ownedSwitch = gameCatalog.querySelector('[data-character-owned]');
+    const preferences = window.ArchiveCatalogPreferences?.(favoritesChanged => {
+      if (favoritesChanged && selectedSort === 'favorite') renderedSort = '';
+      renderCatalog();
+    });
+    if (preferences && ownedSwitch) ownedSwitch.parentElement.hidden = false;
     const pathButtons = [...gameCatalog.querySelectorAll('[data-character-path]')];
     const clear = gameCatalog.querySelector('[data-character-clear]');
     function filterGroups(buttons, key) {
@@ -501,8 +507,7 @@
     const byName = new Intl.Collator('ko').compare;
     const nameOrder = (left, right) => byName(left.dataset.name, right.dataset.name);
     const releaseOrder = (left, right, direction) => (
-      (direction < 0 && Number(right.dataset.latestLimited !== undefined) - Number(left.dataset.latestLimited !== undefined))
-      || direction * (Number(left.dataset.upcoming !== undefined) - Number(right.dataset.upcoming !== undefined))
+      direction * (Number(left.dataset.upcoming !== undefined) - Number(right.dataset.upcoming !== undefined))
       || direction * (left.dataset.previewVersion || '').localeCompare(right.dataset.previewVersion || '', 'ko', { numeric: true })
       || Number(Boolean(right.dataset.releaseDate)) - Number(Boolean(left.dataset.releaseDate))
       || direction * left.dataset.releaseDate.localeCompare(right.dataset.releaseDate)
@@ -514,6 +519,7 @@
       'release-asc': (left, right) => releaseOrder(left, right, 1),
       'name-asc': nameOrder,
       'name-desc': (left, right) => nameOrder(right, left),
+      favorite: (left, right) => Number(preferences?.favorite(right)) - Number(preferences?.favorite(left)) || releaseOrder(left, right, -1),
     };
     const sortChoices = sort?.options ? Array.from(sort.options, option => option.value) : Object.keys(characterOrders);
     const defaultSort = sortChoices[0];
@@ -570,6 +576,7 @@
       for (const button of pathButtons) button.setAttribute('aria-pressed', String(button.dataset.characterPath === selectedPath));
       for (const button of rarityButtons) button.setAttribute('aria-pressed', String(button.dataset.characterRarity === selectedRarity));
       const hideUpcoming = upcomingSwitch && !upcomingSwitch.checked;
+      const ownedOnly = preferences && ownedSwitch?.checked;
       if (sort) {
         sort.value = selectedSort;
         if (selectedSort !== renderedSort) {
@@ -585,13 +592,14 @@
         const matchesPath = !selectedPath || character.dataset.path === selectedPath;
         const matchesRarity = !selectedRarity || rarityGroups.get(character.dataset.rarity) === selectedRarity;
         character.hidden = !(matchesName && matchesElement && matchesPath && matchesRarity)
+          || Boolean(ownedOnly && (character.dataset.upcoming !== undefined || !preferences.owned(character)))
           || Boolean(hideUpcoming && character.dataset.upcoming !== undefined);
         if (!character.hidden) count++;
       }
       if (search) {
         gameCatalog.querySelector('[data-character-count]').textContent = `${count}명`;
         gameCatalog.querySelector('[data-character-empty]').hidden = count !== 0;
-        clear.hidden = !search.value.trim() && !selectedElement && !selectedPath && !selectedRarity && !hideUpcoming;
+        clear.hidden = !search.value.trim() && !selectedElement && !selectedPath && !selectedRarity && !hideUpcoming && !ownedOnly;
       }
       if (writeLocation) {
         const params = new URLSearchParams();
@@ -604,6 +612,7 @@
         if (selectedElement) params.set('element', selectedElement);
         if (selectedRarity) params.set('rarity', selectedRarity);
         if (hideUpcoming) params.set('upcoming', '0');
+        if (ownedOnly) params.set('owned', '1');
         if (selectedPath) params.set('path', selectedPath);
         if (sort && selectedSort !== defaultSort) params.set('sort', selectedSort);
         try { history.replaceState(history.state, '', location.pathname + '?' + params.toString()); } catch { /* Local files may restrict history. */ }
@@ -661,12 +670,33 @@
       row.id = 'facet-options-' + key;
       toggle.setAttribute('aria-controls', row.id);
       legend.replaceChildren(plain);
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'facet-tail';
+      more.hidden = true;
+      more.setAttribute('aria-controls', row.id);
+      row.after(more);
+      const measure = () => {
+        const folded = !row.classList.contains('show-options') && row.clientWidth && row.scrollWidth > row.clientWidth + 1;
+        more.hidden = !folded;
+        if (!folded) return;
+        const bounds = row.getBoundingClientRect();
+        const outside = [...row.children].filter(chip => {
+          const box = chip.getBoundingClientRect();
+          return box.left < bounds.left - 1 || box.right > bounds.right + 1;
+        }).length;
+        more.textContent = '+' + outside;
+        more.setAttribute('aria-label', title + ' 필터 펼치기 · 가려진 항목 ' + outside + '개');
+      };
+      more.addEventListener('click', () => { toggle.click(); toggle.focus({ preventScroll: true }); });
+      row.addEventListener('scroll', measure, { passive: true });
       function expand(open) {
         toggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-label', title + ' 필터 ' + (open ? '접기' : '펼치기'));
         row.classList.toggle('show-options', open);
         if (open) row.scrollLeft = 0;
         else revealFilter(row, row.querySelector('[aria-pressed=true]'));
+        measure();
       }
       expand(history.state?.catalogFilters?.[key] === true);
       toggle.addEventListener('click', () => {
@@ -682,6 +712,7 @@
         const label = canExpand ? toggle : plain;
         if (legend.firstChild !== label) legend.replaceChildren(label);
         if (!expanded) revealFilter(row, row.querySelector('[aria-pressed=true]'));
+        measure();
       }).observe(row);
     }
 
@@ -710,6 +741,7 @@
         try { history.replaceState(history.state, '', location.pathname + '?' + params + location.hash); } catch { /* Local files may restrict history. */ }
       }
       if (upcomingSwitch) upcomingSwitch.checked = params.get('upcoming') !== '0';
+      if (ownedSwitch) ownedSwitch.checked = params.get('owned') === '1';
       const requestedSort = params.get('sort');
       selectedSort = sortChoices.includes(requestedSort) ? requestedSort : defaultSort;
       renderCatalog(Boolean(typedName || typedParty));
@@ -754,10 +786,12 @@
       selectedRarity = selectedRarity === button.dataset.characterRarity ? '' : button.dataset.characterRarity;
       renderCatalog(true);
     });
+    ownedSwitch?.addEventListener('change', () => renderCatalog(true));
     upcomingSwitch?.addEventListener('change', () => renderCatalog(true));
     clear?.addEventListener('click', () => {
       selectedRarity = '';
       if (upcomingSwitch) upcomingSwitch.checked = true;
+      if (ownedSwitch) ownedSwitch.checked = false;
       search.value = '';
       selectedElement = '';
       selectedPath = '';
@@ -797,19 +831,26 @@
     compactChosung: null,
   }));
   const grid = catalog.querySelector('.doc-grid');
+  const experience = window.ArchiveSearch?.(catalog, normalizeName, () => update(true));
+  const more = catalog.querySelector('[data-search-more]');
+  let limit = 20;
   let renderedOrder = entries;
 
   function readLocation(initial = false) {
     const params = new URLSearchParams(location.search);
+    const saved = history.state?.searchLimit;
+    limit = Number.isSafeInteger(saved) && saved > 0 && saved <= entries.length ? saved : 20;
     if (query) query.value = (initial && query.value || params.get('q') || '').slice(0, 120);
     if (game) { game.value = initial && game.value || params.get('game') || ''; if (game.selectedIndex < 0) game.value = ''; }
     if (type) { type.value = initial && type.value || params.get('kind') || ''; if (type.selectedIndex < 0) type.value = ''; }
   }
   function update(writeLocation = false) {
-    const normalized = normalize(query?.value || '');
-    const words = normalized.split(' ').filter(Boolean).map(word => ({ word, namePart: compactName(word) }));
-    const selectedGame = game?.value || '';
+    const selection = game?.value || '';
     const kind = type?.value || selectedKind;
+    const lookup = experience?.parse(query?.value || '', selection, kind);
+    const normalized = normalize(lookup?.remaining ?? query?.value ?? '');
+    const words = normalized.split(' ').filter(Boolean).map(word => ({ word, namePart: compactName(word) }));
+    const selectedGame = selection || lookup?.game || '';
     const term = compactName(normalized);
     const ranked = [[], [], [], []];
     let count = 0;
@@ -819,22 +860,26 @@
       if (item.gear && item.gearMatch !== (gear?.[1] || '')) {
         item.gearMatch = gear?.[1] || '';
         entry.setAttribute('href', item.originalHref + item.gearMatch);
-        entry.querySelector('.doc-more').firstChild.textContent = gear ? '추천 장비 보기 ' : '읽어보기 ';
+        entry.querySelector('.doc-more').firstChild.textContent = gear ? '세팅 열기 ' : '읽어보기 ';
       }
       const sharedTool = entry.dataset.game === 'all';
       if (sharedTool) {
         const suffix = selectedGame ? '?game=' + encodeURIComponent(selectedGame) : '';
         entry.setAttribute('href', item.originalHref + suffix);
       }
-      const relevant = (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
+      const relevant = !lookup?.conflict && (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
       let squadMatches = 0;
       if (item.teams && relevant) {
         const terms = words.filter(({ namePart }) => !item.teams.labels.has(namePart));
         const needle = terms.map(t => t.word).join(' ').slice(0, 80);
-        squadMatches = item.teams.entries.filter(parts =>
-          terms.every(t => parts.some(part => matchesQueryText(part, t.namePart)))).length;
+        const groups = new Set();
+        for (const [i, parts] of item.teams.entries.entries()) {
+          if (!terms.every(t => parts.some(part => matchesQueryText(part, t.namePart)))) continue;
+          groups.add(item.teams.groups?.[i] ?? i);
+          squadMatches++;
+        }
         entry.setAttribute('href', item.originalHref + (needle ? '&pq=' + encodeURIComponent(needle) : ''));
-        entry.querySelector('p').textContent = squadMatches + '개 파티';
+        entry.querySelector('p').textContent = groups.size + '묶음 · ' + squadMatches + '편성';
         entry.querySelector('.doc-more').firstChild.textContent = '편성 보기 ';
       }
       const matches = relevant && (item.teams ? squadMatches : gear || words.every(({ word, namePart }) => {
@@ -869,17 +914,33 @@
         renderedOrder = next;
       }
     }
+    if (more) {
+      const first = !normalized && !selectedGame && !kind;
+      let seen = 0;
+      if (first) for (const entry of renderedOrder) if (!entry.hidden) entry.hidden = ++seen > limit;
+      more.hidden = !first || limit >= count;
+      more.textContent = '더 보기 · ' + Math.min(limit, count) + ' / ' + count;
+      const suggestions = experience.render(lookup, first, count);
+      count += suggestions;
+    }
     catalog.querySelector('[data-count]').textContent = `자료 ${count}개`;
     catalog.querySelector('[data-empty]').hidden = count !== 0;
     if (writeLocation && query) {
       const params = new URLSearchParams();
       if (query.value.trim()) params.set('q', query.value.trim());
-      if (selectedGame) params.set('game', selectedGame);
+      if (selection) params.set('game', selection);
       if (kind) params.set('kind', kind);
-      try { history.replaceState(history.state, '', location.pathname + (params.size ? '?' + params.toString() : '')); } catch { /* Offline files may restrict history updates. */ }
+      try { history.replaceState({ ...history.state, searchLimit: limit }, '', location.pathname + (params.size ? '?' + params.toString() : '')); } catch { /* Offline files may restrict history updates. */ }
     }
   }
-  for (const field of [query, game, type].filter(Boolean)) field.addEventListener(field === query ? 'input' : 'change', () => update(true));
+  more?.addEventListener('click', () => {
+    const firstNew = renderedOrder[limit];
+    limit = Math.min(limit + 20, entries.length);
+    update(true);
+    firstNew?.focus({ preventScroll: true });
+    firstNew?.scrollIntoView({ block: 'nearest' });
+  });
+  for (const field of [query, game, type].filter(Boolean)) field.addEventListener(field === query ? 'input' : 'change', () => { limit = 20; update(true); });
   catalog.querySelector('[data-search-form]')?.addEventListener('submit', event => { event.preventDefault(); update(true); });
   for (const chip of chips) chip.addEventListener('click', () => {
     selectedKind = chip.dataset.kindFilter;

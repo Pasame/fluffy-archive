@@ -235,6 +235,35 @@
       window.addEventListener('storage', event => syncSaved(event.key));
       window.addEventListener('pageshow', event => { if (event.persisted) syncSaved(); });
     }
+    // Named loadouts can replace the *draft* for this tier. They never write
+    // the independent saved stat record, even when activated via a shared URL.
+    table.loadout = {
+      capture() {
+        const values = current.values.every(item => !item.field)
+          ? { rows: current.record?.rows || [] } : snapshot();
+        return { tier: current.title, ...values };
+      },
+      apply({ tier, rows }) {
+        const next = available.find(col => col.title === tier);
+        if (!next) return false;
+        let complete = true;
+        const valid = rows.filter(row => {
+          const item = next.values.find(v => v.cell.id === row.id && v.basis === row.basis);
+          const target = item?.options[row.index]?.target;
+          return target && compare(target, row.value).state !== 'invalid';
+        });
+        if (valid.length !== rows.length) complete = false;
+        current = next;
+        for (const item of current.values) {
+          item.field?.remove();
+          item.field = restore(item, { record: { rows: valid } });
+        }
+        toolbar.open = Boolean(valid.length);
+        update();
+        reflect();
+        return complete;
+      },
+    };
     toolbar.addEventListener('toggle', update);
     table.before(toolbar);
     markSaved();

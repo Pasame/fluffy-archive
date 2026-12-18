@@ -194,10 +194,13 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
         assert.equal(await hit.count(), 1);
         const searchURL = page.url();
         await fit('통합 검색');
-        assert.match(await hit.innerText(), /추천 장비 보기/);
+        const equipment = page.locator('.gear-hit').filter({hasText:alternateWeapon.name}).first();
+        assert.ok(await equipment.isVisible());
+        assert.match(await equipment.locator('a').getAttribute('href'), /wuwa-equipment\/index\.html\?equipment=/);
+        assert.match(await hit.innerText(), /세팅 열기/);
         await open(hit, address(profilePath(testLead.id) + `?weapon=${alternateWeapon.id}#weapons`));
         assert.equal(await page.locator('#weapons [data-choice-id][aria-pressed="true"]').getAttribute('data-choice-id'), alternateWeapon.id);
-        await page.waitForFunction(() => document.querySelector('[data-catalog-return]')?.textContent.includes('검색 결과로'));
+        await page.waitForFunction(() => document.querySelector('[data-catalog-return]')?.textContent === '← 검색 결과');
         await open(back, searchURL);
         assert.equal(await search.inputValue(), alternateWeapon.name);
         assert.equal(await page.locator('[data-game-filter]').inputValue(), 'wuwa');

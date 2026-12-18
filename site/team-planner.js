@@ -822,5 +822,10 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices, comparisonChoices, isCurrentComparisonChoice };
   }
-  if (typeof document !== 'undefined') document.querySelectorAll('[data-team-planner]').forEach(mount);
+  if (typeof document !== 'undefined') {
+    if (document.querySelector('[data-archive-backup]')) {
+      window.ArchivePlannerBackup = { readDraft, saveTeam, deploymentKey, draftKey };
+    }
+    document.querySelectorAll('[data-team-planner]').forEach(mount);
+  }
 })();

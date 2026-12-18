@@ -20,7 +20,8 @@ function zzzEquipmentIndex({ roster, agentProfiles, catalogAssets, prefix, catal
       const ownerLabel = owner ? `${owner.name} W-엔진` : record.ownerAgentId === null ? '공용 W-엔진' : '';
       const detail = kind === 'engine' ? [record.rank && `${record.rank}급`, ownerLabel].filter(Boolean).join(' · ') : '';
       const aliases = [...(record.aliases || []), ...(owner ? [owner.name, ...(owner.aliases || [])] : [])];
-      byId.set(id, { id, kind, name: record.name, image: prefix + asset.path, aliases, detail, matches: new Map() });
+      byId.set(id, { id, kind, name: record.name, image: prefix + asset.path, aliases, detail,
+        ...(owner && { owner: owner.name, ownerAliases: owner.aliases }), matches: new Map() });
     }
   }
 

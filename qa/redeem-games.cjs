@@ -94,7 +94,8 @@ async function verifyRedeemGames(page, home) {
       const title = await row.locator('.code-deadline').getAttribute('title');
       assert.ok(title && (await row.ariaSnapshot()).includes(title), `${item.code} exposes the full deadline to screen readers`);
     }
-    assert.equal(await summary.locator('small').innerText(), expected.length + '개');
+    assert.equal(await summary.locator('small').innerText(), expected.length ? expected.length + '개' : '');
+    assert.match(await summary.locator('[data-code-caption]').innerText(), expected.length ? /미사용/ : /현재 없음/);
     assert.equal(await panel.locator('[data-empty]').isVisible(), expected.length === 0);
     const geometry = await panel.evaluate(measureSingleLines);
     for (const [i, fits] of geometry.tabs.entries()) assert.ok(fits, `${games[i].id} has an unclipped logo and name on the single filter line`);
@@ -154,7 +155,7 @@ async function verifyRedeemGames(page, home) {
   });
   assert.equal(await panel.locator('li:visible').count(), 0);
   assert.equal(await panel.locator('[data-empty]').innerText(), '현재 안내할 코드가 없습니다.');
-  assert.equal(await summary.locator('small').innerText(), '0개');
+  assert.match(await summary.locator('[data-code-caption]').innerText(), /현재 없음/);
   assert.ok(await choose.evaluate(b => b === document.activeElement));
   await chooseOther.press('Enter');
   assert.deepEqual(await panel.locator('li:visible code').allTextContents(), codes.filter(code => code.game === other.id && active(code)).map(({code}) => code));

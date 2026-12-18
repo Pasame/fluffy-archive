@@ -5,7 +5,16 @@
   const status = panel.querySelector('[role=status]');
   const summary = panel.querySelector('summary');
   const filters = [...panel.querySelectorAll('[data-code-filter]')];
-  let selected = filters.find(button => button.getAttribute('aria-pressed') === 'true') || filters[0];
+  const gameKey = 'fluffy-redeem-game-v1';
+  const wanted = id => filters.find(button => button.dataset.codeFilter === id);
+  const query = () => new URLSearchParams(window.location?.search || '');
+  let saved;
+  try { saved = wanted(localStorage.getItem(gameKey)); } catch { /* keep the page default */ }
+  let selected = wanted(query().get('redeem')) || saved || filters.find(button => button.getAttribute('aria-pressed') === 'true') || filters[0];
+  function markSelection() {
+    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter === selected));
+  }
+  markSelection();
   const unused = panel.querySelector('[data-code-unused]');
   const keyPrefix = 'fluffy-redeem-used-v1:';
   const pending = new Map();
@@ -53,8 +62,8 @@
       if (now < end) next = Math.min(next, end);
     }
     const gameName = selected?.querySelector('.code-game-short')?.textContent || selected?.getAttribute('aria-label') || '';
-    panel.querySelector('[data-code-caption]').textContent = gameName + ' · 미사용';
-    panel.querySelector('summary small').textContent = left + '개';
+    panel.querySelector('[data-code-caption]').textContent = gameName + ' · ' + (!active ? '현재 없음' : !left ? '모두 사용' : '미사용');
+    panel.querySelector('summary small').textContent = left ? left + '개' : '';
     const empty = panel.querySelector('[data-empty]');
     empty.hidden = count !== 0;
     if (active && !left && unused.checked) {
@@ -99,7 +108,13 @@
     if (!button) return;
     if (button.hasAttribute('data-code-filter')) {
       selected = button;
-      for (const filter of filters) filter.setAttribute('aria-pressed', String(filter === button));
+      markSelection();
+      try { localStorage.setItem(gameKey, selected.dataset.codeFilter); } catch { /* this tab */ }
+      if (query().has('redeem')) {
+        const url = new URL(location.href);
+        url.searchParams.set('redeem', selected.dataset.codeFilter);
+        try { history.replaceState(history.state, '', url); } catch { /* file: */ }
+      }
       clearFeedback();
       refresh();
       return;
@@ -150,7 +165,12 @@
   refresh();
   panel.hidden = false;
   function openLinkedPanel() {
-    if (panel.id && location.hash === '#' + panel.id) panel.open = true;
+    if (panel.id && location.hash === '#' + panel.id) {
+      selected = wanted(query().get('redeem')) || selected;
+      markSelection();
+      panel.open = true;
+      refresh();
+    }
   }
   openLinkedPanel();
   window.addEventListener('hashchange', openLinkedPanel);

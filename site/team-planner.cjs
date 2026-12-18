@@ -44,7 +44,7 @@ function teamPlannerPage({ finder, calendar, profiles, assets, docs, escape, pre
     <script type="application/json" data-team-characters>${data(characters)}</script>
     <a class="back-link" data-catalog-return href="${escape(prefix)}games/hsr/index.html?view=party">← 스타레일 파티</a>
     <header class="planner-header">
-      <div><h1>엔드게임 파티 편성</h1><p>2·3파티를 직접 짜거나 추천 편성에서 시작하세요.</p></div>
+      <div><h1>엔드게임 파티 편성</h1><p>직접 편성 · 이 기기 저장</p></div>
     </header>
     <noscript><p>파티 편성 도구를 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
     <div class="planner-toolbar" data-team-toolbar hidden>
