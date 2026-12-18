@@ -1,5 +1,11 @@
 # Home game calendar
 
+[Calendar tools](calendar-tools.js) reuse checked event IDs. The weekly panel totals active, unchecked, reviewed draw rewards for the selected games. It excludes estimates, unknown quantities and paid passes. The gacha URL highlights source events without preselecting rewards or changing the wallet.
+
+The calendar export uses local [iCalendar generation](calendar-tools.js). Timed entries retain their UTC instants. Date-only entries use exclusive all-day ends. A mixed interval gets separate start and end entries at their published precision. Purchase and redemption deadlines have individual stable IDs. Estimated dates require an explicit opt-in.
+
+Run `node qa/time-boundaries.cjs` for six weeks of version, redeem and endgame boundaries or add `--at=2026-12-18T05:00:00+09:00 --json` for repeatable samples. Gaps prompt a source check. Never fill a gap by extending a previous date. Test the live interactions with `node qa/archive-personal.cjs`.
+
 `calendar.json` contains checked schedules and their direct official sources. Run `npm run build` after editing it; do not edit the embedded JSON in `index.html`. The browser loads only local assets, without fetching external calendar data.
 
 - `checkedAt`: the actual verification date, not the build date. Dates do not refresh automatically.

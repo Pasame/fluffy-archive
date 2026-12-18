@@ -40,13 +40,19 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
       await visit('games/silverpalace/index.html');
       const tiles = page.locator('[data-registered-character]');
       assert.ok(await tiles.count() >= 22);
-      const featured = tiles.and(page.locator('[data-latest-limited]'));
-      if (await featured.count()) {
-        const first = await featured.first().getAttribute('data-registered-character');
+      const preview = tiles.and(page.locator('[data-upcoming]'));
+      if (await preview.count()) {
+        const first = await preview.first().getAttribute('data-registered-character');
+        const current = tiles.and(page.locator(':not([data-upcoming])'));
+        const latest = await current.first().getAttribute('data-registered-character');
         assert.equal(await tiles.first().getAttribute('data-registered-character'), first);
+        if (await current.first().getAttribute('data-release-date') === '2026-12-14') assert.equal(latest, 'cinderella');
         await page.locator('[data-character-sort]').selectOption('name-asc');
         await page.locator('[data-character-sort]').selectOption('release-desc');
         assert.equal(await tiles.first().getAttribute('data-registered-character'), first);
+        await page.locator('[data-show-upcoming]').uncheck();
+        assert.equal(await page.locator('[data-registered-character]:visible').first().getAttribute('data-registered-character'), latest);
+        await page.locator('[data-show-upcoming]').check();
       }
       await check('silver-catalog');
       const search = page.locator('#silverpalace-character-query');

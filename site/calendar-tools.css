@@ -1,0 +1,64 @@
+/* Home cards navigate, schedule buttons toggle, one redeem tab is current. */
+.home-game-links .game-card { position: relative; }
+.home-game-links .game-card::after { content: "↗"; font-size: .8rem; color: var(--text); position: absolute; right: -1px; top: -1px;
+  display: grid; place-items: center; border-radius: 50%; width: 17px; height: 17px; background: var(--surface); }
+.home-codes .code-game-filters button { border-color: transparent; border-radius: 6px 6px 0 0; }
+.home-codes .code-game-filters button[aria-pressed=true] { box-shadow: inset 0 -3px var(--accent); }
+.calendar-games button { position: relative; }
+.calendar-games button[aria-pressed=true]::after {
+  content: "✓"; display: grid; place-items: center; width: 15px; height: 15px; position: absolute;
+  left: -2px; top: -2px; line-height: 1; font-size: .75rem; border-radius: 50%;
+  background: var(--accent); color: var(--accent-text); font-weight: bold;
+}
+.calendar-strip { display: flex; gap: 5px; align-items: center; margin-bottom: 10px; }
+.calendar-strip .calendar-categories { flex: 1; min-width: 0; margin: 0; }
+.calendar-strip > button, .calendar-nav button, .calendar-export-actions button {
+  min-width: 44px; min-height: 44px; border: 1px solid var(--line); padding: 6px 10px;
+  border-radius: 12px; color: var(--accent); background: var(--surface); font-weight: 600;
+}
+.calendar-strip > button { min-width: 44px; padding-inline: 5px; font-size: .875rem; }
+.calendar-strip > button:hover, .calendar-nav button:enabled:hover { background: var(--pink); }
+.calendar-weekly, .calendar-export, .deadline-benefits { color: var(--muted); font-size: .875rem; }
+.calendar-weekly summary, .calendar-export summary, .deadline-benefits summary {
+  min-height: 44px; align-content: center; font-weight: 650; cursor: pointer;
+}
+.calendar-weekly summary { color: var(--text); }
+.calendar-weekly a { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; padding-block: 8px; min-height: 44px; border-block-start: 1px solid var(--line); }
+.calendar-weekly a > span { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+.calendar-weekly a:hover, .calendar-weekly a b { color: var(--accent); }
+.calendar-weekly img { width: 26px; height: 26px; object-fit: contain; }
+.calendar-weekly b { margin-left: auto; }
+.calendar-weekly small { display: block; }
+.calendar-deadlines { margin-top: 4px; margin-bottom: 6px; }
+.calendar-deadline-item { min-width: 0; }
+.calendar-deadline-item strong { overflow-wrap: anywhere; }
+.deadline-benefits .calendar-rewards { display: flex; gap: 8px; flex-wrap: wrap; font-size: .875rem; }
+.deadline-benefits .calendar-reward { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.deadline-benefits .calendar-reward img { width: 26px; height: 26px; }
+.calendar-deadlines [data-deadline-bundle] > summary {
+  display: flex; gap: 7px; align-items: center; list-style: none; min-height: 44px; padding: 6px 0;
+}
+[data-deadline-bundle] > summary img { margin: 0; flex: none; }
+[data-deadline-bundle] > summary span { overflow-wrap: anywhere; }
+[data-deadline-bundle] > summary::-webkit-details-marker { display: none; }
+[data-deadline-bundle] > summary::after { content: "›"; margin-left: auto; color: var(--accent); font-size: 1.25rem; }
+[data-deadline-bundle][open] > summary::after { transform: rotate(90deg); }
+[data-calendar-actions] { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+.calendar-nav:not([hidden]) { display: flex; gap: 5px; font-size: .875rem; }
+.calendar-nav button:disabled { opacity: .5; cursor: default; }
+.calendar-export { margin-left: auto; }
+.calendar-export[open] { flex-basis: 100%; }
+.calendar-export[open] > div { background: var(--surface); padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); }
+.calendar-export-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.calendar-export-actions button { background: var(--accent); color: var(--accent-text); margin-left: auto; }
+.calendar-export-actions button:disabled { background: var(--soft); color: var(--muted); cursor: default; }
+.calendar-export label:not([hidden]) { display: flex; align-items: center; cursor: pointer; gap: 8px; min-height: 44px; padding-block: 6px; }
+.calendar-export input { flex-shrink: 0; width: 18px; height: 18px; min-height: 0; accent-color: var(--accent); }
+.calendar-export-list { max-height: min(48dvh, 24rem); overflow: auto; margin-top: 8px; overscroll-behavior: contain; }
+.calendar-export-list label { color: var(--text); border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.calendar-export-list small { display: block; color: var(--muted); }
+@media (max-width: 480px) {
+  .home-game-links .game-card::after { top: -3px; right: -2px; }
+  .calendar-strip .calendar-categories { gap: 5px; }
+  .calendar-strip .calendar-categories button { min-width: 44px; font-size: .875rem; padding: 6px 9px; }
+}

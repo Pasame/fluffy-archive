@@ -27,6 +27,44 @@ function gameRule(game, { hsrRoster, zzzRoster, assets, catalogs }) {
   return r;
 }
 
+// Only persistent, named controls belong in a backup. Numbers denote an input
+// limit, arrays a select's possible values and booleans a checkbox.
+function drawBackupRules(options) {
+  const range = (start,end) => Array.from({length:end-start+1}, (_,i) => String(i+start));
+  return Object.fromEntries(options.games.flatMap(({id}) => {
+    const r = gameRule(id,options);
+    if (!r) return [];
+    const fields = {
+      crystals:1e9, paid:1e9, convert:true, target:range(0,6), weaponCopies:range(1,5),
+      'character-count': r.charLimit-1, 'motive-count': r.weaponLimit-1,
+    };
+    if (id !== 'silverpalace') fields.current = range(-1,5);
+    if (r.paidUnknown) fields.paidEquivalent = 1e9;
+    if (r.weaponTicket) fields['character-tickets'] = fields['motive-tickets'] = 1e9;
+    else fields.tickets = 1e9;
+    for (const [name,type] of [['charMode',r.charType],['weaponMode',r.weaponType]]) {
+      if (type === 'split') fields[name] = ['half','guaranteed'];
+      if (type === 'fate') fields[name] = ['half','featured','guaranteed'];
+    }
+    if (r.weaponType === 'arc') fields.arcSince = 5;
+    if (r.refund) {
+      Object.assign(fields,{ credit:1e9, exchange:true, full:r.lowSize, unowned:r.lowSize,
+        manual:true, lowStack:9, lowHits:2000, gearHits:2000 });
+      if (r.weaponType !== 'arc') fields.gearStack = 9;
+      if (r.shop) {
+        fields.coins = 1e9;
+        fields.shopChar = range(0,r.shop.character);
+        if (r.shop.weapon) fields.shopWeapon = range(0,r.shop.weapon);
+      }
+      for (const person of r.people) {
+        fields['rank-' + person.id] = range(-1,6);
+        if (r.refund.extra.length) fields['pool-' + person.id] = true;
+      }
+    }
+    return [[id,{ fields, poolSize:r.refund?.pool.length || 0 }]];
+  }));
+}
+
 function rewardChoices(rule, events) {
   // Calendar, calculator and offline checks share the same banner ticket data.
   if (rule.id === 'silverpalace') rule = gameRule('silverpalace', {});
@@ -123,7 +161,7 @@ function limitedDrawsPage(options) {
         <select id="rank-${id}" name="rank-${id}" aria-label="${escape(name)} 현재 돌파">${levels.map(([k, text]) => `<option value="${k}">${text}</option>`).join('')}</select>
       </div>`).join('');
     return `<details class="draw-refund" id="draw-payback">
-      <summary>중복 페이백 <span data-estimate-label></span></summary>
+      <summary>페이백 가정 시 <span data-estimate-label></span></summary>
       <div class="refund-content">
         <p class="refund-result" data-refund-detail></p>
         <div class="draw-grid">
@@ -167,8 +205,18 @@ function limitedDrawsPage(options) {
     const hasPaidRate = !r.paidUnknown;
     const goal = [['character', '캐릭터'], ['motive', r.weapon], ['both', '둘 다']];
     const { sources, people, notes, ...publicRule } = r;
+    const candidates = (options.finders?.get(game.id)?.roster || []).map(({id,name,portrait,low}) =>
+      [id,name,prefix + portrait,!!low]);
     return `<template data-game-template="${game.id}" data-rules="${escape(JSON.stringify(publicRule))}">
       <form data-draw-planner autocomplete="off" novalidate>
+        <script type="application/json" data-recruits>${JSON.stringify(candidates).replace(/</g,'\\u003c')}</script>
+        <div class="draw-recruit" data-recruit hidden>
+          <img width="44" height="44" alt="">
+          <div><small>가상 영입</small><strong data-recruit-name></strong></div>
+          <a class="text-link" data-recruit-return>비교로 돌아가기</a>
+          <button type="button" data-recruit-apply>명함으로 계산</button>
+          <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
+        </div>
         <div class="draw-controls">
           <div role="group" aria-label="목표">${goal.map(([id, name]) =>
             `<button type="button" aria-pressed="${id === 'both'}" data-draw-goal="${id}">${name}</button>`).join('')}
@@ -178,15 +226,17 @@ function limitedDrawsPage(options) {
         <section class="draw-totals" aria-label="계산 결과" role="status" aria-atomic="true">
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 ${r.currency}</span><strong data-shortfall>—</strong><small data-conversion></small></div>
-          ${r.refund ? '<a class="draw-projection" href="#draw-payback" data-projection hidden></a>' : ''}
+          <small data-draw-funds hidden></small>
+          ${r.refund ? '<a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>' : ''}
         </section>
         ${rewardPanel(rewardChoices(r, options.calendar?.events || []), prefix, escape)}
         <section class="draw-wallet" aria-label="보유 재화">
           ${field('crystals', r.currency, '개', 1e9, r.icon)}
           ${!r.weaponTicket ? field('tickets', r.ticket, '장', 1e9, r.ticketIcon) : ''}
-          <div><label class="draw-toggle"><input type="checkbox" name="convert"${hasPaidRate ? ' checked' : ''}> 유료 재화 포함</label>
+          <div><label class="draw-toggle"><input type="checkbox" name="convert"${hasPaidRate ? ' checked' : ''}> ${hasPaidRate ? '유료 재화 포함' : '유료 재화 환산 가정'}</label>
           ${field('paid', r.paid)}
-          ${hasPaidRate ? '' : `<div data-paid-convert hidden>${field('paidEquivalent','교환 후 결정 합계')}<p>유료 교환비 미확인 · 직접 환산</p></div>`}</div>
+          ${hasPaidRate ? '' : `<div data-paid-convert hidden>${field('paidEquivalent','교환 후 결정 합계')}
+            <p>교환비 미확인 · 확정 예산 제외</p><output data-paid-projection></output></div>`}</div>
           ${r.refund ? `<div><label class="draw-toggle"><input type="checkbox" name="exchange" checked> 티켓 교환 포함</label>
             ${field('credit', r.refund.name)}</div>` : ''}
         </section>
@@ -210,11 +260,23 @@ function limitedDrawsPage(options) {
           </section>
         </div>
         <p data-extra-tickets hidden></p>
+        <details class="draw-basis draw-order" data-draw-order>
+          <summary>두 픽업 순서 비교</summary>
+          <p data-order-targets></p>
+          <div data-order-same hidden>
+            <label class="draw-select"><span data-order-quantity></span>
+              <select data-order-copies>${ranks.map(([n])=>`<option value="${n+1}">${n+1}개</option>`).join('')}</select>
+            </label>
+            <label class="draw-toggle"><input type="checkbox" data-order-confirm> 같은 천장·티켓, 순서 선택 가능</label>
+          </div>
+          <div class="draw-order-cards" data-order-results aria-live="polite"></div>
+          <p data-order-note></p>
+        </details>
         ${personalize(r)}
         <a class="text-link draw-compare" href="${prefix}tools/${game.id}-parties/index.html?compare=1">영입하면 열리는 파티 →</a>
         <details class="draw-basis"><summary>계산 기준 · ${escape(game.name)}</summary>
           <ul><li>1회 = ${r.currency} ${r.price}개. 캐릭터 ${r.charLimit}회 · ${r.weapon} ${r.weaponLimit * (arc ? 10 : 1)}회 이내에 최고 등급 1개${arc ? ' (아크는 한정 기준)' : ''}.</li>
-            <li>캐릭터 → ${r.weapon} 순서로 끝까지 뽑는 예산입니다. 상단에는 보유한 재화만 적용합니다.</li>
+            <li>확정 예산은 보유 재화와 선택한 교환분 기준입니다.${r.refund ? ' 페이백은 캐릭터 → ' + escape(r.weapon) + ' 순서로 가정합니다.' : ''}</li>
             ${r.notes.map(note => `<li>${escape(note)}</li>`).join('')}
           </ul>
         </details>
@@ -233,4 +295,4 @@ function limitedDrawsPage(options) {
   </div>`;
 }
 
-module.exports = { limitedDrawsPage, gameRule, rewardChoices };
+module.exports = { limitedDrawsPage, gameRule, rewardChoices, drawBackupRules };

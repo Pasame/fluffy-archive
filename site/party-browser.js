@@ -36,6 +36,12 @@ function createPartyBrowser(root, normalizeName, matches, update) {
   const more = get('[data-squad-more]');
   const expand = get('[data-squad-more-people]');
   const tags = [...root.querySelectorAll('[data-squad-type]')];
+  const roles = [...root.querySelectorAll('[data-squad-role]')];
+  const strategy = get('[data-squad-strategy]');
+  const options = strategy ? [...strategy.options] : [];
+  const roleMap = new Map(options.slice(1).map(el => [el.value, el.dataset.roles.split(' ')]));
+  const finder = document.querySelector('.catalog-finder[data-finder-link]');
+  const finderPath = finder?.getAttribute('href');
   const size = Number(root.dataset.squadExplorer);
   const people = new Map([...root.querySelectorAll('[data-squad-person]')].map(el =>
     [el.dataset.squadPerson, { el, names: normalizeName(el.dataset.names) }]));
@@ -70,7 +76,8 @@ function createPartyBrowser(root, normalizeName, matches, update) {
   }
   const step = 8;
   const selected = new Set();
-  let tag = '', expanded = false, limit = step;
+  let tag = '', role = '', expanded = false, limit = step;
+  const inRole = value => !role || roleMap.get(value)?.includes(role);
 
   function render() {
     const query = search.value.trim().split(/\s+/).filter(Boolean).map(normalizeName);
@@ -80,7 +87,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       const variants = group.variants.filter(v => [...selected].every(id => v.members.includes(id)) &&
         query.every(word => matches(v.title, word) || v.members.some(id => matches(people.get(id).names, word))));
       if (variants.length) relevant.add(group.tag);
-      const included = variants.length && (!tag || group.tag === tag);
+      const included = variants.length && inRole(group.tag) && (!tag || group.tag === tag);
       if (included) {
         found += variants.length;
         for (const v of variants) v.members.forEach(id => possible.add(id));
@@ -110,6 +117,16 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       b.setAttribute('aria-pressed', String(tag === b.dataset.squadType));
       b.hidden = tag !== b.dataset.squadType && !relevant.has(b.dataset.squadType);
     }
+    for (const b of roles) {
+      const key = b.dataset.squadRole;
+      b.setAttribute('aria-pressed', String(role === key));
+      b.hidden = role !== key && ![...relevant].some(t => roleMap.get(t)?.includes(key));
+    }
+    if (strategy) {
+      strategy.replaceChildren(...options.filter(option => !option.value || option.value === tag ||
+        inRole(option.value) && relevant.has(option.value)));
+      strategy.value = tag;
+    }
     let available = 0;
     const matching = [...people.values()].some(({ el, names }) => !selected.has(el.dataset.squadPerson) &&
       possible.has(el.dataset.squadPerson) && query.some(word => matches(names, word)));
@@ -122,9 +139,10 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     expand.hidden = available <= 4;
     expand.setAttribute('aria-expanded', String(expanded));
     expand.textContent = expanded ? '접기' : '더 보기';
-    clear.hidden = !tag && !selected.size && !query.length && !expanded && limit === step && !groups.some(g => g.choice);
+    clear.hidden = !role && !tag && !selected.size && !query.length && !expanded && limit === step && !groups.some(g => g.choice);
     const suffix = selected.size ? ' · ' + selected.size + '명 고정' : '';
-    count.textContent = found ? found + '개 파티' + suffix : '일치하는 파티가 없습니다.';
+    count.dataset.groups = String(shown);
+    count.textContent = found ? shown + '묶음 · ' + found + '편성' + suffix : '일치하는 파티가 없습니다.';
     more.hidden = shown <= limit;
     more.textContent = '파티 더 보기';
   }
@@ -148,9 +166,18 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     tag = tag === b.dataset.squadType ? '' : b.dataset.squadType;
     resetWindow();
   });
+  for (const b of roles) b.addEventListener('click', () => {
+    role = role === b.dataset.squadRole ? '' : b.dataset.squadRole;
+    if (!inRole(tag)) tag = '';
+    resetWindow();
+  });
+  strategy?.addEventListener('change', () => {
+    tag = strategy.value;
+    resetWindow();
+  });
   search.addEventListener('input', resetWindow);
   clear.addEventListener('click', () => {
-    search.value = tag = '';
+    search.value = role = tag = '';
     selected.clear();
     groups.forEach(g => { g.choice = ''; });
     resetWindow();
@@ -172,13 +199,25 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     groups.find(g => !g.el.hidden && !previous.has(g))?.el.querySelector('article:not([hidden]) a')?.focus();
   });
 
+  function linkFinder(params) {
+    if (!finder) return;
+    const query = new URLSearchParams();
+    if (params.get('view') === 'party') {
+      if (role) query.set('role', role);
+      if (tag) query.set('strategy', tag);
+      if (selected.size) query.set('with', [...selected].join(','));
+    }
+    finder.href = finderPath + (query.size ? '?' + query : '');
+  }
   return {
     read(params) {
       search.value = (params.get('pq') || '').slice(0, 80);
       const ids = (params.get('with') || '').split(',').filter(id => people.has(id));
       selected.clear();
       ids.slice(0, size).forEach(id => selected.add(id));
-      tag = tags.find(b => b.dataset.squadType === params.get('strategy'))?.dataset.squadType || '';
+      role = roles.find(b => b.dataset.squadRole === params.get('role'))?.dataset.squadRole || '';
+      tag = groups.find(g => g.tag === params.get('strategy') && inRole(g.tag))?.tag || '';
+      linkFinder(params);
       expanded = params.get('picker') === '1';
       const length = Number(params.get('show'));
       limit = Number.isSafeInteger(length) && length >= step ? Math.min(length, groups.length + step) : step;
@@ -188,7 +227,9 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     write(params) {
       if (search.value.trim()) params.set('pq', search.value.trim());
       if (selected.size) params.set('with', [...selected].join(','));
+      if (role) params.set('role', role);
       if (tag) params.set('strategy', tag);
+      linkFinder(params);
       if (expanded) params.set('picker', '1');
       if (limit > step) params.set('show', limit);
       const choices = groups.map(g => g.choice).filter(Boolean);

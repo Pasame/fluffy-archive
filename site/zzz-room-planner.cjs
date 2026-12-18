@@ -1,4 +1,4 @@
-const { bangbooPath, recommendBangboo } = require('./zzz-bangboo.cjs');
+const { bangbooPath, bangbooEntries, recommendBangboo } = require('./zzz-bangboo.cjs');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 
 const modeKeys = { 'shiyu-defense': 'shiyu', 'deadly-assault': 'trial' };
@@ -56,8 +56,11 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
           if (alternative) linked.set(alternative.id, alternative);
         }
       }
+      const boss = bosses.get(room?.bossId);
       return { number, label, id: room?.id ?? '', bossId: room?.bossId ?? '',
-        boss: bosses.get(room?.bossId)?.name || '', href: room ? encounterHref(room.bossId, room.id) : '',
+        boss: boss?.name || '', href: room ? encounterHref(room.bossId, room.id) : '',
+        affinity: room?.affinityVerified ? room.bossAffinity : null,
+        fixed: { weaknesses: boss?.weaknesses, resistances: boss?.resistances },
         teams: [...direct.values(), ...[...linked.values()].filter(team => !direct.has(team.id))] };
     }
     const rooms = [1, 2, 3].map(number => {
@@ -74,9 +77,10 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
       ...(adversity && { despair: packRoom(adversity, 1, '절망 편성', false) }) }];
   });
 
-  return { rotations, people: Object.fromEntries([...usedPeople].map(id => {
-    const { name, portrait } = people.get(id);
-    return [id, { name, portrait: portrait ? prefix + portrait : '', href: prefix + agentProfilePath(id) }];
+  const bangboos = bangbooEntries.map(({ id, name, image }) => ({ id, name, image: prefix + image }));
+  return { rotations, bangboos, prefix, people: Object.fromEntries([...usedPeople].map(id => {
+    const { name, portrait, baseElement, element } = people.get(id);
+    return [id, { name, element: baseElement || element, portrait: portrait ? prefix + portrait : '', href: prefix + agentProfilePath(id) }];
   })) };
 }
 
@@ -95,19 +99,24 @@ function renderRoomPlanner(options) {
       <div class="zzz-preference">
         <label><input type="checkbox" data-prefer-owned> 보유 우선</label>
         <a href="${options.prefix || ''}tools/zzz-parties/index.html">보유 캐릭터 선택 →</a>
-        <details><summary>보유 방부 <span data-boo-count></span></summary>
+        <small data-zzz-room-storage></small>
+        <details><summary><span data-boo-count>내 방부</span></summary>
+          <label><input type="checkbox" data-all-boos> 전체 방부</label>
           <div data-room-boos></div>
         </details>
       </div>
       <div class="zzz-room-planner__round" id="zzz-room-planner-round">
         <p class="zzz-room-planner__period" data-zzz-room-period></p>
+        <button type="button" data-zzz-room-current hidden>현재 회차로 돌아가기</button>
         <h3 class="zzz-room-planner__group-title" data-zzz-room-trial-title hidden>시련</h3>
         <p id="zzz-room-planner-status" class="zzz-room-planner__status" data-zzz-room-status role="status" aria-atomic="true"></p>
         <div class="zzz-room-planner__rooms" id="zzz-room-planner-rooms" data-zzz-room-rooms></div>
+        <div data-zzz-room-materials hidden></div>
         <section class="zzz-room-planner__despair" aria-labelledby="zzz-room-planner-despair-title" data-zzz-room-despair hidden>
           <h3 class="zzz-room-planner__group-title" id="zzz-room-planner-despair-title">절망</h3>
           <p class="zzz-room-planner__hint">시련 9★ 달성 시 개방 · 시련의 에이전트·방부 재사용 가능</p>
           <div data-zzz-room-despair-content></div>
+          <div data-zzz-despair-materials hidden></div>
         </section>
         <details class="article-sources" data-zzz-room-sources hidden><summary>선택 편성 출처</summary><ul></ul></details>
       </div>

@@ -1,4 +1,5 @@
 const { coneDisplay } = require('./cone-labels.cjs');
+const { cones } = require('./cone-labels.json');
 const categories = { cone: '광추', cavern: '동굴 유물', planar: '차원 장신구' };
 const aliases = {
   'cone-21018': ['댄댄댄', 'DDD'],
@@ -20,6 +21,10 @@ function equipmentIndex({ profiles, assets, docs, prefix }) {
       const image = kind === 'cone' ? asset?.path : asset?.pieces?.[kind === 'cavern' ? 'head' : 'sphere'];
       if (!asset?.name || !image) throw new Error(`Missing equipment asset: ${id}`);
       item = { id, kind, name: asset.name, image: prefix + image, aliases: aliases[id], matches: new Map() };
+      if (kind === 'cone' && cones[assetId]?.owner) {
+        item.owner = cones[assetId].owner;
+        item.detail = item.owner + ' 광추';
+      }
       byId.set(id, item);
     }
     if (!item.matches.has(profile.id)) item.matches.set(profile.id, []);
@@ -73,7 +78,7 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
   const options = data.items.map(item => `
     <li><button type="button" data-equipment-item="${escape(item.id)}" aria-pressed="false">
       <img src="${escape(item.image)}" width="44" height="44" alt="" loading="lazy">
-      <span>${escape(item.name)}<small>${escape([categories[item.kind], item.detail].filter(Boolean).join(' · '))}</small></span>
+      <span>${escape(item.name)}<small>${escape([categories[item.kind], item.detail].filter(Boolean).join(' · '))}</small>${item.owner ? '<small class="owner-tag" hidden>전용</small>' : ''}${item.matches.length ? '' : '<small class="effect-tag">효과만 확인</small>'}</span>
     </button></li>`).join('');
 
   return `<div class="equipment-page" data-equipment-tool>
@@ -86,11 +91,12 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
       <section class="equipment-picker" aria-labelledby="equipment-picker-title">
         <h2 id="equipment-picker-title">장비 선택</h2>
         <form class="search-box" role="search" data-equipment-search>
-          <label class="sr-only" for="equipment-query">장비 이름 또는 별칭</label>
-          <input type="search" id="equipment-query" name="q" data-equipment-query placeholder="장비 이름 또는 별칭" maxlength="80" autocomplete="off">
+          <label class="sr-only" for="equipment-query">장비 이름, 별칭, 전용 캐릭터</label>
+          <input type="search" id="equipment-query" name="q" data-equipment-query placeholder="장비명 · 별칭 · 주인" maxlength="80" autocomplete="off">
           <button type="submit">검색</button>
         </form>
         <div class="filter-chips" role="group" aria-label="장비 분류">${filterButtons}</div>
+        ${data.items.some(item => !item.matches.length) ? '<label class="gear-recommended"><input type="checkbox" data-equipment-recommended> 추천이 있는 장비만</label>' : ''}
         <div class="equipment-picker-meta">
           <p role="status" data-equipment-count>장비 ${data.items.length}개</p>
           <button type="button" data-equipment-reset hidden>조건 지우기</button>

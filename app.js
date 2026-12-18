@@ -1,7 +1,11 @@
 (function () {
   'use strict';
   if (location.protocol === 'file:' || location.protocol === 'about:') {
-    document.querySelector('.archive-back').href = 'https://pasame.github.io/fluffy-archive/';
+    const backLink = document.querySelector('.archive-back');
+    if (!backLink.hasAttribute('data-internal-return')) {
+      backLink.href = 'https://pasame.github.io/fluffy-archive/';
+      backLink.textContent = 'Fluffy Archive 온라인 홈 ↗';
+    }
   }
   const themeToggle = document.querySelector('[data-theme-toggle]');
   if (themeToggle && !document.documentElement.hasAttribute('data-canvas-host')) {

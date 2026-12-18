@@ -304,6 +304,7 @@ function encounterView({ rotation, encounter, available }, teamCard, teams, icon
     ${hasBoss ? `<h3>${escape(mode)} · ${escape(encounter.label)}</h3>` : ''}
     <p class="zzz-encounter-period">${escape(rotation.version)} · ${escape(rotation.label)}${period ? ' · ' + period : ''}</p>
     ${actualAffinity || ''}${stageAffinity}
+    ${iconOptions.ownedTeamLink || ''}
     ${details ? `<details class="zzz-encounter-effects">
       <summary>회차 조건·효과</summary>
       ${encounter.modifier ? `<p>${escape(encounter.modifier)}</p>` : ''}

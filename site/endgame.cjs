@@ -38,7 +38,10 @@ function zenlessCycles(mode, { recommendations, zzzAssets, events }) {
         name: mode.id === 'shiyu' ? '시유 · ' + e.room : e.difficulty === '절망' ? '절망' : '강습 · ' + e.position,
         boss: boss.name, href: bossEncounterPath(boss.id, e.id),
         image: catalogAssetPath(zzzAssets, 'bosses', boss.id) || boss.image,
-        weaknesses: e.bossAffinity?.weaknesses, resists: e.bossAffinity?.resistances,
+        // A stage recommendation and a codex default are not evidence of a
+        // rotation modifier. Historical records can have unverified values.
+        weaknesses: e.affinityVerified ? e.bossAffinity?.weaknesses : null,
+        resists: e.affinityVerified ? e.bossAffinity?.resistances : null,
         tip: e.score || e.modifier || e.effects?.[0]?.description || record?.reason || '',
         party: members?.map(m => m.agentId),
       };
@@ -64,8 +67,10 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
     : zzz ? catalogAssetPath(zzzAssets, 'elements', name)
       : catalog?.roster.find(p => p.classification.element?.label === name)?.classification.element.icon;
   const image = (file, size) => file ? `<img src="${prefix}${esc(file)}" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">` : '';
-  const affinities = (title, names) => !names?.length ? '' : `<span class="eg-elements">${title}${names.map(name =>
-    `<span>${image(icon(name), 20)}${esc(name)}</span>`).join('')}</span>`;
+  const affinities = (title, names) => !names?.length
+    ? zzz ? `<span class="eg-elements">${title} <span>${names ? '없음' : '미확인'}</span></span>` : ''
+    : `<span class="eg-elements">${title}${names.map(name =>
+      `<span>${image(icon(name), 20)}${esc(name)}</span>`).join('')}</span>`;
 
   function portraits(ids, label) {
     if (!ids?.length || !ids.every(id => people.has(id))) return '';
@@ -85,7 +90,7 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
     const title = `${image(picture, 58)}<span><small>${esc(room.name)}</small>${esc(room.boss)}</span>`;
     return `<article class="eg-room">
       <h4>${room.href ? `<a href="${prefix}${esc(room.href)}">${title}<span aria-hidden="true">↗</span></a>` : title}</h4>
-      ${room.weaknesses?.length || room.resists?.length ? `<div class="eg-affinity">${affinities('약점', room.weaknesses)}${affinities('저항', room.resists)}</div>` : ''}
+      ${zzz || room.weaknesses?.length || room.resists?.length ? `<div class="eg-affinity">${affinities('약점', room.weaknesses)}${affinities('저항', room.resists)}</div>` : ''}
       ${room.tip ? `<p>${esc(room.tip)}</p>` : ''}
       ${portraits(room.party, '편성 예시')}
     </article>`;
@@ -96,8 +101,8 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
     if (!rec || !(stamp(rec.start) < stamp(rec.end))) throw new Error('Missing endgame calendar record ' + c.event);
     const rewards = (rec.rewards || []).filter(item => item.quantity > 0);
     const title = rec.title.replace(/^.*?[•·]\s*/, '').replace(/^궤도 너머\s*/, '').replace(/ 특별 노선$/, '');
-    return `<details class="eg-round" data-event="${esc(rec.id)}" data-start="${stamp(rec.start)}" data-end="${stamp(rec.end)}"${rec.endEstimated ? ' data-estimated' : ''}${rec.endDisplay?.includes('시각 미공개') ? ' data-imprecise' : ''}>
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> ${esc(title)}</span>
+    return `<details class="eg-round" data-event="${esc(rec.id)}" data-start="${stamp(rec.start)}" data-end="${stamp(rec.end)}"${rec.endEstimated || rec.startEstimated ? ' data-estimated' : ''}${rec.endDisplay?.includes('시각 미공개') ? ' data-imprecise' : ''}${zzz && c.rooms.length ? ' data-eg-battles' : ''}>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> ${esc(title)}<small data-eg-remaining hidden></small></span>
         <span class="eg-period">${esc(period(rec))}</span>
         ${rewards.length ? `<span class="eg-rewards">${rewards.map(r => `<span>${image(r.image, 22)}${esc(r.name)} ×${r.quantity.toLocaleString('ko-KR')}</span>`).join('')}</span>` : ''}</summary>
       <div class="eg-round-body">
@@ -126,9 +131,9 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
 
   function panel(m) {
     const cycles = zzz ? zenlessCycles(m, { recommendations, zzzAssets, events }) : m.cycles;
+    const rooms = zzz && cycles.some(c => c.rooms.length)
+      ? prefix + 'games/zzz/bosses/index.html?mode=' + (m.id === 'shiyu' ? 'shiyu' : 'trial') + '#zzz-room-planner' : '';
     const link = hsr ? ['tools/hsr-teams/index.html','2·3파티 편성']
-      : zzz && cycles.some(c => c.rooms.length)
-        ? ['games/zzz/bosses/index.html?mode=' + (m.id === 'shiyu' ? 'shiyu' : 'trial') + '#zzz-room-planner', '3파티 편성']
         : zzz ? ['games/zzz/bosses/index.html', '보스 도감']
           : catalog?.teams.length ? [`games/${game.id}/index.html?view=party`,'파티 보기']
             : [`games/${game.id}/index.html`, catalog ? '캐릭터 보기' : '자료실'];
@@ -136,7 +141,8 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
       <div class="eg-lead">
         <h2 id="eg-${m.id}">${esc(m.title)}</h2>
         ${m.preview ? '<small>출시 전 공개 정보</small>' : ''}
-        <a class="eg-action" href="${prefix}${link[0]}">${link[1]} ↗</a>
+        ${zzz ? '<small data-eg-availability hidden>현재 회차 미등록</small>' : ''}
+        <a class="eg-action" href="${prefix}${link[0]}"${rooms ? ` data-eg-rooms="${rooms}"` : ''}>${link[1]} ↗</a>
         <p>${esc(m.goal)}</p>
       </div>
       <div class="eg-actions">
@@ -145,7 +151,9 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
           <ul>${m.how.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
       </div>
       ${finder ? plannerPanel(m.id, prefix, game.id) : ''}
-      ${cycles.length ? `<div class="eg-rounds">${cycles.map(cycle).join('')}</div>` : ''}
+      ${cycles.length ? `<div class="eg-rounds">${cycles.map(cycle).join('')}
+        <details class="eg-archive" data-eg-history hidden><summary>지난 회차 <span></span></summary></details>
+      </div>` : ''}
     </section>`;
   }
   const list = modes[game.id];
@@ -154,6 +162,10 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
     <div class="eg-heading">${image(game.image, 45)}<h1>엔드 콘텐츠</h1><span>${esc(game.name)}</span></div>
     ${list.length > 1 ? `<nav class="eg-menu" aria-label="콘텐츠 선택">${list.map(m =>
       `<a href="#${m.id}" data-eg-tab="${m.id}" aria-controls="${m.id}">${esc(m.short)}</a>`).join('')}</nav>` : ''}
+    ${hsr && finder ? `<details class="eg-compare" data-eg-compare hidden>
+      <summary>네 모드 동료 비교</summary>
+      <div data-eg-comparison></div>
+    </details>` : ''}
     ${list.map(panel).join('')}
     ${finder ? plannerIndex(game.id, finder, list, calendar, profiles, prefix) : ''}
   </div>`;

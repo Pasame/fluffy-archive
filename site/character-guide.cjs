@@ -24,9 +24,10 @@ function partyFinderLink(prefix, game, member) {
 
 function profileHeading({ owner, prefix, name, portrait, classification, status = '', facts = '', role, extraClass = '', roleClass = '', preview = false }, escape) {
   const tag = preview ? 'div' : 'header';
+  const favorite = `<button type="button" hidden data-favorite-guide aria-label="${escape(name)} 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small>`;
   return `<${tag} class="profile-header${extraClass ? ` ${extraClass}` : ''}">${portrait}
     <div class="profile-heading-copy">
-      ${owner ? `<p class="eyebrow profile-owner"><a class="text-link" data-material-link href="${prefix}tools/materials/index.html?game=${owner.game}&amp;member=${encodeURIComponent(owner.id)}">육성 재료 →</a><button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>` : '<p class="eyebrow">캐릭터 육성</p>'}
+      <p class="eyebrow profile-owner">${owner ? `<a class="text-link" data-material-link href="${prefix}tools/materials/index.html?game=${owner.game}&amp;member=${encodeURIComponent(owner.id)}">육성 재료 →</a><button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small>` : '<span>캐릭터 육성</span>'}${favorite}</p>
       <h1>${escape(name)}</h1>
       ${classification}
       ${status}
@@ -37,7 +38,9 @@ function profileHeading({ owner, prefix, name, portrait, classification, status 
 }
 
 function profileNavigation(sections, extraClass = '', escape = String) {
-  const compact = { '추천 무기': '무기', '추천 성유물': '성유물', '추천 에코': '에코', '추천 아크': '아크', '카트리지와 드라이브 모듈': '카트리지',
+  const compact = { '추천 동기': '동기', '추천 장비': '장비', '기본 운영': '운용', '수법과 운용': '운용',
+    '특성 우선순위': '운용', '스킬 우선순위': '운용', '추천 편성': '편성', '추천 파티': '편성',
+    '운명의 자리': '운명의 자리', '공명 체인': '공명 체인', '각성 효과': '각성', '추천 무기': '무기', '추천 성유물': '성유물', '추천 에코': '에코', '추천 아크': '아크', '카트리지와 드라이브 모듈': '카트리지',
     '추천 광추': '광추', '추천 유물': '유물', '목표 스탯(이잘키)': '목표 스탯',
     '성혼과 추천 돌파': '성혼', '추천 W-엔진': 'W-엔진', '추천 드라이브 디스크': '디스크', '형상 시네마': '형상' };
   return `<nav class="profile-nav${extraClass ? ` ${extraClass}` : ''}" aria-label="육성 상세 바로가기">${Object.values(sections).map(({ id, label }) =>
@@ -73,6 +76,9 @@ const tierLabels = { recommended: '권장', final: '종결' };
 
 function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, registered = false, extraClass = '' }, escape) {
   const notes = [];
+  const format = value => String(value)
+    .replace(/(?<![\d.,])\d{4,}(?![\d,])/g, digits => Number(digits).toLocaleString('ko-KR'))
+    .replace(/(\d%?)\s*[~～∼]\s*(?=\d)/g, '$1 ~ ');
   const annotate = (value, text, label) => {
     if (!text) return escape(value);
     const number = notes.length + 1;
@@ -95,9 +101,11 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
     const common = key === 'final' && finalCondition || (bases.size === 1 ? [...bases][0] : '');
     const shared = populated.length > 1 && populated.every(row => annotation(row, key) === annotation(populated[0], key))
       ? annotation(populated[0], key) : '';
-    return { key, title, common, shared };
+    return { key, title, common, shared, present: populated.length > 0 };
   });
   const triggerOnly = rows.every(row => row.breakpoint && !columns.some(({ key }) => row[key] && row[key] !== '—'));
+  const present = columns.filter(column => column.present);
+  const coverage = !triggerOnly && present.length === 1 ? `<p class="stat-coverage">${present[0].title}만 확인 · — 미확인</p>` : '';
   const headings = triggerOnly ? '<th scope="col" colspan="2">발동 조건</th>' : columns.map(({ title, common, shared }) => {
     const long = common.length > 18;
     const note = combine(long && common, shared);
@@ -112,7 +120,8 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
     const hasTarget = columns.some(({ key }) => row[key] && row[key] !== '—');
     // A trigger or rotation threshold is not a recommendation, even if it is the only published number.
     const tip = point && hasTarget ? combine(`${point.value} 기준`, point.note) : '';
-    const heading = `<th scope="row" data-stat-name="${escape(name)}" id="${id}-${row.label ? 'label' : 'name'}">${annotate(name, combine(condition, tip), name)}</th>`;
+    const trigger = point ? ` data-stat-trigger="${escape(combine(point.value, point.note))}"` : '';
+    const heading = `<th scope="row" data-stat-name="${escape(name)}" id="${id}-${row.label ? 'label' : 'name'}"${trigger}>${annotate(name, combine(condition, tip), name)}</th>`;
     const cells = !hasTarget && point
       ? `<td colspan="2" class="stat-trigger">${annotate(point.value, point.note, name)}${context(upcoming ? '출시 전 자체 계산' : '발동 조건', 'calculated-stat')}</td>`
       : columns.map(({ key, title, common, shared }) => {
@@ -121,11 +130,11 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
         const calculation = row.calculated?.includes(key) ? (upcoming ? '출시 전 자체 계산' : '자체 계산') : '';
         const extra = basis(row, key);
         const detail = combine(!shared && annotations[key], extra !== common && extra);
-        return `<td id="${id}-${key}" data-stat-value="${escape(value)}" data-tier="${title}">${annotate(value, detail, `${name} · ${title}`)}${context(row.inlineConditions?.[key])}${context(calculation, 'calculated-stat')}</td>`;
+        return `<td id="${id}-${key}" data-stat-value="${escape(value)}" data-tier="${title}">${annotate(format(value), detail, `${name} · ${title}`)}${context(row.inlineConditions?.[key])}${context(calculation, 'calculated-stat')}</td>`;
       }).join('');
     return `<tr id="${id}">${heading}${cells}</tr>`;
   }).join('');
-  return `<table class="stat-tier-table${extraClass ? ' ' + extraClass : ''}">
+  return `${coverage}<table class="stat-tier-table${extraClass ? ' ' + extraClass : ''}">
     <caption class="sr-only">${escape(caption)} ${triggerOnly ? '발동 조건' : '권장·종결 비교'}</caption>
     <thead><tr><th scope="col">스탯</th>${headings}</tr></thead>
     <tbody>${contents}</tbody>

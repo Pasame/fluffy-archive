@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,7 +294,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=b9f9a1bb89d4"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=f780aad0ce71"><style>
 .endgame { max-width: 1060px; margin: 0 auto; padding-block: 18px 42px; word-break: keep-all; overflow-wrap: anywhere; }
 .endgame [hidden] { display: none; }
 /* Keep native hash navigation usable while the deferred script loads. */
@@ -370,7 +389,8 @@
 }
 </style>
 
-    <script src="../../../site/app.js?v=73b9c5a014f8" defer></script>
+    <script src="../../../site/app.js?v=bd68afb55e93" defer></script>
+<link rel="stylesheet" href="../../../site/endgame-upgrades.css?v=6db442e569cb">
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -396,11 +416,13 @@
     <a class="back-link" href="../index.html" data-catalog-return>← 젠레스 존 제로</a>
     <div class="eg-heading"><img src="../../../site/assets/games/zzz.jpg" width="45" height="45" alt="" loading="lazy" decoding="async"><h1>엔드 콘텐츠</h1><span>젠레스 존 제로</span></div>
     <nav class="eg-menu" aria-label="콘텐츠 선택"><a href="#shiyu" data-eg-tab="shiyu" aria-controls="shiyu">시유</a><a href="#assault" data-eg-tab="assault" aria-controls="assault">강습</a></nav>
+
     <section class="eg-panel" data-mode="shiyu" id="shiyu" aria-labelledby="eg-shiyu">
       <div class="eg-lead">
         <h2 id="eg-shiyu">시유 방어전</h2>
 
-        <a class="eg-action" href="../../../games/zzz/bosses/index.html?mode=shiyu#zzz-room-planner">3파티 편성 ↗</a>
+        <small data-eg-availability hidden>현재 회차 미등록</small>
+        <a class="eg-action" href="../../../games/zzz/bosses/index.html" data-eg-rooms="../../../games/zzz/bosses/index.html?mode=shiyu#zzz-room-planner">보스 도감 ↗</a>
         <p>격변 구간 · 마지막 세 전투에 각각 다른 파티</p>
       </div>
       <div class="eg-actions">
@@ -409,8 +431,8 @@
           <ul><li>1~4지점은 전반·후반, 마지막 지점은 세 방으로 나뉩니다.</li><li>중복 에이전트와 디스크를 먼저 확인하세요. 적 약점과 이번 효과를 맞추고 시간을 단축하세요.</li></ul></details>
       </div>
 
-      <div class="eg-rounds"><details class="eg-round" data-event="zzz-33-shiyu-defense-20261127" data-start="1795723200000" data-end="1796932800000">
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 격변 구간 제3기</span>
+      <div class="eg-rounds"><details class="eg-round" data-event="zzz-33-shiyu-defense-20261127" data-start="1795723200000" data-end="1796932800000" data-eg-battles>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 격변 구간 제3기<small data-eg-remaining hidden></small></span>
         <span class="eg-period">11/27 05:00 → 12/11 04:59</span>
         <span class="eg-rewards"><span><img src="../../../site/assets/calendar/zzz-polychrome.png" width="22" height="22" alt="" loading="lazy" decoding="async">폴리크롬 ×780</span></span></summary>
       <div class="eg-round-body">
@@ -433,8 +455,8 @@
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1501/index.html" title="아리아"><img src="../../../site/assets/zzz/agents/1501.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>아리아</span></a><a href="../../../games/zzz/agents/1511/index.html" title="남궁우"><img src="../../../site/assets/zzz/agents/1511.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>남궁우</span></a><a href="../../../games/zzz/agents/1491/index.html" title="수나"><img src="../../../site/assets/zzz/agents/1491.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>수나</span></a></div></div>
     </article></div>
       </div>
-    </details><details class="eg-round" data-event="zzz-34-shiyu-defense-20261211" data-start="1796932800000" data-end="1798142400000">
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 격변 구간 제1기</span>
+    </details><details class="eg-round" data-event="zzz-34-shiyu-defense-20261211" data-start="1796932800000" data-end="1798142400000" data-eg-battles>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 격변 구간 제1기<small data-eg-remaining hidden></small></span>
         <span class="eg-period">12/11 05:00 → 12/25 04:59</span>
         <span class="eg-rewards"><span><img src="../../../site/assets/calendar/zzz-polychrome.png" width="22" height="22" alt="" loading="lazy" decoding="async">폴리크롬 ×780</span></span></summary>
       <div class="eg-round-body">
@@ -457,12 +479,15 @@
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1631/index.html" title="세베리안 로웰"><img src="../../../site/assets/zzz/agents/1631.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>세베리안 로웰</span></a><a href="../../../games/zzz/agents/1621/index.html" title="록시·이프리타·프라이스"><img src="../../../site/assets/zzz/agents/1621.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>록시·이프리타·프라이스</span></a><a href="../../../games/zzz/agents/1491/index.html" title="수나"><img src="../../../site/assets/zzz/agents/1491.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>수나</span></a></div></div>
     </article></div>
       </div>
-    </details></div>
+    </details>
+        <details class="eg-archive" data-eg-history hidden><summary>지난 회차 <span></span></summary></details>
+      </div>
     </section><section class="eg-panel" data-mode="assault" id="assault" aria-labelledby="eg-assault">
       <div class="eg-lead">
         <h2 id="eg-assault">위험한 강습전</h2>
 
-        <a class="eg-action" href="../../../games/zzz/bosses/index.html?mode=trial#zzz-room-planner">3파티 편성 ↗</a>
+        <small data-eg-availability hidden>현재 회차 미등록</small>
+        <a class="eg-action" href="../../../games/zzz/bosses/index.html" data-eg-rooms="../../../games/zzz/bosses/index.html?mode=trial#zzz-room-planner">보스 도감 ↗</a>
         <p>시련 합계 6별로 폴리크롬 보상 획득</p>
       </div>
       <div class="eg-actions">
@@ -471,8 +496,8 @@
           <ul><li>시련은 3분 안에 방마다 6,000 / 14,000 / 20,000점을 달성하면 1 / 2 / 3별입니다.</li><li>절망은 별도 전투입니다. 10,000 / 20,000 / 30,000점 기준으로 평가합니다.</li></ul></details>
       </div>
 
-      <div class="eg-rounds"><details class="eg-round" data-event="zzz-33-deadly-assault-20261120" data-start="1795118400000" data-end="1796155200000">
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 3.3 제3기</span>
+      <div class="eg-rounds"><details class="eg-round" data-event="zzz-33-deadly-assault-20261120" data-start="1795118400000" data-end="1796155200000" data-eg-battles>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 3.3 제3기<small data-eg-remaining hidden></small></span>
         <span class="eg-period">11/20 05:00 → 12/2 04:59</span>
         <span class="eg-rewards"><span><img src="../../../site/assets/calendar/zzz-polychrome.png" width="22" height="22" alt="" loading="lazy" decoding="async">폴리크롬 ×300</span></span></summary>
       <div class="eg-round-body">
@@ -480,28 +505,28 @@
 
         <div class="eg-rooms"><article class="eg-room">
       <h4><a href="../../../games/zzz/bosses/infernal-revenant/index.html#da-20261120-trial-1"><img src="../../../site/assets/zzz/bosses/30052.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>강습 · 1</small>연옥을 누비는 자</span><span aria-hidden="true">↗</span></a></h4>
-      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/zzz/elements/202.webp" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/zzz/elements/204.webp" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span></span><span class="eg-elements">저항<span><img src="../../../site/assets/zzz/elements/200.webp" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span></span></div>
+      <div class="eg-affinity"><span class="eg-elements">약점 <span>미확인</span></span><span class="eg-elements">저항 <span>미확인</span></span></div>
       <p>완벽 대응 2,000점, 부싯돌 하나당 1,000점. 조작 점수 상한 5,000점.</p>
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1631/index.html" title="세베리안 로웰"><img src="../../../site/assets/zzz/agents/1631.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>세베리안 로웰</span></a><a href="../../../games/zzz/agents/1621/index.html" title="록시·이프리타·프라이스"><img src="../../../site/assets/zzz/agents/1621.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>록시·이프리타·프라이스</span></a><a href="../../../games/zzz/agents/1491/index.html" title="수나"><img src="../../../site/assets/zzz/agents/1491.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>수나</span></a></div></div>
     </article><article class="eg-room">
       <h4><a href="../../../games/zzz/bosses/kusarikku/index.html#da-20261120-trial-2"><img src="../../../site/assets/zzz/bosses/40010.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>강습 · 2</small>쿠사리쿠</span><span aria-hidden="true">↗</span></a></h4>
-      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/zzz/elements/201.webp" width="20" height="20" alt="" loading="lazy" decoding="async">불</span><span><img src="../../../site/assets/zzz/elements/203.webp" width="20" height="20" alt="" loading="lazy" decoding="async">전기</span></span><span class="eg-elements">저항<span><img src="../../../site/assets/zzz/elements/202.webp" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span></span></div>
+      <div class="eg-affinity"><span class="eg-elements">약점 <span>미확인</span></span><span class="eg-elements">저항 <span>미확인</span></span></div>
       <p>장벽 중 균열 기습 패링 지원으로 부위 파괴 시 1,000점, 균열 기습 패링 지원 성공 시 700점, 완벽 대응 2,000점. 조작 점수 상한 5,000점.</p>
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1611/index.html" title="클라렛·플린트"><img src="../../../site/assets/zzz/agents/1611.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>클라렛·플린트</span></a><a href="../../../games/zzz/agents/1621/index.html" title="록시·이프리타·프라이스"><img src="../../../site/assets/zzz/agents/1621.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>록시·이프리타·프라이스</span></a><a href="../../../games/zzz/agents/1211/index.html" title="알렉산드리나 세바스티안"><img src="../../../site/assets/zzz/agents/1211.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>알렉산드리나 세바스티안</span></a></div></div>
     </article><article class="eg-room">
       <h4><a href="../../../games/zzz/bosses/scorched-phaethon/index.html#da-20261120-trial-3"><img src="../../../site/assets/zzz/bosses/40005.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>강습 · 3</small>태양의 잔불·파에톤</span><span aria-hidden="true">↗</span></a></h4>
-      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/zzz/elements/202.webp" width="20" height="20" alt="" loading="lazy" decoding="async">얼음</span><span><img src="../../../site/assets/zzz/elements/204.webp" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span></span><span class="eg-elements">저항<span><img src="../../../site/assets/zzz/elements/200.webp" width="20" height="20" alt="" loading="lazy" decoding="async">물리</span></span></div>
+      <div class="eg-affinity"><span class="eg-elements">약점 <span>미확인</span></span><span class="eg-elements">저항 <span>미확인</span></span></div>
       <p>풍염 중 부위 파괴 1,250점, 공중 공격 중 격추 1,500점, 완벽 대응 2,000점. 조작 점수 상한 5,000점.</p>
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1641/index.html" title="피닉스 레파엘라"><img src="../../../site/assets/zzz/agents/1641.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>피닉스 레파엘라</span></a><a href="../../../games/zzz/agents/1561/index.html" title="벨리나·에어기드"><img src="../../../site/assets/zzz/agents/1561.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>벨리나·에어기드</span></a><a href="../../../games/zzz/agents/1581/index.html" title="레미엘 댄"><img src="../../../site/assets/zzz/agents/1581.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>레미엘 댄</span></a></div></div>
     </article><article class="eg-room">
       <h4><a href="../../../games/zzz/bosses/integrated-girtablullu/index.html#da-20261120-despair-1"><img src="../../../site/assets/zzz/bosses/40009.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>절망</small>융합·기르타블리르</span><span aria-hidden="true">↗</span></a></h4>
-      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/zzz/elements/201.webp" width="20" height="20" alt="" loading="lazy" decoding="async">불</span><span><img src="../../../site/assets/zzz/elements/204.webp" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span></span></div>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/zzz/elements/201.webp" width="20" height="20" alt="" loading="lazy" decoding="async">불</span><span><img src="../../../site/assets/zzz/elements/204.webp" width="20" height="20" alt="" loading="lazy" decoding="async">바람</span></span><span class="eg-elements">저항 <span>없음</span></span></div>
       <p>권속을 패링해 활성 전환 시 500점, 보스 콤보 패링 시 1,000점(최대 3회), 첫 침식 장벽을 25초 안에 파괴하면 1,500점. 조작 점수 상한 5,000점.</p>
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1641/index.html" title="피닉스 레파엘라"><img src="../../../site/assets/zzz/agents/1641.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>피닉스 레파엘라</span></a><a href="../../../games/zzz/agents/1561/index.html" title="벨리나·에어기드"><img src="../../../site/assets/zzz/agents/1561.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>벨리나·에어기드</span></a><a href="../../../games/zzz/agents/1581/index.html" title="레미엘 댄"><img src="../../../site/assets/zzz/agents/1581.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>레미엘 댄</span></a></div></div>
     </article></div>
       </div>
-    </details><details class="eg-round" data-event="zzz-34-deadly-assault-20261202" data-start="1796155200000" data-end="1797537600000">
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 3.4 제1기</span>
+    </details><details class="eg-round" data-event="zzz-34-deadly-assault-20261202" data-start="1796155200000" data-end="1797537600000" data-eg-battles>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 3.4 제1기<small data-eg-remaining hidden></small></span>
         <span class="eg-period">12/2 05:00 → 12/18 04:59</span>
         <span class="eg-rewards"><span><img src="../../../site/assets/calendar/zzz-polychrome.png" width="22" height="22" alt="" loading="lazy" decoding="async">폴리크롬 ×300</span></span></summary>
       <div class="eg-round-body">
@@ -524,16 +549,18 @@
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1601/index.html" title="태양을 가져온 자"><img src="../../../site/assets/zzz/agents/1601.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>태양을 가져온 자</span></a><a href="../../../games/zzz/agents/1101/index.html" title="콜레다 벨로보그"><img src="../../../site/assets/zzz/agents/1101.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>콜레다 벨로보그</span></a><a href="../../../games/zzz/agents/1661/index.html" title="로빈"><img src="../../../site/assets/zzz/agents/1661.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>로빈</span></a></div></div>
     </article><article class="eg-room">
       <h4><a href="../../../games/zzz/bosses/integrated-kusarikku/index.html#da-20261202-despair-1"><img src="../../../site/assets/zzz/bosses/40018.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>절망</small>융합·쿠사리쿠</span><span aria-hidden="true">↗</span></a></h4>
-      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/zzz/elements/201.webp" width="20" height="20" alt="" loading="lazy" decoding="async">불</span></span></div>
+      <div class="eg-affinity"><span class="eg-elements">약점<span><img src="../../../site/assets/zzz/elements/201.webp" width="20" height="20" alt="" loading="lazy" decoding="async">불</span></span><span class="eg-elements">저항 <span>없음</span></span></div>
       <p>균열 기습 패링 성공 700점, 패링 후 부위 파괴 1,000점, 봉쇄 스킬 완전 반격 2,000점. 최대 5,000점.</p>
       <div class="eg-party"><div>편성 예시</div><div class="eg-members"><a href="../../../games/zzz/agents/1601/index.html" title="태양을 가져온 자"><img src="../../../site/assets/zzz/agents/1601.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>태양을 가져온 자</span></a><a href="../../../games/zzz/agents/1621/index.html" title="록시·이프리타·프라이스"><img src="../../../site/assets/zzz/agents/1621.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>록시·이프리타·프라이스</span></a><a href="../../../games/zzz/agents/1661/index.html" title="로빈"><img src="../../../site/assets/zzz/agents/1661.webp" width="38" height="38" alt="" loading="lazy" decoding="async"><span>로빈</span></a></div></div>
     </article></div>
       </div>
-    </details></div>
+    </details>
+        <details class="eg-archive" data-eg-history hidden><summary>지난 회차 <span></span></summary></details>
+      </div>
     </section>
 
   </div>
-<script src="../../../site/endgame.js?v=24251583b8da" defer></script></main>
+<script src="../../../site/endgame.js?v=4a950a5628a8" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

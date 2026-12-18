@@ -173,14 +173,13 @@ function bossAtlasPage(options) {
         encounter.recommendedAttributes.map(escape).join(' · ') + '</span>' : '') + '</a></li>').join('') +
     '</ul></details>' : '';
   const strips = '<section hidden class="zzz-atlas-current" aria-labelledby="zzz-current-title" data-zzz-current-section>' +
-    '<h2 id="zzz-current-title">현재 시유·강습 보스</h2>' +
+    '<h2 id="zzz-current-title">현재 시유·강습 보스 <small data-zzz-appearances-count></small></h2>' +
     '<ul class="zzz-atlas-strip" id="zzz-atlas-strip" role="list" data-zzz-current-strip>' +
-    currentSlots.map(slot => '<li class="zzz-atlas-slot zzz-atlas-slot--' + slot.kind + '" data-zzz-current-slot="' + slot.id + '">' +
-      '<div class="zzz-atlas-slot-empty" data-zzz-current-slot-empty>' + slotBadge(slot) +
-      '<span class="zzz-atlas-slot-dash" aria-hidden="true">—</span><span class="sr-only">표시할 보스 없음</span></div>' +
+    currentSlots.map(slot => '<li hidden class="zzz-atlas-slot zzz-atlas-slot--' + slot.kind + '" data-zzz-current-slot="' + slot.id + '">' +
       appearances.filter(item => item.slot === slot.id && byId.has(item.bossId))
         .sort((a, b) => b.start - a.start || b.end - a.end || a.encounterId.localeCompare(b.encounterId))
-        .map(item => tile(byId.get(item.bossId), { item })).join('') + '</li>').join('') + '</ul></section>';
+        .map(item => tile(byId.get(item.bossId), { item })).join('') + '</li>').join('') + '</ul></section>' +
+    '<p class="zzz-no-rotation" data-zzz-missing-modes hidden></p>';
 
   function archiveGroup(rows, unknown) {
     return rows.length ? '<div class="zzz-atlas-history-group" data-zzz-boss-group>' +
@@ -213,9 +212,12 @@ function bossAtlasPage(options) {
   const roomPlanner = renderRoomPlanner({ recommendations, agents, prefix,
     encounterHref: (bossId, encounterId) => bossId
       ? prefix + bossEncounterPath(bossId, encounterId) : '#' + encounterId });
+  const elements = Object.fromEntries(Object.keys(catalogAssets?.elements || {}).map(name =>
+    [name, prefix + catalogAssetPath(catalogAssets, 'elements', name)]));
   return '<div class="zzz-boss-page zzz-atlas-page" data-zzz-boss-atlas>' + heading + tabs +
     '<nav class="zzz-boss-index" id="zzz-boss-list" aria-label="보스 검색과 현재 보스">' +
     '<h2 class="sr-only">시유·강습 보스</h2>' + bossSearch + '</nav>' + roomPlanner +
+    '<script type="application/json" data-zzz-room-elements>' + jsonScript(elements) + '</script>' +
     '<nav class="zzz-boss-index" aria-label="보스 출현 기록과 지점">' + bossHistory + positionsList +
     (codexTime ? '<p class="zzz-boss-cutoff">도감 확인 기준 ' + dateLabel(codexTime, escape) + ' KST</p>' : '') +
     '</nav>' + stageSections +
@@ -258,6 +260,15 @@ function bossDetailPage(options) {
   const records = [...(encounters.get(bossId) || [])].sort((a, b) =>
     (rotationTime(b.rotation.start) || 0) - (rotationTime(a.rotation.start) || 0));
   const atlasHref = escape(prefix + bossAtlasPath);
+  const appearances = bossAtlasAppearances(recommendations).filter(item => item.bossId === bossId);
+  function ownedTeamLink({ rotation, encounter, available }) {
+    const item = appearances.find(row => row.encounterId === encounter.id);
+    if (!item || !available?.length) return '';
+    const mode = item.kind === 'shiyu' ? 'shiyu' : 'trial';
+    const query = new URLSearchParams({ mode, round: rotation.id, battle: encounter.id });
+    return '<a hidden class="zzz-owned-fight" data-zzz-room-from="' + item.start + '" href="' +
+      atlasHref + '?' + escape(query) + '#zzz-room-planner">보유 편성 보기 →</a>';
+  }
   return '<div class="zzz-boss-page zzz-atlas-page zzz-atlas-detail" data-zzz-boss-detail>' +
     '<div class="page-heading"><a class="back-link" data-zzz-catalog-return href="' + atlasHref + '">← 보스 도감</a></div>' +
     zzzCatalogTabs({ active: 'bosses', prefix }) +
@@ -265,12 +276,12 @@ function bossDetailPage(options) {
     '<header class="zzz-boss-title zzz-atlas-detail-head">' + face(boss, { ...options, lead: true }) +
     '<div><h1 id="zzz-boss-heading">' + escape(boss.name) + '</h1>' +
     (variantLabel(boss) ? '<p class="zzz-boss-variant">' + escape(variantLabel(boss)) + '</p>' : '') +
-    '<span class="zzz-atlas-badges">' + bossAtlasAppearances(recommendations).filter(item => item.bossId === bossId)
-      .map(item => activeBadge(item, escape)).join('') + '</span></div></header>' +
+    '<span class="zzz-atlas-badges">' + appearances.map(item => activeBadge(item, escape)).join('') + '</span></div></header>' +
     detailAffinities(boss, records, icons) +
     bossIntel(boss, byId.get(boss.variantOf), variantLabel, recommendations.bossCodex?.storyRule, icons) +
     '<section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2>' +
-    (records.length ? records.map(record => encounterView(record, teamCard, teams, { ...icons, exactAffinities: true }, boss)).join('')
+    (records.length ? records.map(record => encounterView(record, teamCard, teams,
+      { ...icons, exactAffinities: true, ownedTeamLink: ownedTeamLink(record) }, boss)).join('')
       : '<p class="empty-state">등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다.</p>') +
     '</section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="' + atlasHref +
     '">보스 목록으로 ↑</a></section></div>';

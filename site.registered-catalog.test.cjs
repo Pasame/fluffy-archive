@@ -174,7 +174,7 @@ test('날짜와 분류가 미공개인 공식 캐릭터를 예고 카드·검색
   const hub = catalog.hub({ prefix: '', escape, guideCards: [] });
   const html = catalog.profiles[0].render({ prefix: '', escape });
   assert.match(hub, /data-upcoming>/);
-  assert.match(hub, />출시 예정</);
+  assert.match(hub, /class="character-release">미출시</);
   assert.doesNotMatch(hub, /data-character-filter-row=|class="character-rank"/);
   assert.ok(catalog.entries[0].tags.includes('미출시'));
   assert.match(html, /출시일 미정/);

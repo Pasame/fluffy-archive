@@ -55,13 +55,20 @@
     return best || null;
   }
 
+  function narrowTeams(teams, query, owned, people, { normalizeName, matchesQueryText }) {
+    const words = query.trim().split(/\s+/).filter(Boolean).map(word => normalizeName(word));
+    return teams.filter(({members}) => (!owned || members.every(id => owned.has(id))) &&
+      words.every(word => members.some(id => matchesQueryText(
+        normalizeName([people[id].name, ...(people[id].aliases || [])].join('|')), word))));
+  }
+
   if (typeof module === 'object' && module.exports) {
-    module.exports = { solve, deployment, timeLeft };
+    module.exports = { solve, deployment, timeLeft, narrowTeams };
     return;
   }
   const raw = document.querySelector('[data-plan-index]');
   if (!raw) return;
-  const { game, teams, people, sources } = JSON.parse(raw.textContent);
+  const { game, teams, people, sources, prefix } = JSON.parse(raw.textContent);
   const getEl = (tag,text,cls) => {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -81,8 +88,11 @@
     const apply = box.querySelector('[data-mp-apply]');
     const timer = box.querySelector('.mp-timer');
     const starward = box.querySelector('[data-mp-starward]');
+    const storage = box.querySelector('[data-mp-storage]');
+    const materials = box.querySelector('[data-mp-materials]');
+    const filters = [];
     const pins = [], floors = [[1,2,3,4],[1,2,3,4],[5,5],[5,5]];
-    let cycle, selection, planKey;
+    let cycle, selection, planKey, tabSaved = true;
     if (timer) timer.addEventListener('input', () => {
       const secs = timeLeft([...timer.querySelectorAll('input')].map(i => i.value));
       timer.querySelector('output').textContent = secs === null ? '제한·목표·전반 시간을 확인하세요.' :
@@ -92,10 +102,11 @@
     function save() {
       try {
         sessionStorage.setItem(planKey, JSON.stringify({ pins, owned:own.checked, floors }));
-      } catch { /* Optional tab state. */ }
+        tabSaved = true;
+      } catch { tabSaved = false; }
     }
-    function draw() {
-      if (!box.open) return;
+    function draw(event) {
+      if (!box.open && event?.type !== 'plan-preview') return;
       const now = Date.now();
       const active = sources[mode]?.find(c => c.start <= now && now < c.end);
       const size = mode === 'manual' ? +document.querySelector('[data-team-halves]').dataset.teamHalves : starward?.checked ? 3 : +box.dataset.size;
@@ -104,8 +115,9 @@
         planKey = key;
         cycle = active;
         let saved;
-        try { saved = JSON.parse(sessionStorage.getItem(key)); } catch { /* Optional. */ }
+        try { saved = JSON.parse(sessionStorage.getItem(key)); } catch { tabSaved = false; }
         pins.length = 0;
+        filters.length = 0;
         own.checked = saved?.owned !== false;
         for (let i=0;i<size;i++) {
           pins[i] = typeof saved?.pins?.[i] === 'string' ? saved.pins[i] : '';
@@ -122,8 +134,8 @@
           const authored = teams.find(t => t.members.join(',') === exact);
           candidates.unshift({ ...authored, name:room.boss + ' · 회차 예시', members:room.members, encounter:true });
         }
-        const title = room?.label || (mode==='toa' ? ['잔향의 탑','울림의 탑','심연 1~2층','심연 3~4층'][i] :
-          size === 2 ? ['전반','후반'][i] : (i+1)+'파티');
+        const title = (exact && room.label) || (mode==='toa' ? ['잔향의 탑','울림의 탑','심연 1~2층','심연 3~4층'][i] :
+          mode==='manual' && size === 2 ? ['전반','후반'][i] : (i+1)+'파티');
         const locked = candidates.find(t => t.members.join(',') === pins[i]);
         if (!locked) pins[i] = '';
         return { candidates, locked, title, room };
@@ -142,7 +154,14 @@
         (mode === 'toa' ? '피로도 한도 초과 · 고정이나 층을 변경하세요.' : '출전 중복 · 고정한 파티를 변경하세요.')
         : !selected ? (own.checked ? '보유 목록 미선택 · 등록 편성 기준' : '등록 편성 기준') :
           missing.size ? '미보유 ' + missing.size + '명 · 보유 인원이 많은 조합' : '보유 캐릭터로 편성 가능';
-      notice.textContent = [cycle?.estimated && '예상 회차',message].filter(Boolean).join(' · ');
+      const general = mode !== 'manual' && !panels.some(panel => panel.room?.members.length);
+      notice.textContent = [cycle?.estimated && '예상 회차', general && '일반 공략',message].filter(Boolean).join(' · ');
+      storage.textContent = '고정 · ' + (tabSaved ? '이 탭' : '이 화면에서만 유지') +
+        ' / 보유 · ' + (owner.saved ? '이 기기' : '이 화면에서만 유지');
+      box.currentPicks = { mode, cycleId: cycle?.id || 'guide', picks: selection || [], people,
+        flags: { manual: pins.some(Boolean), estimated: !!cycle?.estimated } };
+      box.dispatchEvent(new CustomEvent('plan-drawn', { bubbles:true, detail:box.currentPicks }));
+      if (!box.open) return;
       if (apply) apply.disabled = !result;
       const focused = document.activeElement?.dataset.mpFocus;
       grid.replaceChildren(...panels.map(({title,room,candidates,locked},i) => {
@@ -156,7 +175,7 @@
         lock.onclick = () => { pins[i] = locked ? '' : picked.members.join(','); save(); draw(); };
         heading.append(getEl('strong',title),lock);
         card.append(heading);
-        if (room?.boss) card.append(getEl('small',room.boss));
+        if (room?.boss && room.members.length) card.append(getEl('small',room.boss));
         if(mode==='toa') {
           const labels=getEl('div',null,'mp-floor');
           floors[i].forEach((cost,j) => {
@@ -172,20 +191,46 @@
         const select=getEl('select');
         select.dataset.mpFocus=mode+'-team-'+i;select.disabled=!costs[i];
         select.setAttribute('aria-label',title+' 직접 선택');
-        select.append(new Option('자동 배정',''));
-        for(const team of candidates) {
-          const names=team.members.map(id=>people[id].name).join(' · ');
-          select.add(new Option((team.encounter?'회차 · ':'')+names,team.members.join(',')));
+        const filtersRow = getEl('div',null,'mp-filter');
+        const filter = filters[i] ||= { text:'', owned:false };
+        const search = getEl('input'), label = getEl('label'), only = getEl('input');
+        search.type='search'; search.maxLength=80; search.placeholder='멤버·초성 검색'; search.value=filter.text;
+        search.dataset.mpFocus=mode+'-query-'+i; search.setAttribute('aria-label',title+' 멤버·초성 검색');
+        only.type='checkbox'; only.checked=filter.owned; only.dataset.mpFocus=mode+'-owned-'+i;
+        only.setAttribute('aria-label',title+' 보유 가능만');
+        search.disabled=only.disabled=!costs[i];
+        label.append(only,'보유 가능만');
+        filtersRow.append(search,label);
+        const count = getEl('small');
+        count.setAttribute('role','status');
+        function showCandidates() {
+          filter.text=search.value;
+          filter.owned=only.checked;
+          const rows=narrowTeams(candidates,filter.text,filter.owned ? owner : null,people,window.ArchivePartyCollection);
+          const outside=locked && !rows.includes(locked);
+          const options=[new Option('자동 배정','')];
+          for(const team of outside ? [locked,...rows] : rows) {
+            const names=team.members.map(id=>people[id].name).join(' · ');
+            const tag=outside && team===locked ? '고정 · ' : team.encounter ? '회차 · ' : '';
+            options.push(new Option(tag+names,team.members.join(',')));
+          }
+          select.replaceChildren(...options);
+          select.value=pins[i] || '';
+          count.hidden=!filter.text && !filter.owned;
+          count.textContent=(rows.length ? rows.length+'편성' : '일치하는 편성 없음')+(outside ? ' · 고정 유지' : '');
         }
-        select.value=pins[i] || '';
+        search.oninput=only.onchange=showCandidates;
+        showCandidates();
         select.onchange=()=>{pins[i]=select.value;save();draw();};
-        card.append(select);
+        card.append(filtersRow,select,count);
         if (!costs[i] || !picked) return card;
         const faces=getEl('div',null,'mp-faces');
         for (const id of picked.members) {
           const person=people[id], face=getEl('span'), img=getEl('img');
           img.src=person.img;img.width=img.height=42;img.alt='';
-          face.append(img,person.name);
+          const name=getEl(person.href ? 'a' : 'span',person.name);
+          if (person.href) name.href=person.href;
+          face.append(img,name);
           if (selected && !owner.has(id)) face.append(getEl('small','미보유'));
           if (used.size) face.append(getEl('small','잔여 '+(10-used.get(deployment(game,id)))));
           faces.append(face);
@@ -195,6 +240,7 @@
         card.append(faces, info);
         return card;
       }));
+      window.ArchivePartyCollection.materialPicker(materials,game,selection?.flatMap(team=>team.members) || [],id=>people[id],prefix);
       if (focused && focused.startsWith(mode + '-')) [...grid.querySelectorAll('[data-mp-focus]')].find(b=>b.dataset.mpFocus===focused)?.focus({preventScroll:true});
     }
     box.refreshPlan = draw;
@@ -203,6 +249,7 @@
     box.querySelector('[data-mp-reset]').onclick=()=>{pins.fill('');save();draw()};
     box.addEventListener('toggle',draw);
     box.addEventListener('plan-update',draw);
+    box.addEventListener('plan-preview',draw);
     if (apply) apply.onclick = () => {
       if (!selection) return;
       box.dispatchEvent(new CustomEvent('apply-teams',{detail:selection}));

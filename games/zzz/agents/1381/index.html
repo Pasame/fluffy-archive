@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>0호·엔비 육성 · Fluffy Archive</title>
+    <title>0호·엔비 육성 · 젠레스 존 제로 · Fluffy Archive</title>
     <meta name="description" content="0호·엔비의 세팅과 추천 편성">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="0호·엔비 육성 · Fluffy Archive">
+    <meta property="og:title" content="0호·엔비 육성 · 젠레스 존 제로 · Fluffy Archive">
     <meta property="og:description" content="0호·엔비의 세팅과 추천 편성">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/zzz/agents/1381/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/zzz/agents/1381.webp">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="0호·엔비 육성 · Fluffy Archive">
+    <meta name="twitter:title" content="0호·엔비 육성 · 젠레스 존 제로 · Fluffy Archive">
     <meta name="twitter:description" content="0호·엔비의 세팅과 추천 편성">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/zzz/agents/1381.webp">
     <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,7 +294,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b9f9a1bb89d4"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71"><style>
 .zzz-icon {
   display: inline-flex;
   align-items: center;
@@ -1010,11 +1029,15 @@ small.zzz-bangboo-inline-condition { display: block; }
 </style>
     <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
 
-<script src="../../../../site/party-collection.js?v=19039e8f52e8" defer></script>
-    <script src="../../../../site/app.js?v=73b9c5a014f8" defer></script>
+<script src="../../../../site/party-collection.js?v=2485ff56d1be" defer></script>
+
+<script src="../../../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
 <script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../../../site/stat-saves.js?v=e635ca1bcef8" defer></script>
-<script src="../../../../site/stat-compare.js?v=8247d5a74c1b" defer></script>
+<script src="../../../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
+<script src="../../../../site/stat-compare.js?v=3d025675c988" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=e263ec70c10f">
+<script src="../../../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
+<script src="../../../../site/guide-parties.js?v=f3c18e23a959" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1037,22 +1060,22 @@ small.zzz-bangboo-inline-condition { display: block; }
       </div>
     </header>
     <main id="main" tabindex="-1" data-stat-page="games/zzz/agents/1381/index.html"><article class="zzz-profile" data-zzz-agent-profile="1381">
-    <a class="back-link zzz-profile-back" data-zzz-catalog-return href="../../../../games/zzz/index.html">← 에이전트 도감</a>
+    <a class="back-link zzz-profile-back" data-zzz-catalog-return href="../../../../games/zzz/index.html">← 캐릭터 목록</a>
     <header class="profile-header zzz-profile-heading"><img class="profile-portrait" src="../../../../site/assets/zzz/agents/1381.webp" alt="" width="100" height="100" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=zzz&amp;member=1381">육성 재료 →</a><button type="button" hidden data-owner-game="zzz" data-owner-id="1381" aria-label="0호·엔비 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small></p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=zzz&amp;member=1381">육성 재료 →</a><button type="button" hidden data-owner-game="zzz" data-owner-id="1381" aria-label="0호·엔비 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="0호·엔비 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>0호·엔비</h1>
       <span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" aria-hidden="true"><img src="../../../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="전기" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/203.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>전기</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="강공" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/1.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>강공</span></span></span></span>
 
       <dl class="zzz-profile-facts">
           <div><dt>소속</dt><dd class="zzz-profile-affiliation"><img class="zzz-profile-faction-mark" data-zzz-profile-faction="factions-silver-squad" src="../../../../site/assets/zzz/factions/silver-squad.webp" alt="" width="22" height="22" decoding="async"><span>방위군·실버 소대</span></dd></div>
-          <div><dt>한국 출시일</dt><dd><time datetime="2025-03-12">2025-03-12</time></dd></div>
+          <div><dt>출시일</dt><dd><time datetime="2025-03-12">2025-03-12</time></dd></div>
         </dl>
       <p class="profile-role zzz-profile-role">은빛 표식·여진 공격</p>
     </div>
   </header>
 
-    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#w-engines" aria-label="추천 W-엔진">W-엔진</a><a href="#drive-discs" aria-label="추천 드라이브 디스크">디스크</a><a href="#setup" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#zzz-profile-operations">기본 운영</a><a href="#mindscape" aria-label="형상 시네마">형상</a><a href="#recommended-teams">추천 편성</a></nav>
+    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#w-engines" aria-label="추천 W-엔진">W-엔진</a><a href="#drive-discs" aria-label="추천 드라이브 디스크">디스크</a><a href="#setup" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#zzz-profile-operations" aria-label="기본 운영">운용</a><a href="#mindscape" aria-label="형상 시네마">형상</a><a href="#recommended-teams" aria-label="추천 편성">편성</a></nav>
     <section class="upgrade-comparison visual-section" aria-label="잠재력 전후 비교">
     <div class="section-heading"><h2>잠재력 활성화 (AS)</h2>
       <label class="upgrade-switch"><input type="checkbox" role="switch" checked aria-controls="upgrade-effects zzz-profile-operations"> 잠재력 적용</label></div>
@@ -2283,7 +2306,7 @@ small.zzz-bangboo-inline-condition { display: block; }
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
 <script src="../../../../site/zzz-formation-selector.js?v=4e028018c29c" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1381/index.html","events":[]}</script>
 <script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
 <script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
 <script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>

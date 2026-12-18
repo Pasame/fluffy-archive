@@ -4,15 +4,18 @@ const { dates } = require('./hsr-release-order.json');
 const { guideLineups } = require('./zzz-formation-catalog.cjs');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { guideSections } = require('./character-guide.cjs');
+const { categories } = require('./visual.cjs');
+const { partyKey, partyGroups: catalogGroups, roles, roleOptions } = require('./party-browser.cjs');
 
 const pathFor = game => `tools/${game}-parties/index.html`;
-const sortRecent = (a, b) => (b.released || '').localeCompare(a.released || '') || a.name.localeCompare(b.name, 'ko');
+const sortRecent = (a, b) => (b.released || '').localeCompare(a.released || '') ||
+  Number(!!b.limited) - Number(!!a.limited) || a.name.localeCompare(b.name, 'ko');
 
 function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
   const byGuide = new Map(docs.map(doc => [doc.id, doc]));
   const rarities = new Map(hsrRoster.characters.map(c => [c.id, c.rarity]));
   const roster = profiles.map(({ characterId: id, name, id: guide, released }) => ({
-    id, name, portrait: assets.characters[id].path, released: released || dates[id],
+    id, name, portrait: assets.characters[id].path, detail: `guides/${guide}/index.html`, released: released || dates[id],
     low: rarities.get(id) === 4, aliases: byGuide.get(guide)?.tags,
   }));
   const names = new Map(roster.map(row => [row.id, row.name]));
@@ -34,7 +37,7 @@ function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
         name: changed ? party.lead + ' · ' + (replacements.length === 1 ? replacements[0] : replacements.length + '명 교체') : title,
         ...(replacements.length > 1 && { condition: replacements.join(' · ') }),
         members, href: `guides/${guide}/index.html` + (query.length ? '?' + query.join('&') : ''),
-        variant: changed,
+        variant: changed, tag: categories[party.category],
       });
     };
     add(base);
@@ -54,25 +57,29 @@ function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
 function zenless({ zzzRoster: { agents }, recommendations, lineups = guideLineups(agents, recommendations) }) {
   const released = agents.filter(agent => agent.releaseStatus !== 'upcoming');
   const roster = released.map(({ id, name, portrait, aliases, rank, released }) => ({
-    id, name, portrait, aliases, low: rank === 'A', released,
+    id, name, portrait, detail: agentProfilePath(id), aliases, low: rank === 'A', released,
   }));
   const teams = lineups.map(team => ({
     name: team.name, members: team.members.map(member => member.agentId),
+    tag: team.tag, group: partyKey(team.tag, team.members[0].agentId),
     href: agentProfilePath(team.guideAgent) + '?formation=' + team.id + '#' + guideSections.zzz.teams.id,
   }));
   return { roster, teams };
 }
 
-function registered({ roster, teams, entries }) {
+function registered(game, { roster, teams, entries }) {
   const paths = new Map(roster.map((character, index) => [character.id, entries[index].href]));
+  const general = teams.filter(team => team.scope === 'general');
+  const tags = new Map(catalogGroups(game, general).flatMap(({tag, variants}) => variants.map(team => [team.id, tag])));
   return {
-    roster: roster.filter(c => c.releaseStatus !== 'upcoming').map(({ id, name, aliases, classification, released, portrait }) => ({
-      id, name, portrait, aliases, released, low: ['4성', 'A급'].includes(classification.rarity?.label),
+    roster: roster.filter(c => c.releaseStatus !== 'upcoming').map(({ id, name, aliases, classification, released, portrait, limited }) => ({
+      id, name, portrait, detail: paths.get(id), aliases, released, limited, low: ['4성', 'A급'].includes(classification.rarity?.label),
     })),
-    teams: teams.filter(team => team.scope === 'general').map(team => {
+    teams: general.map(team => {
       const members = team.members.map(({ character }) => character.id);
+      const tag = tags.get(team.id);
       return {
-        name: team.name, members, condition: team.condition,
+        name: team.name, members, condition: team.condition, tag, group: partyKey(tag, members[0], team.condition),
         href: paths.get(members[0]) + '?formation=' + team.id + '#parties',
       };
     }),
@@ -82,7 +89,7 @@ function registered({ roster, teams, entries }) {
 function partyIndex(game, input) {
   const catalog = input.catalogs.get(game);
   const source = game === 'hsr' ? starRail(input) : game === 'zzz' ? zenless(input)
-    : catalog?.teams?.length ? registered(catalog) : null;
+    : catalog?.teams?.length ? registered(game, catalog) : null;
   if (!source?.teams.length) return null;
   const { roster, teams } = source;
   const people = new Map(roster.sort(sortRecent).map(person => [person.id, person]));
@@ -116,9 +123,12 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
   const shortcuts = games.map(item => `<a href="${prefix}${pathFor(item.id)}"${game === item ? ' aria-current="page"' : ''} aria-label="${escape(item.name)}">
         <img src="${prefix}${escape(item.image)}" alt="" width="30" height="30">${escape(item.compact || item.name)}</a>`).join('');
   const low = ['zzz', 'nte'].includes(game.id) ? 'A급' : '4성';
-  const choices = roster.map(row => `<button type="button" data-own-id="${escape(row.id)}" data-search="${escape([row.name, ...(row.aliases || [])].join('|'))}"${row.low ? ' data-low' : ''} aria-pressed="false">
+  const choices = roster.map(row => `<button type="button" data-own-id="${escape(row.id)}" data-detail="${prefix}${escape(row.detail)}" data-search="${escape([row.name, ...(row.aliases || [])].join('|'))}"${row.low ? ' data-low' : ''} aria-pressed="false">
     <img src="${prefix}${escape(row.portrait)}" alt="" width="52" height="52" loading="lazy"><span>${escape(row.name)}</span></button>`).join('');
   const data = JSON.stringify(teams).replace(/</g, '\\u003c');
+  const tags = [...new Set(teams.map(team => team.tag).filter(Boolean))];
+  const roleFilter = game.id === 'zzz' ? `<label>분류<select data-find-role><option value="">전체</option>${roles(tags).map(role => `<option>${role}</option>`).join('')}</select></label>` : '';
+  const strategies = game.id === 'zzz' ? roleOptions(tags, escape) : tags.map(tag => `<option>${escape(tag)}</option>`).join('');
   return `<div class="finder" data-party-finder="${game.id}" data-base="${prefix}">
     <header class="finder-title">
       <h1>내 파티 찾기</h1>
@@ -141,7 +151,7 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
           <div class="finder-grid" role="group" aria-label="보유한 캐릭터 선택" aria-describedby="picker-keys" tabindex="-1">${choices}
             <p hidden data-owned-empty>검색 결과가 없습니다.</p>
           </div>
-          <div class="finder-save"><span data-owned-note role="status">자동 저장</span>
+          <div class="finder-save"><span data-owned-note role="status">이 기기</span>
             <button type="button" data-owned-undo hidden>실행 취소</button>
             <button type="button" data-show-teams>결과 보기</button></div>
         </div>
@@ -153,10 +163,15 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
           <button type="button" data-finder-mode="compare" aria-pressed="false">영입 비교</button>
         </div>
         <div data-basic-finder>
+        <div class="finder-result-tools finder-strategies"${tags.length < 2 ? ' hidden' : ''}>
+          ${roleFilter}<label>운용<select data-find-strategy><option value="">전체 운용</option>${strategies}</select></label>
+        </div>
         <div class="finder-result-tools">
           <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>
+          <button type="button" data-add-member aria-label="필수 멤버 추가" hidden>추가</button>
           <button type="button" data-clear-member hidden>해제</button>
         </div>
+        <div data-extra-members></div>
         <div class="finder-tabs" role="group" aria-label="편성 조건">
           ${[['ready','바로 편성'],['near','한 명 부족'],['all','모든 편성']].map(([id, title]) =>
             `<button type="button" data-party-state="${id}" aria-pressed="false">${title} <span>0</span></button>`).join('')}
@@ -165,13 +180,14 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
         <div data-slot-finder hidden>
           <div class="finder-options">${teams[0].members.slice(1).map((_, i) =>
             `<label>고정 ${i+1}<select data-pin-member></select></label>`).join('')}</div>
+          <button type="button" data-pin-transfer hidden></button>
           <div class="finder-candidates" role="group" aria-label="마지막 한 자리" data-slot-list></div>
         </div>
         <div data-compare-finder hidden>
           <div class="finder-options">${['A','B'].map(key =>
             `<label>후보 ${key}<select data-trial-pick></select></label>`).join('')}</div>
           <div class="finder-candidates trial-picks" role="group" aria-label="영입 시 추가되는 편성" data-trial-list></div>
-          <a class="text-link" href="../gacha/index.html?game=${game.id}">뽑기 계산 →</a>
+          <a class="text-link" data-trial-draw href="../gacha/index.html?game=${game.id}">뽑기 계산 →</a>
         </div>
         <p class="finder-summary" role="status" data-found-summary></p>
         <div data-found-list></div>

@@ -128,15 +128,16 @@ test('실팰 캐릭터별 동기와 4부위 세팅, 깨달음·촉매제, 수법
   assert.equal(motives.get('cinderella-mystery')[0], 'guardian');
 });
 
-test('실팰 최신순은 가장 최근 출시일의 한정을 미출시와 같은 날 출시된 상시보다 먼저 보여 준다', () => {
+test('실팰 최신순은 미출시 먼저, 출시 캐릭터는 같은 날에만 한정 우선', () => {
   const page = fs.readFileSync(path.join(__dirname, 'games/silverpalace/index.html'), 'utf8');
   const ids = [...page.matchAll(/data-registered-character="([^"]+)"/g)].map(m => m[1]);
   const released = catalog.characters.filter(c => c.releaseStatus === 'released');
-  const latest = released.map(c => c.released).sort().at(-1);
-  const limited = released.filter(c => c.limited && c.released === latest);
+  const previews = catalog.characters.filter(c => c.releaseStatus === 'upcoming');
+  const byDate = released.sort((a, b) => b.released.localeCompare(a.released)
+    || Number(!!b.limited) - Number(!!a.limited) || a.name.localeCompare(b.name, 'ko'));
   assert.equal(catalog.characters.find(c => c.id === 'cinderella').limited, true);
-  assert.deepEqual(ids.slice(0, limited.length).sort(), limited.map(c => c.id).sort());
-  assert.equal(page.split('data-latest-limited').length - 1, limited.length);
+  assert.deepEqual(ids.slice(0, previews.length).sort(), previews.map(c => c.id).sort());
+  assert.deepEqual(ids.slice(previews.length), byDate.map(c => c.id));
 });
 
 test('서버 시각·교체일만 알려진 일정은 임의의 한국 시각으로 마감 알림을 만들지 않는다', () => {

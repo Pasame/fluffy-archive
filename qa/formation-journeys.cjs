@@ -51,6 +51,8 @@ async function verifyRemielle(page, address, activate) {
   assert.deepEqual(await previewOrder('after'), [ids.promeia, ids.remielle, ids.burnice]);
   await activate(preset);
   await f.expect('guide-1171-1541-1581', [ids.promeia, ids.remielle, ids.burnice]);
+  assert.equal(await f.current.locator('[data-guide-materials]').getAttribute('data-material-team'),
+    [ids.promeia, ids.remielle, ids.burnice].join(','));
   assert.match(await initialLumen.innerText(), /루멘\s*·\s*불[\s\S]*레미엘 바로 다음 · 버니스/);
   const second = f.seat(ids.burnice).locator('[data-zzz-formation-open="second"]');
   await activate(second);
@@ -83,6 +85,13 @@ async function verifyRemielle(page, address, activate) {
   const manualBoo = manual.locator('[data-zzz-formation-manual-bangboo] [data-zzz-bangboo-id="54023"]');
   assert.match(await manualBoo.innerText(), /아리엘.*발동 조건 · 레미엘 댄 1명/s);
   assert.equal(new URL(await manualBoo.evaluate(link => link.href)).searchParams.get('party'), '1581,1641,1171');
+  await activate(manual.locator('.team-materials > button'));
+  const materials = new URL(await manual.locator('.team-materials a').evaluate(link => link.href));
+  assert.equal(materials.searchParams.get('members'), '1581,1641,1171');
+  assert.equal(materials.searchParams.get('game'), 'zzz');
+  assert.notEqual(await f.current.locator('[data-guide-materials]').getAttribute('data-material-team'),
+    materials.searchParams.get('members'));
+  await activate(manual.locator('.team-materials > button'));
   const manualUrl = await manualBoo.evaluate(link => link.href);
   await Promise.all([page.waitForURL(manualUrl), activate(manualBoo)]);
   assert.match(await page.locator('[data-zzz-bangboo-party-status]').innerText(), /레미엘.*피닉스.*버니스.*편성 조건 충족/s);
@@ -256,7 +265,7 @@ async function verify(page, home, touch, screenshotDir) {
   await activate(robin);
   await page.waitForURL(address('games/zzz/agents/1661/index.html'));
   await page.waitForLoadState('domcontentloaded');
-  assert.match(await page.locator('[data-zzz-catalog-return]').innerText(), /검색 결과로/);
+  assert.match(await page.locator('[data-zzz-catalog-return]').innerText(), /^← 검색 결과$/);
   await goBack();
   await page.waitForURL(searchUrl);
   await page.waitForFunction(() => document.activeElement?.matches('[data-entry][href$="/1661/index.html"]'));
@@ -265,7 +274,7 @@ async function verify(page, home, touch, screenshotDir) {
   await activate(page.locator('[data-entry][href$="/hsr-robin/index.html"]'));
   await page.waitForURL(address('guides/hsr-robin/index.html'));
   await page.waitForLoadState('domcontentloaded');
-  assert.match(await page.locator('[data-catalog-return]').innerText(), /검색 결과로/);
+  assert.match(await page.locator('[data-catalog-return]').innerText(), /^← 검색 결과$/);
   await goBack();
   await page.waitForURL(starRailSearch);
   await page.waitForFunction(() => document.activeElement?.matches('[data-entry][href$="/hsr-robin/index.html"]'));

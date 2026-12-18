@@ -79,7 +79,7 @@
     module.exports = { keyFor, parse, list, basisKey, gaps };
     return;
   }
-  scope.ArchiveStatSaves = { read, write, keyFor };
+  scope.ArchiveStatSaves = { read, write, keyFor, parse };
   const panel = document.querySelector('[data-stat-library]');
   if (!panel) return;
   // Only static catalog entries can supply links and thumbnails. Neither the
@@ -122,5 +122,6 @@
   }
   window.addEventListener('storage', event => { if (!event.key || event.key.startsWith(prefix)) render(); });
   window.addEventListener('pageshow', event => { if (event.persisted) render(); });
+  window.addEventListener('archive-imported', render);
   render();
 })(globalThis);

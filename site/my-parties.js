@@ -2,12 +2,14 @@
   'use strict';
   const root = document.querySelector('[data-party-finder]');
   if (!root || !window.ArchivePartyCollection) return;
-  const { watch, matchTeams, lastSlot, normalizeName, matchesQueryText } = window.ArchivePartyCollection;
+  const { watch, matchTeams, lastSlot, normalizeName, matchesQueryText, groupedMatches,
+    trialParams, finderParams, followMember, materialPicker } = window.ArchivePartyCollection;
+  const game = root.dataset.partyFinder;
   const get = key => root.querySelector('[data-' + key + ']');
   const teams = JSON.parse(get('party-index').textContent);
   const people = new Map([...root.querySelectorAll('[data-own-id]')].map(button => [button.dataset.ownId, {
     button, name: button.textContent.trim(), path: button.querySelector('img').getAttribute('src'),
-    text: normalizeName(button.dataset.search), low: button.hasAttribute('data-low'),
+    text: normalizeName(button.dataset.search), detail: button.dataset.detail, low: button.hasAttribute('data-low'),
   }]));
   const choices = [...people.keys()];
   const picker = get('owned-picker');
@@ -18,6 +20,14 @@
   const undo = get('owned-undo');
   const clear = get('owned-reset');
   const withMember = get('find-with');
+  const strategy = get('find-strategy');
+  const role = get('find-role');
+  const strategies = [...strategy.options];
+  const roleMap = new Map(strategies.slice(1).map(el => [el.value, el.dataset.roles?.split(' ')]));
+  const inRole = tag => !role?.value || roleMap.get(tag)?.includes(role.value);
+  const addMember = get('add-member');
+  const extras = get('extra-members');
+  const transfer = get('pin-transfer');
   const unpin = get('clear-member');
   const list = get('found-list');
   const more = get('more-teams');
@@ -26,9 +36,10 @@
   const filters = [...root.querySelectorAll('[data-party-state]')];
   const pageSize = 12;
   const saved = history.state?.partyFinder || {};
-  const owned = watch(root.dataset.partyFinder, () => {
+  const owned = watch(game, () => {
     inverse = null;
     update();
+    remember();
   });
   let inverse = null;
   let heldOnly = saved.heldOnly === true;
@@ -39,19 +50,28 @@
   let cursor;
   let active = '';
   let total = 0;
-  const member = new URLSearchParams(location.search).get('member');
   const modes = [...root.querySelectorAll('[data-finder-mode]')];
   const fixes = [...root.querySelectorAll('[data-pin-member]')];
   const trials = [...root.querySelectorAll('[data-trial-pick]')];
   const config = new URLSearchParams(location.search);
+  const linked = [...new Set([config.get('member'), ...(config.get('with') || '').split(',')])]
+    .filter(id => people.has(id)).slice(0,teams[0].members.length);
+  const [member, ...additional] = linked;
+  const tag = config.get('strategy');
+  if (role && [...role.options].some(o => o.value === config.get('role'))) role.value = config.get('role');
+  if (tag && inRole(tag) && teams.some(team => team.tag === tag)) strategy.value = tag;
   let pane = modes.some(b => b.dataset.finderMode === saved.pane) ? saved.pane : 'basic';
   if (config.get('compare') === '1') pane = 'compare';
+  else if (config.get('mode') === 'slot') pane = 'slot';
   const pins = Array.isArray(saved.pins) ? saved.pins.slice(0, fixes.length) : [];
+  let manualFirst = saved.manualFirst ?? Boolean(pins[0] && pins[0] !== member);
   const picks = Array.isArray(saved.picks) ? saved.picks.slice(0, 2) : [];
   let candidate = saved.candidate;
   let trial = saved.trial;
-  if (!saved.pane && config.has('try') && people.has(config.get('try'))) {
-    picks[0] = config.get('try');
+  if (people.has(config.get('try'))) {
+    const slot = config.get('slot') === '1' ? 1 : 0;
+    trial = picks[slot] = config.get('try');
+    if (people.has(config.get('other')) && config.get('other') !== trial) picks[1-slot] = config.get('other');
     pane = 'compare';
   }
   const collator = new Intl.Collator('ko', { numeric: true });
@@ -59,13 +79,20 @@
     withMember.add(new Option(person.name, id));
   }
   if (people.has(member)) withMember.value = member;
+  if (!saved.pane && pane === 'slot') followMember(pins, withMember.value, manualFirst);
   if (!search.value && typeof saved.search === 'string') search.value = saved.search.slice(0, search.maxLength);
   if (typeof saved.open === 'boolean') picker.open = saved.open;
   else if (matchMedia('(max-width: 760px)').matches && (pane !== 'basic' || choices.some(id => owned.has(id)))) picker.open = false;
 
   function remember() {
-    const state = { mode, limit, heldOnly, search: search.value, open: picker.open, pane, pins, picks, candidate, trial };
-    try { history.replaceState({ ...history.state, partyFinder: state }, ''); } catch { /* local file */ }
+    const state = { mode, limit, heldOnly, search: search.value, open: picker.open, pane, pins, manualFirst, picks, candidate, trial };
+    const url = new URL(location.href);
+    const params = finderParams(url.searchParams, pane, picks, trial);
+    for (const [key, value] of [['member',withMember.value],['with',additional.filter(Boolean).join(',')],['role',role?.value],['strategy',strategy.value]]) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    try { history.replaceState({ ...history.state, partyFinder: state }, '', url); } catch { /* local file */ }
   }
 
   function pickCursor(button) {
@@ -93,19 +120,24 @@
     if (low) low.disabled = !choices.some(id => people.get(id).low && !owned.has(id));
     clear.disabled = !total;
     undo.hidden = !inverse;
-    notify.textContent = owned.saved ? '자동 저장' : '화면에만 유지';
+    notify.textContent = owned.saved ? '이 기기' : '화면에만 유지';
     notify.title = owned.saved ? '이 기기에만 저장됩니다.' : '기기 저장을 사용할 수 없습니다.';
     get('owned-count').textContent = total + ' / ' + people.size;
   }
 
-  function portrait(id) {
-    const { name, path } = people.get(id);
+  function portrait(id, team) {
+    const { name, path, detail } = people.get(id);
     const img = document.createElement('img');
     img.src = path;
     img.alt = '';
     img.width = img.height = 48;
     img.loading = 'lazy';
-    const person = document.createElement('span');
+    const person = document.createElement(team ? 'a' : 'span');
+    if (team) {
+      const formation = team.href.match(/\?formation=[^#]+/);
+      person.href = detail + (formation?.[0] || '');
+      person.dataset.foundMember = id;
+    }
     const title = document.createElement('span');
     title.textContent = name;
     person.append(img, title);
@@ -119,36 +151,59 @@
     return person;
   }
 
+  function foundTeam({ team, missing }) {
+    const card = document.createElement('article');
+    card.className = 'found-team';
+    const head = document.createElement('a');
+    head.href = root.dataset.base + team.href;
+    head.setAttribute('data-found-link', '');
+    head.className = 'found-top';
+    const title = document.createElement('strong');
+    title.textContent = team.name;
+    const status = document.createElement('span');
+    status.textContent = !total ? '공략 →' : missing.length ? missing.length + '명 부족 →' : '✓ 바로 편성 →';
+    if (!missing.length) status.className = 'found-ready';
+    else if (total) status.className = 'is-missing';
+    head.append(title, status);
+    const row = document.createElement('div');
+    row.className = 'found-members';
+    row.append(...team.members.map(id => portrait(id, team)));
+    card.append(head, row);
+    if (team.condition) {
+      const note = document.createElement('small');
+      note.textContent = team.condition;
+      card.append(note);
+    }
+    const tools = document.createElement('div');
+    materialPicker(tools, game, team.members, id => people.get(id), root.dataset.base);
+    card.append(tools);
+    return card;
+  }
+
   function drawRows(start = 0) {
     const buffer = document.createDocumentFragment();
-    for (const { team, missing } of matches.slice(start, limit)) {
-      const link = document.createElement('a');
-      link.className = 'found-team';
-      link.href = root.dataset.base + team.href;
-      link.setAttribute('data-found-link', '');
-      const head = document.createElement('div');
-      head.className = 'found-top';
-      const title = document.createElement('strong');
-      title.textContent = team.name;
-      const status = document.createElement('span');
-      status.textContent = !total ? '공략 →' : missing.length ? missing.length + '명 부족' : '✓ 바로 편성';
-      if (!missing.length) status.className = 'found-ready';
-      head.append(title, status);
-      const row = document.createElement('div');
-      row.className = 'found-members';
-      row.append(...team.members.map(portrait));
-      link.append(head, row);
-      if (team.condition) {
-        const note = document.createElement('small');
-        note.textContent = team.condition;
-        link.append(note);
+    const groups = pane === 'basic' ? groupedMatches(matches) : matches.map(match => [match]);
+    const grouped = pane === 'basic' && game !== 'hsr';
+    if (!start && grouped && matches.length) {
+      summary.textContent = groups.length + '묶음 · ' + matches.length + '편성' +
+        (!total ? ' · 보유 캐릭터를 선택하세요.' : active === 'all' ? ' · 보유 멤버순' : '');
+    }
+    for (const [first,...others] of groups.slice(start, limit)) {
+      const card = foundTeam(first);
+      if (others.length) {
+        const moreRows = document.createElement('details');
+        moreRows.className = 'found-variants';
+        const label = document.createElement('summary');
+        label.textContent = first.team.tag + ' · 다른 편성 ' + others.length + '개';
+        moreRows.append(label, ...others.map(foundTeam));
+        card.append(moreRows);
       }
-      buffer.append(link);
+      buffer.append(card);
     }
     if (!start) list.replaceChildren(buffer);
     else list.append(buffer);
-    more.hidden = matches.length <= limit;
-    more.textContent = '더 보기 · ' + Math.min(limit, matches.length) + ' / ' + matches.length;
+    more.hidden = groups.length <= limit;
+    more.textContent = '더 보기 · ' + Math.min(limit, groups.length) + ' / ' + groups.length + (grouped ? '묶음' : '');
   }
 
   const ordered = choices.slice().sort((a,b) => collator.compare(people.get(a).name, people.get(b).name));
@@ -185,6 +240,9 @@
       if (i && !pins[i-1]) select.disabled = true;
       if (pins[i]) available = available.filter(t => t.members.includes(pins[i]));
     });
+    transfer.hidden = !manualFirst || pins[0] === withMember.value || !withMember.value ||
+      !teams.some(team => team.members.includes(withMember.value));
+    if (!transfer.hidden) transfer.textContent = '고정 1 → ' + people.get(withMember.value).name;
     const candidates = lastSlot(available, pins);
     const ids = [...candidates.keys()].sort((a,b) => Number(owned.has(b)) - Number(owned.has(a)));
     if (!candidates.has(candidate)) candidate = ids[0];
@@ -195,9 +253,10 @@
   }
   function renderTrial() {
     // A virtual recruit never changes the collection, even on return from a guide.
-    const { matches: all, counts } = matchTeams(teams, owned);
+    const { matches: all, counts, combinations } = matchTeams(teams, owned);
     const pool = ordered.filter(id => !owned.has(id));
-    const best = pool.slice().sort((a,b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+    const count = id => combinations.get(id)?.size || 0;
+    const best = pool.slice().sort((a,b) => count(b) - count(a));
     for (let i = 0; i < trials.length; i++) {
       const other = picks[1-i];
       if (!pool.includes(picks[i]) || other === picks[i]) picks[i] = best.find(id => id !== other);
@@ -205,11 +264,43 @@
     trials.forEach((select,i) => fillSelect(select, pool.filter(id => id !== picks[1-i]), picks[i], picks[i] ? '' : '후보 없음'));
     const ids = picks.filter(Boolean);
     if (!ids.includes(trial)) trial = ids[0];
-    candidateButtons(get('trial-list'), ids, trial, id => '+' + (counts.get(id) || 0) + '개');
+    candidateButtons(get('trial-list'), ids, trial, id => '+' + count(id) + '조합' +
+      (counts.get(id) > count(id) ? ' · ' + counts.get(id) + '운용' : ''));
+    const draw = get('trial-draw');
+    draw.href = root.dataset.base + 'tools/gacha/index.html?' + new URLSearchParams({ game, ...trialParams(picks, trial) });
+    draw.textContent = (trial ? people.get(trial).name + ' ' : '') + '뽑기 계산 →';
     matches = all.near.filter(row => row.missing[0] === trial);
     summary.textContent = !total ? '보유 캐릭터를 먼저 선택하세요.' : !ids.length ? '모든 캐릭터를 보유 중입니다.'
-      : people.get(trial).name + ' 영입 시 ' + all.ready.length + ' → ' + (all.ready.length + matches.length) +
-        '개 · ' + (matches.length ? '추가되는 편성' : '추가 편성 없음');
+      : people.get(trial).name + ' 영입 · ' + (matches.length
+        ? '새 조합 ' + count(trial) + ' · 운용 ' + matches.length : '추가 편성 없음');
+  }
+
+  function memberFilters() {
+    if (role) {
+      const selected = strategy.value;
+      strategy.replaceChildren(...strategies.filter(o => !o.value || inRole(o.value)));
+      strategy.value = inRole(selected) ? selected : '';
+    }
+    addMember.hidden = !withMember.value || additional.includes('') || additional.length >= teams[0].members.length - 1;
+    unpin.hidden = !withMember.value;
+    for (const option of withMember.options) option.disabled = !!option.value && additional.includes(option.value);
+    extras.replaceChildren(...additional.map((id, i) => {
+      const row = document.createElement('div');
+      row.className = 'finder-result-tools';
+      const label = document.createElement('label');
+      const select = document.createElement('select');
+      select.dataset.extraMember = i;
+      fillSelect(select, ordered.filter(key => key === id || key !== withMember.value && !additional.includes(key)), id, '지정 안 함');
+      select.addEventListener('change', () => {
+        if (select.value) additional[i] = select.value;
+        else additional.splice(i, 1);
+        setMember();
+        (extras.querySelector('[data-extra-member="' + i + '"]') || withMember).focus({preventScroll:true});
+      });
+      label.append('필수 ' + (i + 2),select);
+      row.append(label);
+      return row;
+    }));
   }
 
   function update() {
@@ -224,7 +315,10 @@
       drawRows();
       return;
     }
-    const result = matchTeams(teams, owned, withMember.value);
+    memberFilters();
+    const pool = teams.filter(team => inRole(team.tag) && (!strategy.value || team.tag === strategy.value) &&
+      additional.every(id => !id || team.members.includes(id)));
+    const result = matchTeams(pool, owned, withMember.value);
     const groups = result.matches;
     active = mode || (groups.ready.length ? 'ready' : groups.near.length ? 'near' : 'all');
     matches = groups[active];
@@ -233,25 +327,22 @@
       button.setAttribute('aria-pressed', String(key === active));
       button.querySelector('span').textContent = groups[key].length;
     }
-    unpin.hidden = !withMember.value;
     const required = people.get(withMember.value)?.name;
-    if (!total) summary.textContent = '보유한 캐릭터의 얼굴을 선택하세요.';
-    else if (!matches.length) summary.textContent = active === 'near'
+    if (!matches.length) summary.textContent = active === 'near'
       ? '한 명만 부족한 추천 편성이 없습니다.' : '조건에 맞는 편성이 없습니다. 다른 편성을 확인해 보세요.';
+    else if (!total) summary.textContent = '보유한 캐릭터의 얼굴을 선택하세요.';
     else if (active === 'near') {
       const [id, count] = [...result.counts].sort((a, b) => b[1] - a[1])[0];
-      summary.textContent = count > 1 ? people.get(id).name + ' 보유 시 ' + count + '개 편성 추가'
+      summary.textContent = count > 1 ? people.get(id).name + ' 영입 · 새 조합 ' + result.combinations.get(id).size + ' · 운용 ' + count
         : '미보유 캐릭터를 확인하세요.';
     } else summary.textContent = (required ? required + ' 포함 · ' : '') + (active === 'ready'
-      ? '바로 편성 ' + matches.length + '개' : '보유 멤버가 많은 순') + ' · 선택하면 공략으로 이동';
+      ? '바로 편성 ' + matches.length + '개' : '보유 멤버가 많은 순');
     drawRows();
   }
 
   function setMember() {
-    const url = new URL(location.href);
-    if (withMember.value) url.searchParams.set('member', withMember.value);
-    else url.searchParams.delete('member');
-    try { history.replaceState(history.state, '', url); } catch { /* local file */ }
+    if (!withMember.value) additional.length = 0;
+    if (followMember(pins, withMember.value, manualFirst)) candidate = '';
     mode = '';
     limit = pageSize;
     update();
@@ -328,11 +419,19 @@
       picker.open = false;
       button.scrollIntoView({ block:'nearest', behavior:'instant' });
     }
-    if (pane === 'slot' && !pins[0] && withMember.value) pins[0] = withMember.value;
+    if (pane === 'slot' && followMember(pins, withMember.value, manualFirst)) candidate = '';
     redraw();
   }));
+  transfer.addEventListener('click', () => {
+    manualFirst = false;
+    followMember(pins, withMember.value, manualFirst);
+    candidate = '';
+    redraw();
+    fixes[0].focus({preventScroll:true});
+  });
   fixes.forEach((select, i) => select.addEventListener('change', () => {
     pins[i] = select.value;
+    if (!i) manualFirst = Boolean(select.value);
     pins.splice(i+1);
     candidate = '';
     redraw();
@@ -349,6 +448,16 @@
     redraw();
   });
   withMember.addEventListener('change', setMember);
+  for (const select of [role, strategy]) select?.addEventListener('change', () => {
+    mode = '';
+    redraw();
+  });
+  addMember.addEventListener('click', () => {
+    if (!withMember.value || additional.length >= teams[0].members.length - 1 || additional.includes('')) return;
+    additional.push('');
+    memberFilters();
+    extras.querySelector('[data-extra-member="' + (additional.length-1) + '"]').focus();
+  });
   unpin.addEventListener('click', () => {
     withMember.value = '';
     setMember();
@@ -364,7 +473,7 @@
     const start = limit;
     limit += pageSize;
     drawRows(start);
-    list.children[start]?.focus();
+    list.children[start]?.querySelector('[data-found-link]')?.focus();
     remember();
   });
   picker.addEventListener('toggle', remember);

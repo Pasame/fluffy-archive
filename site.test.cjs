@@ -92,7 +92,8 @@ for (const game of games) {
   assert.equal(heading?.[1], encodeHtml(game.name), game.id);
   assert.equal(heading[0].match(/<p class="eyebrow" lang="en">([^<]+)<\/p>/)?.[1], englishTitles[game.id], game.id);
   const board = gamePage.match(/<aside class="info-board">([\s\S]*?)<\/aside>/)?.[1];
-  assert.ok(board?.includes('<h2>공식 소식</h2>') && board.includes(`href="${game.official}"`), game.id);
+  assert.ok(board?.includes('<h2>빠른 이동</h2>') && board.includes('data-game-recent') &&
+    board.includes('data-game-live') && board.includes('data-game-deadline') && board.includes(`href="${game.official}"`), game.id);
   for (const name of [englishTitles[game.id], game.name, game.short, game.compact].filter(Boolean)) {
     assert.ok(game.searchNames.includes(name), name);
   }

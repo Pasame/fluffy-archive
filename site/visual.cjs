@@ -117,7 +117,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     return characterCard({
       href: `${prefix}guides/${doc.id}/index.html`,
       data: {
-        character: true, search: [profile.name, ...(doc.tags || [])].join(' '), name: profile.name,
+        character: true, 'roster-id': profile.characterId, search: [profile.name, ...(doc.tags || [])].join(' '), name: profile.name,
         'release-date': releaseDate || '', element: profile.element, path: profile.path, rarity,
         ...(doc.upcoming ? { 'preview-version': profile.version } : {}),
       },
@@ -197,9 +197,18 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     const alternatives = (doc.party.alternatives || []).filter(candidate =>
       (!pinned || candidate.replaces !== pinned.slot.id) && allowedAlternative(doc.party, roster, candidate));
     const label = pinned ? (pinned.slot.id === pinned.character.id ? '기본 멤버' : `${pinned.slot.name} 대체`) : doc.party.variant || '메인 딜러 편성';
-    return `<a class="party-tile" href="${escape(partyDestination(doc, prefix, pinned))}" data-party="${doc.party.category}" data-party-open${searchMeta}>
+    // Only published single substitutions can be previewed here. Each optional
+    // slot of a pinned substitute already has its own destination below.
+    const person = ({ id, name }) => ({ id, name, face: assets.characters[id].path, guide: guideByMemberId.get(id) });
+    const preview = pinned ? {
+      id: doc.id, pinned: pinned.character.id, members: roster.map(person),
+      choices: pinned.slot.id === pinned.character.id ? alternatives.map(candidate =>
+        ({ ...person(candidate), replaces: candidate.replaces })) : [],
+    } : null;
+    const operation = doc.title.replace(/ 파티$/, '').replace(doc.party.lead, '').replace(/^웨이브 |^[ ·]+/, '') || categories[doc.party.category];
+    return `<a class="party-tile" href="${escape(partyDestination(doc, prefix, pinned))}" data-party="${doc.party.category}" data-party-open${searchMeta}${preview ? ` data-guide-party="${escape(JSON.stringify(preview))}"` : ''}>
       <div class="party-faces">${roster.map(member => image('characters', member.id, prefix, 'member-face', member.name)).join('')}</div>
-      <strong>${escape(doc.party.lead)}</strong><span>${escape(label)}${alternatives.length ? ` · 대체 후보 ${new Set(alternatives.map(candidate => candidate.id)).size}명` : ''}</span>
+      <strong>${escape(pinned ? operation : doc.party.lead)}</strong><span>${escape(label)}${alternatives.length && (!pinned || preview.choices.length) ? ` · 대체 후보 ${new Set(alternatives.map(candidate => candidate.id)).size}명` : ''}</span>
       ${pinned ? `<span class="pinned-party-roster">${roster.map(member => escape(member.name)).join(' · ')}</span>` : searchLabel}<span>편성 보기 <span aria-hidden="true">→</span></span>
     </a>`;
   }
@@ -226,7 +235,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     return `<p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p>${compact
       ? `<div class="profile-party-by-lead" aria-label="메인 딜러 선택">${groups.map(({ name, tiles }) =>
         `<details><summary>${escape(name)} <small>${tiles.length}개 편성</small></summary>${grid(tiles)}</details>`).join('')}</div>`
-      : grid(groups.flatMap(group => group.tiles))}`;
+      : groups.map(({ name, tiles }) => `<h3 class="party-lead">${escape(name)}</h3>${grid(tiles)}`).join('')}`;
   }
 
   function partyMemberProfile(person, prefix, slot, context) {
@@ -498,11 +507,12 @@ ${variantChoices}
       : statTable(profile, profile, '', references);
     const role = upgrade?.commonRole || (profile.role.startsWith(classificationPrefix) ? profile.role.slice(classificationPrefix.length) : profile.role);
     return `<div class="character-guide">
-      <a class="back-link" data-catalog-return href="${prefix}games/hsr/index.html?view=character">← 캐릭터 육성</a>
+      <a class="back-link" data-catalog-return href="${prefix}games/hsr/index.html?view=character">← 캐릭터 목록</a>
       ${profileHeading({
         prefix, name: profile.name, owner: { game: doc.game, id: profile.characterId },
         portrait: image('characters', profile.characterId, prefix, 'profile-portrait'),
         classification: characterClassification(profile, rarityById.get(profile.characterId), prefix, characterFilters[doc.game]),
+        facts: releaseDates[profile.characterId] ? `<p class="profile-release-date">출시일 <time datetime="${releaseDates[profile.characterId]}">${releaseDates[profile.characterId]}</time></p>` : '',
         role,
       }, escape)}
       ${profileNavigation(sections)}

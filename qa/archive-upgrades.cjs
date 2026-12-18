@@ -10,7 +10,7 @@ async function checkSearch(p, go) {
     const card = p.locator('[data-entry][data-kind=party]:visible');
     assert.equal(await card.count(), 1, term);
     const text = await card.locator('p').innerText();
-    assert.match(text, /^[1-9]\d*개 파티$/);
+    assert.match(text, /^[1-9]\d*묶음 · [1-9]\d*편성$/);
     assert.equal(new URL(await card.getAttribute('href'), p.url()).searchParams.get('pq'),term);
     await card.click();
     await p.waitForLoadState('load');
@@ -221,6 +221,7 @@ async function checkUsed(p,go,fit) {
   const first=panel.locator('li:visible').first();
   const name=await first.locator('code').innerText();
   const active=panel.locator('li:visible');
+  const originalGame=await first.getAttribute('data-game');
   const count=await active.count();
   await first.locator('.code-copy').click();
   assert.equal(await first.locator('[data-code-used]').isChecked(),false);
@@ -230,6 +231,8 @@ async function checkUsed(p,go,fit) {
   await panel.locator('[data-code-filter=zzz]').click();
   assert.equal(await panel.locator('li:visible [data-code-used]:checked').count(),0);
   await p.reload();
+  assert.equal(await panel.locator('[data-code-filter=zzz]').getAttribute('aria-pressed'),'true');
+  await panel.locator('[data-code-filter="'+originalGame+'"]').click();
   const row=panel.locator('li:visible').filter({hasText:name});
   assert.ok(await row.locator('[data-code-used]').isChecked());
   await row.locator('[data-code-used]').uncheck();

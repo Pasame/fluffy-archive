@@ -35,6 +35,12 @@
 
 ## 게임 도구와 엔드 콘텐츠
 
+- [원신·명조 편성별 운용 근거](../site/verified-rotations.json) · [원신 비경 개방 공지](https://genshin.hoyoverse.com/en/news/detail/104016) · [재료와 요일 원본](../site/materials.json)
+- [실팰 5성 장비 부위별 출처와 촉매제 조건](../site/verified-silver.json) · [촉매제 효과](https://silverpalace.life/ko/database/catalysts/) · [장착 비용](https://silverpalace.life/ko/gameplay/character-progression/)
+- [이환 아크 분류](https://thegameswiki.com/nte/wiki/arcs-and-weapons) · [종류별 아크](https://www.prydwen.gg/neverness-to-everness/arcs) · [캐릭터별 추천 아크·모듈](../site/game-catalogs/nte.json)
+- [달력 교환 형식 RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html) · [보상과 별도 마감 처리](../site/calendar-tools.js)
+
+
 - [한정 뽑기·교환 한도·중복 환급과 게임별 근거](../site/draw-rules.json) · [실팰 한정 개막 기준](../site/silver-palace.json)
 - [내 파티 찾기 색인](../site/my-parties.cjs) · [스타레일 대체 편성](../site/party-costs.json) · [젠레스 편성](../site/zzz-formation-catalog.cjs)
 - [회차별 전투·보상·공식 공지와 공략](../site/endgame.json) · [보스 이미지 원본과 해시](../site/endgame-images.json)

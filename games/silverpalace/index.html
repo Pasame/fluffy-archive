@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,7 +294,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=b9f9a1bb89d4"><style>
+    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71"><style>
 
 [data-squad-explorer] [hidden], [data-squad-explorer][hidden] { display: none !important; }
 .squad-picks, .squad-members, .squad-choices { display: flex; gap: 7px; align-items: center; }
@@ -323,8 +342,12 @@
 }
 </style>
 
-<script src="../../site/party-browser.js?v=152a6ccc213a" defer></script>
-    <script src="../../site/app.js?v=73b9c5a014f8" defer></script>
+<script src="../../site/party-browser.js?v=124f69d7b1dd" defer></script>
+<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+
+<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
+<link rel="stylesheet" href="../../site/verified-guides.css?v=474dbe308a26"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
+<script src="../../site/verified-guides.js?v=f752e8858753" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -376,7 +399,7 @@
         <p>서버 선택부터 우편 보상, 한정 개막, 그로기와 처형까지.</p>
         <span class="doc-more">읽어보기 <span aria-hidden="true">↗</span></span>
       </a></div>
-    <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="silverpalace-character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="silverpalace-character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><button type="button" data-character-clear hidden>조건 초기화</button></div>
+    <div id="catalog-character" data-view-panel="character"><div class="search-box character-search"><label class="sr-only" for="silverpalace-character-query">이름 또는 초성 검색</label><span aria-hidden="true">⌕</span><input id="silverpalace-character-query" type="search" placeholder="이름 또는 초성 검색" maxlength="80" data-character-query><label class="owned-only" hidden><input type="checkbox" data-character-owned>보유만</label><button type="button" data-character-clear hidden>조건 초기화</button></div>
     <div class="character-filters" role="group" aria-label="캐릭터 필터"><fieldset class="character-facet"><legend>속성</legend><div class="facet-options" data-character-filter-row="element">
       <button type="button" data-character-element="gravity" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>중력</span></button><button type="button" data-character-element="combustion" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>연소</span></button><button type="button" data-character-element="condensation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/condensation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>응결</span></button><button type="button" data-character-element="radiation" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/radiation.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>방사</span></button><button type="button" data-character-element="electricity" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/electricity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>전격</span></button><button type="button" data-character-element="purification" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/purification.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>정화</span></button><button type="button" data-character-element="corrosion" aria-pressed="false"><span class="character-filter-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/corrosion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span>부식</span></button>
     </div></fieldset><fieldset class="character-facet"><legend>클래스</legend><div class="facet-options" data-character-filter-row="path">
@@ -388,16 +411,16 @@
       <label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>
       <label class="character-sort"><span>정렬</span><select data-character-sort>
         <option value="release-desc">최신 출시순</option><option value="release-asc">오래된 출시순</option>
-        <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option>
+        <option value="name-asc">가나다순</option><option value="name-desc">가나다 역순</option><option value="favorite">즐겨찾기순</option>
       </select></label></div>
-    <div class="character-grid" data-character-grid><a class="character-tile" href="../../games/silverpalace/characters/cinderella/index.html" data-character data-registered-character="cinderella" data-name="신데렐라" data-search="신데렐라|&#39;신데렐라&#39;|Cinderella|개미의 복수|기간 한정 공연" data-element="combustion" data-path="outlaw" data-rarity="five" data-release-date="2026-12-14" data-limited data-latest-limited>
-      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/cinderella.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">신데렐라</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/class-outlaw.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>아웃로</span></span></span></span>
-    </a>
-<a class="character-tile" href="../../games/silverpalace/characters/bunsen/index.html" data-character data-registered-character="bunsen" data-name="분젠" data-search="분젠|분젠·해결사|Bunsen (Sanitiser)|Bunsen|황혼의 샛별|해결사|기간 한정 공연" data-element="gravity" data-path="guardian" data-rarity="five" data-release-date="2027-01-25" data-limited data-upcoming>
+    <div class="character-grid" data-character-grid><a class="character-tile" href="../../games/silverpalace/characters/bunsen/index.html" data-character data-registered-character="bunsen" data-name="분젠" data-search="분젠|분젠·해결사|Bunsen (Sanitiser)|Bunsen|황혼의 샛별|해결사|기간 한정 공연" data-element="gravity" data-path="guardian" data-rarity="five" data-release-date="2027-01-25" data-limited data-upcoming>
       <img class="character-portrait" src="../../site/assets/silverpalace/portraits/bunsen.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">분젠</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/gravity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>중력</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/class-guardian.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>가디언</span></span></span></span><small class="character-release">1.1 미출시</small>
     </a>
 <a class="character-tile" href="../../games/silverpalace/characters/red-rose/index.html" data-character data-registered-character="red-rose" data-name="붉은 장미" data-search="붉은 장미|붉은 장미·댄서|붉은장미|Red Rose (Dancer)|Red Rose|장미는 살상용 무기|댄서|기간 한정 공연|핏빛 성상에 피어난 장미" data-element="combustion" data-path="savior" data-rarity="five" data-release-date="2027-01-04" data-limited data-upcoming>
       <img class="character-portrait" src="../../site/assets/silverpalace/portraits/red-rose.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">붉은 장미</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/class-saviour.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>세이비어</span></span></span></span><small class="character-release">1.0 미출시</small>
+    </a>
+<a class="character-tile" href="../../games/silverpalace/characters/cinderella/index.html" data-character data-registered-character="cinderella" data-name="신데렐라" data-search="신데렐라|&#39;신데렐라&#39;|Cinderella|개미의 복수|기간 한정 공연" data-element="combustion" data-path="outlaw" data-rarity="five" data-release-date="2026-12-14" data-limited>
+      <img class="character-portrait" src="../../site/assets/silverpalace/portraits/cinderella.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">신데렐라</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/class-outlaw.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>아웃로</span></span></span></span>
     </a>
 <a class="character-tile" href="../../games/silverpalace/characters/gucia/index.html" data-character data-registered-character="gucia" data-name="구시아" data-search="구시아|구시아·견습생|Gucia (Apprentice)|Gucia|상아탑에서 온 자|견습생" data-element="purification" data-path="savior" data-rarity="four" data-release-date="2026-12-14">
       <img class="character-portrait" src="../../site/assets/silverpalace/portraits/gucia.png" alt="" width="100" height="100" loading="lazy" decoding="async"><span class="character-name">구시아</span><span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/purification.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>정화</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../site/assets/silverpalace/facets/class-saviour.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>세이비어</span></span></span></span>
@@ -498,7 +521,7 @@
       <div class="squad-members" id="squad-members" role="group" aria-label="함께할 캐릭터 선택"><button type="button" data-squad-person="cynthia-ii" data-names="신시아 2세|신시아 2세·영애|신시아2세|Cynthia II (Luna&#39;s Scion)|Cynthia II|싹튼 황금 나뭇가지|신시아|영애|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" loading="lazy" width="30" height="30">신시아 2세</button><button type="button" data-squad-person="cordelia" data-names="코델리아|코델리아·불량 학생|Cordelia (Delinquent)|Cordelia|고난의 때|불량 학생" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/cordelia.png" alt="" loading="lazy" width="30" height="30">코델리아</button><button type="button" data-squad-person="gratia" data-names="그라티아|그라티아·기사|Gratia (Knight)|Gratia|여왕의 은총|기사|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="30" height="30">그라티아</button><button type="button" data-squad-person="detective-claw" data-names="탐정 · 까마귀의 발톱|탐정|Detective|까마귀의 발톱|여탐정|탐정(여)|탐정 누나" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/detective-claw.png" alt="" loading="lazy" width="30" height="30">탐정 · 까마귀의 발톱</button><button type="button" data-squad-person="detective-beak" data-names="탐정 · 까마귀의 부리|탐정|Detective|까마귀의 부리|남탐정|탐정(남)|탐정 남동생" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/detective-beak.png" alt="" loading="lazy" width="30" height="30">탐정 · 까마귀의 부리</button><button type="button" data-squad-person="firtho" data-names="퍼소|퍼소·의사|Firtho (Doctor)|Firtho|메디컬 랜싯|의사|기간 한정 공연|개미의 복수" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="30" height="30">퍼소</button><button type="button" data-squad-person="feys" data-names="페시|페시·리셉셔니스트|Feys (Host)|Feys|강을 떠도는 배|리셉셔니스트" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/feys.png" alt="" loading="lazy" width="30" height="30">페시</button><button type="button" data-squad-person="rex" data-names="렉스|렉스·감독관|Rex (Superintendent)|Rex|흑과 백의 천칭|감독관|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/rex.png" alt="" loading="lazy" width="30" height="30">렉스</button><button type="button" data-squad-person="tinsley" data-names="틴슬리|틴슬리·우등생|Tinsley (Star Student)|Tinsley|위대한 유산|우등생|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/tinsley.png" alt="" loading="lazy" width="30" height="30">틴슬리</button><button type="button" data-squad-person="susan" data-names="수잔|수잔·집배원|Susan (Messenger)|Susan|길 잃은 침묵의 새|집배원" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/susan.png" alt="" loading="lazy" width="30" height="30">수잔</button><button type="button" data-squad-person="cinderella" data-names="신데렐라|&#39;신데렐라&#39;|Cinderella|개미의 복수|기간 한정 공연" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/cinderella.png" alt="" loading="lazy" width="30" height="30">신데렐라</button><button type="button" data-squad-person="lorin" data-names="로른|로른·경감|Lorin (Chief Inspector)|Lorin|빠질 수 없는 조각|경감" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/lorin.png" alt="" loading="lazy" width="30" height="30">로른</button><button type="button" data-squad-person="bentham" data-names="벤담|벤담·비서|Bentham (Secretary)|Bentham|쿼츠 넷|비서|기간 한정 공연|개미의 복수" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/bentham.png" alt="" loading="lazy" width="30" height="30">벤담</button><button type="button" data-squad-person="argos" data-names="아르고스|아르고스·바텐더|Argos (Bartender)|Argos|아르고스의 눈|바텐더|기간 한정 공연|개미의 복수" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/argos.png" alt="" loading="lazy" width="30" height="30">아르고스</button><button type="button" data-squad-person="morgane" data-names="모르가네|모르가네·묘지기|Morgane (Gravekeeper)|Morgane|꿰뚫어 보는 마녀|묘지기|데뷔 공연|상설 공연|새로운 막의 시작|막이 내린 뒤" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/morgane.png" alt="" loading="lazy" width="30" height="30">모르가네</button><button type="button" data-squad-person="captain-kaboom" data-names="덜커덩 팀장|덜커덩 팀장·수리공|덜커덩팀장|Captain Kaboom (Technician)|Captain Kaboom|스패너와 동요|덜커덩|수리공" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/captain-kaboom.png" alt="" loading="lazy" width="30" height="30">덜커덩 팀장</button><button type="button" data-squad-person="skink" data-names="블루텅|블루텅·참모|Skink (Strategist)|Skink|구밀복검|참모" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/skink.png" alt="" loading="lazy" width="30" height="30">블루텅</button><button type="button" data-squad-person="alf" data-names="알프|알프·메이드|Alf (Maid)|Alf|당신만을 위한 이야기|메이드" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/alf.png" alt="" loading="lazy" width="30" height="30">알프</button><button type="button" data-squad-person="gucia" data-names="구시아|구시아·견습생|Gucia (Apprentice)|Gucia|상아탑에서 온 자|견습생" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/gucia.png" alt="" loading="lazy" width="30" height="30">구시아</button><button type="button" data-squad-person="grimm" data-names="그림|그림·기자|Grimm (Journalist)|Grimm|철펜의 독설가|기자" aria-pressed="false"><img src="../../site/assets/silverpalace/portraits/grimm.png" alt="" loading="lazy" width="30" height="30">그림</button></div>
       <button type="button" data-squad-more-people aria-controls="squad-members" aria-expanded="false">더 보기</button>
     </div>
-    <div class="party-results"><p class="result-count" data-squad-count role="status">34개 파티</p>
+    <div class="party-results"><p class="result-count" data-squad-count role="status">14묶음 · 34편성</p>
       <button type="button" data-squad-clear hidden>초기화</button>
     </div>
     <div class="squad-list"><div class="squad-family" data-squad-tag="연소"><article id="squad-team-cinderella-cordelia-cynthia-ii-gratia" data-squad-id="team-cinderella-cordelia-cynthia-ii-gratia" data-members="cinderella cordelia cynthia-ii gratia" data-title="신데렐라 · 코델리아 · 신시아 2세 · 그라티아">
@@ -943,22 +966,25 @@
         <img src="../../site/assets/silverpalace/portraits/tinsley.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/morgane.png" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-alf-lorin-cynthia-ii-gucia" aria-controls="squad-team-alf-lorin-cynthia-ii-gucia" aria-pressed="false" title="로른 · 구시아" aria-label="로른 · 구시아 편성">
         <img src="../../site/assets/silverpalace/portraits/lorin.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/gucia.png" alt="" loading="lazy" width="28" height="28"></button></div></div></div>
     <button type="button" data-squad-more>파티 더 보기</button>
-  </section>
-    <div id="catalog-tool" data-view-panel="tool" class="catalog-tool-grid"><a class="catalog-tool" href="../../tools/gacha/index.html?game=silverpalace" data-hub-tool="gacha">
+  </section><script type="application/json" data-verified-catalysts>{"lineups":{"team-cinderella-cordelia-cynthia-ii-gratia":["cinderella","cordelia","cynthia-ii","gratia"],"team-cinderella-cordelia-cynthia-ii-firtho":["cinderella","cordelia","cynthia-ii","firtho"],"team-cinderella-cordelia-cynthia-ii-feys":["cinderella","cordelia","cynthia-ii","feys"],"team-detective-claw-cordelia-cynthia-ii-firtho":["detective-claw","cordelia","cynthia-ii","firtho"],"team-detective-claw-cordelia-cynthia-ii-gratia":["detective-claw","cordelia","cynthia-ii","gratia"],"team-detective-beak-cordelia-cynthia-ii-firtho":["detective-beak","cordelia","cynthia-ii","firtho"],"team-detective-beak-cordelia-cynthia-ii-gratia":["detective-beak","cordelia","cynthia-ii","gratia"],"team-rex-cordelia-cynthia-ii-gratia":["rex","cordelia","cynthia-ii","gratia"],"team-rex-cordelia-cynthia-ii-firtho":["rex","cordelia","cynthia-ii","firtho"],"team-rex-cordelia-cynthia-ii-feys":["rex","cordelia","cynthia-ii","feys"],"team-rex-tinsley-cynthia-ii-gratia":["rex","tinsley","cynthia-ii","gratia"],"team-cinderella-tinsley-cynthia-ii-gratia":["cinderella","tinsley","cynthia-ii","gratia"],"team-detective-claw-tinsley-cynthia-ii-gratia":["detective-claw","tinsley","cynthia-ii","gratia"],"team-detective-beak-tinsley-cynthia-ii-gratia":["detective-beak","tinsley","cynthia-ii","gratia"],"team-bentham-argos-cynthia-ii-firtho":["bentham","argos","cynthia-ii","firtho"],"team-bentham-argos-cynthia-ii-gratia":["bentham","argos","cynthia-ii","gratia"],"team-detective-claw-lorin-morgane-gratia":["detective-claw","lorin","morgane","gratia"],"team-detective-beak-lorin-morgane-gratia":["detective-beak","lorin","morgane","gratia"],"team-detective-claw-cordelia-susan-feys":["detective-claw","cordelia","susan","feys"],"team-detective-claw-cordelia-cynthia-ii-susan":["detective-claw","cordelia","cynthia-ii","susan"],"team-detective-claw-captain-kaboom-feys-susan":["detective-claw","captain-kaboom","feys","susan"],"team-detective-claw-captain-kaboom-skink-firtho":["detective-claw","captain-kaboom","skink","firtho"],"team-detective-beak-cordelia-susan-feys":["detective-beak","cordelia","susan","feys"],"team-detective-beak-cordelia-cynthia-ii-susan":["detective-beak","cordelia","cynthia-ii","susan"],"team-detective-beak-captain-kaboom-feys-susan":["detective-beak","captain-kaboom","feys","susan"],"team-detective-beak-captain-kaboom-skink-firtho":["detective-beak","captain-kaboom","skink","firtho"],"team-alf-tinsley-cynthia-ii-morgane":["alf","tinsley","cynthia-ii","morgane"],"team-alf-lorin-cynthia-ii-gucia":["alf","lorin","cynthia-ii","gucia"],"team-cinderella-cynthia-ii-gratia-feys":["cinderella","cynthia-ii","gratia","feys"],"team-rex-grimm-cynthia-ii-gratia":["rex","grimm","cynthia-ii","gratia"],"team-rex-lorin-grimm-gucia":["rex","lorin","grimm","gucia"],"team-rex-tinsley-cynthia-ii-morgane":["rex","tinsley","cynthia-ii","morgane"],"team-bentham-tinsley-cynthia-ii-argos":["bentham","tinsley","cynthia-ii","argos"],"team-bentham-lorin-cynthia-ii-argos":["bentham","lorin","cynthia-ii","argos"]},"people":{"cinderella":{"name":"신데렐라","choices":["gem-01","gem-20","gem-21"]},"cordelia":{"name":"코델리아","choices":["gem-20","gem-21","gem-04"]},"cynthia-ii":{"name":"신시아 2세","choices":["gem-20","gem-21"]},"gratia":{"name":"그라티아","choices":["gem-10","gem-08","gem-09"]},"firtho":{"name":"퍼소","choices":["gem-10","gem-08","gem-09"]},"feys":{"name":"페시","choices":["gem-10","gem-08","gem-09"]},"detective-claw":{"name":"탐정 · 까마귀의 발톱","choices":["gem-13","gem-11","gem-12"]},"detective-beak":{"name":"탐정 · 까마귀의 부리","choices":["gem-13","gem-11","gem-12"]},"rex":{"name":"렉스","choices":["gem-16","gem-14","gem-15"]},"tinsley":{"name":"틴슬리","choices":["gem-20","gem-21","gem-06"]},"bentham":{"name":"벤담","choices":["gem-05","gem-20","gem-21"]},"argos":{"name":"아르고스","choices":["gem-20","gem-21"]},"lorin":{"name":"로른","choices":["gem-20","gem-21","gem-07"]},"morgane":{"name":"모르가네","choices":["gem-20","gem-21","gem-06"]},"susan":{"name":"수잔","choices":["gem-20","gem-21","gem-02"]},"captain-kaboom":{"name":"덜커덩 팀장","choices":["gem-20","gem-21","gem-04"]},"skink":{"name":"블루텅","choices":["gem-20","gem-21"]},"alf":{"name":"알프","choices":["gem-05","gem-19","gem-17"]},"gucia":{"name":"구시아","choices":["gem-20","gem-21"]},"grimm":{"name":"그림","choices":["gem-20","gem-21","gem-03"]}},"items":{"gem-01":{"name":"골든 타이거아이","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"기습기 후 20초간 스킬 적중마다 차지 치명타 피해 +0.72% (최대 20중첩)"},"gem-20":{"name":"우라니나이트","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)"},"gem-21":{"name":"형광 우라늄","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"우라니나이트의 상처 지속시간을 50초로 연장"},"gem-04":{"name":"중흑연","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"20초 안에 패링 6회 성공 → 파티 치명타 피해 +14.4% (50초)"},"gem-10":{"name":"홍련옥","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"출혈·혈제로 잃는 HP를 회복으로 전환 · 헌신 추가 획득 (50초)"},"gem-08":{"name":"압축 텅스텐","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"10초간 초당 HP 1% 소모 · 퇴장 시 헌신 1중첩당 파티 공격력 +0.3% (50초)"},"gem-09":{"name":"녹반","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"압축 텅스텐의 출혈을 파티 전원 HP 소모로 전환 · 헌신 추가 획득"},"gem-13":{"name":"골든 토파즈","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"피격 또는 별가루 12중첩 → 소모한 중첩당 중력 피해 +1% (10초)"},"gem-11":{"name":"골든 스펜","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"골든 토파즈와 함께 장착 → 초당 별가루 +1 · 12중첩에서 목성 재발동"},"gem-12":{"name":"모닝 스타","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"별가루 12중첩으로 혜성 충돌 → 파티 피해 +3% (50초)"},"gem-16":{"name":"투르말린","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"일반 공격 적중으로 전도 16중첩 → 낙뢰 · 전격 피해 +12% (10초)"},"gem-14":{"name":"볼트 틴스톤","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"투르말린의 낙뢰 필요 중첩 절반 · 낙뢰 발동 시 시간 갱신"},"gem-15":{"name":"사금","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"파티원이 낙뢰 발동 → 파티 피해 +3% (50초)"},"gem-06":{"name":"방연광","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"20초 안에 회피 6회 성공 → 파티 공명 치명타 배율 +14.4% (50초)"},"gem-05":{"name":"진한 질산","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"공명 치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환"},"gem-07":{"name":"루미너스 큐브","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"스킬·일반·차지에 각각 공명 치명타 배율 +7.2% · 세 종류 사용 후 갱신"},"gem-02":{"name":"석회암","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"공격력 −10% · 스킬 피해 +17.2% → 스킬 8회 후 필살기 피해 +17.2%로 전환"},"gem-19":{"name":"이화염","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"회피·패링으로 간파 8중첩 → 화염 폭발 · 연소 피해 +12% (10초)"},"gem-17":{"name":"이화 광석","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"이화염과 함께 장착 → 간파 획득 2배 · 폭발 후 시간 갱신"},"gem-03":{"name":"헥소젠","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환"}},"costs":[1,2,4],"sameHolder":{"gem-09":"gem-08","gem-11":"gem-13","gem-14":"gem-16","gem-17":"gem-19","gem-21":"gem-20"},"inParty":{"gem-10":"gem-08","gem-12":"gem-13","gem-15":"gem-16","gem-18":"gem-19"}}</script>
+    <div id="catalog-tool" data-view-panel="tool" class="catalog-tool-grid"><a class="catalog-tool" href="../../tools/gacha/index.html?game=silverpalace" data-hub-tool="gacha" data-hub-label="실팰">
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/items/21100002.webp" alt="" width="52" height="52" loading="lazy"></span><span><strong>통합 가챠 계산기</strong><small>픽업 확정까지 필요한 뽑기</small></span>
-      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-equipment/index.html" data-hub-tool="silverpalace-equipment" data-gear-tool>
+      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-equipment/index.html" data-hub-tool="silverpalace-equipment" data-hub-label="실팰" data-gear-tool>
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/items/12051001.webp" alt="" width="52" height="52" loading="lazy"></span><span><strong>장비 역검색</strong><small>동기·장비·깨달음·촉매제</small></span>
-      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-parties/index.html" data-hub-tool="silverpalace-parties">
+      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-parties/index.html" data-hub-tool="silverpalace-parties" data-hub-label="실팰">
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>내 파티 찾기</strong><small>보유 캐릭터로 조합 찾기</small></span>
-      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/materials/index.html?game=silverpalace" data-hub-tool="materials">
+      <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/materials/index.html?game=silverpalace" data-hub-tool="materials" data-hub-label="실팰">
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/calendar/audit-hz/hsr-travelers-guide.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>육성 재료</strong><small>여러 캐릭터의 돌파 재료 합산</small></span>
       <span aria-hidden="true">→</span></a></div>
   </section>
           <aside class="info-board">
-            <h2>공식 소식</h2>
+            <h2>빠른 이동</h2>
+            <div data-game-recent></div>
+            <a class="game-activity" data-game-live href="endgame/index.html" hidden></a>
+            <a class="game-activity" data-game-deadline href="../../index.html?schedule=silverpalace#calendar-title" hidden></a>
             <a class="text-link" href="https://silverpalace.elementagames.com/ko-kr/" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>
           </aside>
-        </div></main>
+        </div><script type="application/json" data-catalog-context>{"game":"silverpalace","path":"","events":[{"start":1793419200000,"end":1797177600000,"title":"의문의 사건 개막 · 사전 뽑기","mode":false},{"start":1796961601000,"end":1797523200000,"title":"출시 D-3 · X 굿즈 추첨","mode":false},{"start":1796961601000,"end":1797523200000,"title":"TGA 예고편 · X 굿즈 추첨","mode":false},{"start":1796446801000,"end":1797606000000,"title":"신데렐라 · 윤은서 성우 사인 추첨","mode":false},{"start":1797044402000,"end":1797609600000,"title":"신데렐라 PV · X 굿즈 추첨","mode":false},{"start":1796619601000,"end":1797778800000,"title":"분젠 · 이새아 성우 사인 추첨","mode":false},{"start":1797217202000,"end":1797782400000,"title":"개막의 시간 PV · X 굿즈 추첨","mode":false},{"start":1797219000000,"end":1797782400000,"title":"정식 출시 · X 굿즈 추첨","mode":false},{"start":1797253204000,"end":1797782400000,"title":"환영 선물 · X 경품 추첨","mode":false},{"start":1797260400000,"end":1797865200000,"title":"실버니아 촬영 이벤트 · 경품 추첨","mode":false},{"start":1797350403000,"end":1797868800000,"title":"12/16 · X 굿즈 추첨","mode":false},{"start":1797436802000,"end":1797955200000,"title":"12/17 오전 · X 굿즈 추첨","mode":false},{"start":1797480000000,"end":1798041600000,"title":"12/17 오후 · X 굿즈 추첨","mode":false},{"start":1797217200000,"end":1798509600000,"title":"사전 뽑기 · 아이템 가방 수령","mode":false},{"start":1797217200000,"end":1799035200000,"title":"트위치 드롭스 · 2시간 시청","mode":false},{"start":1797217200000,"end":1799611200000,"title":"브레인스토밍 · 제1회","mode":true},{"start":1797217200000,"end":1800828000000,"title":"개막 출석 · 7일","mode":false},{"start":1797300000000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 1차","mode":false},{"start":1797386400000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 2차","mode":false},{"start":1797472800000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 3차","mode":false},{"start":1799611200000,"end":1800828000000,"title":"브레인스토밍 · 제2회","mode":true},{"start":1797217200000,"end":1800828000000,"title":"별을 줍는 밤 · 열쇠 뽑기","mode":false}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

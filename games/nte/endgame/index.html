@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,7 +294,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=b9f9a1bb89d4"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=f780aad0ce71"><style>
 .endgame { max-width: 1060px; margin: 0 auto; padding-block: 18px 42px; word-break: keep-all; overflow-wrap: anywhere; }
 .endgame [hidden] { display: none; }
 /* Keep native hash navigation usable while the deferred script loads. */
@@ -370,9 +389,10 @@
 }
 </style>
 
-<script src="../../../site/party-collection.js?v=19039e8f52e8" defer></script><link rel="stylesheet" href="../../../site/multi-planner.css?v=8d3c9e5f9646">
-<script src="../../../site/multi-planner.js?v=4503e393e0b8" defer></script>
-    <script src="../../../site/app.js?v=73b9c5a014f8" defer></script>
+<script src="../../../site/party-collection.js?v=2485ff56d1be" defer></script><link rel="stylesheet" href="../../../site/multi-planner.css?v=8d3c9e5f9646">
+<script src="../../../site/multi-planner.js?v=31ac538f859d" defer></script>
+    <script src="../../../site/app.js?v=bd68afb55e93" defer></script>
+<link rel="stylesheet" href="../../../site/endgame-upgrades.css?v=6db442e569cb"><link rel="stylesheet" href="../../../site/party-upgrades.css?v=e263ec70c10f">
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -398,9 +418,11 @@
     <a class="back-link" href="../index.html" data-catalog-return>← 이환</a>
     <div class="eg-heading"><img src="../../../site/assets/games/nte.jpg" width="45" height="45" alt="" loading="lazy" decoding="async"><h1>엔드 콘텐츠</h1><span>이환</span></div>
     <nav class="eg-menu" aria-label="콘텐츠 선택"><a href="#orbit" data-eg-tab="orbit" aria-controls="orbit">궤도 너머</a><a href="#commission" data-eg-tab="commission" aria-controls="commission">고위험 의뢰</a></nav>
+
     <section class="eg-panel" data-mode="orbit" id="orbit" aria-labelledby="eg-orbit">
       <div class="eg-lead">
         <h2 id="eg-orbit">궤도 너머</h2>
+
 
         <a class="eg-action" href="../../../games/nte/index.html?view=party">파티 보기 ↗</a>
         <p>특별 노선 · 역마다 도장 3개</p>
@@ -417,16 +439,18 @@
       <label><input type="checkbox" data-mp-own checked> 보유 우선</label>
       <a href="../../../tools/nte-parties/index.html">보유 목록 →</a>
       <button type="button" data-mp-reset>고정 해제</button>
+      <small data-mp-storage></small>
     </div>
     <div class="mp-status" data-mp-status role="status"></div>
     <div class="mp-grid" data-mp-grid></div>
+    <div data-mp-materials></div>
 
     <fieldset class="mp-timer"><legend>6번째 역부터 · 공유 시간(초)</legend>
       <label>제한 시간<input type="number" min="0" step="1" inputmode="numeric"></label><label>목표 잔여<input type="number" min="0" step="1" inputmode="numeric"></label><label>전반 소요<input type="number" min="0" step="1" inputmode="numeric"></label>
       <output aria-live="polite">시간을 입력하세요.</output></fieldset>
   </details>
       <div class="eg-rounds"><details class="eg-round" data-event="nte-15-cloud-ring" data-start="1796245200000" data-end="1797454800000">
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 「구름의 고리」</span>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 「구름의 고리」<small data-eg-remaining hidden></small></span>
         <span class="eg-period">12/3 06:00 → 12/17 05:59 KST</span>
         </summary>
       <div class="eg-round-body">
@@ -435,7 +459,7 @@
 
       </div>
     </details><details class="eg-round" data-event="nte-15-heart-ring" data-start="1797454800000" data-end="1798664400000">
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 「마음의 고리」</span>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 「마음의 고리」<small data-eg-remaining hidden></small></span>
         <span class="eg-period">12/17 06:00 → 12/31 05:59 KST</span>
         </summary>
       <div class="eg-round-body">
@@ -444,7 +468,7 @@
 
       </div>
     </details><details class="eg-round" data-event="nte-16-silence-ring" data-start="1798664400000" data-end="1799874000000">
-      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 「침묵의 고리」</span>
+      <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 「침묵의 고리」<small data-eg-remaining hidden></small></span>
         <span class="eg-period">12/31 06:00 → 1/14 05:59</span>
         </summary>
       <div class="eg-round-body">
@@ -452,10 +476,13 @@
 
 
       </div>
-    </details></div>
+    </details>
+        <details class="eg-archive" data-eg-history hidden><summary>지난 회차 <span></span></summary></details>
+      </div>
     </section><section class="eg-panel" data-mode="commission" id="commission" aria-labelledby="eg-commission">
       <div class="eg-lead">
         <h2 id="eg-commission">고위험 의뢰</h2>
+
 
         <a class="eg-action" href="../../../games/nte/index.html?view=party">파티 보기 ↗</a>
         <p>강화 보스 · 난이도별 첫 승리로 환석 획득</p>
@@ -468,9 +495,9 @@
 
 
     </section>
-    <script type="application/json" data-plan-index>{"game":"nte","people":{"exe":{"name":"Exe","img":"../../../site/assets/nte/characters/exe.webp"},"elyms":{"name":"엘림","img":"../../../site/assets/nte/characters/elyms.webp"},"akane-rin":{"name":"아카네 린","img":"../../../site/assets/nte/characters/akane-rin.webp"},"raven":{"name":"레이븐","img":"../../../site/assets/nte/characters/raven.webp"},"linko":{"name":"링코","img":"../../../site/assets/nte/characters/linko.webp"},"zankou":{"name":"잔홍","img":"../../../site/assets/nte/characters/zankou.webp"},"iroi":{"name":"일로이","img":"../../../site/assets/nte/characters/iroi.webp"},"shinku":{"name":"신쿠","img":"../../../site/assets/nte/characters/shinku.webp"},"chaos":{"name":"카오스","img":"../../../site/assets/nte/characters/chaos.webp"},"lacrimosa":{"name":"라크리모사","img":"../../../site/assets/nte/characters/lacrimosa.webp"},"hotori":{"name":"호토리","img":"../../../site/assets/nte/characters/hotori.webp"},"jiuyuan":{"name":"구원","img":"../../../site/assets/nte/characters/jiuyuan.webp"},"nanally":{"name":"나나리","img":"../../../site/assets/nte/characters/nanally.webp"},"daffodill":{"name":"다포딜","img":"../../../site/assets/nte/characters/daffodill.webp"},"mint":{"name":"민트","img":"../../../site/assets/nte/characters/mint.webp"},"baicang":{"name":"백장","img":"../../../site/assets/nte/characters/baicang.webp"},"sakiri":{"name":"사키리","img":"../../../site/assets/nte/characters/sakiri.webp"},"skia":{"name":"스키아","img":"../../../site/assets/nte/characters/skia.webp"},"adler":{"name":"아들러","img":"../../../site/assets/nte/characters/adler.webp"},"edgar":{"name":"에드가","img":"../../../site/assets/nte/characters/edgar.webp"},"aurelia":{"name":"우미츠키","img":"../../../site/assets/nte/characters/aurelia.webp"},"zero":{"name":"제로","img":"../../../site/assets/nte/characters/zero.webp"},"chiz":{"name":"치즈","img":"../../../site/assets/nte/characters/chiz.webp"},"fadia":{"name":"파디아","img":"../../../site/assets/nte/characters/fadia.webp"},"haniel":{"name":"하니엘","img":"../../../site/assets/nte/characters/haniel.webp"},"hathor":{"name":"하토르","img":"../../../site/assets/nte/characters/hathor.webp"}},"teams":[{"members":["exe","raven","sakiri","iroi"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-iroi#parties"},{"members":["exe","raven","sakiri","linko"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-linko#parties"},{"members":["exe","raven","sakiri","haniel"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-haniel#parties"},{"members":["exe","raven","daffodill","sakiri"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-daffodill-sakiri#parties"},{"members":["exe","raven","fadia","iroi"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-fadia-iroi#parties"},{"members":["exe","haniel","adler","fadia"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-haniel-adler-fadia#parties"},{"members":["shinku","akane-rin","elyms","iroi"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-akane-rin-elyms-iroi#parties"},{"members":["shinku","hathor","elyms","iroi"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-hathor-elyms-iroi#parties"},{"members":["akane-rin","raven","elyms","iroi"],"href":"../../../games/nte/characters/akane-rin/index.html?formation=team-akane-rin-raven-elyms-iroi#parties"},{"members":["shinku","elyms","linko","akane-rin"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-elyms-linko-akane-rin#parties"},{"members":["nanally","elyms","iroi","jiuyuan"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-elyms-iroi-jiuyuan#parties"},{"members":["chiz","elyms","hathor","iroi"],"href":"../../../games/nte/characters/chiz/index.html?formation=team-chiz-elyms-hathor-iroi#parties"},{"members":["chaos","elyms","linko","iroi"],"href":"../../../games/nte/characters/chaos/index.html?formation=team-chaos-elyms-linko-iroi#parties"},{"members":["shinku","elyms","hathor","jiuyuan"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-elyms-hathor-jiuyuan#parties"},{"members":["akane-rin","raven","sakiri","iroi"],"href":"../../../games/nte/characters/akane-rin/index.html?formation=team-akane-rin-raven-sakiri-iroi#parties"},{"members":["zankou","lacrimosa","sakiri","raven"],"href":"../../../games/nte/characters/zankou/index.html?formation=team-zankou-lacrimosa-sakiri-raven#parties"},{"members":["chaos","raven","hathor","zero"],"href":"../../../games/nte/characters/chaos/index.html?formation=team-chaos-raven-hathor-zero#parties"},{"members":["linko","zankou","lacrimosa","sakiri"],"href":"../../../games/nte/characters/linko/index.html?formation=team-linko-zankou-lacrimosa-sakiri#parties"},{"members":["nanally","zero","sakiri","linko"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-sakiri-linko#parties"},{"members":["zankou","daffodill","sakiri","iroi"],"href":"../../../games/nte/characters/zankou/index.html?formation=team-zankou-daffodill-sakiri-iroi#parties"},{"members":["shinku","zero","hathor","iroi"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-zero-hathor-iroi#parties"},{"members":["lacrimosa","sakiri","haniel","iroi"],"href":"../../../games/nte/characters/lacrimosa/index.html?formation=team-lacrimosa-sakiri-haniel-iroi#parties"},{"members":["nanally","zero","jiuyuan","iroi"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-jiuyuan-iroi#parties"},{"members":["chaos","zero","hathor","fadia"],"href":"../../../games/nte/characters/chaos/index.html?formation=team-chaos-zero-hathor-fadia#parties"},{"members":["nanally","zero","hotori","jiuyuan"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-hotori-jiuyuan#parties"},{"members":["aurelia","haniel","daffodill","fadia"],"href":"../../../games/nte/characters/aurelia/index.html?formation=team-aurelia-haniel-daffodill-fadia#parties"},{"members":["baicang","daffodill","haniel","adler"],"href":"../../../games/nte/characters/baicang/index.html?formation=team-baicang-daffodill-haniel-adler#parties"},{"members":["chiz","hathor","zero","jiuyuan"],"href":"../../../games/nte/characters/chiz/index.html?formation=team-chiz-hathor-zero-jiuyuan#parties"},{"members":["chiz","skia","zero","mint"],"href":"../../../games/nte/characters/chiz/index.html?formation=team-chiz-skia-zero-mint#parties"},{"members":["mint","jiuyuan","haniel","edgar"],"href":"../../../games/nte/characters/mint/index.html?formation=team-mint-jiuyuan-haniel-edgar#parties"}],"sources":{"orbit":[{"id":"nte-15-cloud-ring","start":1796245200000,"end":1797454800000,"estimated":false,"rooms":[]},{"id":"nte-15-heart-ring","start":1797454800000,"end":1798664400000,"estimated":false,"rooms":[]},{"id":"nte-16-silence-ring","start":1798664400000,"end":1799874000000,"estimated":false,"rooms":[]}]},"prefix":"../../../"}</script>
+    <script type="application/json" data-plan-index>{"game":"nte","people":{"exe":{"name":"Exe","img":"../../../site/assets/nte/characters/exe.webp","href":"../../../games/nte/characters/exe/index.html","aliases":["엑시","엑세","실행 파일"]},"elyms":{"name":"엘림","img":"../../../site/assets/nte/characters/elyms.webp","href":"../../../games/nte/characters/elyms/index.html","aliases":["Elyms"]},"akane-rin":{"name":"아카네 린","img":"../../../site/assets/nte/characters/akane-rin.webp","href":"../../../games/nte/characters/akane-rin/index.html","aliases":["Akane Rin","아카네린","린"]},"raven":{"name":"레이븐","img":"../../../site/assets/nte/characters/raven.webp","href":"../../../games/nte/characters/raven/index.html","aliases":["Blackbird","블랙버드","Raven"]},"linko":{"name":"링코","img":"../../../site/assets/nte/characters/linko.webp","href":"../../../games/nte/characters/linko/index.html","aliases":["Linko"]},"zankou":{"name":"잔홍","img":"../../../site/assets/nte/characters/zankou.webp","href":"../../../games/nte/characters/zankou/index.html","aliases":["Zankou"]},"iroi":{"name":"일로이","img":"../../../site/assets/nte/characters/iroi.webp","href":"../../../games/nte/characters/iroi/index.html","aliases":["Iroi"]},"shinku":{"name":"신쿠","img":"../../../site/assets/nte/characters/shinku.webp","href":"../../../games/nte/characters/shinku/index.html","aliases":["Shinku"]},"chaos":{"name":"카오스","img":"../../../site/assets/nte/characters/chaos.webp","href":"../../../games/nte/characters/chaos/index.html","aliases":["Chaos"]},"lacrimosa":{"name":"라크리모사","img":"../../../site/assets/nte/characters/lacrimosa.webp","href":"../../../games/nte/characters/lacrimosa/index.html","aliases":["Lacrimosa"]},"hotori":{"name":"호토리","img":"../../../site/assets/nte/characters/hotori.webp","href":"../../../games/nte/characters/hotori/index.html","aliases":["Hotori"]},"jiuyuan":{"name":"구원","img":"../../../site/assets/nte/characters/jiuyuan.webp","href":"../../../games/nte/characters/jiuyuan/index.html","aliases":["Jiuyuan"]},"nanally":{"name":"나나리","img":"../../../site/assets/nte/characters/nanally.webp","href":"../../../games/nte/characters/nanally/index.html","aliases":["Nanally"]},"daffodill":{"name":"다포딜","img":"../../../site/assets/nte/characters/daffodill.webp","href":"../../../games/nte/characters/daffodill/index.html","aliases":["Daffodill","Daffodil"]},"mint":{"name":"민트","img":"../../../site/assets/nte/characters/mint.webp","href":"../../../games/nte/characters/mint/index.html","aliases":["Mint"]},"baicang":{"name":"백장","img":"../../../site/assets/nte/characters/baicang.webp","href":"../../../games/nte/characters/baicang/index.html","aliases":["Baicang"]},"sakiri":{"name":"사키리","img":"../../../site/assets/nte/characters/sakiri.webp","href":"../../../games/nte/characters/sakiri/index.html","aliases":["Sakiri","Sagiri"]},"skia":{"name":"스키아","img":"../../../site/assets/nte/characters/skia.webp","href":"../../../games/nte/characters/skia/index.html","aliases":["Skia"]},"adler":{"name":"아들러","img":"../../../site/assets/nte/characters/adler.webp","href":"../../../games/nte/characters/adler/index.html","aliases":["Adler"]},"edgar":{"name":"에드가","img":"../../../site/assets/nte/characters/edgar.webp","href":"../../../games/nte/characters/edgar/index.html","aliases":["Edgar"]},"aurelia":{"name":"우미츠키","img":"../../../site/assets/nte/characters/aurelia.webp","href":"../../../games/nte/characters/aurelia/index.html","aliases":["Aurelia","Umitsuki"]},"zero":{"name":"제로","img":"../../../site/assets/nte/characters/zero.webp","href":"../../../games/nte/characters/zero/index.html","aliases":["Zero","「제로」","감정사","주인공","남감정사","여감정사","Appraiser"]},"chiz":{"name":"치즈","img":"../../../site/assets/nte/characters/chiz.webp","href":"../../../games/nte/characters/chiz/index.html","aliases":["Chiz"]},"fadia":{"name":"파디아","img":"../../../site/assets/nte/characters/fadia.webp","href":"../../../games/nte/characters/fadia/index.html","aliases":["Fadia"]},"haniel":{"name":"하니엘","img":"../../../site/assets/nte/characters/haniel.webp","href":"../../../games/nte/characters/haniel/index.html","aliases":["Haniel"]},"hathor":{"name":"하토르","img":"../../../site/assets/nte/characters/hathor.webp","href":"../../../games/nte/characters/hathor/index.html","aliases":["Hathor"]}},"teams":[{"members":["exe","raven","sakiri","iroi"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-iroi#parties"},{"members":["exe","raven","sakiri","linko"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-linko#parties"},{"members":["exe","raven","sakiri","haniel"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-haniel#parties"},{"members":["exe","raven","daffodill","sakiri"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-daffodill-sakiri#parties"},{"members":["exe","raven","fadia","iroi"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-raven-fadia-iroi#parties"},{"members":["exe","haniel","adler","fadia"],"href":"../../../games/nte/characters/exe/index.html?formation=team-exe-haniel-adler-fadia#parties"},{"members":["shinku","akane-rin","elyms","iroi"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-akane-rin-elyms-iroi#parties"},{"members":["shinku","hathor","elyms","iroi"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-hathor-elyms-iroi#parties"},{"members":["akane-rin","raven","elyms","iroi"],"href":"../../../games/nte/characters/akane-rin/index.html?formation=team-akane-rin-raven-elyms-iroi#parties"},{"members":["shinku","elyms","linko","akane-rin"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-elyms-linko-akane-rin#parties"},{"members":["nanally","elyms","iroi","jiuyuan"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-elyms-iroi-jiuyuan#parties"},{"members":["chiz","elyms","hathor","iroi"],"href":"../../../games/nte/characters/chiz/index.html?formation=team-chiz-elyms-hathor-iroi#parties"},{"members":["chaos","elyms","linko","iroi"],"href":"../../../games/nte/characters/chaos/index.html?formation=team-chaos-elyms-linko-iroi#parties"},{"members":["shinku","elyms","hathor","jiuyuan"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-elyms-hathor-jiuyuan#parties"},{"members":["akane-rin","raven","sakiri","iroi"],"href":"../../../games/nte/characters/akane-rin/index.html?formation=team-akane-rin-raven-sakiri-iroi#parties"},{"members":["zankou","lacrimosa","sakiri","raven"],"href":"../../../games/nte/characters/zankou/index.html?formation=team-zankou-lacrimosa-sakiri-raven#parties"},{"members":["chaos","raven","hathor","zero"],"href":"../../../games/nte/characters/chaos/index.html?formation=team-chaos-raven-hathor-zero#parties"},{"members":["linko","zankou","lacrimosa","sakiri"],"href":"../../../games/nte/characters/linko/index.html?formation=team-linko-zankou-lacrimosa-sakiri#parties"},{"members":["nanally","zero","sakiri","linko"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-sakiri-linko#parties"},{"members":["zankou","daffodill","sakiri","iroi"],"href":"../../../games/nte/characters/zankou/index.html?formation=team-zankou-daffodill-sakiri-iroi#parties"},{"members":["shinku","zero","hathor","iroi"],"href":"../../../games/nte/characters/shinku/index.html?formation=team-shinku-zero-hathor-iroi#parties"},{"members":["lacrimosa","sakiri","haniel","iroi"],"href":"../../../games/nte/characters/lacrimosa/index.html?formation=team-lacrimosa-sakiri-haniel-iroi#parties"},{"members":["nanally","zero","jiuyuan","iroi"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-jiuyuan-iroi#parties"},{"members":["chaos","zero","hathor","fadia"],"href":"../../../games/nte/characters/chaos/index.html?formation=team-chaos-zero-hathor-fadia#parties"},{"members":["nanally","zero","hotori","jiuyuan"],"href":"../../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-hotori-jiuyuan#parties"},{"members":["aurelia","haniel","daffodill","fadia"],"href":"../../../games/nte/characters/aurelia/index.html?formation=team-aurelia-haniel-daffodill-fadia#parties"},{"members":["baicang","daffodill","haniel","adler"],"href":"../../../games/nte/characters/baicang/index.html?formation=team-baicang-daffodill-haniel-adler#parties"},{"members":["chiz","hathor","zero","jiuyuan"],"href":"../../../games/nte/characters/chiz/index.html?formation=team-chiz-hathor-zero-jiuyuan#parties"},{"members":["chiz","skia","zero","mint"],"href":"../../../games/nte/characters/chiz/index.html?formation=team-chiz-skia-zero-mint#parties"},{"members":["mint","jiuyuan","haniel","edgar"],"href":"../../../games/nte/characters/mint/index.html?formation=team-mint-jiuyuan-haniel-edgar#parties"}],"sources":{"orbit":[{"id":"nte-15-cloud-ring","start":1796245200000,"end":1797454800000,"estimated":false,"rooms":[]},{"id":"nte-15-heart-ring","start":1797454800000,"end":1798664400000,"estimated":false,"rooms":[]},{"id":"nte-16-silence-ring","start":1798664400000,"end":1799874000000,"estimated":false,"rooms":[]}]},"prefix":"../../../"}</script>
   </div>
-<script src="../../../site/endgame.js?v=24251583b8da" defer></script></main>
+<script src="../../../site/endgame.js?v=4a950a5628a8" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

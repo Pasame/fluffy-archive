@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>붉은 장미 · Fluffy Archive</title>
+    <title>붉은 장미 · 실버 팰리스 · Fluffy Archive</title>
     <meta name="description" content="한여름 밤의 무도회장을 사로잡는 댄서입니다. 무대 뒤에서는 사냥꾼으로 활동합니다.">
     <meta property="og:site_name" content="Fluffy Archive">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="붉은 장미 · Fluffy Archive">
+    <meta property="og:title" content="붉은 장미 · 실버 팰리스 · Fluffy Archive">
     <meta property="og:description" content="한여름 밤의 무도회장을 사로잡는 댄서입니다. 무대 뒤에서는 사냥꾼으로 활동합니다.">
     <meta property="og:url" content="https://pasame.github.io/fluffy-archive/games/silverpalace/characters/red-rose/index.html">
     <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/portraits/red-rose.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="붉은 장미 · Fluffy Archive">
+    <meta name="twitter:title" content="붉은 장미 · 실버 팰리스 · Fluffy Archive">
     <meta name="twitter:description" content="한여름 밤의 무도회장을 사로잡는 댄서입니다. 무대 뒤에서는 사냥꾼으로 활동합니다.">
     <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/silverpalace/portraits/red-rose.png">
     <link rel="icon" href="../../../../site/favicon.svg" type="image/svg+xml">
@@ -29,8 +29,9 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const staticDisclosures = () => document.querySelectorAll('details:not(.stat-compare)');
-  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team]';
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
 
   function route(url) {
@@ -43,7 +44,7 @@
     if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
     const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
     if (finder) return { game: finder[1], page: 'finder' };
-    const equipment = /^tools\/(hsr|zzz|genshin|wuwa|nte)-equipment\/$/.exec(relative);
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
     if (equipment) return { game: equipment[1], page: 'equipment' };
     const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
     if (hub) return { game: hub[1], page: 'catalog' };
@@ -100,11 +101,11 @@
     const previous = previousDocument();
     if (transfer?.to === address(here) && section(parseURL(transfer.href))
         && (!transfer.key || previous?.key === transfer.key)) {
-      const { href, key, kind, atlasHref } = transfer;
-      source = { href, key, kind, atlasHref };
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
       // A fresh party-list click should land below the lineup choices. At pageshow
       // the deferred selectors have replaced any static default team.
-      if ((kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
         // The initial #section scroll may still be animating when images
         // finish loading. A queued frame can move the new heading offscreen.
         const style = document.documentElement.style;
@@ -132,13 +133,13 @@
   const fromSection = section(from);
   if (fromSection) {
     const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
-      : fromSection === 'search' ? '← 검색 결과로'
+      : fromSection === 'search' ? '← 검색 결과'
       : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
       : source.kind === 'party' ? '← 캐릭터 육성'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
       : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
-      : fromSection === 'catalog' && from.searchParams.get('view') === 'tool' ? '← 게임 도구'
-      : fromSection === 'catalog' && game === 'zzz' ? '← 에이전트 도감'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
       : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
         endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
         'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
@@ -146,6 +147,15 @@
       const back = document.querySelector(returnSelector);
       if (!back) return;
       writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -163,7 +173,7 @@
     } else setReturnLink();
   }
 
-  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam;
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
   const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
 
   document.addEventListener('click', event => {
@@ -201,13 +211,13 @@
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
       : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
-    if (current === 'search' && !link.matches('[data-entry]')) return;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -217,6 +227,7 @@
       href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
       linkTop: link.getBoundingClientRect().top,
       open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
       containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
@@ -224,6 +235,8 @@
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
         atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
       }));
     } catch { /* The browser's own Back action remains available. */ }
@@ -238,6 +251,12 @@
     // Its departure target stays valid until the next link replaces it.
     staticDisclosures().forEach((detail, i) => {
       if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
     });
     document.querySelectorAll(scrollSelector).forEach((row, i) => {
       const [x, y] = saved.containerScroll?.[i] || [];
@@ -275,9 +294,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=b9f9a1bb89d4">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71">
 
-    <script src="../../../../site/app.js?v=73b9c5a014f8" defer></script>
+
+<script src="../../../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
+<link rel="stylesheet" href="../../../../site/verified-guides.css?v=474dbe308a26"><link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=e263ec70c10f">
+<script src="../../../../site/verified-guides.js?v=f752e8858753" defer></script>
+<script src="../../../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -300,10 +323,10 @@
       </div>
     </header>
     <main id="main" tabindex="-1"><div class="character-guide registered-character-guide" data-guide-game="silverpalace">
-      <a class="back-link" data-catalog-return href="../../../../games/silverpalace/index.html?view=character">← 캐릭터 도감</a>
+      <a class="back-link" data-catalog-return href="../../../../games/silverpalace/index.html?view=character">← 캐릭터 목록</a>
       <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/silverpalace/portraits/red-rose.png" alt="" width="100" height="100" loading="lazy" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow">캐릭터 육성</p>
+      <p class="eyebrow profile-owner"><span>캐릭터 육성</span><button type="button" hidden data-favorite-guide aria-label="붉은 장미 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>붉은 장미</h1>
       <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/combustion.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>연소</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/class-saviour.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>세이비어</span></span></span></span>
       <small class="character-release">1.0 미출시</small>
@@ -312,7 +335,7 @@
     </div>
   </header>
 
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons">추천 동기</a><a href="#equipment">추천 장비</a><a href="#operations">수법과 운용</a><a href="#upgrades">천성</a></nav><article class="visual-article character-guide-sections"><div class="element-tip">
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 동기">동기</a><a href="#equipment" aria-label="추천 장비">장비</a><a href="#operations" aria-label="수법과 운용">운용</a><a href="#upgrades">천성</a></nav><article class="visual-article character-guide-sections"><div class="element-tip">
       <img src="../../../../site/assets/silverpalace/facets/combustion.png" alt="" width="28" height="28" loading="lazy" decoding="async">
       <div><strong>연소 공명</strong><p>폭발 → 대상과 주변 적에게 연소 피해</p><a class="text-link" href="../../../../games/silverpalace/index.html?view=party&amp;resonance=red-rose">같은 속성 동료 →</a></div>
     </div>
@@ -324,19 +347,19 @@
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="ivory-tower" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12045001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">상아탑 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-2" data-choice-id="snow-white" aria-controls="weapon-2" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12055003.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">백설공주 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-3" data-choice-id="bullet" aria-controls="weapon-3" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12035001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">납탄의 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="3성">★★★</span><small>초반</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-4" data-choice-id="blade-wind" aria-controls="weapon-4" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12035002.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">칼바람의 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="3성">★★★</span><small>초반</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></button></div>
       <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12055001.png" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">피의 세례 수수께끼</span>
@@ -346,22 +369,22 @@
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 공격력 +22% · 기습기로 자신의 연소 피해가 16초간 12% 증가합니다. 파티 효과는 스킬로 쌓습니다. · 출시 예정 한정 독백 · 장미 전쟁</p></details></div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12045001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">상아탑 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></h3><p>기습기·스킬 → 파티 공격력 +3%씩 2중첩</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 필살기 충전 효율 +21% · 기습기로 들어와 스킬을 쓰면 파티 공격력 +6% (50초).</p></details></div><div class="weapon-panel" id="weapon-2" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12055003.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">백설공주 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></h3><p>필살기 → 파티 공격력 +8% (50초)</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 필살기 충전 효율 +21% · 딜러의 공격 차례 전에 필살기를 쓰면 좋습니다. · 내부 정보 교환 · 목록 등장 시 골동품 은화 500,000개</p></details></div><div class="weapon-panel" id="weapon-3" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12035001.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">납탄의 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="3성">★★★</span><small>초반</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></h3><p>기습기 → 피해 +10% (6초)</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 필살기 충전 효율 +12% · 교대 직후의 공격을 강화하는 초반용입니다.</p></details></div><div class="weapon-panel" id="weapon-4" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/silverpalace/items/12035002.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">칼바람의 수수께끼</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="3성">★★★</span><small>초반</small></span>
-
+    <span class="weapon-owner">세이비어</span>
   </span></span></h3><p>HP가 가득 차면 피해 +10%</p>
         <details class="equipment-reason"><summary>효과 자세히</summary><p>1단계 · 공격력 +8% · 피해를 받으면 HP를 모두 회복하기 전까지 효과가 사라집니다.</p></details></div></div></section><section class="visual-section" id="equipment"><h2>추천 장비</h2><div class="filter-chips build-choices" role="group" aria-label="추천 장비 세팅"><button type="button" data-build-choice="flora-and-fate" aria-controls="build-equipment-flora-and-fate" aria-pressed="true"><span>꽃들과 운명 4세트</span></button><button type="button" data-build-choice="the-pre-argent-light" aria-controls="build-equipment-the-pre-argent-light" aria-pressed="false"><span>실버 스트림 이전의 빛 4세트</span></button></div><div id="build-equipment-flora-and-fate" data-build-panel="flora-and-fate"><h3 class="sr-only">꽃들과 운명 4세트</h3>
       <p>연소 피해 적중 → 같은 속성의 다른 파티원 공격력 +12% (50초) · 획득 도주범의 계략</p>
@@ -390,8 +413,35 @@
     <strong>방어력 248
 공격력 10%</strong>
   </li></ul>
-      </div><div id="build-equipment-the-pre-argent-light" data-build-panel="the-pre-argent-light"><h3 class="sr-only">실버 스트림 이전의 빛 4세트</h3>
-      <p>필살기 충전 효율 125% 이상에서 기습기 → 파티 치명타 피해 +20.2% (50초) · 획득 기사의 결투</p>
+      <details class="verified-equipment">
+    <summary>강화 전후 비교 <small>5성 · <span data-vg-current>Lv.70</span></small></summary>
+    <div class="verified-equipment-tools">
+      <label>장비 레벨 <select data-vg-level><option value="0">Lv.20</option><option value="1">Lv.40</option><option value="2">Lv.60</option><option value="3" selected>Lv.70</option></select></label>
+      <button type="button" data-vg-max>모두 +5</button>
+    </div>
+    <table><caption class="sr-only">꽃들과 운명 4세트 강화 전후 수치</caption>
+      <thead><tr><th scope="col">부위</th><th scope="col">추가 능력치</th><th scope="col">강화</th></tr></thead>
+      <tbody><tr data-vg-main="529,705,970,1764" data-vg-stages="162,194,226,259,291,324" data-vg-rate="false">
+      <th scope="row">머리<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>공격력<strong data-vg-values>162 → 324</strong><small data-vg-increase>+162</small></td>
+      <td><select aria-label="머리 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="97,130,179,325" data-vg-stages="15,18,21,24,27,30" data-vg-rate="true">
+      <th scope="row">목걸이<small>공격력 <span data-vg-base>325</span></small></th>
+      <td>공격력<strong data-vg-values>15% → 30%</strong><small data-vg-increase>+15%p</small></td>
+      <td><select aria-label="목걸이 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="529,705,970,1764" data-vg-stages="22.5,27,31.5,36,40.5,45" data-vg-rate="true">
+      <th scope="row">보조 무기<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>필살기 충전 효율<strong data-vg-values>22.5% → 45%</strong><small data-vg-increase>+22.5%p</small></td>
+      <td><select aria-label="보조 무기 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="74,99,136,248" data-vg-stages="10,12,14,16,18,20" data-vg-rate="true">
+      <th scope="row">장신구<small>방어력 <span data-vg-base>248</span></small></th>
+      <td>공격력<strong data-vg-values>10% → 20%</strong><small data-vg-increase>+10%p</small></td>
+      <td><select aria-label="장신구 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr></tbody>
+    </table>
+    <span class="sr-only" role="status"></span>
+  </details></div><div id="build-equipment-the-pre-argent-light" data-build-panel="the-pre-argent-light"><h3 class="sr-only">실버 스트림 이전의 빛 4세트</h3>
+      <p><mark class="verified-trigger"><span class="sr-only">장비 발동 조건 </span>필살기 충전 효율 125% 이상</mark>에서 기습기 → 파티 치명타 피해 +20.2% (50초) · 획득 기사의 결투</p>
       <ul class="profile-gear-slots" style="--gear-columns:4" role="list" aria-label="추천 장비 5성 Lv.70 · 강화 전"><li data-registered-slot="head">
     <span class="profile-gear-slot-label">머리</span>
     <img src="../../../../site/assets/silverpalace/gear/4.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">대지를 비추는 빛</small>
@@ -417,7 +467,34 @@ HP 15%</strong>
     <strong>방어력 248
 HP 10%</strong>
   </li></ul>
-      </div><div class="registered-gear-group">
+      <details class="verified-equipment">
+    <summary>강화 전후 비교 <small>5성 · <span data-vg-current>Lv.70</span></small></summary>
+    <div class="verified-equipment-tools">
+      <label>장비 레벨 <select data-vg-level><option value="0">Lv.20</option><option value="1">Lv.40</option><option value="2">Lv.60</option><option value="3" selected>Lv.70</option></select></label>
+      <button type="button" data-vg-max>모두 +5</button>
+    </div>
+    <table><caption class="sr-only">실버 스트림 이전의 빛 4세트 강화 전후 수치</caption>
+      <thead><tr><th scope="col">부위</th><th scope="col">추가 능력치</th><th scope="col">강화</th></tr></thead>
+      <tbody><tr data-vg-main="529,705,970,1764" data-vg-stages="162,194,226,259,291,324" data-vg-rate="false">
+      <th scope="row">머리<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>공격력<strong data-vg-values>162 → 324</strong><small data-vg-increase>+162</small></td>
+      <td><select aria-label="머리 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="97,130,179,325" data-vg-stages="15,18,21,24,27,30" data-vg-rate="true">
+      <th scope="row">목걸이<small>공격력 <span data-vg-base>325</span></small></th>
+      <td>HP<strong data-vg-values>15% → 30%</strong><small data-vg-increase>+15%p</small></td>
+      <td><select aria-label="목걸이 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="529,705,970,1764" data-vg-stages="22.5,27,31.5,36,40.5,45" data-vg-rate="true">
+      <th scope="row">보조 무기<small>HP <span data-vg-base>1,764</span></small></th>
+      <td>필살기 충전 효율<strong data-vg-values>22.5% → 45%</strong><small data-vg-increase>+22.5%p</small></td>
+      <td><select aria-label="보조 무기 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr><tr data-vg-main="74,99,136,248" data-vg-stages="10,12,14,16,18,20" data-vg-rate="true">
+      <th scope="row">장신구<small>방어력 <span data-vg-base>248</span></small></th>
+      <td>HP<strong data-vg-values>10% → 20%</strong><small data-vg-increase>+10%p</small></td>
+      <td><select aria-label="장신구 강화 단계" data-vg-stage><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5" selected>+5</option></select></td>
+    </tr></tbody>
+    </table>
+    <span class="sr-only" role="status"></span>
+  </details></div><div class="registered-gear-group">
       <h3>깨달음</h3><p>추천 옵션 · 필살기 충전 효율 → 공격력 비율</p>
       <ul role="list"><li id="epiphany-the-red-shoes">
         <img src="../../../../site/assets/silverpalace/epiphanies/epiphany-25.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><span><strong>빨간 구두</strong><small>필살기로 연소 피해 → 파티 연소 피해 +4%씩 3중첩 (50초)</small></span>
@@ -453,7 +530,7 @@ HP 10%</strong>
       <span>모든 공격 방어력 40% 무시 · 필살기 후 파티 연소 피해 18% 증폭 (50초)</span></summary>
       <p><strong>피어나는 종막</strong></p></details></div></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://silverpalace.elementagames.com/ko-kr/roles" target="_blank" rel="noopener noreferrer">실버 팰리스 공식 캐릭터 도감 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://www.youtube.com/shorts/MFTvOU4qnyM" target="_blank" rel="noopener noreferrer">한국 공식 채널 · 붉은 장미 소개 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230" target="_blank" rel="noopener noreferrer">정식 출시 프리뷰 · 공연별 캐릭터와 클래스 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=210" target="_blank" rel="noopener noreferrer">공식 버전 일정표 · 파트너 데뷔와 공연 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=222" target="_blank" rel="noopener noreferrer">탐정 실전 매뉴얼 1 · 속성별 공명 ↗</a><small>프로필</small></li><li id="profile-source-6"><a href="https://silvernia.dev/characters/" target="_blank" rel="noopener noreferrer">실버니아 서고 · 성급과 클래스 ↗</a><small>프로필</small></li><li id="profile-source-7"><a href="https://silpal.gg/ko/characters/" target="_blank" rel="noopener noreferrer">실팰지지 · 전투 역할 ↗</a><small>프로필</small></li><li id="profile-source-8"><a href="https://silvernia.dev/guides/builds/red-rose/" target="_blank" rel="noopener noreferrer">수법 우선순위 · 붉은 장미 ↗</a><small>수법과 운용</small></li><li id="profile-source-9"><a href="https://silverpalace.life/ko/database/skills/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 수법 ↗</a><small>수법과 운용</small></li><li id="profile-source-10"><a href="https://silverpalace.life/ko/database/psyche/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 천성 ↗</a><small>천성</small></li></ul></details></article></div></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://silverpalace.elementagames.com/ko-kr/roles" target="_blank" rel="noopener noreferrer">실버 팰리스 공식 캐릭터 도감 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://www.youtube.com/shorts/MFTvOU4qnyM" target="_blank" rel="noopener noreferrer">한국 공식 채널 · 붉은 장미 소개 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=230" target="_blank" rel="noopener noreferrer">정식 출시 프리뷰 · 공연별 캐릭터와 클래스 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=210" target="_blank" rel="noopener noreferrer">공식 버전 일정표 · 파트너 데뷔와 공연 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://silverpalace.elementagames.com/ko-kr/newsDetail?id=222" target="_blank" rel="noopener noreferrer">탐정 실전 매뉴얼 1 · 속성별 공명 ↗</a><small>프로필</small></li><li id="profile-source-6"><a href="https://silvernia.dev/characters/" target="_blank" rel="noopener noreferrer">실버니아 서고 · 성급과 클래스 ↗</a><small>프로필</small></li><li id="profile-source-7"><a href="https://silpal.gg/ko/characters/" target="_blank" rel="noopener noreferrer">실팰지지 · 전투 역할 ↗</a><small>프로필</small></li><li id="profile-source-8"><a href="https://silvernia.dev/guides/builds/red-rose/" target="_blank" rel="noopener noreferrer">수법 우선순위 · 붉은 장미 ↗</a><small>수법과 운용</small></li><li id="profile-source-9"><a href="https://silverpalace.life/ko/database/skills/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 수법 ↗</a><small>수법과 운용</small></li><li id="profile-source-10"><a href="https://silverpalace.life/ko/database/psyche/" target="_blank" rel="noopener noreferrer">실버 팰리스 DB · 천성 ↗</a><small>천성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"silverpalace","path":"games/silverpalace/characters/red-rose/index.html","events":[]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
