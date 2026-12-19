@@ -15,16 +15,6 @@
     for (const filter of filters) filter.setAttribute('aria-pressed', String(filter === selected));
   }
   markSelection();
-  const unused = panel.querySelector('[data-code-unused]');
-  const keyPrefix = 'fluffy-redeem-used-v1:';
-  const pending = new Map();
-  function keyOf(row) {
-    return keyPrefix + row.dataset.game + ':' + row.querySelector('code').textContent;
-  }
-  function checked(key) {
-    if (pending.has(key)) return pending.get(key);
-    try { return localStorage.getItem(key) === '1'; } catch { return false; }
-  }
   let timer, feedback;
 
   function clearFeedback() {
@@ -36,22 +26,18 @@
     clearTimeout(timer);
     const now = Date.now();
     let next = Infinity;
-    let count = 0, left = 0, active = 0;
+    let count = 0;
     let firstStart = Infinity;
     for (const row of rows) {
       const end = row.dataset.end ? Number(row.dataset.end) : Infinity;
       const start = row.dataset.start ? Number(row.dataset.start) : -Infinity;
       const match = row.dataset.game === selected?.dataset.codeFilter;
-      const used = checked(keyOf(row));
-      row.querySelector('[data-code-used]').checked = used;
-      row.toggleAttribute('data-used', used);
-      const valid = match && now >= start && now < end;
-      if (valid) {
-        active++;
-        if (!used) left++;
+      const visible = match && now >= start && now < end;
+      if (match) {
+        if (now < start) firstStart = Math.min(firstStart, start);
+        if (now < start) next = Math.min(next, start);
+        else if (now < end) next = Math.min(next, end);
       }
-      const visible = valid && !(unused.checked && used);
-      if (match && now < start) firstStart = Math.min(firstStart, start);
       if (!visible && row.contains(document.activeElement)) {
         (selected || summary).focus();
       }
@@ -59,17 +45,13 @@
       if (!visible && feedback?.row === row) clearFeedback();
       row.hidden = !visible;
       if (visible) count++;
-      if (now < end) next = Math.min(next, end);
     }
     const gameName = selected?.querySelector('.code-game-short')?.textContent || selected?.getAttribute('aria-label') || '';
-    panel.querySelector('[data-code-caption]').textContent = gameName + ' · ' + (!active ? '현재 없음' : !left ? '모두 사용' : '미사용');
-    panel.querySelector('summary small').textContent = left ? left + '개' : '';
+    panel.querySelector('[data-code-caption]').textContent = gameName;
+    panel.querySelector('summary small').textContent = count ? count + '개' : '현재 없음';
     const empty = panel.querySelector('[data-empty]');
     empty.hidden = count !== 0;
-    if (active && !left && unused.checked) {
-      empty.textContent = '모두 사용했어요.';
-    } else if (Number.isFinite(firstStart)) {
-      next = Math.min(next, firstStart);
+    if (Number.isFinite(firstStart)) {
       const date = new Date(firstStart + 9 * 3600000).toISOString();
       empty.textContent = date.slice(5, 10).replace('-', '/') + ' ' + date.slice(11, 16) + ' KST부터 교환할 수 있습니다.';
     } else {
@@ -78,31 +60,6 @@
     if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - now, 2147483647));
   }
 
-  unused.addEventListener('change', refresh);
-  panel.addEventListener('change', event => {
-    if (!event.target.matches('[data-code-used]')) return;
-    const row = event.target.closest('li');
-    const key = keyOf(row);
-    const used = event.target.checked;
-    clearFeedback();
-    try {
-      if (used) localStorage.setItem(key, '1');
-      else localStorage.removeItem(key);
-      pending.delete(key);
-    } catch {
-      pending.set(key, used);
-      status.textContent = '이 탭에서만 표시됩니다.';
-    }
-    if (used && unused.checked) {
-      const choices = rows.filter(item => item !== row && !item.hidden);
-      const next = choices.find(item => rows.indexOf(item) > rows.indexOf(row)) || choices.at(-1);
-      (next?.querySelector('[data-code-used]') || unused).focus();
-    }
-    refresh();
-  });
-  window.addEventListener('storage', event => {
-    if (!event.key || event.key.startsWith(keyPrefix)) refresh();
-  });
   panel.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!button) return;

@@ -7,7 +7,16 @@
 - [도구 순서와 게임 선택](site/tool-directory.cjs) · [주소 복원](site/tool-directory.js) · [검색](site/archive-search.js) · [진입 경로 복귀](site/catalog-navigation.js)
 - [추천 편성](site/guide-parties.js) · [보유·재료 미리보기](site/party-collection.js) · [목록 개인화](site/catalog-personal.js) · [내 세팅](site/guide-loadouts.js)
 - [브라우저 백업 검증](site/archive-backup.js) · [허용 ID](site/archive-backup.cjs) · [가챠 검증](site/draw-backup.js) · [재료 검증](site/material-backup.js)
-- [회차 경계 점검](qa/time-boundaries.cjs) · [달력 파일과 미수령 보상](site/calendar-tools.js) · [검증된 장비와 운용](site/verified-guides.cjs)
+- [회차 경계 점검](qa/time-boundaries.cjs) · [달력 파일과 마감 보상](site/calendar-tools.js) · [검증된 장비와 운용](site/verified-guides.cjs)
+
+## 공개 자료실 검수
+
+- [구현·검증표](docs/public-archive.md)에서 104개 요구 사항의 범위와 개별 확인 경로를 찾습니다. 빌드와 테스트에 필요한 자료는 모두 로컬에 둡니다.
+- 공략의 무기·세트·스탯·일반 추천 멤버 변경은 `node qa/guide-changes.cjs <기준 커밋> <YYYY-MM-DD>`로 비교한 뒤 실제 변경만 확인하고 `--write`로 [변경 이력](site/guide-updates.json)을 갱신합니다. 이전 판을 재현하려면 `--game=hsr --to=<비교할 커밋>`을 지정합니다. 문구만 바뀐 항목은 넣지 않습니다. 버전과 날짜는 게임별로 확인합니다.
+- [브라우저 검증](qa/public-archive.cjs)은 `node qa/public-archive.cjs`로 실행합니다. 첫 카드와 마감 요약, 검색 20건 이후의 복귀, 변경점, 펄 내 수치 비교, 궤도 너머와 명조 에코를 320·390·1280px 라이트·다크에서 검사합니다. 로컬 서버를 실행하면 인수로 `http://127.0.0.1:8767/fluffy-archive/`를 넘겨 배포 경로도 확인합니다.
+- [게임별 선택 검증](qa/public-decisions.cjs)은 `node qa/public-decisions.cjs`로 실행합니다. 비교 대상을 바꿔 속도 진단, 두 명 영입, 겹친 동료 교체와 자유 편성 취소, 딜러별 강습전, 원충·아크·촉매제, 마감 전 가챠 예산을 확인합니다. 같은 방식으로 로컬 서버의 하위 경로를 인수로 전달할 수 있습니다.
+- [검색 측정](qa/search-performance.cjs)은 `node qa/search-performance.cjs 805053e5`로 실행합니다. Git 이력과 설치된 Playwright를 사용하며 첫 회는 제외합니다. CI에서는 환경에 따라 변동하는 시간으로 통과 여부를 결정하지 않습니다.
+- 일정·리딤의 완료 기록은 공개 페이지에서 읽거나 쓰지 않습니다. 백업에서만 이전 키를 허용합니다. 회차 공백은 빌드와 로컬 서버, `node qa/time-boundaries.cjs --alerts`에서 확인합니다.
 
 ## 검색·편성·장비 연결
 
@@ -34,7 +43,7 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 - `fluffy-party-owned-v1:<게임 ID>`는 보유로 표시한 캐릭터 ID만 저장합니다. 필수 멤버는 검색 조건이며 보유 판단에 사용하지 않습니다. 다중 탭에서 최신 보유 목록에 변경분만 적용하고, 저장이 차단된 경우 현재 화면에만 유지합니다.
 - `site/draw-rules.json`에서 한정 종류·천장·재화·교환 상한·중복 획득량과 출처를 함께 갱신합니다. 실팰의 가격·탄환·상한은 `site/silver-palace.json`에 있습니다. 미확인 유료 교환 비율과 환급은 추정하지 않습니다. 게임별 입력은 브라우저의 `fluffy.draws.v1.<게임 ID>`로 분리합니다.
 - 확정 예산에서는 보유분만 사용합니다. 예상 환급은 캐릭터 → 장비 순서로, 마지막 결제에 필요한 1회 또는 10연을 제외합니다. 낮은 등급은 대상 전체 수와 풀돌·미보유 수의 비율을 고정합니다. 지정 픽뚫 후보는 같은 캐릭터를 다시 얻을 때 돌파가 오릅니다. 픽업 표기 필터로 환급 후보를 줄이지 않습니다.
-- [일정 보상](site/calendar.README.md)의 `rewards[].drawPreview`는 무료·수량·기한을 확인하고 중복 지급이 없는 경우에만 `true`로 둡니다. 홈과 계산기는 `rewardChoices`를 공유합니다. 미리 보기는 수령 여부와 목표별 티켓을 확인하고 기한이 지난 보상을 제외합니다. 일정에서 연 티켓이 현재 목표와 다를 때는 사용자 선택으로만 목표를 바꿉니다. 선택과 수량은 보유량이나 저장값에 쓰지 않습니다.
+- [일정 보상](site/calendar.README.md)의 `rewards[].drawPreview`는 무료·수량·기한을 확인하고 중복 지급이 없는 경우에만 `true`로 둡니다. 홈과 계산기는 `rewardChoices`를 공유합니다. 미리 보기는 선택한 보상 중 수령 시점과 호환 티켓을 확인합니다. 수령 여부는 계정에서 가져오지 않습니다. 일정에서 연 티켓이 현재 목표와 다를 때는 사용자 선택으로만 목표를 바꿉니다. 선택과 수량은 보유량이나 저장값에 쓰지 않습니다.
 - `?view=party`에서 `strategy`는 운용, `with`는 동시 편성할 ID들, `pq`는 검색어, `squad`는 선택한 조합입니다. 분류 원본은 실제 `teams[].id`를 한 번씩 참조합니다. 장비 색인과 편성은 같은 도감 원본에서 만듭니다. 새 에코는 이미지 목록의 코스트·화음과 모든 세팅을 대조합니다.
 - `games/<게임 ID>/endgame/index.html#<모드 ID>`에서 회차가 연결된 경우 일정의 ID를 그대로 씁니다. 진행 여부는 한국 시간 시작 포함·종료 제외로 판정합니다. 젠레스는 기존 보스 도감의 회차별 전투로 연결합니다. 예고·예상 회차에 미공개 정보나 확정 상태를 보충하지 않습니다.
 - 엔드 탭은 스크립트 실행 전에는 주소의 해시, 실행 후에는 선택한 탭을 따릅니다. `qa/game-extras.cjs`에서 스크립트를 지연시켜 첫 화면·키보드 전환·뒤로 가기를 검증합니다. 점수 계산은 `[data-eg-ready]`가 표시된 뒤 확인합니다.

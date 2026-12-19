@@ -1,4 +1,43 @@
 (() => {
+  function exchangeEffects(before,after,data,evaluate,enhanced=false) {
+    if (!before || !after || before.members.length!==3 || after.members.length!==3 ||
+      before.members.filter((id,i)=>after.members[i]!==id).length!==1) return [];
+    const name = id=>data.people[id].name;
+    const lines = [];
+    const oldState = evaluate(before.members), nextState = evaluate(after.members);
+    for (const id of new Set([...before.members,...after.members])) {
+      const old = oldState?.members.find(member=>member.id===id)?.state;
+      const next = nextState?.members.find(member=>member.id===id)?.state;
+      if (old==='unknown' || next==='unknown' || !oldState || !nextState) {
+        lines.push('추가 능력 · '+name(id)+' 미확인');
+      } else if (old!==next && (old==='met' || next==='met')) {
+        lines.push('추가 능력 · '+name(id)+(next==='met'?' 충족':' 해제'));
+      }
+    }
+    // A different recommendation is not itself proof an effect was lost.
+    // Compare both conditions for the same buddy at its default grade.
+    // Old offline pages can load the new script before the rebuilt markup.
+    if (!before.recommended || !after.recommended || !before.activeBuddies || !after.activeBuddies ||
+        !before.positions || !after.positions || !data.buddies) return lines;
+    for (const id of new Set([...before.recommended,...after.recommended])) {
+      const old = before.activeBuddies.includes(id), next = after.activeBuddies.includes(id);
+      if (old!==next) lines.push('방부 조건 · '+data.buddies[id]+' 1★ '+(next?'충족':'해제'));
+    }
+    const targets = team => new Map(team.positions.filter(rule=>!rule.potential || rule.agentId!==data.agent || enhanced)
+      .map(({agentId,targetId,direction,potential})=>[agentId,
+        (potential?'잠재력 '+potential+'단계 · ':'')+(direction==='next'?'뒤 ':'앞 ')+name(targetId)]));
+    const was = targets(before), now = targets(after);
+    for (const id of new Set([...was.keys(),...now.keys()])) {
+      if (was.get(id)!==now.get(id)) lines.push('빠른 지원 · '+name(id)+' · '+(was.get(id)||'—')+' → '+(now.get(id)||'—'));
+    }
+    if (before.lumen!==after.lumen) lines.push('루멘 · '+(before.lumen ? name(before.lumen) : '—')+' → '+
+      (after.lumen ? name(after.lumen) : '—'));
+    return lines;
+  }
+  if (typeof module==='object' && module.exports) {
+    module.exports = { exchangeEffects };
+    return;
+  }
   const root = document.querySelector('[data-zzz-formation]');
   if (!root) return;
   const data = JSON.parse(root.querySelector('[data-zzz-formation-data]').textContent);
@@ -15,7 +54,7 @@
   const stateKey = 'zzzFormationPicker';
   const defaultEntry = data.groups[0].entries[0];
   const choices = new Map();
-  let group, entry, picks, picker, transition, confirmed, finderPerson;
+  let group, entry, picks, picker, transition, confirmed, finderPerson, previousTeam;
   let renderedCard = defaultEntry.id;
 
   const same = (left, right) => left.every((value, index) => value === right[index]) && left.length === right.length;
@@ -92,6 +131,7 @@
   function portrait(id) {
     const person = data.people[id];
     const node = el('img');
+    node.loading = 'lazy';
     node.src = person.portrait;
     node.alt = '';
     node.width = node.height = 34;
@@ -360,6 +400,8 @@
   }
 
   function render() {
+    active.querySelector('.zzz-seat-dialog[open]')?.close();
+    for (const old of active.querySelectorAll('.zzz-team-member > .zzz-formation-slot-panel')) old.remove();
     renderGroups();
     note.textContent = group.note || '';
     note.hidden = !group.note;
@@ -388,9 +430,28 @@
       if (!alternatives.length) return;
       const axis = axisFor(entry, picks, index);
       renderSeatButton(index, axis, alternatives, seat);
-      if (alternatives.length > 1) panels.append(slotPanel(index, axis, alternatives));
+      if (alternatives.length < 2) return;
+      const panel = slotPanel(index,axis,alternatives);
+      if (!panel.hidden && window.matchMedia?.('(max-width: 640px)').matches && typeof HTMLDialogElement!=='undefined') {
+        const dialog = el('dialog','','seat-dialog zzz-seat-dialog');
+        const title = data.people[members(entry)[index]].name+' 교체';
+        const close = () => show(axis.id,'axis:'+axis.id);
+        dialog.setAttribute('aria-label',title);
+        dialog.addEventListener('cancel',e=>{ e.preventDefault(); close(); });
+        const dismiss = el('button','닫기','seat-dismiss');
+        dismiss.type='button';
+        dismiss.addEventListener('click',close);
+        dialog.append(el('strong',title),dismiss,panel);
+        panels.append(dialog);
+      } else if (window.matchMedia?.('(max-width: 640px)').matches) panels.append(panel);
+      else seat.append(panel);
     });
     list.after(panels);
+    const dialog = panels.querySelector('.zzz-seat-dialog');
+    if (dialog) {
+      dialog.showModal();
+      dialog.querySelector('.zzz-formation-person-choice')?.focus();
+    }
     if (group.mode === 'lead') panels.after(lead);
     else active.before(lead);
     const positionNotes = active.querySelectorAll('.zzz-formation-lumen, [data-zzz-slot-rule]');
@@ -417,8 +478,18 @@
 
     const condition = active.querySelector('[data-zzz-formation-condition]');
     condition.replaceChildren();
-    condition.hidden = !transition?.condition;
-    if (!condition.hidden) {
+    const enhanced = !!document.querySelector('[data-zzz-agent-profile] .upgrade-switch input')?.checked;
+    const evaluate = ids => window.zzzSquadAbilityData?.agents &&
+      window.zzzAdditionalAbilities?.evaluateSquad(ids,window.zzzSquadAbilityData,{enhancedIds:enhanced ? [data.agent] : []});
+    const changes = exchangeEffects(data.teams[previousTeam],data.teams[entry.id],data,evaluate,enhanced);
+    condition.hidden = !transition?.condition && !changes.length;
+    if (changes.length) {
+      const detail=el('details','','zzz-formation-transition');
+      detail.dataset.slotChanges='';
+      detail.append(el('summary','교체 전후 · '+changes.length+'개'),...changes.map(text=>el('p',text)));
+      condition.append(detail);
+    }
+    if (transition?.condition) {
       const detail = el('details', '', 'zzz-formation-transition');
       detail.append(el('summary', '교체 조건'), el('p', transition.condition));
       if (transition.sourceCondition?.condition) detail.append(el('p', transition.sourceCondition.condition));
@@ -447,7 +518,7 @@
       const current = history.state?.[stateKey];
       const stored = Object.fromEntries([...choices].map(([id, choice]) =>
         [id, { entry: choice.entry.id, picks: choice.picks, confirmed: choice.confirmed }]));
-      history.replaceState({ ...history.state, [stateKey]: { ...current, ...patch, choices: stored, entry: entry.id, group: group.id, picks, picker, confirmed, finderPerson, from: transition?.fromTeamId } }, '', url);
+      history.replaceState({ ...history.state, [stateKey]: { ...current, ...patch, choices: stored, entry: entry.id, group: group.id, picks, picker, confirmed, finderPerson, from: previousTeam } }, '', url);
     } catch { /* Offline files can restrict History APIs. */ }
   }
 
@@ -460,6 +531,8 @@
 
   function choose(item, chosenPicks, where, explicit = true) {
     const from = entry?.id;
+    if (where?.startsWith('seat:')) picker = '';
+    previousTeam = from;
     transition = (item.transitions || []).find(row => row.fromTeamId === from);
     entry = item;
     picks = chosenPicks;
@@ -500,6 +573,7 @@
     confirmed = matches ? saved.confirmed ?? Boolean(selection) : Boolean(selection);
     picker = matches ? saved.picker : '';
     finderPerson = matches ? saved.finderPerson : '';
+    previousTeam = matches && Object.hasOwn(data.teams,saved.from) ? saved.from : undefined;
     transition = matches && (entry.transitions || []).find(row => row.fromTeamId === saved.from);
     choices.set(group.id, { entry, picks, confirmed });
     render();
@@ -581,5 +655,8 @@
     options[(index + step + options.length) % options.length].focus();
   });
   window.addEventListener('popstate', readLocation);
+  document.querySelector('[data-zzz-agent-profile] .upgrade-switch input')?.addEventListener('change',()=>{
+    if (previousTeam) render();
+  });
   readLocation();
 })();

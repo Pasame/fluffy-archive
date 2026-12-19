@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,13 +294,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
-    <script src="../../site/app.js?v=bd68afb55e93" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
+    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
     <link rel="stylesheet" href="../../site/my-parties.css?v=7d531d6ce19d">
-    <script src="../../site/my-parties.js?v=cecd048b034d" defer></script>
-<link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
+    <script src="../../site/my-parties.js?v=ccc182e492be" defer></script>
+<link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -342,7 +342,7 @@
           <label class="finder-search"><span class="sr-only">캐릭터 이름 또는 초성 검색</span>
             <input type="search" data-owned-search autocomplete="off" placeholder="이름 또는 초성 검색" maxlength="80"></label>
           <div class="finder-actions">
-            <button type="button" data-owned-only aria-pressed="false">보유만</button>
+            <button type="button" data-owned-only aria-pressed="false">선택만</button>
             <button type="button" data-owned-low>+ A급 전체</button>
             <button type="button" data-owned-reset aria-label="현재 게임의 보유 선택 모두 해제">선택 해제</button>
           </div>
@@ -387,10 +387,10 @@
           <button type="button" data-finder-mode="slot" aria-pressed="false">한 자리</button>
           <button type="button" data-finder-mode="compare" aria-pressed="false">영입 비교</button>
         </div>
-        <div data-basic-finder>
         <div class="finder-result-tools finder-strategies">
           <label>운용<select data-find-strategy><option value="">전체 운용</option><option>노바</option><option>교대·추격</option><option>레모라</option><option>스테인</option><option>악몽·블라썸</option><option>스코치</option><option>추가 공격·협공</option></select></label>
         </div>
+        <div data-basic-finder>
         <div class="finder-result-tools">
           <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>
           <button type="button" data-add-member aria-label="필수 멤버 추가" hidden>추가</button>
@@ -398,17 +398,23 @@
         </div>
         <div data-extra-members></div>
         <div class="finder-tabs" role="group" aria-label="편성 조건">
-          <button type="button" data-party-state="ready" aria-pressed="false">바로 편성 <span>0</span></button><button type="button" data-party-state="near" aria-pressed="false">한 명 부족 <span>0</span></button><button type="button" data-party-state="all" aria-pressed="false">모든 편성 <span>0</span></button>
+          <button type="button" data-party-state="ready" aria-pressed="false">보유만 <span>0</span></button><button type="button" data-party-state="near" aria-pressed="false">한 명 부족 <span>0</span></button><button type="button" data-party-state="all" aria-pressed="false">보유 우선 <span>0</span></button>
         </div>
         </div>
         <div data-slot-finder hidden>
+          <label class="finder-owned-slots"><input type="checkbox" data-slot-owned> 보유만</label>
           <div class="finder-options"><label>고정 1<select data-pin-member></select></label><label>고정 2<select data-pin-member></select></label><label>고정 3<select data-pin-member></select></label></div>
           <button type="button" data-pin-transfer hidden></button>
           <div class="finder-candidates" role="group" aria-label="마지막 한 자리" data-slot-list></div>
         </div>
         <div data-compare-finder hidden>
+          <button type="button" data-compare-context class="text-link" hidden></button>
           <div class="finder-options"><label>후보 A<select data-trial-pick></select></label><label>후보 B<select data-trial-pick></select></label></div>
           <div class="finder-candidates trial-picks" role="group" aria-label="영입 시 추가되는 편성" data-trial-list></div>
+          <div class="finder-pair" role="group" aria-label="두 명 영입 결과" hidden data-trial-pair>
+            <button type="button" aria-pressed="false" data-pair-view="all"></button>
+            <button type="button" aria-pressed="false" data-pair-view="together"></button>
+          </div>
           <a class="text-link" data-trial-draw href="../gacha/index.html?game=nte">뽑기 계산 →</a>
         </div>
         <p class="finder-summary" role="status" data-found-summary></p>

@@ -12,11 +12,17 @@ const { bossAtlasAppearances, bossEncounterPath } = require('./zzz-boss-atlas.cj
 const zzzPortraits = new Map(agents.map(agent => [agent.id, agent.portrait]));
 const filterNames = { gacha: '픽업', event: '인게임', endgame: '엔드', web: '웹', login: '출석', claim: '접속', broadcast: '방송', update: '버전', offline: '공식행사' };
 const EVENT_FIELDS = [
-  'id', 'version', 'game', 'type', 'title', 'start', 'end', 'endDisplay',
-  'instant', 'endUnknown', 'ongoingAsOf', 'startEstimated', 'endEstimated', 'location',
+  'id', 'version', 'game', 'type', 'title', 'start', 'end', 'endDisplay', 'endVersion',
+  'instant', 'endUnknown', 'ongoingAsOf', 'checkedAt', 'attendance', 'cancelled', 'cancelledParts', 'startEstimated', 'endEstimated', 'location',
   'purchaseEnd', 'webPurchaseEnd', 'redemptionEnd', 'endPrecision', 'purchaseDisplay',
 ];
 const REWARD_FIELDS = ['name', 'quantity', 'image', 'note', 'maximum', 'permanent'];
+
+// Reuse only a verified image of the same in-game item. Do not infer it from the reward class.
+const images = new Map();
+for (const event of require('./calendar.json').events) for (const reward of event.rewards || []) {
+  if (reward.image) images.set(event.game + '/' + reward.name, reward.image);
+}
 
 const profileIds = new Map(profiles.map(profile => [profile.id, profile.characterId]));
 const hsrGuideByImage = new Map();
@@ -43,6 +49,8 @@ function compactEvent(event, featured, catalogs) {
     if (reviewed.length) entry.drawPreview = true;
     entry.rewards = event.rewards.map(reward => {
       const fields = pickFields(reward, REWARD_FIELDS);
+      const sameItem = images.get(event.game + '/' + reward.name);
+      if (!fields.image && sameItem) fields.image = sameItem;
       if (reward.permanent != null && (!Number.isSafeInteger(reward.permanent) || reward.permanent <= 0 ||
           !Number.isSafeInteger(reward.quantity) || reward.permanent > reward.quantity)) throw new Error('상시 보상 확인 · ' + event.id);
       if (reward.drawPreview === true && reviewed.some(item => item.titleUnit === reward.name && item.cap === reward.quantity)) {
@@ -67,6 +75,8 @@ function compactEvent(event, featured, catalogs) {
       if (agentPortrait) guideHref = `games/zzz/agents/${pickup.agentId}/index.html`;
       return {
         name: pickup.name,
+        kind: pickup.kind || (guideHref || pickup.characterId || pickup.agentId || /\/characters\//.test(image) ? 'character' :
+          /^genshin-72-(?:polyphonic-harmony|frosty-court)-ode$/.test(event.id) ? 'outfit' : 'weapon'),
         ...(image ? { image } : {}),
         ...(guideHref ? { guideHref } : {}),
       };
@@ -93,28 +103,38 @@ function calendarEvents(events, recommendations, catalogs) {
   return [...entries.values()];
 }
 
-function calendarSection(data, games, escape, scriptVersion, recommendations, catalogs) {
+function calendarSection(data, games, escape, scriptVersion, recommendations, catalogs, homeCodes = '') {
   const payload = {
     checkedAt: data.checkedAt,
     versionTimeline: data.versionTimeline,
     games: games.map(({ id, name, image, compact }) => ({ id, name, image, compact })),
-    events: calendarEvents(data.events, recommendations, catalogs),
+    events: calendarEvents(data.events, recommendations, catalogs).map(event =>
+      event.type === 'gacha' && event.endUnknown
+        ? { ...event, checkedAt: event.ongoingAsOf || event.checkedAt || data.checkedAt } : event),
   };
-  return `<section class="home-section game-calendar" data-game-calendar aria-labelledby="calendar-title">
+  return `<div data-game-calendar>
+    <div class="calendar-overview">
+      <details class="calendar-deadlines" data-calendar-deadlines><summary>72시간 내 마감 <span data-calendar-deadline-count></span></summary><div data-calendar-deadline-list role="region" aria-label="한국 시간 기준 마감 목록" tabindex="0"></div></details>
+      ${homeCodes}
+    </div>
+    <section class="home-section game-calendar" aria-labelledby="calendar-title">
     <div class="section-heading horizontal"><h2 id="calendar-title">지금부터 6주</h2><span class="calendar-range" data-calendar-range></span></div>
     <div class="calendar-controls"><div class="calendar-games" role="group" aria-label="게임 일정 표시">${games.map(game => `<button type="button" data-calendar-game="${game.id}" aria-pressed="true" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" width="28" height="28" alt=""><span class="game-full">${escape(game.name)}</span>${game.compact ? `<span class="game-abbr" aria-hidden="true">${escape(game.compact)}</span>` : ''}</button>`).join('')}</div><button type="button" class="calendar-reset" data-calendar-reset hidden>기본 필터</button></div>
     <div class="calendar-categories" role="group" aria-label="일정 유형 표시">${Object.entries(TYPES).map(([id, label]) => `<button type="button" data-calendar-type="${id}" data-kind="${id}" aria-pressed="${DEFAULT_TYPES.has(id)}" aria-label="${label}" title="${label}"><i aria-hidden="true"></i>${filterNames[id] || label}</button>`).join('')}</div>
-    <div data-weekly-tools></div>
-    <div class="calendar-tasks">
-      <details class="calendar-deadlines" data-calendar-deadlines><summary>72시간 내 마감 <span data-calendar-deadline-count></span></summary><div data-calendar-deadline-list role="region" aria-label="한국 시간 기준 마감 목록" tabindex="0"></div></details>
-      <label class="calendar-hide"><input type="checkbox" data-hide-completed>완료 숨기기</label>
+    <div data-calendar-notice role="status" hidden></div>
+    <div class="calendar-toolbar">
+      <div data-weekly-tools></div>
+      <div class="calendar-view-controls" role="group" aria-label="일정 보기">
+        <button type="button" data-calendar-view="list" aria-pressed="false">마감 목록</button>
+        <button type="button" data-calendar-view="chart" aria-pressed="true">6주 막대</button>
+      </div>
+      <div data-calendar-actions></div>
     </div>
-    <div data-calendar-actions></div>
     <div class="calendar-scroll" tabindex="0" role="region" aria-label="6주 일정표. 상하좌우로 스크롤할 수 있습니다."><div class="calendar-head"><div class="calendar-axis" data-calendar-axis></div></div><div data-calendar-rows></div><p class="calendar-empty" data-calendar-empty hidden>선택한 항목의 확정 일정이 없습니다.</p></div>
     <div class="calendar-tooltip" id="calendar-tooltip" data-calendar-tooltip role="region" aria-label="일정 상세" tabindex="-1" hidden></div>
     <div class="calendar-footer"><span data-calendar-count role="status" aria-live="polite"></span><span data-calendar-checked></span></div>
     <noscript><p>일정표의 게임 선택과 기간 표시에는 JavaScript가 필요합니다.</p></noscript>
     <script type="application/json" id="game-calendar-data">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script><script src="site/calendar.js?v=${scriptVersion}" defer></script>
-  </section>`;
+  </section></div>`;
 }
 module.exports = { calendarSection, calendarEvents, compactEvent, hsrGuideByImage };

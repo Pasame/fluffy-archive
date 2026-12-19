@@ -66,17 +66,27 @@ async function checkNangong(page, address, touch, expectedDealers) {
   const candidates = panel.locator('button[data-formation-focus^="pick:"]');
   assert.deepEqual((await idsFrom(panel, 'button[data-formation-focus^="pick:"]', 'formationFocus'))
     .map(key => key.split(':').at(-1)).sort(), ['1031', '1491']);
-  assert.ok(await panel.evaluate(node => {
-    const slots = node.closest('[data-zzz-formation-slot-panels]');
-    const row = slots?.previousElementSibling;
-    return row?.matches('.zzz-team-members') && row.getBoundingClientRect().bottom <= node.getBoundingClientRect().top + 1;
-  }), '교체 후보는 같은 편성의 슬롯 줄 바로 다음에 표시된다');
+  const mobile = await page.evaluate(()=>matchMedia('(max-width:640px)').matches);
+  if (mobile) {
+    const popup = f.current.locator('dialog.zzz-seat-dialog[open]');
+    assert.match(await popup.getAttribute('aria-label'),/유즈하.*교체/);
+    assert.equal(await popup.locator('[data-zzz-formation-slot-panel="1411"]').count(),1);
+    assert.ok(await currentFocus(candidates.first()),'모바일 선택창은 첫 번째 후보에 초점을 둔다');
+  } else {
+    assert.ok(await panel.evaluate(node => {
+      const actions = node.previousElementSibling;
+      return node.closest('[data-zzz-formation-seat]')?.dataset.zzzFormationSeat==='1411' &&
+        actions?.matches('.zzz-formation-seat-actions') &&
+        actions.getBoundingClientRect().bottom<=node.getBoundingClientRect().top+1;
+    }), 'PC에서는 해당 자리 교체 버튼 바로 아래에 후보가 표시된다');
+  }
   assert.deepEqual(await f.roster(), ['1091', '1511', '1411'], '후보만 열면 확정 편성은 그대로다');
-  if (!touch) {
+  if (!touch && !mobile) {
     await page.keyboard.press('Tab');
     assert.ok(await currentFocus(candidates.first()), 'Tab이 마지막 슬롯의 교체 후보로 이동한다');
   }
   await activate(candidates.filter({ hasText: '수나' }));
+  assert.equal(await f.current.locator('dialog.zzz-seat-dialog[open]').count(),0);
   await f.expect('guide-1091-1491-1511', ['1091', '1511', '1491']);
   assert.equal(new URL(page.url()).searchParams.get('formation'), 'guide-1091-1491-1511');
   await checkPortalWidth(page);

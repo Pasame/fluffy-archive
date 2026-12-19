@@ -21,6 +21,7 @@ function zzzEquipmentIndex({ roster, agentProfiles, catalogAssets, prefix, catal
       const detail = kind === 'engine' ? [record.rank && `${record.rank}급`, ownerLabel].filter(Boolean).join(' · ') : '';
       const aliases = [...(record.aliases || []), ...(owner ? [owner.name, ...(owner.aliases || [])] : [])];
       byId.set(id, { id, kind, name: record.name, image: prefix + asset.path, aliases, detail,
+        ...(kind === 'engine' && { weaponType: record.specialty }),
         ...(owner && { owner: owner.name, ownerAliases: owner.aliases }), matches: new Map() });
     }
   }
@@ -38,7 +39,8 @@ function zzzEquipmentIndex({ roster, agentProfiles, catalogAssets, prefix, catal
     const profile = agentProfiles.get(agent.id);
     if (!profile?.weaponOptions?.length && !profile?.discBuilds?.length) continue;
     characters[agent.id] = {
-      id: agent.id, name: agent.name, image: prefix + agent.portrait, href: prefix + agentProfilePath(agent.id),
+      id: agent.id, name: agent.name, aliases: agent.aliases, image: prefix + agent.portrait,
+      href: prefix + agentProfilePath(agent.id), weaponType: agent.specialty, buildSlots: {},
       ...(agent.releaseStatus === 'upcoming' && { status: `${agent.releaseVersion ? agent.releaseVersion + ' ' : ''}미출시` }),
     };
     for (const option of profile.weaponOptions || []) {
@@ -46,8 +48,11 @@ function zzzEquipmentIndex({ roster, agentProfiles, catalogAssets, prefix, catal
       addMatch(agent.id, 'engine', option.id, { name: option.reason, detail, suffix: `?w-engine=${encodeURIComponent(option.id)}#w-engines` });
     }
     for (const build of profile.discBuilds || []) {
+      const suffix = `?disc=${encodeURIComponent(build.id)}#drive-discs`;
+      characters[agent.id].buildSlots[suffix] = build.slots.filter(row => row.slot >= 4)
+        .map(row => [row.slot + '번', row.mainStat, prefix + row.image]);
       for (const set of build.setItems || []) {
-        addMatch(agent.id, 'disc', set.id, { name: build.name, detail: `${set.pieces}세트`, suffix: `?disc=${encodeURIComponent(build.id)}#drive-discs` });
+        addMatch(agent.id, 'disc', set.id, { name: build.name, detail: `${set.pieces}세트`, suffix });
       }
     }
   }

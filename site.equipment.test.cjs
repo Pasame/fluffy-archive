@@ -24,6 +24,9 @@ const tribbie = 'hsr-tribbie';
 assert.match(markup, /<h1>장비 역검색<\/h1>/);
 assert.match(markup, /href="\.\.\/\.\.\/games\/hsr\/index\.html">← 스타레일 자료실/);
 assert.equal((markup.match(/data-equipment-item=/g) || []).length, items.length);
+assert.match(markup, /aria-label="5성">★★★★★<\/span> 광추 · 선데이 전광/);
+assert.match(markup, /aria-label="4성">★★★★<\/span> 광추 · 공용/);
+assert.doesNotMatch(markup, /광추 · 선데이 광추/);
 assert.deepEqual([...markup.matchAll(/data-equipment-filter="([^"]+)" aria-pressed="false"/g)].map(match => match[1]), ['cone', 'cavern', 'planar']);
 const guideIds = new Set(docs.filter(doc => doc.game === 'hsr' && doc.kind === 'character').map(doc => doc.id));
 assert.deepEqual(Object.keys(characters).sort(), profiles.filter(profile => guideIds.has(profile.id)).map(profile => profile.id).sort());
@@ -119,7 +122,7 @@ function control(dataset = {}) {
 }
 
 let focused;
-const controls = Object.fromEntries(['data', 'query', 'results-title', 'matches', 'reset', 'return', 'options', 'result-count', 'count', 'empty', 'search']
+const controls = Object.fromEntries(['data', 'query', 'query-label', 'by-character', 'results-title', 'matches', 'reset', 'return', 'options', 'result-count', 'count', 'empty', 'search']
   .map(id => [id, control()]));
 const buttons = new Map(items.map(item => {
   const button = control({ equipmentItem: item.id });
@@ -139,6 +142,17 @@ runInNewContext(readFileSync(join(__dirname, 'site/equipment.js'), 'utf8'), {
 const search = text => { controls.query.value = text; controls.query.events.input(); };
 const visible = () => [...buttons].filter(([, button]) => !button.parentElement.hidden).map(([id]) => id);
 
+search('ㅅㄷㅇ');
+assert.ok(visible().includes(items.find(item => item.owner === '선데이').id));
+controls['by-character'].checked = true;
+controls['by-character'].events.change();
+search('트리비');
+assert.deepEqual(visible(), items.filter(item => item.matches.some(row => row.character === tribbie)).map(item => item.id));
+buttons.get('planar-308').events.click({ detail: 0 });
+assert.deepEqual(controls.matches.children.map(card => card.dataset.equipmentCharacter), [tribbie]);
+controls.reset.events.click();
+assert.equal(controls['by-character'].checked, false);
+
 search('  바커 공  ');
 assert.deepEqual(visible(), ['planar-308']);
 controls.search.events.submit({ preventDefault() {} });
@@ -149,6 +163,11 @@ const tribbieCard = controls.matches.children.find(card => card.dataset.equipmen
 const tribbieRelic = `${prefix}guides/hsr-tribbie/index.html?build=eagle-one-ult#relics`;
 assert.equal(tribbieCard.children[0].children[0].href, tribbieRelic, 'portrait links to the first matching build');
 assert.equal(tribbieCard.children[1].children[0].children[0].href, tribbieRelic);
+const parts = tribbieCard.children[2];
+assert.equal(parts.className, 'gear-parts');
+const names = parts.children[1].children.map(part => part.children.at(-1).textContent);
+assert.ok(names.includes(eagle.name) && names.includes(bakker.name), 'only partners sharing the guide suffix are included');
+assert.ok(names.includes('신발') && names.includes('매듭'));
 controls.return.events.click();
 assert.equal(focused, buttons.get('planar-308'));
 

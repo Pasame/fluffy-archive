@@ -395,8 +395,13 @@ async function checkEquipment(page, base, tap) {
     await tap(item);
     const card = page.locator(`[data-equipment-character="${character}"]`);
     await card.scrollIntoViewIfNeeded();
-    await card.locator('img').evaluate(img => img.decode());
+    await card.locator('.equipment-character img').evaluate(img => img.decode());
+    await tap(card.locator('.gear-parts summary'));
+    const slots = card.locator('.gear-parts img:visible');
+    assert.ok(await slots.count() > 0, game + ' 역검색에서 추천 장비의 부위별 이미지를 표시합니다');
+    await slots.evaluateAll(images => Promise.all(images.map(img=>img.decode())));
     await checkFit(page);
+    await tap(card.locator('.gear-parts summary'));
     const link = card.locator(`.equipment-recommendations a[href$="?build=${build}#equipment"]`);
     await link.scrollIntoViewIfNeeded();
     const y = (await link.boundingBox()).y;
@@ -426,7 +431,7 @@ async function checkEquipment(page, base, tap) {
     assert.ok(Math.abs((await link.boundingBox()).y - y) < 16, game + ' 장비 복귀 위치');
   }
   await page.goto(new URL('games/wuwa/characters/jinhsi/index.html?build=sonata-5-44111#targets', base).href);
-  assert.match(await page.locator('#targets [data-build-panel]:visible').innerText(), /43311.*0체인/);
+  assert.match(await page.locator('#targets [data-build-panel]:visible').innerText(), /44111.*3체인.*미확인.*43311.*0체인/);
   assert.equal(await page.locator('#targets table:visible').count(), 0);
   await tap(page.locator('#targets [data-build-choice="sonata-5"]'));
   assert.equal(await page.locator('#targets table:visible').count(), 1);

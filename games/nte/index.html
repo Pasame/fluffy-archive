@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,7 +294,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71"><style>
+    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08"><style>
 
 [data-squad-explorer] [hidden], [data-squad-explorer][hidden] { display: none !important; }
 .squad-picks, .squad-members, .squad-choices { display: flex; gap: 7px; align-items: center; }
@@ -327,6 +327,12 @@
 .squad-choices button { gap: 2px; }
 .squad-choices img + img { margin-left: -6px; }
 [data-squad-more] { display: block; margin: 16px auto; }
+.squad-leads { margin: 0 0 10px; padding: 0; border: 0; }
+.squad-leads::before { display: none; }
+.squad-leads button { flex: 1 0 40%; justify-content: center; overflow-wrap: anywhere; }
+.squad-family a.squad-guide { display: flex; justify-content: flex-end; align-items: center; min-height: 44px; color: var(--accent); font-weight: 650; }
+.squad-guide-options { display: flex; align-items: center; gap: 8px; font-size: .875rem; }
+.squad-guide-options select { flex: 1; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--field-border); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 1rem; text-overflow: ellipsis; }
 @media (max-width: 560px) {
   .squad-members { flex-wrap: nowrap; overflow-x: auto; padding-inline: 1px; scroll-padding: 6px; scrollbar-width: thin; }
   .squad-members button { flex-shrink: 0; }
@@ -342,11 +348,11 @@
 }
 </style>
 
-<script src="../../site/party-browser.js?v=124f69d7b1dd" defer></script>
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/party-browser.js?v=5a816bd47483" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
+<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
+<link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -371,6 +377,7 @@
     <main id="main" tabindex="-1">
         <div class="page-heading catalog-page-heading">
           <div class="catalog-actions">
+            <a class="catalog-changes" href="#guide-updates">변경점</a>
             <a class="catalog-endgame catalog-finder" href="../../tools/nte-parties/index.html" data-finder-link aria-label="내 파티 찾기">내 파티<span> 찾기</span></a>
             <a href="endgame/index.html" class="catalog-endgame" data-endgame-link>엔드<span> 콘텐츠</span></a>
             <a class="back-link" href="../../index.html#games" aria-label="모든 게임">← <span>모든 게임</span></a>
@@ -528,6 +535,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>레이븐과 노바를 발동해 랭크를 빠르게 올립니다. 사키리로 적을 모은 뒤 Exe가 공격하고 일로이가 회복을 맡습니다.</p>
+
+
     </article><article id="squad-team-exe-raven-sakiri-linko" data-squad-id="team-exe-raven-sakiri-linko" data-members="exe raven sakiri linko" data-title="Exe · 노바와 협공">
     <h3>Exe · 노바와 협공</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-linko#parties" data-squad-link="exe">
@@ -540,6 +549,8 @@
         <img src="../../site/assets/nte/characters/linko.webp" alt="" loading="lazy" width="54" height="54"><strong>링코</strong>
       </a><small>동기화 협공</small></li></ol>
     <p>레이븐의 혼속성과 사키리의 주속성으로 노바와 스코치를 연계합니다. 링코의 협공을 더해 Exe의 공격 시간을 확보하세요.</p>
+
+
     </article><article id="squad-team-exe-raven-sakiri-haniel" data-squad-id="team-exe-raven-sakiri-haniel" data-members="exe raven sakiri haniel" data-title="Exe · 혼속성 2인">
     <h3>Exe · 혼속성 2인</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/exe/index.html?formation=team-exe-raven-sakiri-haniel#parties" data-squad-link="exe">
@@ -552,6 +563,8 @@
         <img src="../../site/assets/nte/characters/haniel.webp" alt="" loading="lazy" width="54" height="54"><strong>하니엘</strong>
       </a><small>공격 지원</small></li></ol>
     <p>레이븐과 하니엘로 노바를 자주 일으킵니다. 사키리가 모은 적에게 Exe의 공격을 집중하세요.</p>
+
+
     </article><article id="squad-team-exe-raven-daffodill-sakiri" data-squad-id="team-exe-raven-daffodill-sakiri" data-members="exe raven daffodill sakiri" data-title="Exe · 붕괴 집중">
     <h3>Exe · 붕괴 집중</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/exe/index.html?formation=team-exe-raven-daffodill-sakiri#parties" data-squad-link="exe">
@@ -564,6 +577,8 @@
         <img src="../../site/assets/nte/characters/sakiri.webp" alt="" loading="lazy" width="54" height="54"><strong>사키리</strong>
       </a><small>적 몰이</small></li></ol>
     <p>사키리로 적을 모으고 다포딜로 붕괴시킨 뒤 Exe의 울티메이트를 사용합니다.</p>
+
+
     </article><article id="squad-team-exe-raven-fadia-iroi" data-squad-id="team-exe-raven-fadia-iroi" data-members="exe raven fadia iroi" data-title="Exe · 피해 분담">
     <h3>Exe · 피해 분담</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/exe/index.html?formation=team-exe-raven-fadia-iroi#parties" data-squad-link="exe">
@@ -576,6 +591,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복</small></li></ol>
     <p>파디아가 피해를 나누고 일로이가 회복합니다. 적의 공격이 거센 전투에서 Exe의 랭크를 유지하세요.</p>
+
+
     </article><article id="squad-team-exe-haniel-adler-fadia" data-squad-id="team-exe-haniel-adler-fadia" data-members="exe haniel adler fadia" data-title="Exe · 하니엘과 보호막">
     <h3>Exe · 하니엘과 보호막</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/exe/index.html?formation=team-exe-haniel-adler-fadia#parties" data-squad-link="exe">
@@ -588,6 +605,8 @@
         <img src="../../site/assets/nte/characters/fadia.webp" alt="" loading="lazy" width="54" height="54"><strong>파디아</strong>
       </a><small>피해 분담</small></li></ol>
     <p>레이븐이 없을 때 하니엘로 노바를 일으킵니다. 아들러의 보호막과 파디아의 피해 분담을 활용하세요.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="노바 조합 선택">
     <button type="button" data-squad-choice="team-exe-raven-sakiri-iroi" aria-controls="squad-team-exe-raven-sakiri-iroi" aria-pressed="true" title="레이븐 · 사키리 · 일로이" aria-label="레이븐 · 사키리 · 일로이 편성">
         <img src="../../site/assets/nte/characters/raven.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/sakiri.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-exe-raven-sakiri-linko" aria-controls="squad-team-exe-raven-sakiri-linko" aria-pressed="false" title="레이븐 · 사키리 · 링코" aria-label="레이븐 · 사키리 · 링코 편성">
@@ -607,6 +626,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>엘림으로 공격을 지원하고 신쿠의 적염 해방과 아카네 린의 레조넌스를 번갈아 사용합니다. 일로이는 동료를 회복합니다.</p>
+
+
     </article><article id="squad-team-shinku-elyms-linko-akane-rin" data-squad-id="team-shinku-elyms-linko-akane-rin" data-members="shinku elyms linko akane-rin" data-title="신쿠 · 링코 협공">
     <h3>신쿠 · 링코 협공</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/shinku/index.html?formation=team-shinku-elyms-linko-akane-rin#parties" data-squad-link="shinku">
@@ -619,6 +640,8 @@
         <img src="../../site/assets/nte/characters/akane-rin.webp" alt="" loading="lazy" width="54" height="54"><strong>아카네 린</strong>
       </a><small>레모라 지원</small></li></ol>
     <p>아카네 린으로 레모라를 유지하고 엘림과 링코의 지원을 신쿠의 강화 일반 공격에 맞춥니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="교대·추격 조합 선택">
     <button type="button" data-squad-choice="team-shinku-akane-rin-elyms-iroi" aria-controls="squad-team-shinku-akane-rin-elyms-iroi" aria-pressed="true" title="아카네 린 · 엘림 · 일로이" aria-label="아카네 린 · 엘림 · 일로이 편성">
         <img src="../../site/assets/nte/characters/akane-rin.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/elyms.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-shinku-elyms-linko-akane-rin" aria-controls="squad-team-shinku-elyms-linko-akane-rin" aria-pressed="false" title="엘림 · 링코 · 아카네 린" aria-label="엘림 · 링코 · 아카네 린 편성">
@@ -634,6 +657,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>하토르가 신쿠의 공격 사이에 교대하며 레모라를 이어 가고 일로이가 체력을 회복합니다. 엘림에게 「연결음이 흐르는 동안」을 주면 파티의 방어 무시 효과도 얻습니다.</p>
+
+
     </article><article id="squad-team-shinku-elyms-hathor-jiuyuan" data-squad-id="team-shinku-elyms-hathor-jiuyuan" data-members="shinku elyms hathor jiuyuan" data-title="신쿠 · 구원 교대 공격">
     <h3>신쿠 · 구원 교대 공격</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/shinku/index.html?formation=team-shinku-elyms-hathor-jiuyuan#parties" data-squad-link="shinku">
@@ -646,6 +671,8 @@
         <img src="../../site/assets/nte/characters/jiuyuan.webp" alt="" loading="lazy" width="54" height="54"><strong>구원</strong>
       </a><small>교대 공격</small></li></ol>
     <p>일로이 대신 구원을 넣어 회복을 줄이고 교대 후에도 신쿠의 공격에 추가 피해를 보탭니다.</p>
+
+
     </article><article id="squad-team-shinku-zero-hathor-iroi" data-squad-id="team-shinku-zero-hathor-iroi" data-members="shinku zero hathor iroi" data-title="신쿠 · 레모라와 회복">
     <h3>신쿠 · 레모라와 회복</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/shinku/index.html?formation=team-shinku-zero-hathor-iroi#parties" data-squad-link="shinku">
@@ -658,6 +685,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>제로와 하토르로 레모라를 유도합니다. 일로이로 체력을 회복한 뒤 신쿠의 울티메이트에 맞춰 공격을 집중합니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="레모라 조합 선택">
     <button type="button" data-squad-choice="team-shinku-hathor-elyms-iroi" aria-controls="squad-team-shinku-hathor-elyms-iroi" aria-pressed="true" title="하토르 · 엘림 · 일로이" aria-label="하토르 · 엘림 · 일로이 편성">
         <img src="../../site/assets/nte/characters/hathor.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/elyms.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-shinku-elyms-hathor-jiuyuan" aria-controls="squad-team-shinku-elyms-hathor-jiuyuan" aria-pressed="false" title="엘림 · 하토르 · 구원" aria-label="엘림 · 하토르 · 구원 편성">
@@ -674,6 +703,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>레이븐과 엘림을 교대하며 스테인과 레모라를 활용하고 아카네 린이 강화 바이레일 스킬로 마무리합니다.</p>
+
+
     </article><article id="squad-team-akane-rin-raven-sakiri-iroi" data-squad-id="team-akane-rin-raven-sakiri-iroi" data-members="akane-rin raven sakiri iroi" data-title="아카네 린 · 스테인과 적 제어">
     <h3>아카네 린 · 스테인과 적 제어</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/akane-rin/index.html?formation=team-akane-rin-raven-sakiri-iroi#parties" data-squad-link="akane-rin">
@@ -686,6 +717,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>레이븐의 혼속성으로 스테인을 발동합니다. 사키리가 적을 모으면 아카네 린의 범위 공격을 집중하고 일로이가 회복합니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="스테인 조합 선택">
     <button type="button" data-squad-choice="team-akane-rin-raven-elyms-iroi" aria-controls="squad-team-akane-rin-raven-elyms-iroi" aria-pressed="true" title="엘림" aria-label="엘림 편성">
         <img src="../../site/assets/nte/characters/elyms.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-akane-rin-raven-sakiri-iroi" aria-controls="squad-team-akane-rin-raven-sakiri-iroi" aria-pressed="false" title="사키리" aria-label="사키리 편성">
@@ -701,6 +734,8 @@
         <img src="../../site/assets/nte/characters/jiuyuan.webp" alt="" loading="lazy" width="54" height="54"><strong>구원</strong>
       </a><small>교대 공격</small></li></ol>
     <p>엘림으로 반응을 이어 가고 구원이 남긴 공격에 나나리의 추가 공격을 겹칩니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="교대·추격"><article id="squad-team-chiz-elyms-hathor-iroi" data-squad-id="team-chiz-elyms-hathor-iroi" data-members="chiz elyms hathor iroi" data-title="치즈 · 울티메이트 순환">
     <h3>치즈 · 울티메이트 순환</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/chiz/index.html?formation=team-chiz-elyms-hathor-iroi#parties" data-squad-link="chiz">
@@ -713,6 +748,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복</small></li></ol>
     <p>엘림의 지원에 맞춰 치즈의 울티메이트를 자주 쓰고 일로이로 체력을 회복합니다.</p>
+
+
     </article><article id="squad-team-chiz-hathor-zero-jiuyuan" data-squad-id="team-chiz-hathor-zero-jiuyuan" data-members="chiz hathor zero jiuyuan" data-title="치즈 · 교대와 부착물">
     <h3>치즈 · 교대와 부착물</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/chiz/index.html?formation=team-chiz-hathor-zero-jiuyuan#parties" data-squad-link="chiz">
@@ -725,6 +762,8 @@
         <img src="../../site/assets/nte/characters/jiuyuan.webp" alt="" loading="lazy" width="54" height="54"><strong>구원</strong>
       </a><small>부착물 피해</small></li></ol>
     <p>구원이 위험한 장미의 약속을 남기면 제로와 하토르가 에스퍼 사이클을 이어 줍니다. 치즈는 황금 곡식을 관리하며 공격합니다.</p>
+
+
     </article><article id="squad-team-chiz-skia-zero-mint" data-squad-id="team-chiz-skia-zero-mint" data-members="chiz skia zero mint" data-title="치즈 · 그림자 추격">
     <h3>치즈 · 그림자 추격</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/chiz/index.html?formation=team-chiz-skia-zero-mint#parties" data-squad-link="chiz">
@@ -737,6 +776,8 @@
         <img src="../../site/assets/nte/characters/mint.webp" alt="" loading="lazy" width="54" height="54"><strong>민트</strong>
       </a><small>교대 딜러</small></li></ol>
     <p>스키아의 그림자 송곳니로 적을 추격합니다. 민트와 제로가 반응을 이어 가면 치즈가 빛속성 공격을 집중합니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="교대·추격 조합 선택">
     <button type="button" data-squad-choice="team-chiz-elyms-hathor-iroi" aria-controls="squad-team-chiz-elyms-hathor-iroi" aria-pressed="true" title="엘림 · 하토르 · 일로이" aria-label="엘림 · 하토르 · 일로이 편성">
         <img src="../../site/assets/nte/characters/elyms.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/hathor.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-chiz-hathor-zero-jiuyuan" aria-controls="squad-team-chiz-hathor-zero-jiuyuan" aria-pressed="false" title="하토르 · 제로 · 구원" aria-label="하토르 · 제로 · 구원 편성">
@@ -753,6 +794,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복</small></li></ol>
     <p>링코의 협공으로 레모라를 유지해 카오스의 피해를 강화합니다. 일로이가 회복을 담당합니다.</p>
+
+
     </article><article id="squad-team-chaos-raven-hathor-zero" data-squad-id="team-chaos-raven-hathor-zero" data-members="chaos raven hathor zero" data-title="카오스 · 스테인과 레모라">
     <h3>카오스 · 스테인과 레모라</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/chaos/index.html?formation=team-chaos-raven-hathor-zero#parties" data-squad-link="chaos">
@@ -765,6 +808,8 @@
         <img src="../../site/assets/nte/characters/zero.webp" alt="" loading="lazy" width="54" height="54"><strong>제로</strong>
       </a><small>사이클 지원</small></li></ol>
     <p>레이븐과 제로를 교대해 두 반응을 활용합니다. 하토르의 상속성 공격과 카오스의 죄업 청산을 이어 갑니다.</p>
+
+
     </article><article id="squad-team-chaos-zero-hathor-fadia" data-squad-id="team-chaos-zero-hathor-fadia" data-members="chaos zero hathor fadia" data-title="카오스 · 피해 분담">
     <h3>카오스 · 피해 분담</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/chaos/index.html?formation=team-chaos-zero-hathor-fadia#parties" data-squad-link="chaos">
@@ -777,6 +822,8 @@
         <img src="../../site/assets/nte/characters/fadia.webp" alt="" loading="lazy" width="54" height="54"><strong>파디아</strong>
       </a><small>피해 분담</small></li></ol>
     <p>제로가 하토르와 카오스의 레모라 반응을 돕습니다. 파디아로 필드 딜러가 받는 피해를 나눕니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="레모라 조합 선택">
     <button type="button" data-squad-choice="team-chaos-elyms-linko-iroi" aria-controls="squad-team-chaos-elyms-linko-iroi" aria-pressed="true" title="엘림 · 링코 · 일로이" aria-label="엘림 · 링코 · 일로이 편성">
         <img src="../../site/assets/nte/characters/elyms.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/linko.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-chaos-raven-hathor-zero" aria-controls="squad-team-chaos-raven-hathor-zero" aria-pressed="false" title="레이븐 · 하토르 · 제로" aria-label="레이븐 · 하토르 · 제로 편성">
@@ -793,6 +840,8 @@
         <img src="../../site/assets/nte/characters/raven.webp" alt="" loading="lazy" width="54" height="54"><strong>레이븐</strong>
       </a><small>교대 딜러</small></li></ol>
     <p>잔홍과 라크리모사가 지속 피해를 쌓습니다. 사키리가 적을 한곳에 묶고 레이븐이 노바 반응을 돕습니다.</p>
+
+
     </article><article id="squad-team-zankou-daffodill-sakiri-iroi" data-squad-id="team-zankou-daffodill-sakiri-iroi" data-members="zankou daffodill sakiri iroi" data-title="잔홍 · 스코치와 붕괴">
     <h3>잔홍 · 스코치와 붕괴</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/zankou/index.html?formation=team-zankou-daffodill-sakiri-iroi#parties" data-squad-link="zankou">
@@ -805,6 +854,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>다포딜로 붕괴를 앞당기고 잔홍이 지속 피해를 넣습니다. 사키리의 제어와 일로이의 회복으로 공격 시간을 확보하세요.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="스코치 조합 선택">
     <button type="button" data-squad-choice="team-zankou-lacrimosa-sakiri-raven" aria-controls="squad-team-zankou-lacrimosa-sakiri-raven" aria-pressed="true" title="라크리모사 · 레이븐" aria-label="라크리모사 · 레이븐 편성">
         <img src="../../site/assets/nte/characters/lacrimosa.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/raven.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-zankou-daffodill-sakiri-iroi" aria-controls="squad-team-zankou-daffodill-sakiri-iroi" aria-pressed="false" title="다포딜 · 일로이" aria-label="다포딜 · 일로이 편성">
@@ -820,6 +871,8 @@
         <img src="../../site/assets/nte/characters/sakiri.webp" alt="" loading="lazy" width="54" height="54"><strong>사키리</strong>
       </a><small>적 제어·공격 지원</small></li></ol>
     <p>링코가 공명 영역을 열고 잔홍과 라크리모사가 적에게 지속 피해를 남깁니다. 사키리가 흩어진 적을 모읍니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="추가 공격·협공"><article id="squad-team-nanally-zero-sakiri-linko" data-squad-id="team-nanally-zero-sakiri-linko" data-members="nanally zero sakiri linko" data-title="나나리 · 협공과 추가 공격">
     <h3>나나리 · 협공과 추가 공격</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-sakiri-linko#parties" data-squad-link="nanally">
@@ -832,6 +885,8 @@
         <img src="../../site/assets/nte/characters/linko.webp" alt="" loading="lazy" width="54" height="54"><strong>링코</strong>
       </a><small>동기화 협공</small></li></ol>
     <p>사키리로 적을 모은 뒤 링코의 협공과 나나리의 추가 공격을 이어 갑니다. 제로는 빛속성 반응을 돕습니다.</p>
+
+
     </article><article id="squad-team-nanally-zero-jiuyuan-iroi" data-squad-id="team-nanally-zero-jiuyuan-iroi" data-members="nanally zero jiuyuan iroi" data-title="나나리 · 추가 공격과 회복">
     <h3>나나리 · 추가 공격과 회복</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-jiuyuan-iroi#parties" data-squad-link="nanally">
@@ -844,6 +899,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>구원의 부착물과 나나리의 추가 공격을 유지합니다. 제로의 빛속성 스킬로 블라썸을 돕고 일로이가 회복합니다.</p>
+
+
     </article><article id="squad-team-nanally-zero-hotori-jiuyuan" data-squad-id="team-nanally-zero-hotori-jiuyuan" data-members="nanally zero hotori jiuyuan" data-title="나나리 · 시간 정지와 추가 공격">
     <h3>나나리 · 시간 정지와 추가 공격</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/nanally/index.html?formation=team-nanally-zero-hotori-jiuyuan#parties" data-squad-link="nanally">
@@ -856,6 +913,8 @@
         <img src="../../site/assets/nte/characters/jiuyuan.webp" alt="" loading="lazy" width="54" height="54"><strong>구원</strong>
       </a><small>부착물 피해</small></li></ol>
     <p>구원과 나나리의 교대 후 공격을 활용합니다. 제로의 사이클 지원에 호토리의 스킬 기록과 시간 정지를 더합니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="추가 공격·협공 조합 선택">
     <button type="button" data-squad-choice="team-nanally-zero-sakiri-linko" aria-controls="squad-team-nanally-zero-sakiri-linko" aria-pressed="true" title="사키리 · 링코" aria-label="사키리 · 링코 편성">
         <img src="../../site/assets/nte/characters/sakiri.webp" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/nte/characters/linko.webp" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-nanally-zero-jiuyuan-iroi" aria-controls="squad-team-nanally-zero-jiuyuan-iroi" aria-pressed="false" title="구원 · 일로이" aria-label="구원 · 일로이 편성">
@@ -872,6 +931,8 @@
         <img src="../../site/assets/nte/characters/iroi.webp" alt="" loading="lazy" width="54" height="54"><strong>일로이</strong>
       </a><small>회복·피해 증가</small></li></ol>
     <p>사키리가 적의 움직임을 묶는 동안 라크리모사가 악몽을 쌓습니다. 하니엘과 일로이가 공격과 회복을 나눠 맡습니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="노바"><article id="squad-team-aurelia-haniel-daffodill-fadia" data-squad-id="team-aurelia-haniel-daffodill-fadia" data-members="aurelia haniel daffodill fadia" data-title="우미츠키 · 노바와 피해 분담">
     <h3>우미츠키 · 노바와 피해 분담</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/aurelia/index.html?formation=team-aurelia-haniel-daffodill-fadia#parties" data-squad-link="aurelia">
@@ -884,6 +945,8 @@
         <img src="../../site/assets/nte/characters/fadia.webp" alt="" loading="lazy" width="54" height="54"><strong>파디아</strong>
       </a><small>피해 분담</small></li></ol>
     <p>하니엘이 공격을 지원하고 다포딜이 노바와 붕괴를 유도합니다. 파디아가 우미츠키의 피해를 분담합니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="스코치"><article id="squad-team-baicang-daffodill-haniel-adler" data-squad-id="team-baicang-daffodill-haniel-adler" data-members="baicang daffodill haniel adler" data-title="백장 · 스코치와 방어막">
     <h3>백장 · 스코치와 방어막</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/baicang/index.html?formation=team-baicang-daffodill-haniel-adler#parties" data-squad-link="baicang">
@@ -896,6 +959,8 @@
         <img src="../../site/assets/nte/characters/adler.webp" alt="" loading="lazy" width="54" height="54"><strong>아들러</strong>
       </a><small>방어막</small></li></ol>
     <p>다포딜과 백장이 스코치를 발동합니다. 하니엘이 공격을 지원하고 아들러가 방어막으로 동료를 지킵니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="악몽·블라썸"><article id="squad-team-mint-jiuyuan-haniel-edgar" data-squad-id="team-mint-jiuyuan-haniel-edgar" data-members="mint jiuyuan haniel edgar" data-title="민트 · 블라썸과 회복">
     <h3>민트 · 블라썸과 회복</h3>
     <ol style="--squad-size:4"><li><a href="../../games/nte/characters/mint/index.html?formation=team-mint-jiuyuan-haniel-edgar#parties" data-squad-link="mint">
@@ -908,6 +973,8 @@
         <img src="../../site/assets/nte/characters/edgar.webp" alt="" loading="lazy" width="54" height="54"><strong>에드가</strong>
       </a><small>회복</small></li></ol>
     <p>구원의 부착물과 민트의 령속성 공격을 이어 갑니다. 하니엘로 공격을 지원하고 에드가로 체력을 회복하세요.</p>
+
+
     </article></div></div>
     <button type="button" data-squad-more>파티 더 보기</button>
   </section>
@@ -924,11 +991,16 @@
           <aside class="info-board">
             <h2>빠른 이동</h2>
             <div data-game-recent></div>
+            <details class="guide-updates" id="guide-updates">
+    <summary>공략 변경점</summary>
+    <label hidden><input type="checkbox"> 즐겨찾기만</label>
+    <div><section><h3>1.5 · 2026.12.20</h3><details data-changed-guide="games/nte/characters/jiuyuan/index.html"><summary>구원 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/jiuyuan/index.html#parties">편성 →</a><span><b>추가</b> 나나리 · 엘림 · 일로이 · 구원 / 신쿠 · 엘림 · 하토르 · 구원</span></li></ul></details><details data-changed-guide="games/nte/characters/nanally/index.html"><summary>나나리 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/nanally/index.html#parties">편성 →</a><span><b>추가</b> 나나리 · 엘림 · 일로이 · 구원</span></li></ul></details><details data-changed-guide="games/nte/characters/daffodill/index.html"><summary>다포딜 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/daffodill/index.html#parties">편성 →</a><span><b>추가</b> Exe · 레이븐 · 다포딜 · 사키리</span></li></ul></details><details data-changed-guide="games/nte/characters/raven/index.html"><summary>레이븐 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/raven/index.html#parties">편성 →</a><span><b>추가</b> Exe · 레이븐 · 사키리 · 하니엘 / Exe · 레이븐 · 다포딜 · 사키리 / Exe · 레이븐 · 파디아 · 일로이</span></li></ul></details><details data-changed-guide="games/nte/characters/linko/index.html"><summary>링코 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/linko/index.html#parties">편성 →</a><span><b>추가</b> 신쿠 · 엘림 · 링코 · 아카네 린 / 카오스 · 엘림 · 링코 · 일로이</span></li></ul></details><details data-changed-guide="games/nte/characters/sakiri/index.html"><summary>사키리 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/sakiri/index.html#parties">편성 →</a><span><b>추가</b> Exe · 레이븐 · 사키리 · 하니엘 / Exe · 레이븐 · 다포딜 · 사키리</span></li></ul></details><details data-changed-guide="games/nte/characters/shinku/index.html"><summary>신쿠 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/shinku/index.html#parties">편성 →</a><span><b>추가</b> 신쿠 · 엘림 · 링코 · 아카네 린 / 신쿠 · 엘림 · 하토르 · 구원</span></li></ul></details><details data-changed-guide="games/nte/characters/adler/index.html"><summary>아들러 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/adler/index.html#parties">편성 →</a><span><b>추가</b> Exe · 하니엘 · 아들러 · 파디아</span></li></ul></details><details data-changed-guide="games/nte/characters/akane-rin/index.html"><summary>아카네 린 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/akane-rin/index.html#parties">편성 →</a><span><b>추가</b> 신쿠 · 엘림 · 링코 · 아카네 린</span></li></ul></details><details data-changed-guide="games/nte/characters/elyms/index.html"><summary>엘림 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/elyms/index.html#parties">편성 →</a><span><b>추가</b> 신쿠 · 엘림 · 링코 · 아카네 린 / 나나리 · 엘림 · 일로이 · 구원 / 치즈 · 엘림 · 하토르 · 일로이 / 카오스 · 엘림 · 링코 · 일로이 / 신쿠 · 엘림 · 하토르 · 구원</span></li></ul></details><details data-changed-guide="games/nte/characters/iroi/index.html"><summary>일로이 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/iroi/index.html#parties">편성 →</a><span><b>추가</b> Exe · 레이븐 · 파디아 · 일로이 / 나나리 · 엘림 · 일로이 · 구원 / 치즈 · 엘림 · 하토르 · 일로이 / 카오스 · 엘림 · 링코 · 일로이</span></li></ul></details><details data-changed-guide="games/nte/characters/chiz/index.html"><summary>치즈 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/chiz/index.html#parties">편성 →</a><span><b>추가</b> 치즈 · 엘림 · 하토르 · 일로이</span></li></ul></details><details data-changed-guide="games/nte/characters/chaos/index.html"><summary>카오스 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/chaos/index.html#parties">편성 →</a><span><b>추가</b> 카오스 · 엘림 · 링코 · 일로이</span></li></ul></details><details data-changed-guide="games/nte/characters/fadia/index.html"><summary>파디아 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/fadia/index.html#parties">편성 →</a><span><b>추가</b> Exe · 레이븐 · 파디아 · 일로이 / Exe · 하니엘 · 아들러 · 파디아</span></li></ul></details><details data-changed-guide="games/nte/characters/haniel/index.html"><summary>하니엘 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/haniel/index.html#parties">편성 →</a><span><b>추가</b> Exe · 레이븐 · 사키리 · 하니엘 / Exe · 하니엘 · 아들러 · 파디아</span></li></ul></details><details data-changed-guide="games/nte/characters/hathor/index.html"><summary>하토르 <small>편성</small></summary><ul><li><a href="../../games/nte/characters/hathor/index.html#parties">편성 →</a><span><b>추가</b> 치즈 · 엘림 · 하토르 · 일로이 / 신쿠 · 엘림 · 하토르 · 구원</span></li></ul></details><details data-changed-guide="games/nte/characters/exe/index.html"><summary>Exe <small>편성</small></summary><ul><li><a href="../../games/nte/characters/exe/index.html#parties">편성 →</a><span><b>추가</b> Exe · 레이븐 · 사키리 · 하니엘 / Exe · 레이븐 · 다포딜 · 사키리 / Exe · 레이븐 · 파디아 · 일로이 / Exe · 하니엘 · 아들러 · 파디아</span></li></ul></details></section></div><p hidden role="status">즐겨찾기한 캐릭터의 변경점이 없습니다.</p>
+  </details>
             <a class="game-activity" data-game-live href="endgame/index.html" hidden></a>
             <a class="game-activity" data-game-deadline href="../../index.html?schedule=nte#calendar-title" hidden></a>
             <a class="text-link" href="https://nte.perfectworld.com/kr/" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>
           </aside>
-        </div><script type="application/json" data-catalog-context>{"game":"nte","path":"","events":[{"start":1795273200000,"end":1796054400000,"title":"엘림 이행시 댓글 이벤트","mode":false},{"start":1794322800000,"end":1796162400000,"title":"「디지털 드림」 한정 보드 · 엘림","mode":false},{"start":1794322800000,"end":1796162400000,"title":"「에코 특간」 아크 연구 · 연결음이 흐르는 동안","mode":false},{"start":1794322800000,"end":1796162400000,"title":"「동틀 녘」 한정 보드 · 신쿠 복각","mode":false},{"start":1794322800000,"end":1796162400000,"title":"「결의 특간」 아크 연구 · 홍염의 신기루 복각","mode":false},{"start":1795035600000,"end":1796245200000,"title":"궤도 너머 「서리의 고리」 특별 노선","mode":true},{"start":1795381200000,"end":1796590800000,"title":"「골드러시 대작전」","mode":false},{"start":1796724000000,"end":1797004800000,"title":"1.6 프리뷰 특별 방송 · 공식 X 리포스트 이벤트","mode":false},{"start":1794456000000,"end":1797091200000,"title":"공식 Discord 출석 이벤트","mode":false},{"start":1793804400000,"end":1797177600000,"title":"1.5 창작 작품 공모전 · 응모","mode":false},{"start":1796590800000,"end":1797195600000,"title":"「폰즈 러시」","mode":false},{"start":1796818500000,"end":1797350400000,"title":"게흐로스 섬 화첩 · X 리포스트 추첨","mode":false},{"start":1796871900000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 네모 리포스트 추첨","mode":false},{"start":1796872200000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 마리아 리포스트 추첨","mode":false},{"start":1796872500000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 리아 리포스트 추첨","mode":false},{"start":1796872800000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 카르멘 리포스트 추첨","mode":false},{"start":1796873100000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 리지외 리포스트 추첨","mode":false},{"start":1796873400000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 도요 리포스트 추첨","mode":false},{"start":1796873820000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 아이린 리포스트 추첨","mode":false},{"start":1796874000000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 네미 리포스트 추첨","mode":false},{"start":1796245200000,"end":1797454800000,"title":"궤도 너머 「구름의 고리」 특별 노선","mode":true},{"start":1796137200000,"end":1797976800000,"title":"「오프라인 알고리즘」 한정 보드 · Exe","mode":false},{"start":1796137200000,"end":1797976800000,"title":"「돌아올 수 없는 길」 한정 보드 · 카오스 복각","mode":false},{"start":1796137200000,"end":1797976800000,"title":"「암호키 특간」 아크 연구 · 점선 너머","mode":false},{"start":1796137200000,"end":1797976800000,"title":"「사냥꾼 특간」 아크 연구 · 만인의 갈망 복각","mode":false},{"start":1794322800000,"end":1797976800000,"title":"「시즌 선물」 출석 이벤트","mode":false},{"start":1794322800000,"end":1797976800000,"title":"「가는 길마다 탄탄대로」 블라인드 박스","mode":false},{"start":1794322800000,"end":1797976800000,"title":"「시티 익스프레스」","mode":false},{"start":1794322800000,"end":1797976800000,"title":"「시련의 연회·공략」","mode":false},{"start":1795053600000,"end":1797976800000,"title":"「탄탄대로」","mode":false},{"start":1795381200000,"end":1797976800000,"title":"「어획 대작전」","mode":false},{"start":1794322800000,"end":1797976800000,"title":"「행운의 마켓」","mode":false},{"start":1794985200000,"end":1797976800000,"title":"TGA 2026 후보 선정 감사 보상","mode":false},{"start":1796137200000,"end":1797976800000,"title":"「시티 오너」","mode":false},{"start":1796850000000,"end":1797976800000,"title":"「기상천외 카드 뒤집기」","mode":false},{"start":1796785200000,"end":1797976800000,"title":"「E.T.D 6팀의 신비로운 스크린」","mode":false},{"start":1797454800000,"end":1798664400000,"title":"궤도 너머 「마음의 고리」 특별 노선","mode":true},{"start":1797800400000,"end":1799010000000,"title":"「활력제 충전」","mode":false},{"start":1798642800000,"end":1799251200000,"title":"1.5 창작 작품 공모전 · 결과 공개","mode":false},{"start":1797951600000,"end":1799791200000,"title":"「다양체 이론」 한정 보드 · 니샤","mode":false},{"start":1797951600000,"end":1799791200000,"title":"「생명선」 한정 보드 · 일로이 복각","mode":false},{"start":1797951600000,"end":1799791200000,"title":"「종반 특간」 아크 연구 · E8=Q#","mode":false},{"start":1797951600000,"end":1799791200000,"title":"「꿈의 문 특간」 아크 연구 · 금기의 문 복각","mode":false},{"start":1798664400000,"end":1799874000000,"title":"궤도 너머 「침묵의 고리」 특별 노선","mode":true},{"start":1797433200000,"end":1800802800000,"title":"1.6 창작 작품 공모전 · 응모","mode":false},{"start":1800219600000,"end":1800824400000,"title":"「픽셀 대방출」","mode":false},{"start":1799766000000,"end":1801605600000,"title":"「인형에 관한 역설」 한정 보드 · 앨리","mode":false},{"start":1799766000000,"end":1801605600000,"title":"「현혹의 그림자」 한정 보드 · 잔홍 복각","mode":false},{"start":1799766000000,"end":1801605600000,"title":"「꽃잎 특간」 아크 연구 · 꽃피움 극장","mode":false},{"start":1799766000000,"end":1801605600000,"title":"「미혹 특간」 아크 연구 · 심장을 좀먹는 칼 복각","mode":false},{"start":1797951600000,"end":1801605600000,"title":"「이상 결투」","mode":false},{"start":1797951600000,"end":1801605600000,"title":"「과거의 잔상」","mode":false},{"start":1798642800000,"end":1801605600000,"title":"「제로 동행 - 파라다이스 버전」","mode":false},{"start":1799766000000,"end":1801605600000,"title":"「드보르자크 슈퍼컵」","mode":false},{"start":1800457200000,"end":1801605600000,"title":"「바삭바삭 보물찾기」","mode":false}]}</script></main>
+        </div><script type="application/json" data-catalog-context>{"game":"nte","path":"","events":[{"id":"nte-15-elyms-acrostic","start":1795273200000,"end":1796054400000,"title":"엘림 이행시 댓글 이벤트","mode":false},{"id":"nte-15-elyms","start":1794322800000,"end":1796162400000,"title":"「디지털 드림」 한정 보드 · 엘림","mode":false},{"id":"nte-15-echo-arc","start":1794322800000,"end":1796162400000,"title":"「에코 특간」 아크 연구 · 연결음이 흐르는 동안","mode":false},{"id":"nte-15-shinku","start":1794322800000,"end":1796162400000,"title":"「동틀 녘」 한정 보드 · 신쿠 복각","mode":false},{"id":"nte-15-resolve-arc","start":1794322800000,"end":1796162400000,"title":"「결의 특간」 아크 연구 · 홍염의 신기루 복각","mode":false},{"id":"nte-15-frost-ring","start":1795035600000,"end":1796245200000,"title":"궤도 너머 「서리의 고리」 특별 노선","mode":true},{"id":"nte-15-gold-rush","start":1795381200000,"end":1796590800000,"title":"「골드러시 대작전」","mode":false},{"id":"nte-16-preview-social-raffle","start":1796724000000,"end":1797004800000,"title":"1.6 프리뷰 특별 방송 · 공식 X 리포스트 이벤트","mode":false},{"id":"nte-15-discord-login","start":1794456000000,"end":1797091200000,"title":"공식 Discord 출석 이벤트","mode":false},{"id":"nte-15-fan-submissions","start":1793804400000,"end":1797177600000,"title":"1.5 창작 작품 공모전 · 응모","mode":false},{"id":"nte-15-fons-rush","start":1796590800000,"end":1797195600000,"title":"「폰즈 러시」","mode":false},{"id":"nte-16-gethros-album","start":1796818500000,"end":1797350400000,"title":"게흐로스 섬 화첩 · X 리포스트 추첨","mode":false},{"id":"nte-16-impression-nemo","start":1796871900000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 네모 리포스트 추첨","mode":false},{"id":"nte-16-impression-maria","start":1796872200000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 마리아 리포스트 추첨","mode":false},{"id":"nte-16-impression-ria","start":1796872500000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 리아 리포스트 추첨","mode":false},{"id":"nte-16-impression-carmen","start":1796872800000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 카르멘 리포스트 추첨","mode":false},{"id":"nte-16-impression-lisieux","start":1796873100000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 리지외 리포스트 추첨","mode":false},{"id":"nte-16-impression-doyo","start":1796873400000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 도요 리포스트 추첨","mode":false},{"id":"nte-16-impression-irene","start":1796873820000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 아이린 리포스트 추첨","mode":false},{"id":"nte-16-impression-nemi","start":1796874000000,"end":1797436800000,"title":"게흐로스 IMPRESSION · 네미 리포스트 추첨","mode":false},{"id":"nte-15-cloud-ring","start":1796245200000,"end":1797454800000,"title":"궤도 너머 「구름의 고리」 특별 노선","mode":true},{"id":"nte-15-exe","start":1796137200000,"end":1797976800000,"title":"「오프라인 알고리즘」 한정 보드 · Exe","mode":false},{"id":"nte-15-chaos","start":1796137200000,"end":1797976800000,"title":"「돌아올 수 없는 길」 한정 보드 · 카오스 복각","mode":false},{"id":"nte-15-cipher-arc","start":1796137200000,"end":1797976800000,"title":"「암호키 특간」 아크 연구 · 점선 너머","mode":false},{"id":"nte-15-hunter-arc","start":1796137200000,"end":1797976800000,"title":"「사냥꾼 특간」 아크 연구 · 만인의 갈망 복각","mode":false},{"id":"nte-15-circle-gifts","start":1794322800000,"end":1797976800000,"title":"「시즌 선물」 출석 이벤트","mode":false},{"id":"nte-15-road-boxes","start":1794322800000,"end":1797976800000,"title":"「가는 길마다 탄탄대로」 블라인드 박스","mode":false},{"id":"nte-15-city-logistics","start":1794322800000,"end":1797976800000,"title":"「시티 익스프레스」","mode":false},{"id":"nte-15-hunters-crucible","start":1794322800000,"end":1797976800000,"title":"「시련의 연회·공략」","mode":false},{"id":"nte-15-full-tank","start":1795053600000,"end":1797976800000,"title":"「탄탄대로」","mode":false},{"id":"nte-15-fishing","start":1795381200000,"end":1797976800000,"title":"「어획 대작전」","mode":false},{"id":"nte-15-fortunes-bounty","start":1794322800000,"end":1797976800000,"title":"「행운의 마켓」","mode":false},{"id":"nte-15-tga-gift","start":1794985200000,"end":1797976800000,"title":"TGA 2026 후보 선정 감사 보상","mode":false},{"id":"nte-15-city-tycoon","start":1796137200000,"end":1797976800000,"title":"「시티 오너」","mode":false},{"id":"nte-15-magic-lucky-flip","start":1796850000000,"end":1797976800000,"title":"「기상천외 카드 뒤집기」","mode":false},{"id":"nte-15-etd-six-mysterious-screen","start":1796785200000,"end":1797976800000,"title":"「E.T.D 6팀의 신비로운 스크린」","mode":false},{"id":"nte-15-heart-ring","start":1797454800000,"end":1798664400000,"title":"궤도 너머 「마음의 고리」 특별 노선","mode":true},{"id":"nte-15-stamina-recharge","start":1797800400000,"end":1799010000000,"title":"「활력제 충전」","mode":false},{"id":"nte-15-fan-results","start":1798642800000,"end":1799251200000,"title":"1.5 창작 작품 공모전 · 결과 공개","mode":false},{"id":"nte-16-nitsa","start":1797951600000,"end":1799791200000,"title":"「다양체 이론」 한정 보드 · 니샤","mode":false},{"id":"nte-16-iroi","start":1797951600000,"end":1799791200000,"title":"「생명선」 한정 보드 · 일로이 복각","mode":false},{"id":"nte-16-endgame-arc","start":1797951600000,"end":1799791200000,"title":"「종반 특간」 아크 연구 · E8=Q#","mode":false},{"id":"nte-16-dreamgate-arc","start":1797951600000,"end":1799791200000,"title":"「꿈의 문 특간」 아크 연구 · 금기의 문 복각","mode":false},{"id":"nte-16-silence-ring","start":1798664400000,"end":1799874000000,"title":"궤도 너머 「침묵의 고리」 특별 노선","mode":true},{"id":"nte-16-fan-submissions","start":1797433200000,"end":1800802800000,"title":"1.6 창작 작품 공모전 · 응모","mode":false},{"id":"nte-16-pixel-surge","start":1800219600000,"end":1800824400000,"title":"「픽셀 대방출」","mode":false},{"id":"nte-16-ellie","start":1799766000000,"end":1801605600000,"title":"「인형에 관한 역설」 한정 보드 · 앨리","mode":false},{"id":"nte-16-zankou","start":1799766000000,"end":1801605600000,"title":"「현혹의 그림자」 한정 보드 · 잔홍 복각","mode":false},{"id":"nte-16-bouquet-arc","start":1799766000000,"end":1801605600000,"title":"「꽃잎 특간」 아크 연구 · 꽃피움 극장","mode":false},{"id":"nte-16-spellbound-arc","start":1799766000000,"end":1801605600000,"title":"「미혹 특간」 아크 연구 · 심장을 좀먹는 칼 복각","mode":false},{"id":"nte-16-anomaly-rumble","start":1797951600000,"end":1801605600000,"title":"「이상 결투」","mode":false},{"id":"nte-16-shadows-of-the-past","start":1797951600000,"end":1801605600000,"title":"「과거의 잔상」","mode":false},{"id":"nte-16-zero-pukaland","start":1798642800000,"end":1801605600000,"title":"「제로 동행 - 파라다이스 버전」","mode":false},{"id":"nte-16-dvorak-super-cup","start":1799766000000,"end":1801605600000,"title":"「드보르자크 슈퍼컵」","mode":false},{"id":"nte-16-teatime-treasure","start":1800457200000,"end":1801605600000,"title":"「바삭바삭 보물찾기」","mode":false}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

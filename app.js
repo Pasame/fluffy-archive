@@ -328,7 +328,7 @@
     $('inverse').innerHTML=r?`<strong>${E.CHARACTERS[cfg.slots[cfg.solveSlot].id].name} 마을 SPD ${f(r.panel,2)}</strong> → 전투 ${f(r.combat,2)}<div class="help">현재보다 ${r.delta>0?'+':''}${f(r.delta,2)} · 목표 아하 ${f(cfg.target)} 이상</div>${ahead?`<div class="help">아하보다 먼저 자연 행동: 마을 SPD ${f(ahead.panel,2)} 이상 (첫 행동 증가 없는 조건)</div>`:''}`:'환락 캐릭터와 입력값을 확인하세요.';
     renderAhaOptions();
     $('goalStatus').hidden=$('advanced').hidden;
-    const sim=E.simulate(cfg);renderGoal(snap,errors,sim,r);const timed=cfg.events.length||E.entrySpeed(cfg);$('aha').previousElementSibling.textContent=timed?'아하 타임 시작 속도':'아하 타임 속도';$('av').previousElementSibling.textContent=timed?'시작 행동 간격':'행동 간격';if(sim.errors.length){$('aha').textContent='—';$('av').textContent='—';$('natural').textContent='—';$('edgeWarnings').hidden=true;$('plot').innerHTML='';$('firstActions').innerHTML='';$('simSummary').textContent=sim.errors.join(' ');$('log').innerHTML='';return;}
+    const sim=E.simulate(cfg);renderOrderDiagnosis(snap,sim);renderGoal(snap,errors,sim,r);const timed=cfg.events.length||E.entrySpeed(cfg);$('aha').previousElementSibling.textContent=timed?'아하 타임 시작 속도':'아하 타임 속도';$('av').previousElementSibling.textContent=timed?'시작 행동 간격':'행동 간격';if(sim.errors.length){$('aha').textContent='—';$('av').textContent='—';$('natural').textContent='—';$('edgeWarnings').hidden=true;$('plot').innerHTML='';$('firstActions').innerHTML='';$('simSummary').textContent=sim.errors.join(' ');$('log').innerHTML='';return;}
     const roundZero=cfg.horizon<150?E.simulate({...cfg,horizon:150}):sim;
     $('natural').textContent=roundZero.log.filter(l=>l.actor===4&&l.type==='normal'&&l.time<150-1e-9).length+'회';
     const warnings=E.diagnostics(cfg,sim);$('edgeWarnings').hidden=!warnings.length;$('edgeWarnings').innerHTML=warnings.map(t=>`<li>${esc(t)}</li>`).join('');
@@ -336,6 +336,40 @@
     $('firstActions').innerHTML=sim.log.filter(l=>l.type!=='event').slice(0,5).map((l,i)=>'<li><span class="turn-index">'+(i+1)+'</span>'+icon('char-'+(l.actor===4?'aeon':cfg.slots[l.actor].id))+'<strong>'+esc(l.name)+'</strong><span class="turn-time">'+f(l.time,1,0)+' AV'+(l.type==='bonus'?' · 추가':'')+'</span></li>').join('');
     $('log').innerHTML=sim.log.map(l=>`<tr><td>${f(l.time)}</td><td>${l.name}</td><td>${{normal:'자연',bonus:'보너스',event:'효과'}[l.type]}</td><td>${esc(l.note)}</td></tr>`).join('');draw(sim);
   }
+  function renderOrderDiagnosis(snap,sim) {
+    const panel=$('speedCheck');
+    if (!panel.open) return;
+    const select=$('checkReference');
+    const references=[{i:4,name:'아하 타임'},...snap.chars.filter(c=>c.id!=='empty')];
+    const key=JSON.stringify(references.map(c=>[c.i,c.name]));
+    if (select.dataset.options!==key) {
+      const previous=select.value;
+      select.replaceChildren(...references.map(c=>new Option(c.name,String(c.i))));
+      if(references.some(c=>String(c.i)===previous))select.value=previous;
+      select.dataset.options=key;
+    }
+    const report=E.orderDiagnosis(cfg,Number(select.value),sim);
+    if (report.errors.length) {
+      $('checkSpeed').textContent='입력값 확인';
+      $('speedGaps').textContent=$('checkOrder').textContent='';
+      return;
+    }
+    $('checkSpeed').textContent='전투 '+f(report.target,3,1);
+    const portrait=i=>icon('char-'+(i===4?'aeon':cfg.slots[i].id));
+    $('speedGaps').innerHTML=report.rows.map(c=>
+      '<div><strong>'+portrait(c.i)+esc(c.name)+'</strong><small>마을 '+f(c.panel,2,0)+' → 전투 '+f(c.speed,3,0)+'</small>'+
+      '<span>'+(c.needed===null?'기준':Math.abs(c.delta)<1e-9?'동속':(c.delta>0?'+':'')+f(c.delta,3,1))+'</span>'+
+      '<em>'+(c.needed===null?'':c.needed?'마을 +'+f(c.needed,2)+' 필요':'이미 빠름')+'</em></div>').join('');
+    const {first,before,after}=report;
+    if(first<0){$('checkOrder').textContent='이 구간은 행동 당김 전후가 같습니다.';return;}
+    const turn=t=>t?'<div class="check-turn">'+portrait(t.actor)+'<span>'+esc(t.name)+(t.type==='bonus'?' · 추가':'')+'<br>'+f(t.time,2)+' AV</span></div>':'<span>—</span>';
+    let html='<div class="check-turns"><span>순서</span><strong>당김 제외</strong><strong>현재 설정</strong></div>';
+    for(let i=Math.max(0,first-1);i<Math.min(first+5,Math.max(before.length,after.length));i++)
+      html+='<div class="check-turns"'+(i===first?' data-diff':'')+'><span>'+(i+1)+'</span>'+turn(before[i])+turn(after[i])+'</div>';
+    $('checkOrder').innerHTML=html+'<p class="help">처음 달라지는 '+(first+1)+'번째 행동 기준 · 당김 제외 시 지연·속도 버프·보너스 턴은 유지합니다.</p>';
+  }
+  $('speedCheck').addEventListener('toggle',()=>{if($('speedCheck').open)updateResults(false);});
+  $('checkReference').addEventListener('change',()=>updateResults(false));
   function draw(sim) {
     const w=Math.max(680,$('plot').clientWidth||900),left=150,right=22,top=38,row=56;
     const actors=[0,1,2,3,4].filter(i=>i===4||cfg.slots[i].id!=='empty'),h=top+actors.length*row+58,x=t=>left+t/cfg.horizon*(w-left-right);

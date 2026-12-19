@@ -17,16 +17,51 @@
     const byId = new Map(members.map(item => [item.id, item]));
     window.ArchivePartyCollection.materialPicker(host, game, [...byId.keys()], id => byId.get(id), prefix);
   }
-  // Keep a single expanded seat per lineup. A suggestion is always a
-  // published team, never a cartesian product of two replacement lists.
-  function swaps(slot, name, items, choose) {
+  // Apply only choices backed by a full, published lineup. On narrow screens
+  // the same buttons move to a labelled dialog, preserving focus and context.
+  function swaps(slot, name, items, choose, roleIcon) {
     if (!items.length) return;
+    const role = slot.querySelector('p')?.textContent || '';
     const trigger = make('button', 'seat-open', '교체 ' + items.length);
     trigger.type = 'button';
-    trigger.setAttribute('aria-label', name + ' 교체 ' + items.length + '명');
+    trigger.setAttribute('aria-label', [name, role, '교체 ' + items.length + '명'].filter(Boolean).join(' · '));
     trigger.setAttribute('aria-expanded', 'false');
+    const portrait = slot.querySelector('.formation-portrait');
+    const mark = make('span','seat-role');
+    mark.setAttribute('aria-hidden','true');
+    mark.title = role;
+    if (roleIcon) {
+      const img = make('img');
+      img.loading = 'lazy';
+      img.src = roleIcon;
+      img.alt = '';
+      mark.append(img);
+    } else {
+      // Small role marks accompany the exact role written by the guide.
+      const glyph = /힐|회복|치유/.test(role) ? 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z'
+        : /보호막|실드|방어막|프로텍터/.test(role) ? 'M12 2 21 6v6q0 6-9 10-9-4-9-10V6Z'
+        : /딜러|공격수/.test(role) ? 'M21 3 20 9 11 17 7 13 15 4ZM3 12l9 9M4 20l5-5'
+        : /지원|서포터|버퍼/.test(role) ? 'M4 18 12 10 20 18M4 10 12 2 20 10'
+        : 'M3 8h17l-4-4M21 16H4l4 4';
+      mark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="' + glyph + '"/></svg>';
+    }
+    portrait?.append(mark);
     const panel = make('div', 'seat-options');
     panel.hidden = true;
+    const title = name + ' 교체';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', title);
+    let dialog;
+    const close = () => {
+      trigger.setAttribute('aria-expanded', 'false');
+      panel.hidden = true;
+      if (dialog) {
+        if (dialog.open) dialog.close();
+        slot.append(panel);
+        dialog.remove();
+        dialog = null;
+      }
+    };
     for (const item of items) {
       const button = make('button');
       button.type = 'button';
@@ -37,87 +72,181 @@
       button.append(image, item.name);
       if (item.note) button.append(make('small', '', item.note));
       button.addEventListener('click', () => {
-        if (!panel.hidden) trigger.click();
+        close();
         choose(item);
       });
       panel.append(button);
     }
     trigger.addEventListener('click', () => {
-      if (panel.hidden) slot.parentNode.querySelector('.seat-open[aria-expanded="true"]')?.click();
-      panel.hidden = !panel.hidden;
-      trigger.setAttribute('aria-expanded', String(!panel.hidden));
-      slot.classList.toggle('seat-active', !panel.hidden);
+      if (!panel.hidden) return close();
+      slot.parentNode.querySelector('.seat-open[aria-expanded="true"]')?.click();
+      trigger.setAttribute('aria-expanded', 'true');
+      panel.hidden = false;
+      if (matchMedia('(max-width: 640px)').matches && typeof HTMLDialogElement !== 'undefined') {
+        dialog = make('dialog','seat-dialog');
+        dialog.setAttribute('aria-label', title);
+        const dismiss = make('button', 'seat-dismiss', '닫기');
+        dismiss.type = 'button';
+        dismiss.addEventListener('click', close);
+        dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+        dialog.append(make('strong','',title), dismiss, panel);
+        document.body.append(dialog);
+        dialog.showModal();
+        panel.querySelector('button')?.focus();
+      }
     });
-    slot.append(trigger);
-    // The full row is available for long names without changing the seat order.
-    slot.parentNode.after(panel);
+    panel.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        trigger.focus();
+      }
+    });
+    slot.append(trigger, panel);
   }
 
-  for (const link of document.querySelectorAll('[data-guide-party]')) {
-    const data = JSON.parse(link.dataset.guideParty);
-    const href = link.getAttribute('href');
-    const card = make('article', 'guide-party-card');
-    card.dataset.guideCard = data.id + ':' + data.pinned + ':' + (new URL(href, document.baseURI).searchParams.get('slot') || '');
-    const seats = make('ol', 'registered-team-members');
-    seats.style.setProperty('--registered-team-size', data.members.length);
-    link.before(card);
-    link.querySelector('.party-faces').remove();
-    card.append(link.querySelector('strong'), seats, link);
-    link.className = 'guide-party-go';
-    link.firstElementChild.textContent = link.firstElementChild.textContent.split(' · ')[0];
-    const names = link.querySelector('.pinned-party-roster');
-    names.classList.add('sr-only');
-    let lastRendered = false;
-    function render(sub) {
-      const roster = data.members.map(item => item.id === sub?.replaces ? sub : item);
-      const target = new URL(href, document.baseURI);
-      if (sub) target.searchParams.set('lineup', roster.map(v => v.id).join(','));
-      link.href = target.href;
-      const slotChoices = { ...history.state?.guideSlots };
-      if (sub) slotChoices[card.dataset.guideCard] = [sub.id, sub.replaces];
-      else delete slotChoices[card.dataset.guideCard];
-      if (lastRendered) {
-        try { history.replaceState({ ...history.state, guideSlots: slotChoices }, ''); } catch { /* file URL */ }
+  // Keep the first real team visible, even for a support with dozens of
+  // different dealers. A deep link starts at its own strategy and dealer.
+  function teamSelector(host, rows, choose) {
+    if (rows.length < 2) return () => {};
+    const controls = make('div','guide-selector');
+    const tags = [...new Set(rows.map(row => row.tag))];
+    const strategy = make('select');
+    const category = make('label', '', '운용');
+    for (const tag of tags) strategy.add(new Option(tag, tag));
+    category.append(strategy);
+    category.hidden = tags.length < 2;
+    strategy.addEventListener('change', () => choose(rows.find(row => row.tag === strategy.value)));
+    const dealers = make('div','guide-leads');
+    dealers.setAttribute('role','group');
+    dealers.setAttribute('aria-label', '메인 딜러 선택');
+    const leads = new Map();
+    for (const row of rows) {
+      if (leads.has(row.lead.id)) continue;
+      const button = make('button');
+      button.type = 'button';
+      const face = make('img');
+      face.src = row.lead.src;
+      face.alt = '';
+      face.loading = 'lazy';
+      button.append(face, row.lead.name);
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        choose(rows.find(item => item.tag === strategy.value && item.lead.id === row.lead.id));
+      });
+      leads.set(row.lead.id,button);
+      dealers.append(button);
+    }
+    const choices = make('select');
+    const label = make('label', '', '편성');
+    label.append(choices);
+    choices.addEventListener('change', () => choose(rows.find(row => row.id === choices.value)));
+    controls.append(category, dealers, label);
+    host.before(controls);
+    return current => {
+      strategy.value = current.tag;
+      const options = rows.filter(row => row.tag === current.tag);
+      const possible = new Set(options.map(row => row.lead.id));
+      for (const [id, button] of leads) {
+        button.hidden = !possible.has(id);
+        button.setAttribute('aria-pressed', String(id === current.lead.id));
       }
-      lastRendered = true;
-      names.textContent = roster.map(v => v.name).join(' · ');
-      seats.replaceChildren();
-      card.querySelectorAll('.seat-options').forEach(el => el.remove());
-      for (const [index, member] of roster.entries()) {
+      dealers.hidden = possible.size < 2;
+      const same = options.filter(row => row.lead.id === current.lead.id);
+      // Registered games keep the original buttons, including operation icons.
+      if (current.button) {
+        for (const row of rows) row.button.hidden = !same.includes(row);
+        host.hidden = same.length < 2;
+        label.hidden = true;
+      } else {
+        choices.replaceChildren(...same.map(row => new Option(row.label, row.id)));
+        choices.value = current.id;
+        label.hidden = same.length < 2;
+      }
+      controls.hidden = category.hidden && dealers.hidden && label.hidden;
+    };
+  }
+
+  const rail = document.querySelector('[data-guide-rows]');
+  if (rail) {
+    const people = JSON.parse(document.querySelector('[data-guide-people]').textContent);
+    const person = id => ({ id, ...people[id], src:prefix + people[id].face });
+    const rows = [];
+    for (const link of rail.querySelectorAll('[data-guide-party]')) {
+      const data = JSON.parse(link.dataset.guideParty);
+      const original = link.getAttribute('href');
+      const title = link.querySelector('strong').textContent;
+      const position = link.querySelector('strong + span').textContent;
+      for (const members of [data.members, ...data.variants]) {
+        const target = new URL(original, document.baseURI);
+        const changes = members.flatMap((id,i) => id === data.members[i] ? [] :
+          [people[data.members[i]].name + ' → ' + people[id].name]);
+        if (changes.length) target.searchParams.set('lineup', members.join(','));
+        rows.push({
+          id:members.join('-'), members, lead:person(data.lead), tag:data.tag, title,
+          label: [position, ...changes].join(' · '), href:target.href, data,
+        });
+      }
+    }
+    const select = teamSelector(rail, rows, row => show(row, true));
+    function show(row, update) {
+      if (!row) return;
+      const { data, members } = row;
+      const card = make('article','guide-party-card');
+      card.dataset.guideCard = row.id;
+      const seats = make('ol', 'registered-team-members');
+      seats.style.setProperty('--registered-team-size', members.length);
+      const link = make('a','guide-party-go text-link','공략 보기 →');
+      link.href = row.href;
+      link.dataset.partyOpen = '';
+      card.append(make('strong','',row.title), seats, link);
+      rail.replaceChildren(card);
+      for (const [index,id] of members.entries()) {
+        const member = person(id);
         const slot = make('li');
         seats.append(slot);
-        const fixed = member.id === data.pinned;
+        const fixed = id === data.pinned;
         const face = make(!fixed && member.guide ? 'a' : 'span');
+        const frame = make('span','formation-portrait');
         const portrait = make('img');
-        portrait.src = prefix + member.face;
-        portrait.alt = '';
         portrait.loading = 'lazy';
-        face.append(portrait, make('strong', '', member.name));
+        portrait.src = member.src;
+        portrait.alt = '';
+        frame.append(portrait);
+        face.append(frame, make('strong', '', member.name));
         if (fixed) {
           slot.dataset.formationCurrent = '';
           face.append(make('small', '', '현재 캐릭터'));
         } else if (member.guide) {
-          face.href = prefix + 'guides/' + member.guide + '/index.html';
+          face.href = prefix + 'guides/' + member.guide + '/index.html?formation=' + row.id + '#parties';
           face.className = 'text-link';
           face.dataset.partyMember = data.id + ':' + data.pinned + ':' + member.id;
         }
-        slot.append(face);
+        slot.append(face, make('p','',member.role));
         if (fixed) continue;
-        const base = data.members[index];
-        const options = data.choices.filter(v => v.replaces === base.id && v.id !== member.id);
-        if (member !== base) options.unshift(base);
-        swaps(slot, member.name, options.map(v => ({
-          ...v, src: prefix + v.face,
-          note: v === base ? '기본' : sub && member !== sub ? data.members.find(m => m.id === sub.replaces).name + ' 복귀' : '',
-        })), v => {
-          render(v === base ? null : v);
-          seats.children[index].querySelector('button,a')?.focus({ preventScroll: true });
-        });
+        const options = rows.filter(other => other.data.id === data.id && other.members[index] !== id &&
+          members.every((key,i) => i === index || other.members[i] === key));
+        swaps(slot, member.name, options.map(other => ({
+          ...person(other.members[index]), row:other,
+        })), item => {
+          show(item.row, true);
+          rail.querySelectorAll('li')[index]?.querySelector('button,a')?.focus({preventScroll:true});
+        }, prefix + member.icon);
       }
-      materials(card, roster);
+      materials(card, members.map(person));
+      select(row);
+      if (update) {
+        const url = new URL(location.href);
+        url.searchParams.set('formation',row.id);
+        try { history.replaceState(history.state,'',url); } catch { /* Local files. */ }
+      }
     }
-    const [pick, replace] = history.state?.guideSlots?.[card.dataset.guideCard] || [];
-    render(data.choices.find(m => m.id === pick && m.replaces === replace));
+    function readTeam() {
+      const key = new URLSearchParams(location.search).get('formation');
+      show(rows.find(row => row.id === key) || rows[0], false);
+    }
+    readTeam();
+    window.addEventListener('popstate',readTeam);
   }
 
   const teams = [...document.querySelectorAll('[data-registered-team]')].map(card => ({
@@ -126,17 +255,30 @@
       name: slot.querySelector('strong').textContent,
     })),
   }));
+  const registered = document.querySelector('[data-choice-param="formation"] .registered-team-choices');
+  if (registered && teams.length > 4) {
+    const rows = teams.map(({ card, members }) => ({
+      id:card.dataset.registeredTeam, tag:card.dataset.teamStrategy, lead:members[0],
+      button:registered.querySelector('[aria-controls="' + card.id + '"]'),
+    }));
+    const sync = teamSelector(registered, rows, row => row.button.click());
+    const refresh = () => sync(rows.find(row => row.button.getAttribute('aria-pressed') === 'true') || rows[0]);
+    registered.addEventListener('click', refresh);
+    window.addEventListener('popstate', refresh);
+    refresh();
+  }
   for (const { card, members } of teams) {
     materials(card, members);
-    for (const member of members) {
+    for (const [index,member] of members.entries()) {
       if (member.slot.hasAttribute('data-formation-current')) continue;
       const alternatives = [];
       for (const other of teams) {
         if (other.card === card || other.members.length !== members.length ||
-            other.card.dataset.formationScope !== card.dataset.formationScope) continue;
-        const extra = other.members.filter(v => !members.some(m => m.id === v.id));
-        if (extra.length === 1 && !other.members.some(v => v.id === member.id)) {
-          alternatives.push({ ...extra[0], note: other.card.querySelector('h3').textContent, card: other.card });
+            other.card.dataset.formationScope !== card.dataset.formationScope ||
+            other.card.dataset.teamStrategy !== card.dataset.teamStrategy) continue;
+        const extra = other.members[index];
+        if (extra.id!==member.id && members.every((m,i)=>i===index || m.id===other.members[i].id)) {
+          alternatives.push({ ...extra, note: other.card.querySelector('h3').textContent, card: other.card });
         }
       }
       swaps(member.slot, member.name, alternatives, item => {

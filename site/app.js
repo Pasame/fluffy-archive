@@ -186,7 +186,6 @@
     const buttons = [...group.querySelectorAll('[data-choice]')];
     const panels = [...group.querySelectorAll('[data-choice-panel]')];
     const isPartyGroup = group.dataset?.partyGroup !== undefined;
-    const picker = group.dataset?.choiceParam === 'formation' && group.querySelector('[data-team-picker]');
     const locationKey = group.dataset?.choiceParam || (isPartyGroup ? 'party' : ['cone', 'relic'].find(kind => group.dataset?.[`${kind}Group`] !== undefined));
     const choiceId = button => button.dataset.choiceId || (isPartyGroup ? button.dataset.choice.slice('party-'.length) : button.dataset[`${locationKey}Id`]);
     let available = buttons;
@@ -216,10 +215,6 @@
     for (const button of buttons) button.addEventListener('click', () => {
       if (!available.includes(button)) return;
       showChoice(button);
-      if (picker) {
-        picker.open = false;
-        picker.querySelector('summary').focus();
-      }
       if (!locationKey) return;
       const params = new URLSearchParams(location.search);
       params.set(locationKey, choiceId(button));
@@ -524,7 +519,7 @@
     const sortChoices = sort?.options ? Array.from(sort.options, option => option.value) : Object.keys(characterOrders);
     const defaultSort = sortChoices[0];
     let view = gameCatalog.dataset.defaultKind;
-    let category = categories[0]?.dataset.category;
+    let category = '';
     let explicitCategory = false;
     const widen = gameCatalog.querySelector('[data-party-widen]');
     let selectedElement = '';
@@ -538,7 +533,7 @@
       if (view === 'party' && resonance) renderResonance();
       for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view));
       for (const panel of panels) panel.hidden = panel.dataset.viewPanel !== view;
-      const acrossTypes = partySearch?.value.trim() && !explicitCategory;
+      const acrossTypes = !explicitCategory;
       for (const button of categories) button.setAttribute('aria-pressed', String(!acrossTypes && button.dataset.category === category));
       if (view === 'party') revealPartyType();
       const partyWords = (partySearch?.value || '').trim().split(/\s+/).filter(Boolean).map(normalizeName);
@@ -708,6 +703,17 @@
       });
       new ResizeObserver(() => {
         const expanded = row.classList.contains('show-options');
+        // Give every visible option a complete tap target, including the last
+        // one before the overflow button. Account for long labels and stars.
+        if (row.clientWidth && !expanded && matchMedia('(max-width: 600px)').matches) {
+          const widths = [...row.children].map(chip => {
+            const range = document.createRange();
+            range.selectNodeContents(chip);
+            return Math.ceil(range.getBoundingClientRect().width) + 16;
+          });
+          const count = Math.max(1,Math.floor((row.clientWidth+6)/(Math.max(62,...widths)+6)));
+          row.style.setProperty('--visible-filters',String(count));
+        }
         const canExpand = matchMedia('(max-width: 600px)').matches && (expanded || row.scrollWidth > row.clientWidth);
         const label = canExpand ? toggle : plain;
         if (legend.firstChild !== label) legend.replaceChildren(label);
@@ -726,7 +732,7 @@
       // Older Zenless links use view=agents for the default character catalog.
       view = views.some(button => button.dataset.view === requested) ? requested : gameCatalog.dataset.defaultKind;
       explicitCategory = categories.some(button => button.dataset.category === params.get('category'));
-      category = explicitCategory ? params.get('category') : categories[0]?.dataset.category;
+      category = explicitCategory ? params.get('category') : '';
       if (search) search.value = (typedName || params.get('q') || '').slice(0, 80);
       squad?.read(params);
       resonance = resonators.find(b => b.dataset.resonator === params.get('resonance')) || resonators[0];
@@ -753,13 +759,13 @@
       revealSelectedFilters();
     });
     for (const button of categories) button.addEventListener('click', () => {
-      explicitCategory = true;
-      category = button.dataset.category;
+      explicitCategory = category !== button.dataset.category;
+      category = explicitCategory ? button.dataset.category : '';
       renderCatalog(true);
     });
     widen?.addEventListener('click', () => {
       explicitCategory = false;
-      category = categories[0]?.dataset.category;
+      category = '';
       renderCatalog(true);
       partySearch.focus({ preventScroll: true });
     });
@@ -809,37 +815,70 @@
   const query = catalog.querySelector('[data-query]');
   const game = catalog.querySelector('[data-game-filter]');
   const type = catalog.querySelector('[data-type-filter]');
-  const entries = [...catalog.querySelectorAll('[data-entry]')];
+  const entries = [...catalog.querySelectorAll('[data-entry]'),
+    ...(catalog.querySelector('[data-next-entries]')?.content.querySelectorAll('[data-entry]') || [])];
   const chips = [...catalog.querySelectorAll('[data-kind-filter]')];
   let selectedKind = '';
   const partyIndex = JSON.parse(catalog.querySelector('[data-search-parties]')?.textContent || '{}');
-  for (const page of Object.values(partyIndex)) {
-    page.labels = new Set(page.labels.map(normalizeName));
-    page.entries = page.entries.map(([title, ...members]) => [title, ...members.map(id => page.people[id])].map(normalizeName));
-  }
   const indexedEntries = entries.map(entry => ({
     teams: entry.dataset.kind === 'party' && partyIndex[entry.dataset.game],
     entry,
-    text: normalize(entry.dataset.search),
-    name: normalizeName(entry.dataset.searchName || ''),
-    aliases: (entry.dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName),
-    gear: entry.dataset.searchGear && JSON.parse(entry.dataset.searchGear).map(([name, suffix]) => [normalizeName(name), suffix]),
-    originalHref: (entry.dataset.searchGear || entry.dataset.game === 'all' || entry.dataset.kind === 'party') && entry.getAttribute('href'),
+    originalHref: entry.getAttribute('href'),
     gearMatch: '',
     compact: null,
     chosung: null,
     compactChosung: null,
   }));
   const grid = catalog.querySelector('.doc-grid');
-  const experience = window.ArchiveSearch?.(catalog, normalizeName, () => update(true));
+  const experience = window.ArchiveSearch?.(catalog, normalizeName, () => { limit=20; update(true); }, entries, matchesQueryText);
   const more = catalog.querySelector('[data-search-more]');
+  const records = new Map(indexedEntries.map(item => [item.entry, item]));
   let limit = 20;
   let renderedOrder = entries;
+
+  // Scrolling and game-only filters don't need to normalize every guide or
+  // decode individual weapon links. Index a visible game once on first query.
+  function indexForQuery(item) {
+    if (item.text !== undefined) return;
+    const {dataset} = item.entry;
+    item.text = normalize(dataset.search);
+    item.name = normalizeName(dataset.searchName || '');
+    item.aliases = (dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName);
+    item.gear = dataset.searchGear && JSON.parse(dataset.searchGear).map(([name, suffix]) => [normalizeName(name), suffix]);
+    if (item.teams && !item.teams.index) {
+      item.teams.labels = new Set(item.teams.labels.map(normalizeName));
+      item.teams.index = item.teams.entries.map(([title, ...members]) =>
+        [title, ...members.map(id => item.teams.people[id])].map(normalizeName));
+    }
+  }
+
+  function excerpt(item, words) {
+    const terms = words.map(t => t.namePart).sort((a,b) => b.length-a.length);
+    const phrases = [item.originalSummary, ...item.entry.dataset.search.split(' · ')].filter(Boolean);
+    let best = '', score = 0, offset = 0;
+    for (const phrase of phrases) {
+      const compact = normalizeName(phrase);
+      const hits = terms.filter(t => t && matchesQueryText(compact,t));
+      const weight = hits.length * 2 + Number(phrase.length > 10);
+      if (!hits.length || weight <= score) continue;
+      best = phrase;
+      score = weight;
+      const match = hits[0];
+      const at = (hasChosung(match) ? toChosung(compact) : compact).indexOf(match);
+      offset = 0;
+      for (let index=0; index<at && offset<phrase.length; offset++) {
+        if (normalizeName(phrase[offset])) index++;
+      }
+    }
+    if (!best) return item.originalSummary;
+    const begin = Math.max(0,offset-22), end = Math.max(begin+62,offset+terms[0].length+12);
+    return (begin ? '…' : '') + best.slice(begin,end) + (end < best.length ? '…' : '');
+  }
 
   function readLocation(initial = false) {
     const params = new URLSearchParams(location.search);
     const saved = history.state?.searchLimit;
-    limit = Number.isSafeInteger(saved) && saved > 0 && saved <= entries.length ? saved : 20;
+    limit = Number.isSafeInteger(saved) && saved >= 20 && saved <= 50000 ? saved : 20;
     if (query) query.value = (initial && query.value || params.get('q') || '').slice(0, 120);
     if (game) { game.value = initial && game.value || params.get('game') || ''; if (game.selectedIndex < 0) game.value = ''; }
     if (type) { type.value = initial && type.value || params.get('kind') || ''; if (type.selectedIndex < 0) type.value = ''; }
@@ -855,25 +894,32 @@
     const ranked = [[], [], [], []];
     let count = 0;
     for (const item of indexedEntries) {
-      const { entry, text } = item;
-      const gear = term && term !== item.name && !item.aliases.includes(term) && item.gear?.find(([name]) => name === term);
+      const {entry} = item;
+      const sharedTool = entry.dataset.game === 'all';
+      const relevant = !lookup?.conflict && (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
+      if (!relevant) {
+        entry.hidden = true;
+        continue;
+      }
+      if (words.length) indexForQuery(item);
+      const {text} = item;
+      const gear = term && term !== item.name && !item.aliases.includes(term) &&
+        (item.gear?.find(([name]) => name === term) || item.gear?.find(([name]) => matchesQueryText(name, term)));
       if (item.gear && item.gearMatch !== (gear?.[1] || '')) {
         item.gearMatch = gear?.[1] || '';
         entry.setAttribute('href', item.originalHref + item.gearMatch);
         entry.querySelector('.doc-more').firstChild.textContent = gear ? '세팅 열기 ' : '읽어보기 ';
       }
-      const sharedTool = entry.dataset.game === 'all';
       if (sharedTool) {
         const suffix = selectedGame ? '?game=' + encodeURIComponent(selectedGame) : '';
         entry.setAttribute('href', item.originalHref + suffix);
       }
-      const relevant = !lookup?.conflict && (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
       let squadMatches = 0;
-      if (item.teams && relevant) {
+      if (item.teams) {
         const terms = words.filter(({ namePart }) => !item.teams.labels.has(namePart));
         const needle = terms.map(t => t.word).join(' ').slice(0, 80);
         const groups = new Set();
-        for (const [i, parts] of item.teams.entries.entries()) {
+        for (const [i, parts] of (item.teams.index || item.teams.entries).entries()) {
           if (!terms.every(t => parts.some(part => matchesQueryText(part, t.namePart)))) continue;
           groups.add(item.teams.groups?.[i] ?? i);
           squadMatches++;
@@ -882,9 +928,11 @@
         entry.querySelector('p').textContent = groups.size + '묶음 · ' + squadMatches + '편성';
         entry.querySelector('.doc-more').firstChild.textContent = '편성 보기 ';
       }
-      const matches = relevant && (item.teams ? squadMatches : gear || words.every(({ word, namePart }) => {
+      const matches = item.teams ? squadMatches : gear || words.every(({ word, namePart }) => {
         if (text.includes(word)) return true;
         if (item.name && namePart && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, namePart))) return true;
+        // Names ignore spacing. A body-only hit must be a real phrase.
+        if (experience && !hasChosung(word)) return false;
         if (item.compact === null) item.compact = text.replace(/\s+/g, '');
         if (item.compact.includes(word)) return true;
         if (!hasChosung(word)) return false;
@@ -894,20 +942,20 @@
           item.compactChosung = toChosung(item.compact);
         }
         return item.compactChosung.includes(word);
-      }));
+      });
       entry.hidden = !matches;
       if (matches) {
         count++;
-        let rank = gear ? 2 : 3;
+        let rank = gear || item.teams ? 2 : 3;
         if (term && item.name) {
           if (item.name === term) rank = 0;
           else if (item.aliases.includes(term)) rank = 1;
-          else if ([item.name, ...item.aliases].some(alias => matchesQueryText(alias, term))) rank = 2;
+          else if ([item.name, ...item.aliases].some(alias => matchesQueryText(alias, term))) rank = 1;
         }
         ranked[rank].push(entry);
       }
     }
-    if (grid && query) {
+    if (grid && query && !experience) {
       const next = term ? ranked.flat().concat(entries.filter(entry => entry.hidden)) : entries;
       if (next.some((entry, index) => entry !== renderedOrder[index])) {
         grid.append(...next);
@@ -916,12 +964,37 @@
     }
     if (more) {
       const first = !normalized && !selectedGame && !kind;
-      let seen = 0;
-      if (first) for (const entry of renderedOrder) if (!entry.hidden) entry.hidden = ++seen > limit;
-      more.hidden = !first || limit >= count;
+      const { results, shortcuts } = experience.render(lookup, first, count);
+      const primary = term ? [...ranked[0], ...ranked[1]] : entries.filter(row=>!row.hidden);
+      const sections = [[term && '이름·별칭',primary],['장비 일치',results],['관련 편성·세팅',term ? ranked[2] : []],
+        ['설명에서 찾은 자료',term ? ranked[3] : []]];
+      const nodes = [];
+      renderedOrder = [];
+      count += results.length;
+      for (const [label,items] of sections) {
+        if (!items.length || renderedOrder.length >= limit) continue;
+        if (label && (sections.filter(x=>x[1].length).length > 1 || items === ranked[3])) {
+          const title = document.createElement('h2');
+          title.textContent = label + ' · ' + items.length;
+          nodes.push(title);
+        }
+        for (const item of items.slice(0,limit-renderedOrder.length)) {
+          const node = items === results ? experience.gearCard(item) : item;
+          if (items !== results && item.dataset.kind !== 'party') {
+            const record = records.get(item);
+            const paragraph = item.querySelector('p');
+            record.originalSummary ??= paragraph.textContent;
+            const preview = items === ranked[3] ? excerpt(record,words) : record.originalSummary;
+            if (paragraph.textContent !== preview) paragraph.textContent = preview;
+          }
+          nodes.push(node);
+          renderedOrder.push(node.matches('a') ? node : node.querySelector('a'));
+        }
+      }
+      grid.replaceChildren(...nodes);
+      more.hidden = limit >= count;
       more.textContent = '더 보기 · ' + Math.min(limit, count) + ' / ' + count;
-      const suggestions = experience.render(lookup, first, count);
-      count += suggestions;
+      count += shortcuts;
     }
     catalog.querySelector('[data-count]').textContent = `자료 ${count}개`;
     catalog.querySelector('[data-empty]').hidden = count !== 0;
@@ -934,9 +1007,10 @@
     }
   }
   more?.addEventListener('click', () => {
-    const firstNew = renderedOrder[limit];
-    limit = Math.min(limit + 20, entries.length);
+    const from = limit;
+    limit += 20;
     update(true);
+    const firstNew = renderedOrder[from];
     firstNew?.focus({ preventScroll: true });
     firstNew?.scrollIntoView({ block: 'nearest' });
   });
@@ -947,7 +1021,7 @@
     for (const item of chips) item.setAttribute('aria-pressed', String(item === chip));
     update();
   });
-  catalog.querySelector('[data-clear]')?.addEventListener('click', () => { query.value = ''; game.value = ''; type.value = ''; update(true); query.focus(); });
+  catalog.querySelector('[data-clear]')?.addEventListener('click', () => { query.value = ''; game.value = ''; type.value = ''; limit=20; update(true); query.focus(); });
   window.addEventListener('popstate', () => { readLocation(); update(); });
   const earlySearch = Boolean(query?.value || game?.value || type?.value);
   readLocation(true);

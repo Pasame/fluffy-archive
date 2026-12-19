@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,18 +294,18 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=ab2a4a6a9e08">
 
-<script src="../../../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../../../site/verified-guides.css?v=474dbe308a26"><link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../../../site/verified-guides.js?v=f752e8858753" defer></script>
-<script src="../../../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+<script src="../../../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../../../site/app.js?v=4979e39db1ca" defer></script>
+<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../../../site/verified-guides.css?v=5adef20c2aaf"><link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../../../site/verified-guides.js?v=74dadeeef8cc" defer></script>
+<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../../../site/guide-parties.js?v=fde309b87445" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -340,12 +340,66 @@
     </div>
   </header>
 
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#targets">목표 스탯</a><a href="#operations" aria-label="특성 우선순위">운용</a><a href="#parties" aria-label="추천 파티">편성</a></nav><article class="visual-article character-guide-sections">
-      <section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets">목표 스탯</a><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#operations" aria-label="특성 우선순위">운용</a><a href="#upgrades" aria-label="운명의 자리">운명의 자리</a><a href="#parties" aria-label="추천 편성">편성</a></nav><article class="visual-article character-guide-sections">
+      <section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="marechausseehunter" aria-controls="build-equipment-marechausseehunter build-target-marechausseehunter" aria-pressed="true"><span>그림자 사냥꾼 4세트</span></button><button type="button" data-build-choice="heartofdepth" aria-controls="build-equipment-heartofdepth build-target-heartofdepth" aria-pressed="false"><span>몰락한 마음 4세트</span></button></div><div id="build-target-marechausseehunter" data-build-panel="marechausseehunter">
+        <h3 class="sr-only">그림자 사냥꾼 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">그림자 사냥꾼 4세트 권장 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th></tr></thead>
+    <tbody><tr id="build-marechausseehunter-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-marechausseehunter-stat-1-name">원소 충전 효율</th><td id="build-marechausseehunter-stat-1-recommended" data-stat-value="110~130%" data-tier="권장">110 ~ <span class="stat-annotated">130%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-marechausseehunter-stat-ref-1" href="#build-marechausseehunter-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-marechausseehunter-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-marechausseehunter-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-marechausseehunter-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-marechausseehunter-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+        </div><div id="build-target-heartofdepth" data-build-panel="heartofdepth">
+        <h3 class="sr-only">몰락한 마음 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">몰락한 마음 4세트 권장 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th></tr></thead>
+    <tbody><tr id="build-heartofdepth-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-heartofdepth-stat-1-name">원소 충전 효율</th><td id="build-heartofdepth-stat-1-recommended" data-stat-value="110~130%" data-tier="권장">110 ~ <span class="stat-annotated">130%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-heartofdepth-stat-ref-1" href="#build-heartofdepth-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-heartofdepth-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-heartofdepth-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-heartofdepth-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-heartofdepth-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+        </div><details class="vg-energy" data-energy-guide>
+    <summary>조건별 원소 충전 효율</summary>
+    <div hidden data-energy-filter>
+      <label>편성<select data-energy-party></select></label>
+      <label>무기 조건<select data-energy-item></select></label>
+    </div>
+    <ul aria-live="polite" aria-atomic="true"><li data-energy-team="푸리나 편성" data-energy-weapon="황금 호박 프로토타입 5재">
+      <span><small data-energy-context>푸리나 편성 · 황금 호박 프로토타입 5재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="푸리나 편성" data-energy-weapon="영원히 샘솟는 법전 1재">
+      <span><small data-energy-context>푸리나 편성 · 영원히 샘솟는 법전 1재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="푸리나 편성" data-energy-weapon="기타 무기">
+      <span><small data-energy-context>푸리나 편성 · 기타 무기</small>스킬 2회</span>
+      <strong>100~130%</strong></li><li data-energy-team="콜롬비나 편성" data-energy-weapon="황금 호박 프로토타입 5재">
+      <span><small data-energy-context>콜롬비나 편성 · 황금 호박 프로토타입 5재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="콜롬비나 편성" data-energy-weapon="영원히 샘솟는 법전 1재">
+      <span><small data-energy-context>콜롬비나 편성 · 영원히 샘솟는 법전 1재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="콜롬비나 편성" data-energy-weapon="기타 무기">
+      <span><small data-energy-context>콜롬비나 편성 · 기타 무기</small>스킬 2회</span>
+      <strong>110~125%</strong></li><li data-energy-team="피슬 또는 올로룬 편성" data-energy-weapon="황금 호박 프로토타입 5재">
+      <span><small data-energy-context>피슬 또는 올로룬 편성 · 황금 호박 프로토타입 5재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="피슬 또는 올로룬 편성" data-energy-weapon="영원히 샘솟는 법전 1재">
+      <span><small data-energy-context>피슬 또는 올로룬 편성 · 영원히 샘솟는 법전 1재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="피슬 또는 올로룬 편성" data-energy-weapon="기타 무기">
+      <span><small data-energy-context>피슬 또는 올로룬 편성 · 기타 무기</small>스킬 2회</span>
+      <strong>100~135%</strong></li><li data-energy-team="그 외 물 동료 1명" data-energy-weapon="황금 호박 프로토타입 5재">
+      <span><small data-energy-context>그 외 물 동료 1명 · 황금 호박 프로토타입 5재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="그 외 물 동료 1명" data-energy-weapon="영원히 샘솟는 법전 1재">
+      <span><small data-energy-context>그 외 물 동료 1명 · 영원히 샘솟는 법전 1재</small>스킬 2회</span>
+      <strong>100~105%</strong></li><li data-energy-team="그 외 물 동료 1명" data-energy-weapon="기타 무기">
+      <span><small data-energy-context>그 외 물 동료 1명 · 기타 무기</small>스킬 2회</span>
+      <strong>100~135%</strong></li><li data-energy-team="그 외 물 동료 0명" data-energy-weapon="황금 호박 프로토타입 5재">
+      <span><small data-energy-context>그 외 물 동료 0명 · 황금 호박 프로토타입 5재</small>스킬 2회</span>
+      <strong>100%</strong></li><li data-energy-team="그 외 물 동료 0명" data-energy-weapon="영원히 샘솟는 법전 1재">
+      <span><small data-energy-context>그 외 물 동료 0명 · 영원히 샘솟는 법전 1재</small>스킬 2회</span>
+      <strong>100~105%</strong></li><li data-energy-team="그 외 물 동료 0명" data-energy-weapon="기타 무기">
+      <span><small data-energy-context>그 외 물 동료 0명 · 기타 무기</small>스킬 2회</span>
+      <strong>115~135%</strong></li></ul>
+    <small>원소폭발당 스킬 2회 · 파티의 페보니우스 발동을 가정합니다.</small>
+  </details></section><section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
       <div class="weapon-grid" role="group" aria-label="추천 무기"><button type="button" class="weapon-choice" data-choice="weapon-0" data-choice-id="tomeoftheeternalflow" aria-controls="weapon-0" aria-pressed="true"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/14514.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">영원히 샘솟는 법전</span>
-    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small></span>
-    <span class="weapon-owner">법구</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>전용</small></span>
+    <span class="weapon-owner">느비예트 무기</span>
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="sacrificialjade" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/14424.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">제사의 옥</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="4성">★★★★</span><small>대체</small></span>
@@ -353,8 +407,8 @@
   </span></span></button></div>
       <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/14514.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">영원히 샘솟는 법전</span>
-    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small></span>
-    <span class="weapon-owner">법구</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>전용</small></span>
+    <span class="weapon-owner">느비예트 무기</span>
   </span></span></h3><p>HP 최대치를 높이고 HP가 변할 때마다 강공격 피해 보너스를 쌓습니다.</p>
         </div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/14424.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">제사의 옥</span>
@@ -425,21 +479,7 @@
     <h3>공통 부옵션</h3>
     <p data-registered-substat-priority>치명타 확률 → 치명타 피해 → HP% → 원소 충전 효율</p>
 
-  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="marechausseehunter" aria-controls="build-equipment-marechausseehunter build-target-marechausseehunter" aria-pressed="true"><span>그림자 사냥꾼 4세트</span></button><button type="button" data-build-choice="heartofdepth" aria-controls="build-equipment-heartofdepth build-target-heartofdepth" aria-pressed="false"><span>몰락한 마음 4세트</span></button></div><div id="build-target-marechausseehunter" data-build-panel="marechausseehunter">
-        <h3 class="sr-only">그림자 사냥꾼 4세트 목표 스탯</h3>
-        <p class="stat-coverage">권장만 확인 · — 미확인</p><table class="stat-tier-table">
-    <caption class="sr-only">그림자 사냥꾼 4세트 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-marechausseehunter-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-marechausseehunter-stat-1-name">원소 충전 효율</th><td id="build-marechausseehunter-stat-1-recommended" data-stat-value="110~130%" data-tier="권장">110 ~ <span class="stat-annotated">130%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-marechausseehunter-stat-ref-1" href="#build-marechausseehunter-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-marechausseehunter-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-marechausseehunter-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-marechausseehunter-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-marechausseehunter-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-marechausseehunter-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div><div id="build-target-heartofdepth" data-build-panel="heartofdepth">
-        <h3 class="sr-only">몰락한 마음 4세트 목표 스탯</h3>
-        <p class="stat-coverage">권장만 확인 · — 미확인</p><table class="stat-tier-table">
-    <caption class="sr-only">몰락한 마음 4세트 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-heartofdepth-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-heartofdepth-stat-1-name">원소 충전 효율</th><td id="build-heartofdepth-stat-1-recommended" data-stat-value="110~130%" data-tier="권장">110 ~ <span class="stat-annotated">130%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-heartofdepth-stat-ref-1" href="#build-heartofdepth-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-heartofdepth-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-heartofdepth-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-heartofdepth-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-heartofdepth-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-heartofdepth-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div></section><details open class="profile-operations" id="operations">
+  </div></div></section><details open class="profile-operations" id="operations">
     <summary>특성 우선순위</summary>
     <div class="skill-guide"><div class="guide-flow" data-verified-flows="party-charlotte"><h3>운용 예시 · 느비예트 · 샤를로트 빙결</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-neuvillette-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>느비예트</strong><small>물 부착·방울 생성</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-furina-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>푸리나</strong><small>소환수 전개</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-kazuha-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>카에데하라 카즈하</strong><small>물 확산·낙하</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-e-charlotte-01-hd.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>샤를로트</strong><small>푸리나 폭발 후 빙결·회복</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-catalyst-md.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>느비예트</strong><small>방울 흡수 후 강공격</small></span></li></ol>
       </div><div class="guide-flow" data-verified-flows="party-furina"><h3>운용 예시 · 느비예트 · 실로닌 지원</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-neuvillette-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>느비예트</strong><small>물 부착·방울 생성</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-furina-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>푸리나</strong><small>소환수 전개</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-xilonen-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>실로닌</strong><small>스킬·폭발 후 일반 2타</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-kazuha-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>카에데하라 카즈하</strong><small>물 확산·낙하 후 폭발</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-catalyst-md.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>느비예트</strong><small>푸리나 폭발 후 강공격</small></span></li></ol>
@@ -447,22 +487,34 @@
       <small>공평한 물처럼</small></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-neuvillette-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소전투 스킬
       <small>눈물이여, 반드시 갚으리라</small></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-e-neuvillette-01-hd.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소폭발
       <small>밀물이여, 내가 돌아왔노라</small></span></li></ul></li></ol></div></div>
-  </details><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 파티</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=neuvillette" data-finder-link>내 파티 찾기 →</a></div><div data-choice-group data-choice-param="formation"><div class="registered-team-choices" role="group" aria-label="추천 파티">
+  </details><section class="visual-section" id="upgrades"><h2>운명의 자리</h2><div class="eidolon-list"><details><summary><span class="eidolon-number">1돌</span>
+      <span>등장 시 용의 영광 1스택 · 강공격 경직 저항 증가</span><span class="recommend-tag">추천</span></summary>
+      <p><strong>위대한 제정</strong> · 물 동료를 넣어도 스택을 채우기 쉽고 보호막 의존도가 낮아집니다.</p></details><details><summary><span class="eidolon-number">2돌</span>
+      <span>용의 영광 1스택당 강공격 치명타 피해 +14%</span></summary>
+      <p><strong>법의 계율</strong></p></details><details><summary><span class="eidolon-number">3돌</span>
+      <span>일반 공격 +3레벨</span><span class="recommend-tag">추천</span></summary>
+      <p><strong>고대의 의제</strong> · 주력인 강공격의 특성 배율이 오릅니다.</p></details><details><summary><span class="eidolon-number">4돌</span>
+      <span>필드에서 치유를 받으면 방울 1개 (4초마다)</span></summary>
+      <p><strong>연민의 왕관</strong></p></details><details><summary><span class="eidolon-number">5돌</span>
+      <span>원소폭발 +3레벨</span></summary>
+      <p><strong>정의의 판결</strong></p></details><details><summary><span class="eidolon-number">6돌</span>
+      <span>강공격 중 방울 흡수 → 지속 연장 및 추가 공격</span></summary>
+      <p><strong>분노의 보상</strong></p></details></div></section><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=neuvillette" data-finder-link>내 파티 찾기 →</a></div><div data-choice-group data-choice-param="formation"><div class="registered-team-choices" role="group" aria-label="추천 편성">
       <button type="button" data-choice="team-0" data-choice-id="party-charlotte" aria-controls="team-0" aria-pressed="true">
           <span>느비예트 · 샤를로트 빙결</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/furina.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/charlotte.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-1" data-choice-id="party-furina" aria-controls="team-1" aria-pressed="false">
           <span>느비예트 · 실로닌 지원</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/furina.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/xilonen.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button><button type="button" data-choice="team-2" data-choice-id="party-sigewinne" aria-controls="team-2" aria-pressed="false">
-          <span>느비예트 · 시그윈 지원</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/furina.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/sigewinne.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button></div><article class="registered-team" data-registered-team="party-charlotte" data-formation-scope="general" id="team-0" data-choice-panel>
+          <span>느비예트 · 시그윈 지원</span><span class="registered-companions"><img src="../../../../site/assets/genshin/portraits/furina.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/sigewinne.webp" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="28" height="28" loading="lazy" decoding="async"></span></button></div><article class="registered-team" data-registered-team="party-charlotte" data-formation-scope="general" data-team-strategy="빙결·초전도" id="team-0" data-choice-panel>
       <h3>느비예트 · 샤를로트 빙결</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="neuvillette" data-formation-current><span><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/neuvillette.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>느비예트</strong><small>현재 캐릭터</small></span><p>메인 딜러</p></li><li data-registered-member="furina"><a class="text-link" href="../../../../games/genshin/characters/furina/index.html?formation=party-charlotte" data-party-member="party-charlotte:2:furina"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/furina.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>푸리나</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="charlotte"><a class="text-link" href="../../../../games/genshin/characters/charlotte/index.html?formation=party-charlotte" data-party-member="party-charlotte:3:charlotte"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/charlotte.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>샤를로트</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="kaedehara-kazuha"><a class="text-link" href="../../../../games/genshin/characters/kaedehara-kazuha/index.html?formation=party-charlotte" data-party-member="party-charlotte:4:kaedehara-kazuha"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>카에데하라 카즈하</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>푸리나의 소환수로 파티 HP가 떨어지면 샤를로트의 원소폭발로 회복하고 느비예트로 강공격합니다.</p>
-      </article><article class="registered-team" data-registered-team="party-furina" data-formation-scope="general" id="team-1" data-choice-panel>
+      </article><article class="registered-team" data-registered-team="party-furina" data-formation-scope="general" data-team-strategy="원소·집중 지원" id="team-1" data-choice-panel>
       <h3>느비예트 · 실로닌 지원</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="neuvillette" data-formation-current><span><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/neuvillette.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>느비예트</strong><small>현재 캐릭터</small></span><p>메인 딜러</p></li><li data-registered-member="furina"><a class="text-link" href="../../../../games/genshin/characters/furina/index.html?formation=party-furina" data-party-member="party-furina:2:furina"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/furina.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>푸리나</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="kaedehara-kazuha"><a class="text-link" href="../../../../games/genshin/characters/kaedehara-kazuha/index.html?formation=party-furina" data-party-member="party-furina:3:kaedehara-kazuha"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>카에데하라 카즈하</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li><li data-registered-member="xilonen"><a class="text-link" href="../../../../games/genshin/characters/xilonen/index.html?formation=party-furina" data-party-member="party-furina:4:xilonen"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/xilonen.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>실로닌</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>카즈하와 실로닌으로 물 피해를 지원하고 푸리나의 원소폭발 중 느비예트가 원천의 방울을 흡수하며 강공격합니다.</p>
-      </article><article class="registered-team" data-registered-team="party-sigewinne" data-formation-scope="general" id="team-2" data-choice-panel>
+      </article><article class="registered-team" data-registered-team="party-sigewinne" data-formation-scope="general" data-team-strategy="원소·집중 지원" id="team-2" data-choice-panel>
       <h3>느비예트 · 시그윈 지원</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="neuvillette" data-formation-current><span><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/neuvillette.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>느비예트</strong><small>현재 캐릭터</small></span><p>메인 딜러</p></li><li data-registered-member="furina"><a class="text-link" href="../../../../games/genshin/characters/furina/index.html?formation=party-sigewinne" data-party-member="party-sigewinne:2:furina"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/furina.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>푸리나</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="sigewinne"><a class="text-link" href="../../../../games/genshin/characters/sigewinne/index.html?formation=party-sigewinne" data-party-member="party-sigewinne:3:sigewinne"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/sigewinne.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>시그윈</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li><li data-registered-member="kaedehara-kazuha"><a class="text-link" href="../../../../games/genshin/characters/kaedehara-kazuha/index.html?formation=party-sigewinne" data-party-member="party-sigewinne:4:kaedehara-kazuha"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>카에데하라 카즈하</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>푸리나의 살롱 멤버를 소환하고 시그윈으로 파티를 회복한 뒤 카즈하로 적을 모아 느비예트로 강공격합니다.</p>
       </article></div><a class="text-link party-browse-link" href="../../../../games/genshin/index.html?view=party&amp;with=neuvillette">느비예트 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/neuvillette.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/neuvillette/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://genshin.build/ko/characters/charlotte/#teams" target="_blank" rel="noopener noreferrer">샤를로트 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/furina/#teams" target="_blank" rel="noopener noreferrer">푸리나 추천 파티 ↗</a><small>추천 파티</small></li><li id="profile-source-6"><a href="https://genshin.build/ko/characters/sigewinne/#teams" target="_blank" rel="noopener noreferrer">시그윈 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/neuvillette/index.html","events":[]}</script></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/neuvillette.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://keqingmains.com/q/neuvillette-quickguide/" target="_blank" rel="noopener noreferrer">조건별 원소 충전 효율 ↗</a><small>목표 스탯 · 운명의 자리</small></li><li id="profile-source-4"><a href="https://genshin.build/ko/characters/neuvillette/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-5"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/constellations/neuvillette.json" target="_blank" rel="noopener noreferrer">운명의 자리 · 느비예트 ↗</a><small>운명의 자리</small></li><li id="profile-source-6"><a href="https://genshin.build/ko/characters/charlotte/#teams" target="_blank" rel="noopener noreferrer">샤를로트 추천 파티 ↗</a><small>추천 편성</small></li><li id="profile-source-7"><a href="https://genshin.build/ko/characters/furina/#teams" target="_blank" rel="noopener noreferrer">푸리나 추천 파티 ↗</a><small>추천 편성</small></li><li id="profile-source-8"><a href="https://genshin.build/ko/characters/sigewinne/#teams" target="_blank" rel="noopener noreferrer">시그윈 추천 파티 ↗</a><small>추천 편성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/neuvillette/index.html","events":[]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

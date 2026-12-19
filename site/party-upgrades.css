@@ -29,6 +29,13 @@
 .finder-strategies label:has([data-find-role]) { flex: 0 0 39%; }
 .finder [data-pin-transfer] { margin-top: 6px; padding-inline: 12px; color: var(--accent); }
 .finder [data-trial-draw] { overflow-wrap: anywhere; }
+.finder .finder-pair:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:8px 0; }
+.finder .finder-pair button, .finder [data-compare-context] { padding:6px 9px; font-size:.875rem; word-break:keep-all; overflow-wrap:anywhere; }
+.finder .finder-pair button[aria-pressed=true] { color:var(--accent); border-color:currentColor; background:var(--pink); }
+.finder .finder-owned-slots { display:flex; align-items:center; gap:6px; min-height:44px; font-size:.875rem; }
+.finder .finder-owned-slots input { width:18px; height:18px; min-height:0; margin:0; accent-color:var(--accent); }
+.finder .trial-picks small { font-size:.875rem; }
+.finder [data-compare-context] { margin-bottom:6px; color:var(--accent); }
 .found-top, .found-members > a { min-height: 44px; border-radius: 10px; }
 .found-top { align-items: center; }
 .found-members > a {
@@ -149,11 +156,36 @@
 }
 .seat-open { margin-top: 5px; }
 .seat-open[aria-expanded=true], .seat-options button:hover { color: var(--accent); border-color: var(--accent); background: var(--pink); }
-.seat-options:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
-.seat-options button { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.seat-options:not([hidden]) { display: grid; gap: 6px; margin-block: 8px; min-width: 0; }
+.seat-options button { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; overflow-wrap: anywhere; }
 .seat-options small { color: var(--muted); }
 .seat-options img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
 @media(max-width: 479px) {
   .character-guide .registered-team-members { gap: 4px; }
   .character-guide .seat-open { padding-inline: 5px; }
 }
+
+/* One representative team at a time. Keep the game-specific controls on it. */
+.guide-selector { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0; min-width: 0; }
+.guide-selector > *, .guide-leads button { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.guide-selector[hidden], .guide-selector [hidden], .registered-team-choices[hidden],
+.registered-team-choices button[hidden] { display: none !important; }
+.guide-selector label { display: flex; gap: 10px; align-items: center; font-size: .875rem; font-weight: 650; }
+.guide-selector select { flex: 1; min-width: 0; max-width: 28rem; min-height: 44px; font-size: 1rem; padding: 6px 10px; border: 1px solid var(--field-border); border-radius: 12px; background: var(--surface); color: var(--text); text-overflow: ellipsis; }
+.guide-leads { display: flex; flex-wrap: wrap; gap: 6px; max-height: 170px; overflow-y: auto; padding: 3px; }
+.guide-leads button { display: flex; align-items: center; min-height: 44px; gap: 6px; padding: 5px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: .875rem; }
+.guide-leads button[aria-pressed=true] { background: var(--pink); border-color: var(--accent); color: var(--accent); }
+.guide-leads button img { width: 34px; height: 34px; object-fit: cover; object-position: center 25%; border-radius: 50%; }
+.character-guide .guide-party-card .guide-party-go { justify-content: flex-end; color: var(--accent); }
+.character-guide .formation-portrait { position: relative; }
+.character-guide .seat-role { position: absolute; right: 6%; bottom: 6%; display: grid; place-items: center; width: 38%; height: 38%; background: var(--surface); border-radius: 50%; color: var(--text); border: 1px solid var(--line); }
+.character-guide .formation-portrait .seat-role :is(img,svg) { width: 88%; height: 88%; transform: none; }
+.character-guide .registered-team-members .seat-options img { width: 32px; height: 32px; }
+.character-guide .registered-team-members .seat-options { width: 100%; max-height: 260px; overflow-y: auto; padding: 3px; }
+.character-guide .registered-team-members .seat-options button { width: 100%; padding: 6px; }
+.seat-dialog { max-width: min(90vw, 26rem); width: 100%; max-height: 76dvh; padding: 16px; margin: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); }
+.seat-dialog::backdrop { background: rgb(0 0 0 / .52); }
+.seat-dialog strong { display: inline-block; margin-top: 9px; max-width: calc(100% - 68px); }
+.seat-dialog .seat-dismiss { min-height: 44px; float: right; padding: 6px 12px; color: var(--accent); background: var(--soft); border-radius: 12px; }
+.seat-dialog .seat-options { clear: both; padding-top: 8px; }
+.seat-dialog .seat-options button { justify-content: flex-start; }

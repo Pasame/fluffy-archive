@@ -337,6 +337,15 @@
 
   const normalizeName = text => text.normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu, '');
 
+  function parsePreview(value, characters) {
+    if (!value || value.length > 180) return null;
+    const rows = value.split(';').map(row => row.split(','));
+    if (![2,3].includes(rows.length) ||
+      rows.some(row => row.length!==4 || row.some(id => !characters.has(id)))) return null;
+    const ids = rows.flat();
+    return new Set(ids.map(deploymentKey)).size===ids.length ? rows.map(members=>({members})) : null;
+  }
+
   function mount(root) {
     const doc = root.ownerDocument;
     const get = name => root.querySelector('[data-team-' + name + ']');
@@ -760,15 +769,19 @@
       });
       renderParty(half);
     });
-    auto?.addEventListener('apply-teams', ({ detail: picks }) => {
-      if (!Array.isArray(picks) || picks.length !== activeCount || picks.some(t => t.members?.length !== 4)) return;
+    function applyTeams(picks, preview) {
+      if (!Array.isArray(picks) || (!preview && picks.length !== activeCount) || picks.some(t => t.members?.length !== 4)) return;
       const ids = picks.flatMap(t => t.members);
       if (ids.some(id => !characters.has(id)) || new Set(ids.map(deploymentKey)).size !== ids.length) return;
       const latest = readLatest();
       if (picks.some((_, i) => latest.revisions[i] !== unavailable && latest.revisions[i] !== currentRevision(i))) {
         syncDraft(latest);
-        auto.querySelector('[data-mp-status]').textContent = '다른 탭에서 바뀐 편성을 확인 후 다시 적용하세요.';
+        (preview || auto.querySelector('[data-mp-status]')).textContent = '다른 탭에서 바뀐 편성을 확인 후 다시 적용하세요.';
         return;
+      }
+      if (preview && activeCount !== picks.length) {
+        updateMode(picks.length);
+        writeSetting(doc.defaultView, draftKey + ':count', picks.length);
       }
       const results = picks.map(({members}, i) => {
         const party = [...parties.values()].find(p => p.slots.every((slot, j) => slot.member.id === members[j]));
@@ -776,9 +789,54 @@
         return resetParty(i, members);
       });
       finishEdit(picks.map((_,i) => i), results.find(r => r.state === 'stale'));
-      auto.open = false;
+      if (auto) auto.open = false;
       panels[0].select.focus();
-    });
+      return true;
+    }
+    auto?.addEventListener('apply-teams', ({ detail: picks }) => applyTeams(picks));
+    const previewURL = new URL(doc.defaultView.location.href);
+    const picks = parsePreview(previewURL.searchParams.get('lineups'),characters);
+    if (picks && auto) {
+      const preview = element('section','multi-plan mp-preview');
+      const heading = element('h2','',picks.length+'파티 가져오기');
+      const list = element('ol'), notice = element('small');
+      notice.setAttribute('role','status');
+      const confirm = element('button','','적용 후 저장');
+      const cancel = element('button','','취소');
+      confirm.type = cancel.type = 'button';
+      let comparison;
+      function compare() {
+        const previous = picks.map((_,i) => teams[i]?.selected.map(p=>p?.id || '') || []);
+        const key = JSON.stringify([activeCount,previous]);
+        if (key === comparison) return false;
+        comparison = key;
+        list.replaceChildren(...picks.map(({members},i) => {
+          const changes = members.map((id,j) => {
+            const old=previous[i][j], name=characters.get(id).name;
+            return old && old!==id ? characters.get(old).name+' → '+name : name;
+          });
+          return element('li','',changes.join(' · '));
+        }));
+        notice.textContent = activeCount > picks.length ? '3파티는 숨긴 채 유지합니다.' : '';
+        return true;
+      }
+      function dismiss() {
+        const url = new URL(doc.defaultView.location.href);
+        url.searchParams.delete('lineups');
+        try { doc.defaultView.history.replaceState(doc.defaultView.history.state,'',url); } catch {}
+        preview.remove();
+      }
+      confirm.onclick = () => {
+        if (compare()) { notice.textContent = '변경된 편성을 다시 확인하세요.'; return; }
+        if (applyTeams(picks,notice)) dismiss();
+        else compare();
+      };
+      cancel.onclick = () => { dismiss(); panels[0].select.focus(); };
+      compare();
+      preview.dataset.teamPreview = '';
+      preview.append(heading,list,notice,confirm,cancel);
+      auto.before(preview);
+    }
     if (exampleParties.every(id => parties.has(id))) {
       example.hidden = false;
       example.addEventListener('click', () => {
@@ -820,7 +878,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices, comparisonChoices, isCurrentComparisonChoice };
+    module.exports = { readDraft, saveTeam, saveSlot, deploymentKey, createTeam, findConflicts, replacementConflict, selectReplacement, slotDescription, pickerChoices, comparisonChoices, isCurrentComparisonChoice, parsePreview };
   }
   if (typeof document !== 'undefined') {
     if (document.querySelector('[data-archive-backup]')) {

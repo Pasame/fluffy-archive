@@ -36,3 +36,6 @@ export default function AhaSpeedCalculator() {
 fs.writeFileSync(path.join(dir, 'aha-speed.canvas.tsx'), canvas);
 console.log('Built standalone tools/aha/index.html (' + Buffer.byteLength(standalone) + ' bytes)');
 console.log(`Built archive: ${archive.games} games, ${archive.documents} guides`);
+// These checks stay in the maintainer's terminal and the existing CI log.
+const { audit, reportRotations } = require('./qa/time-boundaries.cjs');
+reportRotations(audit().warnings);

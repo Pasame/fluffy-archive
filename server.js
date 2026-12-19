@@ -3,6 +3,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const port = Number(process.env.AHA_PORT || 8767);
 const root = __dirname;
+// Surface new rotation gaps to the local editor only. Re-read the source on
+// each change of window, without changing the public pages or requesting data.
+function checkRotations() {
+  const { audit, reportRotations } = require('./qa/time-boundaries.cjs');
+  const now = Date.now();
+  const report = audit(now);
+  reportRotations(report.warnings);
+  const next = report.checks.filter(c => c.kind === 'round')
+    .flatMap(c => [Date.parse(c.at) - 72*3600000, Date.parse(c.at)]).filter(t => t > now);
+  if (next.length) setTimeout(checkRotations, Math.min(2147483647, Math.min(...next) - now + 30)).unref();
+}
+checkRotations();
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.xml': 'application/xml; charset=utf-8' };
 http.createServer((req, res) => {
   let pathname;

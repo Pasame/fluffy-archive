@@ -16,12 +16,14 @@
       new Set(entries.map(e => e?.name)).size === entries.length &&
       entries.every(e => plain(e) && text(e.name, 30) && e.name.trim() &&
         text(e.label, 400) && Number.isSafeInteger(e.time) && plain(e.choices) &&
+        (e.enhanced === undefined || typeof e.enhanced === 'boolean') &&
         Object.entries(e.choices).every(([k,v]) => Object.hasOwn(fields,k) && safeId(v)) &&
         Array.isArray(e.addons) && e.addons.length <= 8 && e.addons.every(id => !id || safeId(id)) &&
         Array.isArray(e.levels) && e.levels.length <= 8 && e.levels.every(n => /^[0-9]{1,3}$/.test(n)) &&
         (e.stats === null || (['권장','종결'].includes(e.stats?.tier) && Array.isArray(e.stats.rows) &&
           e.stats.rows.length <= 50 && e.stats.rows.every(row => safeId(row?.id) && text(row.basis, 5000) &&
-          text(row.value, 50) && Number.isInteger(row.index) && row.index >= 0 && row.index < 100))));
+          text(row.value, 50) && (row.ally === undefined || text(row.ally,24) && /^\d+(\.\d+)?$/.test(row.ally)) &&
+          Number.isInteger(row.index) && row.index >= 0 && row.index < 100))));
   }
   // Match individual pieces, not just identical 43311 strings. Never allocate
   // one echo twice. A position change is shown rather than silently discarded.
@@ -65,7 +67,17 @@
     for (const {names, delta} of exceptions.values()) rows.push([names.join('·')+' 부옵션', ...delta]);
     return rows;
   }
-  scope.ArchiveLoadouts = { valid, keyPrefix, echoPairs, changes };
+  function comparableStats(a,b) {
+    if (a.enhanced !== b.enhanced) return [];
+    const delta = [];
+    for (const [key,left] of a.stats) {
+      const right = b.stats.get(key);
+      if (!right || left.value === right.value) continue;
+      delta.push([left.label,left.value,right.value]);
+    }
+    return delta;
+  }
+  scope.ArchiveLoadouts = { valid, keyPrefix, echoPairs, changes, comparableStats };
   if (typeof module !== 'undefined') module.exports = scope.ArchiveLoadouts;
   if (typeof document === 'undefined') return;
   const nav = document.querySelector('.profile-nav');
@@ -114,23 +126,43 @@
   const equipment = () => active('.profile-gear-slots')?.parentElement;
   const levels = el => el ? all('[data-vg-level],[data-vg-stage]', el) : [];
   const table = () => active('.stat-tier-table')?.loadout;
+  const upgrade = document.querySelector('.upgrade-switch input');
+  const enhancedLabel = () => !upgrade ? '' : (game === 'zzz' ? '잠재력' : 'AS') + (upgrade.checked ? ' ON' : ' OFF');
   function description(el) {
     const weapon = clean(active('.weapon-panel .weapon-name')) || clean(active('.weapon-choice[aria-pressed="true"] .weapon-name'));
     const choice = clean(el?.querySelector('.set-names,.zzz-profile-set-names,h3')) || clean(active('[data-build-choice][aria-pressed="true"]'));
     const pattern = el?.querySelector('[data-echo-pattern]')?.dataset.echoPattern;
     const label = weapon && choice.startsWith(weapon+' · ') ? choice.slice(weapon.length+3) : choice;
-    return [weapon, pattern, label, ...addons.map(s => s.value && s.selectedOptions[0].textContent)].filter(Boolean).join(' · ');
+    return [enhancedLabel(), weapon, pattern, label, ...addons.map(s => s.value && s.selectedOptions[0].textContent)].filter(Boolean).join(' · ');
   }
   function capture(name) {
     const parent = equipment();
     const stats = table()?.capture();
-    return { name, label: description(parent), time: Date.now(), choices: chosen(), addons: addons.map(s => s.value),
+    return { name, label: description(parent), time: Date.now(), choices: chosen(), ...(upgrade && {enhanced:upgrade.checked}), addons: addons.map(s => s.value),
       levels: levels(parent).map(s => s.value), stats: stats || null };
   }
   function comparePoint() {
     const parent = equipment();
     const lines = {};
     const echoes = [];
+    const weapon = active('.weapon-panel');
+    if (weapon) {
+      lines['무기'] = clean(weapon.querySelector('.weapon-name'));
+      const summary = clean(weapon.querySelector(':scope > p:not(.zzz-profile-condition)'));
+      const detail = clean(weapon.querySelector('details p'));
+      lines['효과'] = summary || detail;
+      if (summary && detail && summary !== detail) lines['추가 효과'] = detail;
+      const condition = all('.zzz-profile-condition',weapon).map(clean).join(' · ');
+      if (condition) lines['무기 조건'] = condition;
+    }
+    if (upgrade) lines['강화'] = enhancedLabel();
+    for (const select of addons) {
+      if (!select.value) continue;
+      const item = document.getElementById(select.value);
+      const label = select.parentElement.firstChild.textContent;
+      lines[label] = clean(item?.querySelector('strong'));
+      lines[label+' 효과'] = clean(item?.querySelector('small'));
+    }
     for (const [i, slot] of all('.profile-gear-slots > li', parent).entries()) {
       const main = clean(slot.querySelector(':scope > strong'));
       const { echoCost,echoName,echoHarmony } = slot.dataset;
@@ -149,11 +181,34 @@
     for (const el of all('[data-stat-trigger]')) if (!el.closest('[hidden]')) lines[el.dataset.statName+' 발동'] = el.dataset.statTrigger;
     const trigger = clean(parent.querySelector('.verified-trigger,.zzz-profile-condition'));
     if (trigger) lines['조건'] = trigger;
-    return { title: description(parent), lines, echoes };
+    const stats = new Map();
+    const values = table()?.capture();
+    const currentTable = active('.stat-tier-table');
+    if (currentTable) for (const row of all('tbody tr',currentTable)) {
+      const name = row.querySelector('[data-stat-name]')?.dataset.statName;
+      for (const cell of all('[data-stat-value]',row)) {
+        const { tier,statValue } = cell.dataset;
+        const context = statValue.match(/^(?:마을|비전투|전투)(?= )/)?.[0] || '';
+        const condition = [clean(row.querySelector('th .stat-tooltip')),
+          clean(cell.querySelector('.stat-tooltip')), clean(cell.querySelector('.stat-value-context')),
+          clean(currentTable.querySelectorAll('thead th')[cell.cellIndex])].join('|');
+        const key = [name,tier,context,condition].join('|');
+        stats.set(key,{label:[name,tier].join(' '),value:statValue});
+        const mine = values?.rows.find(r=>r.id === cell.id);
+        if (mine && !values.invalid) stats.set(key+'|mine|'+(mine.ally || '')+'|'+mine.index,
+          {label:[name,context,'내 수치'].filter(Boolean).join(' '),value:mine.value});
+      }
+    }
+    return { title: description(parent), lines, echoes, stats, enhanced:upgrade?.checked };
   }
 
   function apply(item) {
     const missing = [];
+    const enhanced = item ? item.enhanced : true;
+    if (upgrade && typeof enhanced === 'boolean' && enhanced !== upgrade.checked) {
+      upgrade.checked = enhanced;
+      upgrade.dispatchEvent(new Event('change',{bubbles:true}));
+    }
     for (const [k,[q,d]] of Object.entries(fields)) {
       const options = all(q);
       const next = item ? options.find(el => el.dataset[d] === item.choices[k]) : options[0];
@@ -262,19 +317,44 @@
         result.append(grid);
       }
     }
-    const delta = changes(a.lines,b.lines);
+    const delta = [...changes(a.lines,b.lines), ...comparableStats(a,b)];
+    if (a.enhanced !== b.enhanced) result.append(make('p','강화 상태가 달라 스탯 비교에서 제외했습니다.'));
     if (!delta.length) { result.append(make('p','표시된 옵션·조건에 차이 없음')); return; }
     const grid = make('div','','loadout-deltas');
-    grid.append(make('strong','변경점'), make('strong','A'), make('strong','B'));
-    for (const row of delta) grid.append(...row.map(v => make('span',v)));
+    grid.append(make('strong','변경점'), make('strong','A · 기존'), make('strong','B · 변경'));
     result.append(grid);
+    for (const row of delta) {
+      if (row[0] !== '추가 효과') {
+        grid.append(...row.map(v => make('span',v)));
+        continue;
+      }
+      const details = make('details','','loadout-weapon-detail');
+      details.append(make('summary','무기 효과 자세히'));
+      for (const [index,value] of row.slice(1).entries()) {
+        if (value !== '—') details.append(make('p',(index ? 'B' : 'A')+' · '+value));
+      }
+      result.append(details);
+    }
+    if (grid.childElementCount === 3) grid.remove();
   }
   compare.append(button('비교 해제', () => {
     picks.length = 0;
     pins.forEach((pin,i) => { pin.textContent = (i ? 'B' : 'A') + '에 고정'; });
     result.replaceChildren();
   }));
-  function refreshText() { state.textContent = description(equipment()); }
+  const gearItems = () => all('.profile-gear-slots > li',equipment()).map(slot=>({
+    slot,key:[slot.querySelector('img')?.getAttribute('src'),clean(slot.querySelector(':scope > strong'))].join('|')
+  }));
+  let previousItems = gearItems();
+  function refreshText() {
+    state.textContent = description(equipment());
+    const current = gearItems();
+    if (current[0]?.slot !== previousItems[0]?.slot) {
+      for (const {slot} of previousItems) slot.classList.remove('changed-gear');
+      current.forEach(({slot,key},i)=>slot.classList.toggle('changed-gear',key !== previousItems[i]?.key));
+      previousItems = current;
+    }
+  }
   box.append(summary, state, extra, controls, status, stored, compare, result);
   nav.after(box);
   // Make A/B available where the player actually changes their build.
@@ -283,8 +363,9 @@
     toolbar.querySelector('.stat-actions')?.append(jump);
   }
   document.addEventListener('click', event => {
-    if (event.target.closest('[data-build-choice],[data-choice],[data-profile-option],[data-profile-stat-option]')) refreshText();
+    if (event.target.closest('[data-build-choice],[data-choice],[data-profile-option],[data-profile-stat-option]')) queueMicrotask(refreshText);
   });
+  upgrade?.addEventListener('change', refreshText);
   extra.addEventListener('change',refreshText);
   box.addEventListener('toggle', () => { if (box.open) { refreshText(); render(); } });
   window.addEventListener('storage', e => { if (e.key === key || !e.key) render(); });

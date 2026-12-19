@@ -1,0 +1,21 @@
+.echo-plan { margin-block: .75rem; border: 1px solid var(--line); border-radius: 1rem; padding: .15rem .8rem; }
+.echo-plan summary { padding-block: .75rem; cursor: pointer; font-weight: 700; }
+.echo-plan p, .echo-plan small { font-size: .875rem; line-height: 1.5; color: var(--muted); }
+.echo-roster { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .8rem; }
+.echo-roster section { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; align-content: start; gap: .35rem; }
+.echo-plan select, .echo-plan button { color: var(--text); font: inherit; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); padding: .4rem; cursor: pointer; min-width: 0; min-height: 44px; }
+.echo-roster select { width: 100%; grid-column: 1/-1; }
+.echo-roster button { display: flex; flex-direction: column; align-items: center; gap: .15rem; font-size: .875rem; overflow-wrap: anywhere; }
+.echo-roster [aria-pressed=true] { border-color: var(--accent); font-weight: 700; background: var(--soft); }
+.echo-roster button[data-clash] { box-shadow: inset 0 0 0 2px var(--accent); }
+.echo-plan img { width: 2.4rem; height: 2.4rem; object-fit: contain; }
+.echo-plan [data-echo-conflicts] section { padding-block: .8rem; border-top: 1px solid var(--line); }
+.echo-plan [data-echo-conflicts] h3, .echo-plan [data-echo-conflicts] p { margin: .35rem 0; }
+.echo-plan [data-echo-conflicts] :is(button,select) { margin: .2rem .4rem .2rem 0; font-size: .875rem; }
+@media (min-width: 1120px) { .echo-roster section { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 800px) {
+  .echo-roster { grid-template-columns: 1fr; }
+  .echo-roster section { grid-template-columns: repeat(5, minmax(0,1fr)); }
+}
+@media (max-width: 570px) { .echo-roster section { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 385px) { .echo-roster section { grid-template-columns: repeat(2,minmax(0,1fr)); } }

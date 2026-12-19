@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,7 +294,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=f780aad0ce71"><style>
+    <link rel="stylesheet" href="../../../site/styles.css?v=ab2a4a6a9e08"><style>
 .endgame { max-width: 1060px; margin: 0 auto; padding-block: 18px 42px; word-break: keep-all; overflow-wrap: anywhere; }
 .endgame [hidden] { display: none; }
 /* Keep native hash navigation usable while the deferred script loads. */
@@ -332,6 +332,7 @@
 .eg-track-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px; background: var(--soft); border-radius: 14px; }
 .eg-track-fields :is(input,select) { border: 1px solid var(--field-border); border-radius: 10px; padding: 8px; min-height: 44px; background: var(--surface); color: var(--text); font: inherit; max-width: 100%; }
 .eg-track-fields select { min-width: 0; }
+.eg-track-fields [data-eg-size] { min-height:44px; padding:8px 12px; font:inherit; color:var(--accent); background:var(--surface); border:1px solid var(--line); border-radius:12px; cursor:pointer; }
 .eg-inputs { display: flex; gap: 8px; flex: 1 1 235px; }
 .eg-inputs label { flex: 1; min-width: 0; font-size: .875rem; }
 .eg-inputs input { display: block; width: 100%; font-size: 1rem; margin-top: 4px; }
@@ -389,7 +390,7 @@
 }
 </style>
 
-    <script src="../../../site/app.js?v=bd68afb55e93" defer></script>
+    <script src="../../../site/app.js?v=4979e39db1ca" defer></script>
 <link rel="stylesheet" href="../../../site/endgame-upgrades.css?v=6db442e569cb">
   </head>
   <body>
@@ -420,6 +421,7 @@
     <section class="eg-panel" data-mode="brainstorm" id="brainstorm" aria-labelledby="eg-brainstorm">
       <div class="eg-lead">
         <h2 id="eg-brainstorm">브레인스토밍</h2>
+
 
 
         <a class="eg-action" href="../../../games/silverpalace/index.html?view=party">파티 보기 ↗</a>
@@ -457,6 +459,7 @@
         <h2 id="eg-hotel">힐베르트 호텔</h2>
 
 
+
         <a class="eg-action" href="../../../games/silverpalace/index.html?view=party">파티 보기 ↗</a>
         <p>로그라이크 · 직접 조작 1명 + 지원 3명</p>
       </div>
@@ -470,7 +473,7 @@
     </section>
 
   </div>
-<script src="../../../site/endgame.js?v=4a950a5628a8" defer></script></main>
+<script src="../../../site/endgame.js?v=8d0173c2d78f" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

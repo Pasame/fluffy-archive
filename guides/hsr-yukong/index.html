@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,18 +294,18 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=fde309b87445" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -339,9 +339,21 @@
       <p class="profile-role">아군 행동 순서에 맞추는 공격력·치명타 지원</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div id="build-target-main" data-build-panel="main"><ul class="build-conditions" aria-label="세팅 조건"><li>파티 속도 조율</li></ul>
+      <p class="build-summary">강화 효과가 딜러의 턴에 남도록 파티 행동 순서를 조율합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">어공 딜러 직전 지원 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="속도" id="build-main-stat-row-1-label">속도</th><td id="build-main-stat-row-1-value" data-stat-value="딜러보다 +1" data-tier="권장">딜러보다 <span class="stat-annotated">+1<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">딜러 134라면 어공 135.</span></span></span></td><td id="build-main-stat-row-1-final" data-stat-value="생존 담당 −1~2" data-tier="종결">생존 담당 −1 ~ <span class="stat-annotated">2<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-2" href="#build-main-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-main-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-2" role="tooltip">생존 담당 → 어공 → 딜러 순서. 딜러 직전 행동을 우선합니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 딜러 134라면 어공 135. <a href="#build-main-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-main-stat-note-2" tabindex="-1"><strong>속도 · 종결</strong> 생존 담당 → 어공 → 딜러 순서. 딜러 직전 행동을 우선합니다. <a href="#build-main-stat-ref-2" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
           <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="21004" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21004.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
@@ -442,18 +454,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>철위대의 받는 피해 감소와 메신저의 속도 증가를 활용합니다. 루샤카 착용자는 2~4번 자리에 둡니다.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div id="build-target-main" data-build-panel="main"><ul class="build-conditions" aria-label="세팅 조건"><li>파티 속도 조율</li></ul>
-      <p class="build-summary">강화 효과가 딜러의 턴에 남도록 파티 행동 순서를 조율합니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">어공 딜러 직전 지원 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="속도" id="build-main-stat-row-1-label">속도</th><td id="build-main-stat-row-1-value" data-stat-value="딜러보다 +1" data-tier="권장">딜러보다 <span class="stat-annotated">+1<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="속도 · 권장 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">딜러 134라면 어공 135.</span></span></span></td><td id="build-main-stat-row-1-final" data-stat-value="생존 담당 −1~2" data-tier="종결">생존 담당 −1 ~ <span class="stat-annotated">2<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-2" href="#build-main-stat-note-2" aria-label="속도 · 종결 각주 2" aria-describedby="build-main-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-2" role="tooltip">생존 담당 → 어공 → 딜러 순서. 딜러 직전 행동을 우선합니다.</span></span></span></td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
-    <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>속도 · 권장</strong> 딜러 134라면 어공 135. <a href="#build-main-stat-ref-1" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-main-stat-note-2" tabindex="-1"><strong>속도 · 종결</strong> 생존 담당 → 어공 → 딜러 순서. 딜러 직전 행동을 우선합니다. <a href="#build-main-stat-ref-2" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -471,15 +471,18 @@
           <p class="investment-note">2돌 필살기 회전 보강 · 6돌 필살기로 호령을 즉시 켜서 운용 자유도 증가.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>전투 시작 → 전원 속도 +10%</span></summary><p>2턴.</p></details><details><summary><span class="eidolon-number">2</span><span>아군 에너지 최대치 도달 → 어공 에너지 +5pt</span><span class="recommend-tag">추천</span></summary><p>아군별 1회. 어공 필살기 후 대상별 발동 횟수 초기화.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>스킬·일반 공격 레벨 상한 각각 15·10.</p></details><details><summary><span class="eidolon-number">4</span><span>호령 보유 중 본인 피해 +30%</span></summary><p>효시의 울림</p></details><details><summary><span class="eidolon-number">5</span><span>필살기·특성 +2</span></summary><p>필살기·특성 레벨 상한 각각 15.</p></details><details><summary><span class="eidolon-number">6</span><span>필살기 즉시 호령 1스택</span><span class="recommend-tag">추천</span></summary><p>전투 스킬 없이도 필살기의 치명타 버프 발동.</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1207" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">단항</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-dan-heng-team/index.html?member=1207" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-dan-heng-team&quot;,&quot;pinned&quot;:&quot;1207&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1002&quot;,&quot;name&quot;:&quot;단항&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1002.png&quot;,&quot;guide&quot;:&quot;hsr-dan-heng&quot;},{&quot;id&quot;:&quot;1101&quot;,&quot;name&quot;:&quot;브로냐&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1101.png&quot;,&quot;guide&quot;:&quot;hsr-bronya&quot;},{&quot;id&quot;:&quot;1207&quot;,&quot;name&quot;:&quot;어공&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1207.png&quot;,&quot;guide&quot;:&quot;hsr-yukong&quot;},{&quot;id&quot;:&quot;1105&quot;,&quot;name&quot;:&quot;나타샤&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1105.png&quot;,&quot;guide&quot;:&quot;hsr-natasha&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1203&quot;,&quot;name&quot;:&quot;나찰&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1203.png&quot;,&quot;guide&quot;:&quot;hsr-luocha&quot;,&quot;replaces&quot;:&quot;1105&quot;},{&quot;id&quot;:&quot;1306&quot;,&quot;name&quot;:&quot;스파클&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1306.png&quot;,&quot;guide&quot;:&quot;hsr-sparkle&quot;,&quot;replaces&quot;:&quot;1101&quot;},{&quot;id&quot;:&quot;1301&quot;,&quot;name&quot;:&quot;갤러거&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1301.png&quot;,&quot;guide&quot;:&quot;hsr-gallagher&quot;,&quot;replaces&quot;:&quot;1105&quot;}]}">
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1207" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-dan-heng-team/index.html?member=1207" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-dan-heng-team&quot;,&quot;pinned&quot;:&quot;1207&quot;,&quot;lead&quot;:&quot;1002&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1002&quot;,&quot;1101&quot;,&quot;1207&quot;,&quot;1105&quot;],&quot;variants&quot;:[[&quot;1002&quot;,&quot;1101&quot;,&quot;1207&quot;,&quot;1301&quot;],[&quot;1002&quot;,&quot;1306&quot;,&quot;1207&quot;,&quot;1105&quot;],[&quot;1002&quot;,&quot;1101&quot;,&quot;1207&quot;,&quot;1203&quot;]]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1002.png" alt="단항" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="브로냐" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1207.png" alt="어공" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1105.png" alt="나타샤" loading="lazy" width="256" height="256"></div>
-      <strong>감속·바람 저항 관통</strong><span>기본 멤버 · 대체 후보 3명</span>
+      <strong>단항 감속·바람 저항 관통 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">단항 · 브로냐 · 어공 · 나타샤</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div><h3 class="party-lead">웰트</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-welt-team/index.html?member=1207&amp;slot=1106" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-welt-team&quot;,&quot;pinned&quot;:&quot;1207&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1004&quot;,&quot;name&quot;:&quot;웰트&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1004.png&quot;,&quot;guide&quot;:&quot;hsr-welt&quot;},{&quot;id&quot;:&quot;1313&quot;,&quot;name&quot;:&quot;선데이&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1313.png&quot;,&quot;guide&quot;:&quot;hsr-sunday&quot;},{&quot;id&quot;:&quot;1207&quot;,&quot;name&quot;:&quot;어공&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1207.png&quot;,&quot;guide&quot;:&quot;hsr-yukong&quot;},{&quot;id&quot;:&quot;1304&quot;,&quot;name&quot;:&quot;어벤츄린&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1304.png&quot;,&quot;guide&quot;:&quot;hsr-aventurine&quot;}],&quot;choices&quot;:[]}">
+    </a><a class="party-tile" href="../../guides/hsr-welt-team/index.html?member=1207&amp;slot=1106" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-welt-team&quot;,&quot;pinned&quot;:&quot;1207&quot;,&quot;lead&quot;:&quot;1004&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1004&quot;,&quot;1313&quot;,&quot;1207&quot;,&quot;1304&quot;],&quot;variants&quot;:[]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="웰트" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1207.png" alt="어공" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
-      <strong>무중력·허수 딜러</strong><span>페라 대체</span>
+      <strong>웰트 무중력·허수 딜러 파티</strong><span>페라 대체</span>
       <span class="pinned-party-roster">웰트 · 선데이 · 어공 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1002":{"name":"단항","face":"site/assets/hsr/characters/1002.png","guide":"hsr-dan-heng","role":"수렵","icon":"site/assets/hsr/filters/path-hunt.png"},"1004":{"name":"웰트","face":"site/assets/hsr/characters/1004.png","guide":"hsr-welt","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"1101":{"name":"브로냐","face":"site/assets/hsr/characters/1101.png","guide":"hsr-bronya","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1105":{"name":"나타샤","face":"site/assets/hsr/characters/1105.png","guide":"hsr-natasha","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1203":{"name":"나찰","face":"site/assets/hsr/characters/1203.png","guide":"hsr-luocha","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1207":{"name":"어공","face":"site/assets/hsr/characters/1207.png","guide":"hsr-yukong","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1301":{"name":"갤러거","face":"site/assets/hsr/characters/1301.png","guide":"hsr-gallagher","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1304":{"name":"어벤츄린","face":"site/assets/hsr/characters/1304.png","guide":"hsr-aventurine","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"},"1306":{"name":"스파클","face":"site/assets/hsr/characters/1306.png","guide":"hsr-sparkle","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1313":{"name":"선데이","face":"site/assets/hsr/characters/1313.png","guide":"hsr-sunday","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1207">어공 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 데이터 · Prydwen 장비 참고 · 자료실 편성 예시</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/yukong" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬과 추가 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 추가 행적 효과 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A346:P349" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-5"><a href="https://foreverhan.tistory.com/2023" target="_blank" rel="noopener noreferrer">영원한 주말 · 어공 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 성혼 효과 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/yukong" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-yukong/index.html","events":[]}</script></main>

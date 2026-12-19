@@ -16,8 +16,13 @@ function active(code) {
 function compactDeadline({ validThrough, availability }) {
   if (availability === 'permanent') return '~영구';
   if (!validThrough) return '~??/??';
-  return '~' + (validThrough.length === 10 ? validThrough.slice(5).replace('-', '/') : kstDay.format(new Date(validThrough)));
+  if (validThrough.length === 10) return '~'+validThrough.slice(5).replace('-', '/');
+  const time = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'}).format(new Date(validThrough));
+  return '~'+kstDay.format(new Date(validThrough))+(time==='23:59'?'':' '+time);
 }
+const expires = c => c.availability==='permanent' ? Infinity : !c.validThrough ? Number.MAX_SAFE_INTEGER :
+  Date.parse(c.validThrough.length===10 ? c.validThrough+'T14:59:59Z' : c.validThrough);
+const activeCodes = game => codes.filter(c=>c.game===game && active(c)).sort((a,b)=>expires(a)-expires(b));
 
 function measureSingleLines(panel) {
   const inBounds = (inner, outer) => inner && inner.left >= outer.left - 1 && inner.right <= outer.right + 1;
@@ -83,7 +88,7 @@ async function verifyRedeemGames(page, home) {
     assert.equal(await panel.locator('[data-code-filter][aria-pressed="true"]').count(), 1);
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
     assert.ok(await button.locator('img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
-    const expected = codes.filter(code => code.game === id && active(code));
+    const expected = activeCodes(id);
     const rows = panel.locator('li:visible');
     assert.deepEqual(await rows.locator('code').allTextContents(), expected.map(({code}) => code), id);
     assert.deepEqual(await rows.locator('.code-deadline').allInnerTexts(), expected.map(compactDeadline), id);
@@ -92,10 +97,12 @@ async function verifyRedeemGames(page, home) {
       if (!item.validThrough && item.availability !== 'permanent') continue;
       const row = rows.nth(rowIndex);
       const title = await row.locator('.code-deadline').getAttribute('title');
-      assert.ok(title && (await row.ariaSnapshot()).includes(title), `${item.code} exposes the full deadline to screen readers`);
+      const snapshot = await row.ariaSnapshot();
+      assert.ok(title && snapshot.includes(title), `${item.code} exposes the full deadline to screen readers · ${snapshot}`);
     }
-    assert.equal(await summary.locator('small').innerText(), expected.length ? expected.length + '개' : '');
-    assert.match(await summary.locator('[data-code-caption]').innerText(), expected.length ? /미사용/ : /현재 없음/);
+    assert.equal(await summary.locator('small').innerText(), expected.length ? expected.length + '개' : '현재 없음');
+    assert.doesNotMatch(await summary.innerText(), /미사용|사용함/);
+    assert.equal(await panel.locator('input[type=checkbox]').count(),0);
     assert.equal(await panel.locator('[data-empty]').isVisible(), expected.length === 0);
     const geometry = await panel.evaluate(measureSingleLines);
     for (const [i, fits] of geometry.tabs.entries()) assert.ok(fits, `${games[i].id} has an unclipped logo and name on the single filter line`);
@@ -104,7 +111,6 @@ async function verifyRedeemGames(page, home) {
       assert.ok(fits, `${id}/${code} is not clipped at the viewport edge`);
     }
     for (const [index, item] of expected.entries()) {
-      if (!item.validThrough?.includes('T') && !item.deadlineNote) continue;
       const row = rows.nth(index);
       const disclosure = row.locator('summary.code-deadline');
       const title = await disclosure.getAttribute('title');
@@ -155,10 +161,10 @@ async function verifyRedeemGames(page, home) {
   });
   assert.equal(await panel.locator('li:visible').count(), 0);
   assert.equal(await panel.locator('[data-empty]').innerText(), '현재 안내할 코드가 없습니다.');
-  assert.match(await summary.locator('[data-code-caption]').innerText(), /현재 없음/);
+  assert.equal(await summary.locator('small').innerText(), '현재 없음');
   assert.ok(await choose.evaluate(b => b === document.activeElement));
   await chooseOther.press('Enter');
-  assert.deepEqual(await panel.locator('li:visible code').allTextContents(), codes.filter(code => code.game === other.id && active(code)).map(({code}) => code));
+  assert.deepEqual(await panel.locator('li:visible code').allTextContents(), activeCodes(other.id).map(({code}) => code));
   assert.deepEqual(await page.locator('[data-calendar-game]').evaluateAll(buttons => buttons.map(b => b.getAttribute('aria-pressed'))), calendarFilter);
 }
 

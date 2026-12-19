@@ -1,5 +1,5 @@
 // Supplements the static search list. All destinations come from the build, never from a query URL.
-window.ArchiveSearch = (catalog, normalize, onChange) => {
+window.ArchiveSearch = (catalog, normalize, onChange, entries, matchesQueryText) => {
   const get = name => catalog.querySelector('[data-' + name + ']');
   const { games, gear } = JSON.parse(get('search-index').textContent);
   const lookup = new Map(games.map(game => [game.id, game]));
@@ -7,14 +7,7 @@ window.ArchiveSearch = (catalog, normalize, onChange) => {
   const aliases = games.flatMap(game => [...game.searchNames, ...({
     hsr: ['스타레일', '붕괴 스타레일'], zzz: ['젠레스', '젠존'], silverpalace: ['실버팰리스'],
   }[game.id] || [])].map(name => [compact(name), game.id])).sort((a, b) => b[0].length - a[0].length);
-  const equipment = new Map();
-  for (const row of gear) {
-    const term = normalize(row[1]);
-    if (!equipment.has(term)) equipment.set(term, []);
-    equipment.get(term).push(row);
-  }
-  const names = [...catalog.querySelectorAll('[data-entry][data-kind="character"]')].map(card =>
-    [card.dataset.game, normalize(card.dataset.searchName), ...(card.dataset.searchAliases || '').split('|').filter(Boolean).map(normalize)]);
+  let equipment;
   const start = get('search-start');
   const leading = get('search-leading');
   const recovery = get('search-recover');
@@ -47,8 +40,8 @@ window.ArchiveSearch = (catalog, normalize, onChange) => {
     let visits;
     try { visits = JSON.parse(localStorage.getItem('fluffy-recent-guides-v1')); } catch { return; }
     if (!Array.isArray(visits)) return;
-    const people = new Map([...catalog.querySelectorAll('[data-kind="character"][data-entry]')]
-      .map(card => [card.getAttribute('href').slice(3), card]));
+    const people = new Map(entries.filter(card=>card.dataset.kind === 'character')
+      .map(card => [card.getAttribute('href').slice(3).split(/[?#]/)[0], card]));
     for (const path of visits.slice(0, 6)) {
       const card = people.get(path);
       if (!card) continue;
@@ -95,30 +88,43 @@ window.ArchiveSearch = (catalog, normalize, onChange) => {
         leading.append(source(label + ' 보기 →', '../index.html' + params + (code ? '#redeem-codes' : '#calendar-title'),
           lookup.get(game)?.image || 'site/favicon.svg', 'search-action'));
       }
-      const person = names.some(([id, ...aliases]) => (!game || id === game) && aliases.includes(term));
-      for (const [id, name, key, image, category, matches] of equipment.get(term) || []) {
-        if (person && !kind) continue;
-        if (game && game !== id) continue;
-        const row = node('section', 'search-action gear-hit');
-        const header = node('div');
-        header.append(node('strong', '', name), node('small', '', lookup.get(id).name + ' · ' + category));
-        const img = node('img');
-        img.src = '../' + image;
-        img.width = img.height = 52;
-        img.alt = '';
-        const href = '../tools/' + id + '-equipment/index.html?equipment=' + encodeURIComponent(key);
-        row.append(img, header, source(matches ? '추천 캐릭터 ' + matches + '명 →' : '장비 효과 →', href));
-        leading.append(row);
-      }
     }
-    if (!count && !leading.childElementCount) {
+    const results = [];
+    if (!conflict && (kind === 'equipment' || term && (!kind || kind === 'tool'))) {
+      equipment ??= gear.map(row=>({ term:normalize(row[1]), row }));
+      for (const entry of equipment) {
+        if ((game && game !== entry.row[0]) || !matchesQueryText(entry.term,term)) continue;
+        results.push(entry);
+      }
+      results.sort((a,b)=>Number(b.term === term)-Number(a.term === term));
+    }
+    if (!count && !leading.childElementCount && !results.length) {
       if (selected && raw) offer((conflict ? lookup.get(game).label : '다른 게임') + '에서 찾기',
         () => { filter.value = ''; }, query);
       if (raw && (selected || kind)) offer((selected ? lookup.get(selected).label + ' 유지 · ' : '') + '검색어 지우기',
         () => { query.value = ''; }, query);
       if (kind) offer('모든 종류에서 찾기', () => { type.value = ''; }, type);
     }
-    return leading.childElementCount;
+    return { results, shortcuts:leading.childElementCount };
   }
-  return { parse, render };
+  function gearCard({row:[id, name, key, image, category, matches]}) {
+        const row = node('section', 'search-action gear-hit');
+        const header = node('div');
+        const label = node('small','', lookup.get(id).name + ' · ' + category);
+        const logo = node('img');
+        logo.src = '../' + lookup.get(id).image;
+        logo.alt = '';
+        logo.width = logo.height = 20;
+        label.prepend(logo);
+        header.append(label,node('strong', '', name));
+        const img = node('img');
+        img.loading = 'lazy';
+        img.src = '../' + image;
+        img.width = img.height = 52;
+        img.alt = '';
+        const href = '../tools/' + id + '-equipment/index.html?equipment=' + encodeURIComponent(key);
+        row.append(img, header, source(matches ? '추천 캐릭터 ' + matches + '명 →' : '장비 효과 →', href));
+        return row;
+  }
+  return { parse, render, gearCard };
 };

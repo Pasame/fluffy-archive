@@ -399,5 +399,33 @@ test('display-only signatures preserve town, build and action calculations',()=>
   assert.deepEqual(E.snapshot(c),snap);assert.deepEqual(E.simulate(c),sim);
   assert.equal(E.coneAllowed('yao','sparxie'),false);
 });
+test('speed gaps recalculate actual Aha ranks, strictly beat ties and never change the input', () => {
+  const c=duo(95,96), before=JSON.stringify(c);
+  const d=E.orderDiagnosis(c), target=d.rows.find(r=>r.i===0);
+  assert.ok(target.needed > d.target-95);
+  for (const delta of [target.needed,target.needed-.01]) {
+    const speed=95+delta;
+    assert.equal(speed>E.snapshot(c,{0:speed}).aha+1e-9,delta===target.needed);
+  }
+  assert.equal(E.orderDiagnosis(c,1).rows.find(r=>r.i===0).needed,1.01);
+  assert.equal(JSON.stringify(c),before);
+  c.slots[0].panel=96;
+  assert.equal(E.orderDiagnosis(c,1).rows.find(r=>r.i===0).needed,.01);
+});
+test('advance comparison retains delays, bonus actions and pre-combat speeds', () => {
+  const c=E.defaults();
+  c.slots[0].vonwacq=true;
+  c.events=[{type:'advance',target:0,time:1,value:-10},{type:'pearl',target:1,time:3},
+    {type:'flat',target:1,time:4,value:4},{type:'ddd',time:6,value:20}];
+  const d=E.orderDiagnosis(c);
+  assert.ok(d.first>=0);
+  assert.equal(d.before[0].type,'bonus');
+  assert.equal(d.after[0].type,'bonus');
+  approx(d.before.find(x=>x.actor===0).time,55);
+  assert.equal(d.before.find(x=>x.actor===1 && x.type==='normal').speed,204);
+  assert.deepEqual(d.after,E.simulate(c).log.filter(x=>x.type!=='event'));
+  c.events[0].time=NaN;
+  assert.ok(E.orderDiagnosis(c).errors.length);
+});
 console.log(passed+' tests passed.');
 

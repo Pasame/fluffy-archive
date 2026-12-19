@@ -54,7 +54,14 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
             const line = stats.getByRole('row').filter({ has: document.getByRole('rowheader', { name: row.name, exact: false }) });
             assert.equal(await line.count(), 1);
             for (const [key, label] of [['recommended', '권장'], ['final', '종결']]) {
-              const value = await line.locator(`[data-tier="${label}"]`).textContent();
+              const cell = line.locator(`[data-tier="${label}"]`);
+              if (!build.targetStats.some(stat => stat[key])) {
+                assert.equal(await cell.count(), 0, `${build.id}/${label} 전체가 미확인이면 열 생략`);
+                assert.equal(await stats.getByRole('columnheader', {name: label, exact: true}).count(), 0);
+                continue;
+              }
+              assert.equal(await cell.count(), 1);
+              const value = await cell.textContent();
               assert.ok(value.startsWith(row[key] || '—'), `${build.id}/${row.name}/${label}`);
             }
           }

@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,18 +294,18 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=fde309b87445" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -339,9 +339,27 @@
       <p class="profile-role">파티가 사용한 스킬 포인트로 필살기의 공격 단수를 늘립니다.</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="main" aria-controls="build-relic-main build-target-main" aria-pressed="true">학자 · 살소토</button><button type="button" data-build-choice="guide-attack" aria-controls="build-relic-guide-attack build-target-guide-attack" aria-pressed="false">사냥꾼 · 그라모스</button></div><div id="build-target-main" data-build-panel="main">
+      <p class="build-summary">치명타 확률을 우선해 살소토의 필살기 피해 보너스를 받습니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">미샤 학자 · 살소토 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 학자와 살소토</small></th></tr></thead>
+    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-main-stat-row-1-label">공격력</th><td id="build-main-stat-row-1-value" data-stat-value="2400" data-tier="권장">2,400</td><td id="build-main-stat-row-1-final" data-stat-value="2800+" data-tier="종결">2,800+</td></tr><tr id="build-main-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-main-stat-row-2-label">치명타 확률</th><td id="build-main-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-main-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-main-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-main-stat-row-3-label">치명타 피해</th><td id="build-main-stat-row-3-value" data-stat-value="80%" data-tier="권장">80%</td><td id="build-main-stat-row-3-final" data-stat-value="150%" data-tier="종결">150%</td></tr></tbody>
+  </table>
+      <p class="profile-stat-condition">치명타 수치의 전투 버프 포함 여부는 확인되지 않았습니다.</p></div><div id="build-target-guide-attack" data-build-panel="guide-attack">
+      <p class="build-summary">브로냐 직전에 행동하도록 속도를 조율합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">미샤 사냥꾼 · 그라모스 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-guide-attack-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-guide-attack-stat-row-1-label">공격력</th><td id="build-guide-attack-stat-row-1-value" data-stat-value="2800+" data-tier="권장">2,800+</td><td id="build-guide-attack-stat-row-1-final" data-stat-value="3000+" data-tier="종결">3,000+</td></tr><tr id="build-guide-attack-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-guide-attack-stat-row-2-label">치명타 확률</th><td id="build-guide-attack-stat-row-2-value" data-stat-value="60%" data-tier="권장">60%</td><td id="build-guide-attack-stat-row-2-final" data-stat-value="70%" data-tier="종결">70%</td></tr><tr id="build-guide-attack-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-guide-attack-stat-row-3-label">치명타 피해</th><td id="build-guide-attack-stat-row-3-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-guide-attack-stat-row-3-final" data-stat-value="150%+" data-tier="종결">150%+</td></tr></tbody>
+  </table>
+      </div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
           <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23044" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
@@ -482,24 +500,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>설원 4세트는 얼음 피해와 필살기 후 치명타 피해를 보강합니다. 그라모스 피해 +12%는 전투 속도 135부터.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="main" aria-controls="build-relic-main build-target-main" aria-pressed="true">학자 · 살소토</button><button type="button" data-build-choice="guide-attack" aria-controls="build-relic-guide-attack build-target-guide-attack" aria-pressed="false">사냥꾼 · 그라모스</button></div><div id="build-target-main" data-build-panel="main">
-      <p class="build-summary">치명타 확률을 우선해 살소토의 필살기 피해 보너스를 받습니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">미샤 학자 · 살소토 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 학자와 살소토</small></th></tr></thead>
-    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-main-stat-row-1-label">공격력</th><td id="build-main-stat-row-1-value" data-stat-value="2400" data-tier="권장">2,400</td><td id="build-main-stat-row-1-final" data-stat-value="2800+" data-tier="종결">2,800+</td></tr><tr id="build-main-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-main-stat-row-2-label">치명타 확률</th><td id="build-main-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-main-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-main-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-main-stat-row-3-label">치명타 피해</th><td id="build-main-stat-row-3-value" data-stat-value="80%" data-tier="권장">80%</td><td id="build-main-stat-row-3-final" data-stat-value="150%" data-tier="종결">150%</td></tr></tbody>
-  </table>
-      <p class="profile-stat-condition">치명타 수치의 전투 버프 포함 여부는 확인되지 않았습니다.</p></div><div id="build-target-guide-attack" data-build-panel="guide-attack">
-      <p class="build-summary">브로냐 직전에 행동하도록 속도를 조율합니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">미샤 사냥꾼 · 그라모스 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-guide-attack-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-guide-attack-stat-row-1-label">공격력</th><td id="build-guide-attack-stat-row-1-value" data-stat-value="2800+" data-tier="권장">2,800+</td><td id="build-guide-attack-stat-row-1-final" data-stat-value="3000+" data-tier="종결">3,000+</td></tr><tr id="build-guide-attack-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-guide-attack-stat-row-2-label">치명타 확률</th><td id="build-guide-attack-stat-row-2-value" data-stat-value="60%" data-tier="권장">60%</td><td id="build-guide-attack-stat-row-2-final" data-stat-value="70%" data-tier="종결">70%</td></tr><tr id="build-guide-attack-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-guide-attack-stat-row-3-label">치명타 피해</th><td id="build-guide-attack-stat-row-3-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-guide-attack-stat-row-3-final" data-stat-value="150%+" data-tier="종결">150%+</td></tr></tbody>
-  </table>
-      </div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -517,11 +517,14 @@
           <p class="investment-note">성혼 2는 다단 필살기에서 방어력 감소를 노릴 수 있고, 성혼 6은 파티 포인트 부담을 낮춥니다.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>필살기 적 수만큼 공격 +1~5단</span></summary><p>필살기 발동 시 필드 위 적 1명당 해당 필살기 공격 단수가 추가로 1단 증가하며, 최대 추가로 5단까지 증가</p></details><details><summary><span class="eidolon-number">2</span><span>필살기 타격마다 방어력 −16% 부여 시도</span><span class="recommend-tag">추천</span></summary><p>필살기의 단수별 공격 전 24%의 기본 확률로 목표의 방어력을 16% 감소시킨다. 지속 3턴</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">4</span><span>필살기 타격당 피해 배율 +6%p</span></summary><p>필살기의 단수별 공격 피해 배율이 6% 증가</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">6</span><span>필살기 피해 +30%·다음 스킬 후 포인트 +1pt</span><span class="recommend-tag">추천</span></summary><p>필살기 발동 시, 자신이 가하는 피해가 자신의 턴이 종료될 때까지 30% 증가하며, 다음 전투 스킬 발동 후 아군이 전투 스킬 포인트를 1pt 회복</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1312" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">미샤</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-misha-freeze/index.html?member=1312" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-misha-freeze&quot;,&quot;pinned&quot;:&quot;1312&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1312&quot;,&quot;name&quot;:&quot;미샤&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1312.png&quot;,&quot;guide&quot;:&quot;hsr-misha&quot;},{&quot;id&quot;:&quot;1306&quot;,&quot;name&quot;:&quot;스파클&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1306.png&quot;,&quot;guide&quot;:&quot;hsr-sparkle&quot;},{&quot;id&quot;:&quot;1106&quot;,&quot;name&quot;:&quot;페라&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1106.png&quot;,&quot;guide&quot;:&quot;hsr-pela&quot;},{&quot;id&quot;:&quot;1301&quot;,&quot;name&quot;:&quot;갤러거&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1301.png&quot;,&quot;guide&quot;:&quot;hsr-gallagher&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1313&quot;,&quot;name&quot;:&quot;선데이&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1313.png&quot;,&quot;guide&quot;:&quot;hsr-sunday&quot;,&quot;replaces&quot;:&quot;1306&quot;},{&quot;id&quot;:&quot;1202&quot;,&quot;name&quot;:&quot;정운&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1202.png&quot;,&quot;guide&quot;:&quot;hsr-tingyun&quot;,&quot;replaces&quot;:&quot;1106&quot;},{&quot;id&quot;:&quot;1217&quot;,&quot;name&quot;:&quot;곽향&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1217.png&quot;,&quot;guide&quot;:&quot;hsr-huohuo&quot;,&quot;replaces&quot;:&quot;1301&quot;}]}">
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1312" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-misha-freeze/index.html?member=1312" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-misha-freeze&quot;,&quot;pinned&quot;:&quot;1312&quot;,&quot;lead&quot;:&quot;1312&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1312&quot;,&quot;1306&quot;,&quot;1106&quot;,&quot;1301&quot;],&quot;variants&quot;:[[&quot;1312&quot;,&quot;1313&quot;,&quot;1106&quot;,&quot;1301&quot;],[&quot;1312&quot;,&quot;1306&quot;,&quot;1202&quot;,&quot;1301&quot;],[&quot;1312&quot;,&quot;1306&quot;,&quot;1106&quot;,&quot;1217&quot;]]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1312.png" alt="미샤" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="스파클" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="페라" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"></div>
-      <strong>빙결·포인트</strong><span>기본 멤버 · 대체 후보 3명</span>
+      <strong>미샤 빙결·포인트 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">미샤 · 스파클 · 페라 · 갤러거</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1106":{"name":"페라","face":"site/assets/hsr/characters/1106.png","guide":"hsr-pela","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"1202":{"name":"정운","face":"site/assets/hsr/characters/1202.png","guide":"hsr-tingyun","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1217":{"name":"곽향","face":"site/assets/hsr/characters/1217.png","guide":"hsr-huohuo","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1301":{"name":"갤러거","face":"site/assets/hsr/characters/1301.png","guide":"hsr-gallagher","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1306":{"name":"스파클","face":"site/assets/hsr/characters/1306.png","guide":"hsr-sparkle","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1312":{"name":"미샤","face":"site/assets/hsr/characters/1312.png","guide":"hsr-misha","role":"파멸","icon":"site/assets/hsr/filters/path-destruction.png"},"1313":{"name":"선데이","face":"site/assets/hsr/characters/1313.png","guide":"hsr-sunday","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1312">미샤 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/misha" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A146:P149" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/2169" target="_blank" rel="noopener noreferrer">영원한 주말 · 미샤 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://riragamehub.com/gallery/hsr/character/misha/guide" target="_blank" rel="noopener noreferrer">RIRA · 미샤 종결 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://www.ejk.gg/hsr/characters/misha" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-misha/index.html","events":[]}</script></main>

@@ -36,6 +36,11 @@ async function verifyEndgameUpgrades(browser, qaContext, testUrl) {
       await activate(action);
       await page.locator('[data-zzz-room-mode="trial"][aria-pressed=true]').waitFor();
       assert.equal(new URL(page.url()).searchParams.get('past'),'1');
+      assert.equal(new URL(page.url()).searchParams.get('round'),rotations.find(r=>r.mode==='trial' && r.end===trialEnd).id);
+      assert.equal(await page.locator('[data-zzz-encounter-id]').first().getAttribute('data-zzz-encounter-id'),
+        new URL(page.url()).searchParams.get('battle'));
+      assert.match(await page.locator('[data-zzz-room-status]').innerText(),/강습 · 시련 3팀/);
+      assert.match(await page.locator('[data-zzz-planner-despair] h4').innerText(),/강습 · 절망/);
       assert.equal(await page.locator('[data-zzz-planner-room]:visible').count(),3);
       await fit();
 
@@ -84,7 +89,13 @@ async function verifyEndgameUpgrades(browser, qaContext, testUrl) {
       const baseFaces = compare.locator('tr:has([aria-current]) img');
       assert.equal(await baseFaces.count(),8);
       await activate(memory.locator('[data-multi-planner] > summary'));
-      await memory.locator('[data-mp-starward]').check();
+      await activate(memory.locator('[data-budget] > summary'));
+      await memory.locator('[data-budget] select').selectOption({index:1});
+      const prompt = memory.locator('[data-eg-size]');
+      assert.match(await prompt.innerText(), /3전.*3파티/);
+      await activate(prompt);
+      assert.ok(await memory.locator('[data-mp-starward]').isChecked());
+      assert.ok(await prompt.isHidden());
       assert.equal(await baseFaces.count(),12);
       await activate(compare.locator('[data-eg-compare-mode="fiction"]'));
       assert.equal(await baseFaces.count(),8);

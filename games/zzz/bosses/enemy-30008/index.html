@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,7 +294,7 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71"><style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=ab2a4a6a9e08"><style>
 .zzz-icon {
   display: inline-flex;
   align-items: center;
@@ -711,6 +711,10 @@
 .zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
 .zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
 .zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
+.zzz-team-member > .zzz-formation-slot-panel, .zzz-seat-dialog .zzz-formation-slot-panel { inline-size:100%; overflow-wrap:anywhere; }
+.zzz-seat-dialog .zzz-formation-slot-panel { clear:both; margin-block:0; border:none; padding-inline:0; }
+.zzz-seat-dialog legend { position:absolute; clip-path:inset(50%); inline-size:1px; }
+.zzz-team-member > .zzz-formation-slot-panel button { max-inline-size:100%; }
 [data-zzz-formation-controls] { margin-block: 5px 0; }
 .zzz-formation-paired { display: grid; gap: 6px; }
 .zzz-formation-pair-choice {
@@ -1004,13 +1008,18 @@
 .zzz-atlas-page .zzz-atlas-toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 760px) {
   .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 6.5rem;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-inline: .3rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: .12rem;
+    gap: .35rem;
   }
+  .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip[data-rooms="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip[data-rooms="7"] { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .zzz-atlas-strip[data-rooms="7"] .zzz-atlas-slot { grid-column: span 3; }
+  .zzz-atlas-strip[data-rooms="7"] .zzz-atlas-slot--shiyu { grid-column: span 4; }
+  .zzz-atlas-strip .zzz-atlas-slot .zzz-atlas-tile { padding: .3rem .14rem; justify-items: center; text-align: center; }
+  .zzz-atlas-strip .zzz-atlas-portrait { width: min(100%, 5.25rem); }
+  .zzz-atlas-strip .zzz-atlas-badge { justify-self: center; padding-inline: .2rem; }
+  .zzz-atlas-strip .zzz-boss-name { word-break: keep-all; font-size: .84rem; line-height: 1.35; }
 }
 @media (max-width: 520px) {
   .zzz-atlas-page .zzz-atlas-grid {
@@ -1117,7 +1126,7 @@ small.zzz-bangboo-inline-condition { display: block; }
 }
 </style>
 
-    <script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
+    <script src="../../../../site/app.js?v=4979e39db1ca" defer></script>
 <link rel="stylesheet" href="../../../../site/endgame-upgrades.css?v=6db442e569cb">
   </head>
   <body>
@@ -1153,7 +1162,7 @@ small.zzz-bangboo-inline-condition { display: block; }
 
       <div class="zzz-boss-counter"><h3>대응</h3><ul class="zzz-boss-tips"><li>연타 중 공중으로 뛰면 떨어지는 지점을 비운 뒤 반격한다.</li></ul></div>
       <section class="zzz-atlas-encounters" aria-labelledby="zzz-atlas-encounters-title"><h2 id="zzz-atlas-encounters-title">출현 회차와 편성</h2><p class="empty-state">등록된 시유 방어전·위험한 강습전 회차 편성이 없습니다.</p></section><a class="text-link zzz-boss-list-link" data-zzz-boss-list-return href="../../../../games/zzz/bosses/index.html">보스 목록으로 ↑</a></section></div>
-<script src="../../../../site/zzz-bosses.js?v=b93629a15411" defer></script>
+<script src="../../../../site/zzz-bosses.js?v=6bf97b73b569" defer></script>
 <script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>

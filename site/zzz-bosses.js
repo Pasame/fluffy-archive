@@ -218,10 +218,9 @@
       const select = tile.querySelector('select');
       if (!select || !room.teams.length) return;
       const prefs = filters.get(room.id) || {
-        owned: Boolean(agents?.size && atlasParams.get('battle') === room.id),
-        weak: false,
+        owned:Boolean(agents?.size && atlasParams.get('owned')!=='0' && atlasParams.get('battle')===room.id), weak:false,
       };
-      if (!agents?.size) prefs.owned = false;
+      const only = planner.querySelector('[data-only-owned]')?.checked;
       filters.set(room.id, prefs);
       const choices = make('div');
       choices.className = 'zzz-room-filter';
@@ -234,7 +233,7 @@
       const pin = tile.querySelector('.zzz-room-planner__controls button');
       const canPin = pin && !pin.disabled;
       function update() {
-        const valid = matchingTeams(room, people, agents, boos, prefs);
+        const valid = matchingTeams(room, people, agents, boos, { ...prefs, owned:only || prefs.owned });
         const ids = new Set(valid.map(team => team.id));
         // Filter the manual choices, never silently change a lock or rebuild a team.
         select.replaceChildren(...options.filter(opt => !opt.value || opt.value === pinned || ids.has(opt.value)));
@@ -245,7 +244,7 @@
         const status = ['직접 선택 ' + valid.length + '팀'];
         if (pinned && !ids.has(pinned)) status.push('고정 팀은 조건 밖');
         else if (outside) status.push('자동 팀은 조건 밖');
-        if (prefs.owned && boos?.size) status.push('보유 방부 포함');
+        if ((only || prefs.owned) && boos?.size) status.push('보유 방부 포함');
         count.textContent = status.join(' · ');
       }
       function filterButton(key, label) {
@@ -255,12 +254,16 @@
         control.setAttribute('aria-pressed', String(prefs[key]));
         control.addEventListener('click', () => {
           prefs[key] = !prefs[key];
-          control.setAttribute('aria-pressed', String(prefs[key]));
-          update();
+          const eligible = matchingTeams(room, people, agents, boos, { weak:prefs.weak }).map(t=>t.id);
+          planner.dispatchEvent(new CustomEvent('zzz:room-filter',{detail:{id:room.id,...prefs,eligible}}));
+          const next = [...planner.querySelectorAll('[data-zzz-encounter-id]')].find(el=>el.dataset.zzzEncounterId===room.id);
+          next?.querySelector('[data-zzz-filter="'+key+'"]')?.focus({preventScroll:true});
         });
         choices.append(control);
       }
-      if (agents?.size) filterButton('owned', '보유 3인');
+      if (agents?.size || prefs.owned) {
+        if (!only) filterButton('owned', '보유 3인');
+      }
       else {
         const target = planner.querySelector('.zzz-preference a');
         if (target) {

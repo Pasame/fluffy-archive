@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { formationSeatNotes } = require('./site/zzz-formation-seat-notes.cjs');
+const { exchangeEffects } = require('./site/zzz-formation-selector.js');
+const { evaluateSquad } = require('./site/zzz-additional-abilities.js');
+const abilityData = require('./site/zzz-additional-abilities.json');
 const { agentRecommendationContent } = require('./site/zzz-recommendation-views.cjs');
 const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs');
 const { agents } = require('./site/zzz-agents.json');
@@ -18,6 +21,23 @@ const agentContent = id => agentRecommendationContent({
   agent: agents.find(row => row.id === id), recommendations, agents, prefix: '../../../../', escape,
 });
 const teamTemplate = (html, id) => html.split(`<template data-zzz-formation-template="${id}">`)[1]?.split('</template>')[0];
+
+test('로빈 한 자리 교체는 실제 방부 조건·빠른 지원 변화만 표시하고 이전 도감 HTML도 허용한다',()=>{
+  const data = JSON.parse(agentContent('1661').match(/data-zzz-formation-data>(.*?)<\/script>/)[1]);
+  const before = data.teams['sunbringer-roxy-robin'];
+  const after = data.teams['claret-roxy-robin'];
+  const evaluate = ids=>evaluateSquad(ids,abilityData);
+  const changes = exchangeEffects(before,after,data,evaluate);
+  assert.ok(changes.some(text=>text.includes('몽유부 1★ 해제')));
+  assert.ok(changes.some(text=>text.includes('빠른 지원 · 로빈 · 뒤 태양을 가져온 자 → 뒤 클라렛')));
+  assert.equal(changes.some(text=>text.includes('울트라제이크')),false);
+  assert.deepEqual(exchangeEffects(before,before,data,evaluate),[]);
+  assert.deepEqual(exchangeEffects(before,{...after,members:[...after.members].reverse()},data,evaluate),[]);
+  const legacy = exchangeEffects({members:before.members},{members:after.members},data,evaluate);
+  assert.deepEqual(legacy,changes.filter(text=>text.startsWith('추가 능력')));
+  const uncertain = exchangeEffects(before,after,data,()=>undefined);
+  assert.ok(uncertain.filter(text=>text.startsWith('추가 능력')).every(text=>text.endsWith('미확인')));
+});
 
 test('앞자리·뒷자리의 1↔3 순환과 등록된 순서를 유지한다', () => {
   const order = original(['1571', '1441', '1661']);

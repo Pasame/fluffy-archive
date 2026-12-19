@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,11 +294,11 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
 
-    <script src="../../site/app.js?v=bd68afb55e93" defer></script>
-    <link rel="stylesheet" href="../../site/limited-draws.css?v=f9eca7267dfc">
-    <script src="../../site/limited-draws.js?v=03eae3d7b1cf" defer></script>
+    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
+    <link rel="stylesheet" href="../../site/limited-draws.css?v=4f4d14a05a7d">
+    <script src="../../site/limited-draws.js?v=ad510e449ffb" defer></script>
 
   </head>
   <body>
@@ -328,12 +328,14 @@
     <div data-draw-mount></div>
     <template data-game-template="hsr" data-rules="{&quot;currency&quot;:&quot;성옥&quot;,&quot;paid&quot;:&quot;오래된 꿈&quot;,&quot;icon&quot;:&quot;site/assets/calendar/hsr-item-1.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;별의 궤도 전용티켓&quot;,&quot;weapon&quot;:&quot;광추&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;split&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;exclude&quot;:[&quot;1224&quot;],&quot;ticketIcon&quot;:&quot;site/assets/calendar/hsr-item-102.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;꺼지지 않는 스타라이트&quot;,&quot;unit&quot;:20,&quot;low&quot;:[0,8,20],&quot;high&quot;:[0,40,100],&quot;lowerWeapon&quot;:8,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[&quot;1003&quot;,&quot;1004&quot;,&quot;1101&quot;,&quot;1104&quot;,&quot;1107&quot;,&quot;1209&quot;,&quot;1211&quot;],&quot;extra&quot;:[&quot;1102&quot;,&quot;1205&quot;,&quot;1208&quot;,&quot;1006&quot;,&quot;1221&quot;,&quot;1302&quot;]},&quot;lowNote&quot;:&quot;Mar. 7th는 보존만 포함&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;꺼지지 않은 잔화&quot;,&quot;unit&quot;:90,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;hsr&quot;,&quot;lowAll&quot;:22,&quot;lowSize&quot;:22}">
       <form data-draw-planner autocomplete="off" novalidate>
-        <script type="application/json" data-recruits>[["1511","에이언즈★아하","../../site/assets/hsr/characters/1511.png",false],["1503","펄","../../site/assets/hsr/characters/1503.png",false],["1513","어벤츄린•웨이브","../../site/assets/hsr/characters/1513.png",false],["1512","로빈•서머레토","../../site/assets/hsr/characters/1512.png",false],["1509","길가메시","../../site/assets/hsr/characters/1509.png",false],["1508","토오사카 린","../../site/assets/hsr/characters/1508.png",false],["1510","히메코•노바","../../site/assets/hsr/characters/1510.png",false],["1507","천야•블레이드","../../site/assets/hsr/characters/1507.png",false],["1505","에바네시아","../../site/assets/hsr/characters/1505.png",false],["8010","개척자(환락)","../../site/assets/hsr/characters/8010.png",false],["1506","은랑 LV.999","../../site/assets/hsr/characters/1506.png",false],["1504","애쉬베일","../../site/assets/hsr/characters/1504.png",false],["1501","스파키","../../site/assets/hsr/characters/1501.png",false],["1502","효광","../../site/assets/hsr/characters/1502.png",false],["1321","달리아","../../site/assets/hsr/characters/1321.png",false],["1415","키레네","../../site/assets/hsr/characters/1415.png",false],["1414","단항•등황","../../site/assets/hsr/characters/1414.png",false],["1413","에버나이트","../../site/assets/hsr/characters/1413.png",false],["1412","케리드라","../../site/assets/hsr/characters/1412.png",false],["1410","히실렌스","../../site/assets/hsr/characters/1410.png",false],["1014","세이버","../../site/assets/hsr/characters/1014.png",false],["1015","아처","../../site/assets/hsr/characters/1015.png",false],["1408","파이논","../../site/assets/hsr/characters/1408.png",false],["1406","사이퍼","../../site/assets/hsr/characters/1406.png",false],["1409","히아킨","../../site/assets/hsr/characters/1409.png",false],["1405","아낙사","../../site/assets/hsr/characters/1405.png",false],["1407","카스토리스","../../site/assets/hsr/characters/1407.png",false],["1404","마이데이","../../site/assets/hsr/characters/1404.png",false],["1403","트리비","../../site/assets/hsr/characters/1403.png",false],["1402","아글라이아","../../site/assets/hsr/characters/1402.png",false],["8008","개척자(기억)","../../site/assets/hsr/characters/8008.png",false],["1401","더 헤르타","../../site/assets/hsr/characters/1401.png",false],["1225","망귀인","../../site/assets/hsr/characters/1225.png",false],["1313","선데이","../../site/assets/hsr/characters/1313.png",false],["1317","라파","../../site/assets/hsr/characters/1317.png",false],["1222","영사","../../site/assets/hsr/characters/1222.png",false],["1223","맥택","../../site/assets/hsr/characters/1223.png",true],["1220","비소","../../site/assets/hsr/characters/1220.png",false],["1218","초구","../../site/assets/hsr/characters/1218.png",false],["1221","운리","../../site/assets/hsr/characters/1221.png",false],["1224","Mar. 7th · 수렵","../../site/assets/hsr/characters/1224.png",true],["1314","제이드","../../site/assets/hsr/characters/1314.png",false],["1310","반디","../../site/assets/hsr/characters/1310.png",false],["1315","부트힐","../../site/assets/hsr/characters/1315.png",false],["8006","개척자(화합)","../../site/assets/hsr/characters/8006.png",false],["1309","로빈","../../site/assets/hsr/characters/1309.png",false],["1304","어벤츄린","../../site/assets/hsr/characters/1304.png",false],["1301","갤러거","../../site/assets/hsr/characters/1301.png",true],["1308","아케론","../../site/assets/hsr/characters/1308.png",false],["1306","스파클","../../site/assets/hsr/characters/1306.png",false],["1312","미샤","../../site/assets/hsr/characters/1312.png",true],["1307","블랙 스완","../../site/assets/hsr/characters/1307.png",false],["1305","Dr. 레이시오","../../site/assets/hsr/characters/1305.png",false],["1214","설의","../../site/assets/hsr/characters/1214.png",true],["1303","완·매","../../site/assets/hsr/characters/1303.png",false],["1302","아젠티","../../site/assets/hsr/characters/1302.png",false],["1215","한아","../../site/assets/hsr/characters/1215.png",true],["1217","곽향","../../site/assets/hsr/characters/1217.png",false],["1210","계네빈","../../site/assets/hsr/characters/1210.png",true],["1112","토파즈&복순이","../../site/assets/hsr/characters/1112.png",false],["1212","경류","../../site/assets/hsr/characters/1212.png",false],["1110","링스","../../site/assets/hsr/characters/1110.png",true],["1208","부현","../../site/assets/hsr/characters/1208.png",false],["1213","단항·음월","../../site/assets/hsr/characters/1213.png",false],["1111","루카","../../site/assets/hsr/characters/1111.png",true],["1005","카프카","../../site/assets/hsr/characters/1005.png",false],["1205","블레이드","../../site/assets/hsr/characters/1205.png",false],["1203","나찰","../../site/assets/hsr/characters/1203.png",false],["1207","어공","../../site/assets/hsr/characters/1207.png",true],["1006","은랑","../../site/assets/hsr/characters/1006.png",false],["1204","경원","../../site/assets/hsr/characters/1204.png",false],["8004","개척자(보존)","../../site/assets/hsr/characters/8004.png",false],["8002","개척자(파멸)","../../site/assets/hsr/characters/8002.png",false],["1104","게파드","../../site/assets/hsr/characters/1104.png",false],["1105","나타샤","../../site/assets/hsr/characters/1105.png",true],["1002","단항","../../site/assets/hsr/characters/1002.png",true],["1211","백로","../../site/assets/hsr/characters/1211.png",false],["1101","브로냐","../../site/assets/hsr/characters/1101.png",false],["1108","삼포","../../site/assets/hsr/characters/1108.png",true],["1103","서벌","../../site/assets/hsr/characters/1103.png",true],["1206","소상","../../site/assets/hsr/characters/1206.png",true],["1008","아를란","../../site/assets/hsr/characters/1008.png",true],["1009","아스타","../../site/assets/hsr/characters/1009.png",true],["1209","연경","../../site/assets/hsr/characters/1209.png",false],["1004","웰트","../../site/assets/hsr/characters/1004.png",false],["1202","정운","../../site/assets/hsr/characters/1202.png",true],["1102","제레","../../site/assets/hsr/characters/1102.png",false],["1201","청작","../../site/assets/hsr/characters/1201.png",true],["1107","클라라","../../site/assets/hsr/characters/1107.png",false],["1106","페라","../../site/assets/hsr/characters/1106.png",true],["1013","헤르타","../../site/assets/hsr/characters/1013.png",true],["1109","후크","../../site/assets/hsr/characters/1109.png",true],["1003","히메코","../../site/assets/hsr/characters/1003.png",false],["1001","Mar. 7th","../../site/assets/hsr/characters/1001.png",true]]</script>
+        <script type="application/json" data-recruits>[["1511","에이언즈★아하","../../site/assets/hsr/characters/1511.png",false,false],["1503","펄","../../site/assets/hsr/characters/1503.png",false,false],["1513","어벤츄린•웨이브","../../site/assets/hsr/characters/1513.png",false,false],["1512","로빈•서머레토","../../site/assets/hsr/characters/1512.png",false,false],["1509","길가메시","../../site/assets/hsr/characters/1509.png",false,false],["1508","토오사카 린","../../site/assets/hsr/characters/1508.png",false,false],["1510","히메코•노바","../../site/assets/hsr/characters/1510.png",false,false],["1507","천야•블레이드","../../site/assets/hsr/characters/1507.png",false,false],["1505","에바네시아","../../site/assets/hsr/characters/1505.png",false,false],["8010","개척자(환락)","../../site/assets/hsr/characters/8010.png",false,true],["1506","은랑 LV.999","../../site/assets/hsr/characters/1506.png",false,false],["1504","애쉬베일","../../site/assets/hsr/characters/1504.png",false,false],["1501","스파키","../../site/assets/hsr/characters/1501.png",false,false],["1502","효광","../../site/assets/hsr/characters/1502.png",false,false],["1321","달리아","../../site/assets/hsr/characters/1321.png",false,false],["1415","키레네","../../site/assets/hsr/characters/1415.png",false,false],["1414","단항•등황","../../site/assets/hsr/characters/1414.png",false,false],["1413","에버나이트","../../site/assets/hsr/characters/1413.png",false,false],["1412","케리드라","../../site/assets/hsr/characters/1412.png",false,false],["1410","히실렌스","../../site/assets/hsr/characters/1410.png",false,false],["1014","세이버","../../site/assets/hsr/characters/1014.png",false,false],["1015","아처","../../site/assets/hsr/characters/1015.png",false,false],["1408","파이논","../../site/assets/hsr/characters/1408.png",false,false],["1406","사이퍼","../../site/assets/hsr/characters/1406.png",false,false],["1409","히아킨","../../site/assets/hsr/characters/1409.png",false,false],["1405","아낙사","../../site/assets/hsr/characters/1405.png",false,false],["1407","카스토리스","../../site/assets/hsr/characters/1407.png",false,false],["1404","마이데이","../../site/assets/hsr/characters/1404.png",false,false],["1403","트리비","../../site/assets/hsr/characters/1403.png",false,false],["1402","아글라이아","../../site/assets/hsr/characters/1402.png",false,false],["8008","개척자(기억)","../../site/assets/hsr/characters/8008.png",false,true],["1401","더 헤르타","../../site/assets/hsr/characters/1401.png",false,false],["1225","망귀인","../../site/assets/hsr/characters/1225.png",false,false],["1313","선데이","../../site/assets/hsr/characters/1313.png",false,false],["1317","라파","../../site/assets/hsr/characters/1317.png",false,false],["1222","영사","../../site/assets/hsr/characters/1222.png",false,false],["1223","맥택","../../site/assets/hsr/characters/1223.png",true,false],["1220","비소","../../site/assets/hsr/characters/1220.png",false,false],["1218","초구","../../site/assets/hsr/characters/1218.png",false,false],["1221","운리","../../site/assets/hsr/characters/1221.png",false,false],["1224","Mar. 7th · 수렵","../../site/assets/hsr/characters/1224.png",true,false],["1314","제이드","../../site/assets/hsr/characters/1314.png",false,false],["1310","반디","../../site/assets/hsr/characters/1310.png",false,false],["1315","부트힐","../../site/assets/hsr/characters/1315.png",false,false],["8006","개척자(화합)","../../site/assets/hsr/characters/8006.png",false,true],["1309","로빈","../../site/assets/hsr/characters/1309.png",false,false],["1304","어벤츄린","../../site/assets/hsr/characters/1304.png",false,false],["1301","갤러거","../../site/assets/hsr/characters/1301.png",true,false],["1308","아케론","../../site/assets/hsr/characters/1308.png",false,false],["1306","스파클","../../site/assets/hsr/characters/1306.png",false,false],["1312","미샤","../../site/assets/hsr/characters/1312.png",true,false],["1307","블랙 스완","../../site/assets/hsr/characters/1307.png",false,false],["1305","Dr. 레이시오","../../site/assets/hsr/characters/1305.png",false,false],["1214","설의","../../site/assets/hsr/characters/1214.png",true,false],["1303","완·매","../../site/assets/hsr/characters/1303.png",false,false],["1302","아젠티","../../site/assets/hsr/characters/1302.png",false,false],["1215","한아","../../site/assets/hsr/characters/1215.png",true,false],["1217","곽향","../../site/assets/hsr/characters/1217.png",false,false],["1210","계네빈","../../site/assets/hsr/characters/1210.png",true,false],["1112","토파즈&복순이","../../site/assets/hsr/characters/1112.png",false,false],["1212","경류","../../site/assets/hsr/characters/1212.png",false,false],["1110","링스","../../site/assets/hsr/characters/1110.png",true,false],["1208","부현","../../site/assets/hsr/characters/1208.png",false,false],["1213","단항·음월","../../site/assets/hsr/characters/1213.png",false,false],["1111","루카","../../site/assets/hsr/characters/1111.png",true,false],["1005","카프카","../../site/assets/hsr/characters/1005.png",false,false],["1205","블레이드","../../site/assets/hsr/characters/1205.png",false,false],["1203","나찰","../../site/assets/hsr/characters/1203.png",false,false],["1207","어공","../../site/assets/hsr/characters/1207.png",true,false],["1006","은랑","../../site/assets/hsr/characters/1006.png",false,false],["1204","경원","../../site/assets/hsr/characters/1204.png",false,false],["8004","개척자(보존)","../../site/assets/hsr/characters/8004.png",false,true],["8002","개척자(파멸)","../../site/assets/hsr/characters/8002.png",false,true],["1104","게파드","../../site/assets/hsr/characters/1104.png",false,false],["1105","나타샤","../../site/assets/hsr/characters/1105.png",true,false],["1002","단항","../../site/assets/hsr/characters/1002.png",true,false],["1211","백로","../../site/assets/hsr/characters/1211.png",false,false],["1101","브로냐","../../site/assets/hsr/characters/1101.png",false,false],["1108","삼포","../../site/assets/hsr/characters/1108.png",true,false],["1103","서벌","../../site/assets/hsr/characters/1103.png",true,false],["1206","소상","../../site/assets/hsr/characters/1206.png",true,false],["1008","아를란","../../site/assets/hsr/characters/1008.png",true,false],["1009","아스타","../../site/assets/hsr/characters/1009.png",true,false],["1209","연경","../../site/assets/hsr/characters/1209.png",false,false],["1004","웰트","../../site/assets/hsr/characters/1004.png",false,false],["1202","정운","../../site/assets/hsr/characters/1202.png",true,false],["1102","제레","../../site/assets/hsr/characters/1102.png",false,false],["1201","청작","../../site/assets/hsr/characters/1201.png",true,false],["1107","클라라","../../site/assets/hsr/characters/1107.png",false,false],["1106","페라","../../site/assets/hsr/characters/1106.png",true,false],["1013","헤르타","../../site/assets/hsr/characters/1013.png",true,false],["1109","후크","../../site/assets/hsr/characters/1109.png",true,false],["1003","히메코","../../site/assets/hsr/characters/1003.png",false,false],["1001","Mar. 7th","../../site/assets/hsr/characters/1001.png",true,false]]</script>
         <div class="draw-recruit" data-recruit hidden>
           <img width="44" height="44" alt="">
           <div><small>가상 영입</small><strong data-recruit-name></strong></div>
           <a class="text-link" data-recruit-return>비교로 돌아가기</a>
           <button type="button" data-recruit-apply>명함으로 계산</button>
+          <button type="button" data-recruit-save hidden>목표 저장</button>
+          <button type="button" data-recruit-cancel hidden>미리보기 끝내기</button>
           <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
         </div>
         <div class="draw-controls">
@@ -345,13 +347,23 @@
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 성옥</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           <small data-draw-funds hidden></small>
+          <small data-ticket-balance hidden></small>
           <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
-    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <label class="draw-deadline">픽업 종료 기준
+      <select data-pickup-cutoff>
+        <option value="">진행 중인 보상</option>
+        <option value="hsr-47-phase-1-reruns" data-until="1796184000000">12/2 12:59 · 은랑 LV.999 · 스파키 · 효광 복각</option><option value="hsr-47-aha" data-until="1797922800000">12/22 15:59 · 에이언즈★아하 · 전용 광추 픽업</option><option value="hsr-47-phase-2-reruns" data-until="1797922800000">12/22 15:59 · 아케론 · 단항•음월 · 경원 복각</option><option value="hsr-47-phantasia-showstage" data-until="1797969600000">12/23 04:59 · 우주적 미학•환상의 쇼타임</option>
+        <option value="custom">직접 입력 (한국 시간)</option>
+      </select>
+      <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
+    </label>
+    <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+
     <output class="reward-projection" data-reward-projection></output>
-    <div class="reward-list"><div data-reward-event="hsr-46-memory-of-chaos-survival" data-start="1793563200000" data-end="1797192000000" data-type="crystals" hidden>
+    <div class="reward-list"><div data-reward-event="hsr-46-memory-of-chaos-survival" data-start="1793563200000" data-end="1797192000000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="혼돈의 기억•적자생존 성옥 반영">
           <span>혼돈의 기억•적자생존<small>~12/14 04:59</small></span>
         </label>
@@ -361,7 +373,7 @@
             aria-label="혼돈의 기억•적자생존 남은 성옥" disabled>
         </div>
         <small hidden>0~900 사이 정수</small>
-      </div><div data-reward-event="hsr-47-aha-trial" data-start="1794322800000" data-end="1797922800000" data-type="crystals" hidden>
+      </div><div data-reward-event="hsr-47-aha-trial" data-start="1794322800000" data-end="1797922800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="솜씨 발휘 · 에이언즈★아하와 4성 체험 성옥 반영">
           <span>솜씨 발휘 · 에이언즈★아하와 4성 체험<small>~12/22 15:59</small></span>
         </label>
@@ -371,7 +383,7 @@
             aria-label="솜씨 발휘 · 에이언즈★아하와 4성 체험 남은 성옥" disabled>
         </div>
         <small hidden>0~20 사이 정수</small>
-      </div><div data-reward-event="hsr-47-fluffy-kitchen" data-start="1794322800000" data-end="1797969600000" data-type="crystals" hidden>
+      </div><div data-reward-event="hsr-47-fluffy-kitchen" data-start="1794322800000" data-end="1797969600000" data-type="crystals" data-permanent="200" hidden>
         <label><input type="checkbox" aria-label="극장판 복슬복슬호: 시끌벅적 주방 성옥 반영">
           <span>극장판 복슬복슬호: 시끌벅적 주방<small>~12/23 04:59</small></span>
         </label>
@@ -381,7 +393,7 @@
             aria-label="극장판 복슬복슬호: 시끌벅적 주방 남은 성옥" disabled>
         </div>
         <small hidden>0~1200 사이 정수</small>
-      </div><div data-reward-event="hsr-47-road-to-fame" data-start="1794322800000" data-end="1797969600000" data-type="crystals" hidden>
+      </div><div data-reward-event="hsr-47-road-to-fame" data-start="1794322800000" data-end="1797969600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="스타피스 페스티벌: 스타의 길 성옥 반영">
           <span>스타피스 페스티벌: 스타의 길<small>~12/23 04:59</small></span>
         </label>
@@ -391,7 +403,7 @@
             aria-label="스타피스 페스티벌: 스타의 길 남은 성옥" disabled>
         </div>
         <small hidden>0~500 사이 정수</small>
-      </div><div data-reward-event="hsr-47-aha-login" data-start="1794322800000" data-end="1797976800000" data-type="tickets" hidden>
+      </div><div data-reward-event="hsr-47-aha-login" data-start="1794322800000" data-end="1797976800000" data-type="tickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="아하의 은총 별의 궤도 전용티켓 반영">
           <span>아하의 은총<small>~12/23 06:59</small></span>
         </label>
@@ -401,7 +413,7 @@
             aria-label="아하의 은총 남은 별의 궤도 전용티켓" disabled>
         </div>
         <small hidden>0~20 사이 정수</small>
-      </div><div data-reward-event="hsr-47-maintenance-compensation" data-start="1794322800000" data-end="1797976800000" data-type="crystals" hidden>
+      </div><div data-reward-event="hsr-47-maintenance-compensation" data-start="1794322800000" data-end="1797976800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="4.7 서버 점검 보상 수령 성옥 반영">
           <span>4.7 서버 점검 보상 수령<small>~12/23 06:59</small></span>
         </label>
@@ -411,7 +423,7 @@
             aria-label="4.7 서버 점검 보상 수령 남은 성옥" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="hsr-47-apocalyptic-shadow" data-start="1794772800000" data-end="1798401600000" data-type="crystals" hidden>
+      </div><div data-reward-event="hsr-47-apocalyptic-shadow" data-start="1794772800000" data-end="1798401600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="종말의 환영•항법과 어둠 성옥 반영">
           <span>종말의 환영•항법과 어둠<small>~12/28 04:59</small></span>
         </label>
@@ -421,7 +433,7 @@
             aria-label="종말의 환영•항법과 어둠 남은 성옥" disabled>
         </div>
         <small hidden>0~900 사이 정수</small>
-      </div><div data-reward-event="hsr-47-pure-fiction" data-start="1795982400000" data-end="1799611200000" data-type="crystals" hidden>
+      </div><div data-reward-event="hsr-47-pure-fiction" data-start="1795982400000" data-end="1799611200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="허구 이야기•허구의 이치화 성옥 반영">
           <span>허구 이야기•허구의 이치화<small>~1/11 04:59</small></span>
         </label>
@@ -431,7 +443,7 @@
             aria-label="허구 이야기•허구의 이치화 남은 성옥" disabled>
         </div>
         <small hidden>0~900 사이 정수</small>
-      </div><div data-reward-event="hsr-47-memory-of-chaos" data-start="1797192000000" data-end="1800820800000" data-type="crystals" hidden>
+      </div><div data-reward-event="hsr-47-memory-of-chaos" data-start="1797192000000" data-end="1800820800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="혼돈의 기억•칠흑의 잔음 성옥 반영">
           <span>혼돈의 기억•칠흑의 잔음<small>~1/25 04:59</small></span>
         </label>
@@ -627,12 +639,14 @@
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="zzz" data-rules="{&quot;currency&quot;:&quot;폴리크롬&quot;,&quot;paid&quot;:&quot;모노크롬&quot;,&quot;icon&quot;:&quot;site/assets/calendar/zzz-polychrome.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;기밀 마스터 테이프&quot;,&quot;weapon&quot;:&quot;W-엔진&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;split&quot;,&quot;lowRank&quot;:&quot;A급&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/zzz-encrypted-master-tape.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;잔류 신호&quot;,&quot;unit&quot;:20,&quot;low&quot;:[0,8,20],&quot;high&quot;:[0,40,100],&quot;lowerWeapon&quot;:8,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[&quot;1021&quot;,&quot;1041&quot;,&quot;1101&quot;,&quot;1141&quot;,&quot;1181&quot;,&quot;1211&quot;],&quot;extra&quot;:[&quot;1221&quot;,&quot;1071&quot;,&quot;1241&quot;]},&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;잔향 신호&quot;,&quot;unit&quot;:90,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;zzz&quot;,&quot;lowAll&quot;:13,&quot;lowSize&quot;:13}">
       <form data-draw-planner autocomplete="off" novalidate>
-        <script type="application/json" data-recruits>[["1661","로빈","../../site/assets/zzz/agents/1661.webp",false],["1601","태양을 가져온 자","../../site/assets/zzz/agents/1601.webp",false],["1631","세베리안 로웰","../../site/assets/zzz/agents/1631.webp",false],["1641","피닉스 레파엘라","../../site/assets/zzz/agents/1641.webp",false],["1621","록시·이프리타·프라이스","../../site/assets/zzz/agents/1621.webp",false],["1611","클라렛·플린트","../../site/assets/zzz/agents/1611.webp",false],["1591","시그리드·드라주르","../../site/assets/zzz/agents/1591.webp",false],["1581","레미엘 댄","../../site/assets/zzz/agents/1581.webp",false],["1571","노르마·할로웰","../../site/assets/zzz/agents/1571.webp",false],["1561","벨리나·에어기드","../../site/assets/zzz/agents/1561.webp",false],["1551","피로이스","../../site/assets/zzz/agents/1551.webp",false],["1531","스타라이트·빌리","../../site/assets/zzz/agents/1531.webp",false],["1541","프로미아","../../site/assets/zzz/agents/1541.webp",false],["1521","시시아","../../site/assets/zzz/agents/1521.webp",false],["1511","남궁우","../../site/assets/zzz/agents/1511.webp",false],["1501","아리아","../../site/assets/zzz/agents/1501.webp",false],["1491","수나","../../site/assets/zzz/agents/1491.webp",false],["1431","엽빛나","../../site/assets/zzz/agents/1431.webp",false],["1341","자오","../../site/assets/zzz/agents/1341.webp",false],["1471","반악","../../site/assets/zzz/agents/1471.webp",false],["1481","다이아린","../../site/assets/zzz/agents/1481.webp",false],["1051","이드하리","../../site/assets/zzz/agents/1051.webp",false],["1451","루시아","../../site/assets/zzz/agents/1451.webp",false],["1441","코마노 마나토","../../site/assets/zzz/agents/1441.webp",true],["1301","오피 & 「도깨비불」","../../site/assets/zzz/agents/1301.webp",false],["1461","「시드」","../../site/assets/zzz/agents/1461.webp",false],["1401","앨리스 타임필드","../../site/assets/zzz/agents/1401.webp",false],["1411","우키나미 유즈하","../../site/assets/zzz/agents/1411.webp",false],["1391","귤복복","../../site/assets/zzz/agents/1391.webp",false],["1421","반인호","../../site/assets/zzz/agents/1421.webp",true],["1371","의현","../../site/assets/zzz/agents/1371.webp",false],["1291","휴고","../../site/assets/zzz/agents/1291.webp",false],["1331","비비안","../../site/assets/zzz/agents/1331.webp",false],["1361","「트리거」","../../site/assets/zzz/agents/1361.webp",false],["1381","0호·엔비","../../site/assets/zzz/agents/1381.webp",false],["1351","펄크라 페리니","../../site/assets/zzz/agents/1351.webp",true],["1321","이블린 슈발리에","../../site/assets/zzz/agents/1321.webp",false],["1311","아스트라","../../site/assets/zzz/agents/1311.webp",false],["1201","아사바 하루마사","../../site/assets/zzz/agents/1201.webp",false],["1091","호시미 미야비","../../site/assets/zzz/agents/1091.webp",false],["1161","라이터","../../site/assets/zzz/agents/1161.webp",false],["1221","츠키시로 야나기","../../site/assets/zzz/agents/1221.webp",false],["1171","버니스","../../site/assets/zzz/agents/1171.webp",false],["1071","카이사르 킹","../../site/assets/zzz/agents/1071.webp",false],["1271","세스 로웰","../../site/assets/zzz/agents/1271.webp",true],["1261","제인 도","../../site/assets/zzz/agents/1261.webp",false],["1251","청의","../../site/assets/zzz/agents/1251.webp",false],["1241","주연","../../site/assets/zzz/agents/1241.webp",false],["1041","「11호」","../../site/assets/zzz/agents/1041.webp",false],["1181","그레이스 하워드","../../site/assets/zzz/agents/1181.webp",false],["1021","네코미야 마나","../../site/assets/zzz/agents/1021.webp",false],["1031","니콜 데마라","../../site/assets/zzz/agents/1031.webp",true],["1151","루시","../../site/assets/zzz/agents/1151.webp",true],["1121","벤 비거","../../site/assets/zzz/agents/1121.webp",true],["1141","본 리카온","../../site/assets/zzz/agents/1141.webp",false],["1081","빌리 키드","../../site/assets/zzz/agents/1081.webp",true],["1131","소우카쿠","../../site/assets/zzz/agents/1131.webp",true],["1211","알렉산드리나 세바스티안","../../site/assets/zzz/agents/1211.webp",false],["1111","앤톤 이바노프","../../site/assets/zzz/agents/1111.webp",true],["1011","엔비 데마라","../../site/assets/zzz/agents/1011.webp",true],["1191","엘렌 조","../../site/assets/zzz/agents/1191.webp",false],["1061","코린 위크스","../../site/assets/zzz/agents/1061.webp",true],["1101","콜레다 벨로보그","../../site/assets/zzz/agents/1101.webp",false],["1281","파이퍼 휠","../../site/assets/zzz/agents/1281.webp",true]]</script>
+        <script type="application/json" data-recruits>[["1661","로빈","../../site/assets/zzz/agents/1661.webp",false,false],["1601","태양을 가져온 자","../../site/assets/zzz/agents/1601.webp",false,false],["1631","세베리안 로웰","../../site/assets/zzz/agents/1631.webp",false,false],["1641","피닉스 레파엘라","../../site/assets/zzz/agents/1641.webp",false,false],["1621","록시·이프리타·프라이스","../../site/assets/zzz/agents/1621.webp",false,false],["1611","클라렛·플린트","../../site/assets/zzz/agents/1611.webp",false,false],["1591","시그리드·드라주르","../../site/assets/zzz/agents/1591.webp",false,false],["1581","레미엘 댄","../../site/assets/zzz/agents/1581.webp",false,false],["1571","노르마·할로웰","../../site/assets/zzz/agents/1571.webp",false,false],["1561","벨리나·에어기드","../../site/assets/zzz/agents/1561.webp",false,false],["1551","피로이스","../../site/assets/zzz/agents/1551.webp",false,false],["1531","스타라이트·빌리","../../site/assets/zzz/agents/1531.webp",false,false],["1541","프로미아","../../site/assets/zzz/agents/1541.webp",false,false],["1521","시시아","../../site/assets/zzz/agents/1521.webp",false,false],["1511","남궁우","../../site/assets/zzz/agents/1511.webp",false,false],["1501","아리아","../../site/assets/zzz/agents/1501.webp",false,false],["1491","수나","../../site/assets/zzz/agents/1491.webp",false,false],["1431","엽빛나","../../site/assets/zzz/agents/1431.webp",false,false],["1341","자오","../../site/assets/zzz/agents/1341.webp",false,false],["1471","반악","../../site/assets/zzz/agents/1471.webp",false,false],["1481","다이아린","../../site/assets/zzz/agents/1481.webp",false,false],["1051","이드하리","../../site/assets/zzz/agents/1051.webp",false,false],["1451","루시아","../../site/assets/zzz/agents/1451.webp",false,false],["1441","코마노 마나토","../../site/assets/zzz/agents/1441.webp",true,false],["1301","오피 & 「도깨비불」","../../site/assets/zzz/agents/1301.webp",false,false],["1461","「시드」","../../site/assets/zzz/agents/1461.webp",false,false],["1401","앨리스 타임필드","../../site/assets/zzz/agents/1401.webp",false,false],["1411","우키나미 유즈하","../../site/assets/zzz/agents/1411.webp",false,false],["1391","귤복복","../../site/assets/zzz/agents/1391.webp",false,false],["1421","반인호","../../site/assets/zzz/agents/1421.webp",true,false],["1371","의현","../../site/assets/zzz/agents/1371.webp",false,false],["1291","휴고","../../site/assets/zzz/agents/1291.webp",false,false],["1331","비비안","../../site/assets/zzz/agents/1331.webp",false,false],["1361","「트리거」","../../site/assets/zzz/agents/1361.webp",false,false],["1381","0호·엔비","../../site/assets/zzz/agents/1381.webp",false,false],["1351","펄크라 페리니","../../site/assets/zzz/agents/1351.webp",true,false],["1321","이블린 슈발리에","../../site/assets/zzz/agents/1321.webp",false,false],["1311","아스트라","../../site/assets/zzz/agents/1311.webp",false,false],["1201","아사바 하루마사","../../site/assets/zzz/agents/1201.webp",false,false],["1091","호시미 미야비","../../site/assets/zzz/agents/1091.webp",false,false],["1161","라이터","../../site/assets/zzz/agents/1161.webp",false,false],["1221","츠키시로 야나기","../../site/assets/zzz/agents/1221.webp",false,false],["1171","버니스","../../site/assets/zzz/agents/1171.webp",false,false],["1071","카이사르 킹","../../site/assets/zzz/agents/1071.webp",false,false],["1271","세스 로웰","../../site/assets/zzz/agents/1271.webp",true,false],["1261","제인 도","../../site/assets/zzz/agents/1261.webp",false,false],["1251","청의","../../site/assets/zzz/agents/1251.webp",false,false],["1241","주연","../../site/assets/zzz/agents/1241.webp",false,false],["1041","「11호」","../../site/assets/zzz/agents/1041.webp",false,false],["1181","그레이스 하워드","../../site/assets/zzz/agents/1181.webp",false,false],["1021","네코미야 마나","../../site/assets/zzz/agents/1021.webp",false,false],["1031","니콜 데마라","../../site/assets/zzz/agents/1031.webp",true,false],["1151","루시","../../site/assets/zzz/agents/1151.webp",true,false],["1121","벤 비거","../../site/assets/zzz/agents/1121.webp",true,false],["1141","본 리카온","../../site/assets/zzz/agents/1141.webp",false,false],["1081","빌리 키드","../../site/assets/zzz/agents/1081.webp",true,false],["1131","소우카쿠","../../site/assets/zzz/agents/1131.webp",true,false],["1211","알렉산드리나 세바스티안","../../site/assets/zzz/agents/1211.webp",false,false],["1111","앤톤 이바노프","../../site/assets/zzz/agents/1111.webp",true,false],["1011","엔비 데마라","../../site/assets/zzz/agents/1011.webp",true,false],["1191","엘렌 조","../../site/assets/zzz/agents/1191.webp",false,false],["1061","코린 위크스","../../site/assets/zzz/agents/1061.webp",true,false],["1101","콜레다 벨로보그","../../site/assets/zzz/agents/1101.webp",false,false],["1281","파이퍼 휠","../../site/assets/zzz/agents/1281.webp",true,false]]</script>
         <div class="draw-recruit" data-recruit hidden>
           <img width="44" height="44" alt="">
           <div><small>가상 영입</small><strong data-recruit-name></strong></div>
           <a class="text-link" data-recruit-return>비교로 돌아가기</a>
           <button type="button" data-recruit-apply>명함으로 계산</button>
+          <button type="button" data-recruit-save hidden>목표 저장</button>
+          <button type="button" data-recruit-cancel hidden>미리보기 끝내기</button>
           <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
         </div>
         <div class="draw-controls">
@@ -644,13 +658,23 @@
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 폴리크롬</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           <small data-draw-funds hidden></small>
+          <small data-ticket-balance hidden></small>
           <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
-    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <label class="draw-deadline">픽업 종료 기준
+      <select data-pickup-cutoff>
+        <option value="">진행 중인 보상</option>
+        <option value="zzz-33-severian" data-until="1796108400000">12/1 15:59 · 세베리안 · 「금단의 감옥」 픽업</option><option value="zzz-33-norma" data-until="1796108400000">12/1 15:59 · 노르마 · 「수석 조수」 복각</option><option value="zzz-34-sunbringer" data-until="1799737200000">1/12 15:59 · 태양을 가져온 자 · 「밤을 태워 이룬 낮」</option><option value="zzz-34-robin-channel" data-until="1799737200000">1/12 15:59 · 로빈 · 「빛에 실린 맑은 선율」</option><option value="zzz-34-alice" data-until="1799737200000">1/12 15:59 · 앨리스 · 「고결한 백리향의 맹세」 복각</option><option value="zzz-34-kafka" data-until="1800514800000">1/21 15:59 · 카프카 · 「종막을 향한 야상곡」</option>
+        <option value="custom">직접 입력 (한국 시간)</option>
+      </select>
+      <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
+    </label>
+    <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+
     <output class="reward-projection" data-reward-projection></output>
-    <div class="reward-list"><div data-reward-event="zzz-34-deadly-assault-20261202" data-start="1796155200000" data-end="1797537600000" data-type="crystals" hidden>
+    <div class="reward-list"><div data-reward-event="zzz-34-deadly-assault-20261202" data-start="1796155200000" data-end="1797537600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="위험한 강습전 · 3.4 제1기 폴리크롬 반영">
           <span>위험한 강습전 · 3.4 제1기<small>~12/18 04:59</small></span>
         </label>
@@ -660,7 +684,7 @@
             aria-label="위험한 강습전 · 3.4 제1기 남은 폴리크롬" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="zzz-34-shiyu-defense-20261211" data-start="1796932800000" data-end="1798142400000" data-type="crystals" hidden>
+      </div><div data-reward-event="zzz-34-shiyu-defense-20261211" data-start="1796932800000" data-end="1798142400000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="시유 방어전 · 격변 구간 제1기 폴리크롬 반영">
           <span>시유 방어전 · 격변 구간 제1기<small>~12/25 04:59</small></span>
         </label>
@@ -670,7 +694,7 @@
             aria-label="시유 방어전 · 격변 구간 제1기 남은 폴리크롬" disabled>
         </div>
         <small hidden>0~780 사이 정수</small>
-      </div><div data-reward-event="zzz-34-deadly-assault-20261218" data-start="1797537600000" data-end="1798747200000" data-type="crystals" hidden>
+      </div><div data-reward-event="zzz-34-deadly-assault-20261218" data-start="1797537600000" data-end="1798747200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="위험한 강습전 · 3.4 제2기 폴리크롬 반영">
           <span>위험한 강습전 · 3.4 제2기<small>~1/1 04:59</small></span>
         </label>
@@ -680,7 +704,7 @@
             aria-label="위험한 강습전 · 3.4 제2기 남은 폴리크롬" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="zzz-34-fix-compensation" data-start="1796137200000" data-end="1798819140000" data-type="crystals" hidden>
+      </div><div data-reward-event="zzz-34-fix-compensation" data-start="1796137200000" data-end="1798819140000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="3.4 문제 수정 보상 수령 폴리크롬 반영">
           <span>3.4 문제 수정 보상 수령<small>~1월 2일 00:59 KST 전</small></span>
         </label>
@@ -690,7 +714,7 @@
             aria-label="3.4 문제 수정 보상 수령 남은 폴리크롬" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="zzz-34-new-year-login" data-start="1798768800000" data-end="1799697600000" data-type="crystals" hidden>
+      </div><div data-reward-event="zzz-34-new-year-login" data-start="1798768800000" data-end="1799697600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="서프라이즈 배송 중 폴리크롬 반영">
           <span>서프라이즈 배송 중<small>~1/12 04:59</small></span>
         </label>
@@ -700,7 +724,7 @@
             aria-label="서프라이즈 배송 중 남은 폴리크롬" disabled>
         </div>
         <small hidden>0~1600 사이 정수</small>
-      </div><div data-reward-event="zzz-34-visitor-login" data-start="1796137200000" data-end="1799697600000" data-type="tickets" hidden>
+      </div><div data-reward-event="zzz-34-visitor-login" data-start="1796137200000" data-end="1799697600000" data-type="tickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="신규 프로그램 · 3.4 출석 기밀 마스터 테이프 반영">
           <span>신규 프로그램 · 3.4 출석<small>~1/12 04:59</small></span>
         </label>
@@ -710,7 +734,7 @@
             aria-label="신규 프로그램 · 3.4 출석 남은 기밀 마스터 테이프" disabled>
         </div>
         <small hidden>0~10 사이 정수</small>
-      </div><div data-reward-event="zzz-34-starbound-rendezvous" data-start="1797991200000" data-end="1799697600000" data-type="crystals" hidden>
+      </div><div data-reward-event="zzz-34-starbound-rendezvous" data-start="1797991200000" data-end="1799697600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="별빛 여정의 약속 폴리크롬 반영">
           <span>별빛 여정의 약속<small>~1/12 04:59</small></span>
         </label>
@@ -720,7 +744,7 @@
             aria-label="별빛 여정의 약속 남은 폴리크롬" disabled>
         </div>
         <small hidden>0~240 사이 정수</small>
-      </div><div data-reward-event="zzz-34-maintenance-compensation" data-start="1796137200000" data-end="1799791200000" data-type="crystals" hidden>
+      </div><div data-reward-event="zzz-34-maintenance-compensation" data-start="1796137200000" data-end="1799791200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="3.4 서버 점검 보상 수령 폴리크롬 반영">
           <span>3.4 서버 점검 보상 수령<small>~1/13 06:59</small></span>
         </label>
@@ -900,12 +924,14 @@
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="genshin" data-rules="{&quot;currency&quot;:&quot;원석&quot;,&quot;paid&quot;:&quot;창세의 결정&quot;,&quot;icon&quot;:&quot;site/assets/calendar/genshin-primogem.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;뒤얽힌 인연&quot;,&quot;weapon&quot;:&quot;무기&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;fate&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;exclude&quot;:[&quot;amber&quot;,&quot;kaeya&quot;,&quot;lisa&quot;,&quot;valeriy&quot;],&quot;ticketIcon&quot;:&quot;site/assets/calendar/audit-gw/genshin-intertwined-fate.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;주인 없는 스타라이트&quot;,&quot;unit&quot;:5,&quot;low&quot;:[0,2,5],&quot;high&quot;:[0,10,25],&quot;lowerWeapon&quot;:2,&quot;higherWeapon&quot;:10,&quot;pool&quot;:[&quot;diluc&quot;,&quot;jean&quot;,&quot;keqing&quot;,&quot;mona&quot;,&quot;qiqi&quot;,&quot;tighnari&quot;,&quot;dehya&quot;,&quot;yumemizuki-mizuki&quot;],&quot;extra&quot;:[]},&quot;lowNote&quot;:&quot;7.2 후반 · 엠버, 케이아, 리사, 발레리 제외&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;주인 없는 스타더스트&quot;,&quot;unit&quot;:75,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;genshin&quot;,&quot;lowAll&quot;:52,&quot;lowSize&quot;:48}">
       <form data-draw-planner autocomplete="off" novalidate>
-        <script type="application/json" data-recruits>[["danica","다니카","../../site/assets/genshin/portraits/danica.png",false],["anastasya","아나스타샤","../../site/assets/genshin/portraits/anastasya.png",false],["mitya","미탸","../../site/assets/genshin/portraits/mitya.webp",false],["valeriy","발레리","../../site/assets/genshin/portraits/valeriy.webp",true],["vesna","베스나","../../site/assets/genshin/portraits/vesna.webp",false],["vodyanitsa","보댜니차","../../site/assets/genshin/portraits/vodyanitsa.webp",false],["alyosha","알료샤","../../site/assets/genshin/portraits/alyosha.webp",true],["traveler-cryo","여행자(얼음)","../../site/assets/genshin/portraits/traveler.webp",false],["odette","오데트","../../site/assets/genshin/portraits/odette.webp",false],["sandrone","산드로네","../../site/assets/genshin/portraits/sandrone.webp",false],["lohen","로엔","../../site/assets/genshin/portraits/lohen.webp",false],["nicole","니콜","../../site/assets/genshin/portraits/nicole.webp",false],["prune","프루네","../../site/assets/genshin/portraits/prune.webp",true],["linnea","린네아","../../site/assets/genshin/portraits/linnea.webp",false],["varka","바르카","../../site/assets/genshin/portraits/varka.webp",false],["illuga","일루가","../../site/assets/genshin/portraits/illuga.webp",true],["zibai","자백","../../site/assets/genshin/portraits/zibai.webp",false],["columbina","콜롬비나","../../site/assets/genshin/portraits/columbina.webp",false],["durin","두린","../../site/assets/genshin/portraits/durin.webp",false],["jahoda","야호다","../../site/assets/genshin/portraits/jahoda.webp",true],["nefer","네페르","../../site/assets/genshin/portraits/nefer.webp",false],["flins","플린스","../../site/assets/genshin/portraits/flins.webp",false],["lauma","라우마","../../site/assets/genshin/portraits/lauma.webp",false],["aino","아이노","../../site/assets/genshin/portraits/aino.webp",true],["ineffa","이네파","../../site/assets/genshin/portraits/ineffa.webp",false],["dahlia","달리아","../../site/assets/genshin/portraits/dahlia.webp",true],["skirk","스커크","../../site/assets/genshin/portraits/skirk.webp",false],["escoffier","에스코피에","../../site/assets/genshin/portraits/escoffier.webp",false],["ifa","이파","../../site/assets/genshin/portraits/ifa.webp",true],["varesa","바레사","../../site/assets/genshin/portraits/varesa.webp",false],["iansan","얀사","../../site/assets/genshin/portraits/iansan.webp",true],["yumemizuki-mizuki","유메미즈키 미즈키","../../site/assets/genshin/portraits/yumemizuki-mizuki.webp",false],["lan-yan","남연","../../site/assets/genshin/portraits/lan-yan.webp",true],["mavuika","마비카","../../site/assets/genshin/portraits/mavuika.webp",false],["citlali","시틀라리","../../site/assets/genshin/portraits/citlali.webp",false],["traveler-pyro","여행자(불)","../../site/assets/genshin/portraits/traveler.webp",false],["ororon","올로룬","../../site/assets/genshin/portraits/ororon.webp",true],["chasca","차스카","../../site/assets/genshin/portraits/chasca.webp",false],["xilonen","실로닌","../../site/assets/genshin/portraits/xilonen.webp",false],["kinich","키니치","../../site/assets/genshin/portraits/kinich.webp",false],["mualani","말라니","../../site/assets/genshin/portraits/mualani.webp",false],["kachina","카치나","../../site/assets/genshin/portraits/kachina.webp",true],["emilie","에밀리","../../site/assets/genshin/portraits/emilie.webp",false],["sigewinne","시그윈","../../site/assets/genshin/portraits/sigewinne.webp",false],["sethos","세토스","../../site/assets/genshin/portraits/sethos.webp",true],["clorinde","클로린드","../../site/assets/genshin/portraits/clorinde.webp",false],["arlecchino","아를레키노","../../site/assets/genshin/portraits/arlecchino.webp",false],["chiori","치오리","../../site/assets/genshin/portraits/chiori.webp",false],["gaming","가명","../../site/assets/genshin/portraits/gaming.webp",true],["xianyun","한운","../../site/assets/genshin/portraits/xianyun.webp",false],["chevreuse","슈브르즈","../../site/assets/genshin/portraits/chevreuse.webp",true],["navia","나비아","../../site/assets/genshin/portraits/navia.webp",false],["charlotte","샤를로트","../../site/assets/genshin/portraits/charlotte.webp",true],["furina","푸리나","../../site/assets/genshin/portraits/furina.webp",false],["wriothesley","라이오슬리","../../site/assets/genshin/portraits/wriothesley.webp",false],["neuvillette","느비예트","../../site/assets/genshin/portraits/neuvillette.webp",false],["freminet","프레미네","../../site/assets/genshin/portraits/freminet.webp",true],["lynette","리넷","../../site/assets/genshin/portraits/lynette.webp",true],["lyney","리니","../../site/assets/genshin/portraits/lyney.webp",false],["traveler-hydro","여행자(물)","../../site/assets/genshin/portraits/traveler.webp",false],["kirara","키라라","../../site/assets/genshin/portraits/kirara.webp",true],["baizhu","백출","../../site/assets/genshin/portraits/baizhu.webp",false],["kaveh","카베","../../site/assets/genshin/portraits/kaveh.webp",true],["mika","미카","../../site/assets/genshin/portraits/mika.webp",true],["dehya","데히야","../../site/assets/genshin/portraits/dehya.webp",false],["alhaitham","알하이탐","../../site/assets/genshin/portraits/alhaitham.webp",false],["yaoyao","요요","../../site/assets/genshin/portraits/yaoyao.webp",true],["wanderer","방랑자","../../site/assets/genshin/portraits/wanderer.webp",false],["faruzan","파루잔","../../site/assets/genshin/portraits/faruzan.webp",true],["layla","레일라","../../site/assets/genshin/portraits/layla.webp",true],["nahida","나히다","../../site/assets/genshin/portraits/nahida.webp",false],["nilou","닐루","../../site/assets/genshin/portraits/nilou.webp",false],["cyno","사이노","../../site/assets/genshin/portraits/cyno.webp",false],["candace","캔디스","../../site/assets/genshin/portraits/candace.webp",true],["dori","도리","../../site/assets/genshin/portraits/dori.webp",true],["traveler-dendro","여행자(풀)","../../site/assets/genshin/portraits/traveler.webp",false],["collei","콜레이","../../site/assets/genshin/portraits/collei.webp",true],["tighnari","타이나리","../../site/assets/genshin/portraits/tighnari.webp",false],["shikanoin-heizou","시카노인 헤이조","../../site/assets/genshin/portraits/shikanoin-heizou.webp",true],["kuki-shinobu","쿠키 시노부","../../site/assets/genshin/portraits/kuki-shinobu.webp",true],["yelan","야란","../../site/assets/genshin/portraits/yelan.webp",false],["kamisato-ayato","카미사토 아야토","../../site/assets/genshin/portraits/kamisato-ayato.webp",false],["yae-miko","야에 미코","../../site/assets/genshin/portraits/yae-miko.webp",false],["shenhe","신학","../../site/assets/genshin/portraits/shenhe.webp",false],["yun-jin","운근","../../site/assets/genshin/portraits/yun-jin.webp",true],["gorou","고로","../../site/assets/genshin/portraits/gorou.webp",true],["arataki-itto","아라타키 이토","../../site/assets/genshin/portraits/arataki-itto.webp",false],["thoma","토마","../../site/assets/genshin/portraits/thoma.webp",true],["sangonomiya-kokomi","산고노미야 코코미","../../site/assets/genshin/portraits/sangonomiya-kokomi.webp",false],["raiden-shogun","라이덴 쇼군","../../site/assets/genshin/portraits/raiden-shogun.webp",false],["aloy","에일로이","../../site/assets/genshin/portraits/aloy.webp",false],["kujou-sara","쿠죠 사라","../../site/assets/genshin/portraits/kujou-sara.webp",true],["sayu","사유","../../site/assets/genshin/portraits/sayu.webp",true],["yoimiya","요이미야","../../site/assets/genshin/portraits/yoimiya.webp",false],["traveler-electro","여행자(번개)","../../site/assets/genshin/portraits/traveler.webp",false],["kamisato-ayaka","카미사토 아야카","../../site/assets/genshin/portraits/kamisato-ayaka.webp",false],["kaedehara-kazuha","카에데하라 카즈하","../../site/assets/genshin/portraits/kaedehara-kazuha.webp",false],["eula","유라","../../site/assets/genshin/portraits/eula.webp",false],["yanfei","연비","../../site/assets/genshin/portraits/yanfei.webp",true],["rosaria","로자리아","../../site/assets/genshin/portraits/rosaria.webp",true],["hu-tao","호두","../../site/assets/genshin/portraits/hu-tao.webp",false],["xiao","소","../../site/assets/genshin/portraits/xiao.webp",false],["ganyu","감우","../../site/assets/genshin/portraits/ganyu.webp",false],["albedo","알베도","../../site/assets/genshin/portraits/albedo.webp",false],["xinyan","신염","../../site/assets/genshin/portraits/xinyan.webp",true],["zhongli","종려","../../site/assets/genshin/portraits/zhongli.webp",false],["diona","디오나","../../site/assets/genshin/portraits/diona.webp",true],["tartaglia","타르탈리아","../../site/assets/genshin/portraits/tartaglia.webp",false],["klee","클레","../../site/assets/genshin/portraits/klee.webp",false],["keqing","각청","../../site/assets/genshin/portraits/keqing.webp",false],["noelle","노엘","../../site/assets/genshin/portraits/noelle.webp",true],["diluc","다이루크","../../site/assets/genshin/portraits/diluc.webp",false],["razor","레이저","../../site/assets/genshin/portraits/razor.webp",true],["lisa","리사","../../site/assets/genshin/portraits/lisa.webp",true],["mona","모나","../../site/assets/genshin/portraits/mona.webp",false],["barbara","바바라","../../site/assets/genshin/portraits/barbara.webp",true],["bennett","베넷","../../site/assets/genshin/portraits/bennett.webp",true],["venti","벤티","../../site/assets/genshin/portraits/venti.webp",false],["beidou","북두","../../site/assets/genshin/portraits/beidou.webp",true],["sucrose","설탕","../../site/assets/genshin/portraits/sucrose.webp",true],["amber","엠버","../../site/assets/genshin/portraits/amber.webp",true],["traveler-anemo","여행자(바람)","../../site/assets/genshin/portraits/traveler.webp",false],["traveler-geo","여행자(바위)","../../site/assets/genshin/portraits/traveler.webp",false],["ningguang","응광","../../site/assets/genshin/portraits/ningguang.webp",true],["chongyun","중운","../../site/assets/genshin/portraits/chongyun.webp",true],["jean","진","../../site/assets/genshin/portraits/jean.webp",false],["qiqi","치치","../../site/assets/genshin/portraits/qiqi.webp",false],["kaeya","케이아","../../site/assets/genshin/portraits/kaeya.webp",true],["fischl","피슬","../../site/assets/genshin/portraits/fischl.webp",true],["xingqiu","행추","../../site/assets/genshin/portraits/xingqiu.webp",true],["xiangling","향릉","../../site/assets/genshin/portraits/xiangling.webp",true]]</script>
+        <script type="application/json" data-recruits>[["danica","다니카","../../site/assets/genshin/portraits/danica.png",false,false],["anastasya","아나스타샤","../../site/assets/genshin/portraits/anastasya.png",false,false],["mitya","미탸","../../site/assets/genshin/portraits/mitya.webp",false,false],["valeriy","발레리","../../site/assets/genshin/portraits/valeriy.webp",true,false],["vesna","베스나","../../site/assets/genshin/portraits/vesna.webp",false,false],["vodyanitsa","보댜니차","../../site/assets/genshin/portraits/vodyanitsa.webp",false,false],["alyosha","알료샤","../../site/assets/genshin/portraits/alyosha.webp",true,false],["traveler-cryo","여행자(얼음)","../../site/assets/genshin/portraits/traveler.webp",false,true],["odette","오데트","../../site/assets/genshin/portraits/odette.webp",false,false],["sandrone","산드로네","../../site/assets/genshin/portraits/sandrone.webp",false,false],["lohen","로엔","../../site/assets/genshin/portraits/lohen.webp",false,false],["nicole","니콜","../../site/assets/genshin/portraits/nicole.webp",false,false],["prune","프루네","../../site/assets/genshin/portraits/prune.webp",true,false],["linnea","린네아","../../site/assets/genshin/portraits/linnea.webp",false,false],["varka","바르카","../../site/assets/genshin/portraits/varka.webp",false,false],["illuga","일루가","../../site/assets/genshin/portraits/illuga.webp",true,false],["zibai","자백","../../site/assets/genshin/portraits/zibai.webp",false,false],["columbina","콜롬비나","../../site/assets/genshin/portraits/columbina.webp",false,false],["durin","두린","../../site/assets/genshin/portraits/durin.webp",false,false],["jahoda","야호다","../../site/assets/genshin/portraits/jahoda.webp",true,false],["nefer","네페르","../../site/assets/genshin/portraits/nefer.webp",false,false],["flins","플린스","../../site/assets/genshin/portraits/flins.webp",false,false],["lauma","라우마","../../site/assets/genshin/portraits/lauma.webp",false,false],["aino","아이노","../../site/assets/genshin/portraits/aino.webp",true,false],["ineffa","이네파","../../site/assets/genshin/portraits/ineffa.webp",false,false],["dahlia","달리아","../../site/assets/genshin/portraits/dahlia.webp",true,false],["skirk","스커크","../../site/assets/genshin/portraits/skirk.webp",false,false],["escoffier","에스코피에","../../site/assets/genshin/portraits/escoffier.webp",false,false],["ifa","이파","../../site/assets/genshin/portraits/ifa.webp",true,false],["varesa","바레사","../../site/assets/genshin/portraits/varesa.webp",false,false],["iansan","얀사","../../site/assets/genshin/portraits/iansan.webp",true,false],["yumemizuki-mizuki","유메미즈키 미즈키","../../site/assets/genshin/portraits/yumemizuki-mizuki.webp",false,false],["lan-yan","남연","../../site/assets/genshin/portraits/lan-yan.webp",true,false],["mavuika","마비카","../../site/assets/genshin/portraits/mavuika.webp",false,false],["citlali","시틀라리","../../site/assets/genshin/portraits/citlali.webp",false,false],["traveler-pyro","여행자(불)","../../site/assets/genshin/portraits/traveler.webp",false,true],["ororon","올로룬","../../site/assets/genshin/portraits/ororon.webp",true,false],["chasca","차스카","../../site/assets/genshin/portraits/chasca.webp",false,false],["xilonen","실로닌","../../site/assets/genshin/portraits/xilonen.webp",false,false],["kinich","키니치","../../site/assets/genshin/portraits/kinich.webp",false,false],["mualani","말라니","../../site/assets/genshin/portraits/mualani.webp",false,false],["kachina","카치나","../../site/assets/genshin/portraits/kachina.webp",true,false],["emilie","에밀리","../../site/assets/genshin/portraits/emilie.webp",false,false],["sigewinne","시그윈","../../site/assets/genshin/portraits/sigewinne.webp",false,false],["sethos","세토스","../../site/assets/genshin/portraits/sethos.webp",true,false],["clorinde","클로린드","../../site/assets/genshin/portraits/clorinde.webp",false,false],["arlecchino","아를레키노","../../site/assets/genshin/portraits/arlecchino.webp",false,false],["chiori","치오리","../../site/assets/genshin/portraits/chiori.webp",false,false],["gaming","가명","../../site/assets/genshin/portraits/gaming.webp",true,false],["xianyun","한운","../../site/assets/genshin/portraits/xianyun.webp",false,false],["chevreuse","슈브르즈","../../site/assets/genshin/portraits/chevreuse.webp",true,false],["navia","나비아","../../site/assets/genshin/portraits/navia.webp",false,false],["charlotte","샤를로트","../../site/assets/genshin/portraits/charlotte.webp",true,false],["furina","푸리나","../../site/assets/genshin/portraits/furina.webp",false,false],["wriothesley","라이오슬리","../../site/assets/genshin/portraits/wriothesley.webp",false,false],["neuvillette","느비예트","../../site/assets/genshin/portraits/neuvillette.webp",false,false],["freminet","프레미네","../../site/assets/genshin/portraits/freminet.webp",true,false],["lynette","리넷","../../site/assets/genshin/portraits/lynette.webp",true,false],["lyney","리니","../../site/assets/genshin/portraits/lyney.webp",false,false],["traveler-hydro","여행자(물)","../../site/assets/genshin/portraits/traveler.webp",false,true],["kirara","키라라","../../site/assets/genshin/portraits/kirara.webp",true,false],["baizhu","백출","../../site/assets/genshin/portraits/baizhu.webp",false,false],["kaveh","카베","../../site/assets/genshin/portraits/kaveh.webp",true,false],["mika","미카","../../site/assets/genshin/portraits/mika.webp",true,false],["dehya","데히야","../../site/assets/genshin/portraits/dehya.webp",false,false],["alhaitham","알하이탐","../../site/assets/genshin/portraits/alhaitham.webp",false,false],["yaoyao","요요","../../site/assets/genshin/portraits/yaoyao.webp",true,false],["wanderer","방랑자","../../site/assets/genshin/portraits/wanderer.webp",false,false],["faruzan","파루잔","../../site/assets/genshin/portraits/faruzan.webp",true,false],["layla","레일라","../../site/assets/genshin/portraits/layla.webp",true,false],["nahida","나히다","../../site/assets/genshin/portraits/nahida.webp",false,false],["nilou","닐루","../../site/assets/genshin/portraits/nilou.webp",false,false],["cyno","사이노","../../site/assets/genshin/portraits/cyno.webp",false,false],["candace","캔디스","../../site/assets/genshin/portraits/candace.webp",true,false],["dori","도리","../../site/assets/genshin/portraits/dori.webp",true,false],["traveler-dendro","여행자(풀)","../../site/assets/genshin/portraits/traveler.webp",false,true],["collei","콜레이","../../site/assets/genshin/portraits/collei.webp",true,false],["tighnari","타이나리","../../site/assets/genshin/portraits/tighnari.webp",false,false],["shikanoin-heizou","시카노인 헤이조","../../site/assets/genshin/portraits/shikanoin-heizou.webp",true,false],["kuki-shinobu","쿠키 시노부","../../site/assets/genshin/portraits/kuki-shinobu.webp",true,false],["yelan","야란","../../site/assets/genshin/portraits/yelan.webp",false,false],["kamisato-ayato","카미사토 아야토","../../site/assets/genshin/portraits/kamisato-ayato.webp",false,false],["yae-miko","야에 미코","../../site/assets/genshin/portraits/yae-miko.webp",false,false],["shenhe","신학","../../site/assets/genshin/portraits/shenhe.webp",false,false],["yun-jin","운근","../../site/assets/genshin/portraits/yun-jin.webp",true,false],["gorou","고로","../../site/assets/genshin/portraits/gorou.webp",true,false],["arataki-itto","아라타키 이토","../../site/assets/genshin/portraits/arataki-itto.webp",false,false],["thoma","토마","../../site/assets/genshin/portraits/thoma.webp",true,false],["sangonomiya-kokomi","산고노미야 코코미","../../site/assets/genshin/portraits/sangonomiya-kokomi.webp",false,false],["raiden-shogun","라이덴 쇼군","../../site/assets/genshin/portraits/raiden-shogun.webp",false,false],["aloy","에일로이","../../site/assets/genshin/portraits/aloy.webp",false,false],["kujou-sara","쿠죠 사라","../../site/assets/genshin/portraits/kujou-sara.webp",true,false],["sayu","사유","../../site/assets/genshin/portraits/sayu.webp",true,false],["yoimiya","요이미야","../../site/assets/genshin/portraits/yoimiya.webp",false,false],["traveler-electro","여행자(번개)","../../site/assets/genshin/portraits/traveler.webp",false,true],["kamisato-ayaka","카미사토 아야카","../../site/assets/genshin/portraits/kamisato-ayaka.webp",false,false],["kaedehara-kazuha","카에데하라 카즈하","../../site/assets/genshin/portraits/kaedehara-kazuha.webp",false,false],["eula","유라","../../site/assets/genshin/portraits/eula.webp",false,false],["yanfei","연비","../../site/assets/genshin/portraits/yanfei.webp",true,false],["rosaria","로자리아","../../site/assets/genshin/portraits/rosaria.webp",true,false],["hu-tao","호두","../../site/assets/genshin/portraits/hu-tao.webp",false,false],["xiao","소","../../site/assets/genshin/portraits/xiao.webp",false,false],["ganyu","감우","../../site/assets/genshin/portraits/ganyu.webp",false,false],["albedo","알베도","../../site/assets/genshin/portraits/albedo.webp",false,false],["xinyan","신염","../../site/assets/genshin/portraits/xinyan.webp",true,false],["zhongli","종려","../../site/assets/genshin/portraits/zhongli.webp",false,false],["diona","디오나","../../site/assets/genshin/portraits/diona.webp",true,false],["tartaglia","타르탈리아","../../site/assets/genshin/portraits/tartaglia.webp",false,false],["klee","클레","../../site/assets/genshin/portraits/klee.webp",false,false],["keqing","각청","../../site/assets/genshin/portraits/keqing.webp",false,false],["noelle","노엘","../../site/assets/genshin/portraits/noelle.webp",true,false],["diluc","다이루크","../../site/assets/genshin/portraits/diluc.webp",false,false],["razor","레이저","../../site/assets/genshin/portraits/razor.webp",true,false],["lisa","리사","../../site/assets/genshin/portraits/lisa.webp",true,false],["mona","모나","../../site/assets/genshin/portraits/mona.webp",false,false],["barbara","바바라","../../site/assets/genshin/portraits/barbara.webp",true,false],["bennett","베넷","../../site/assets/genshin/portraits/bennett.webp",true,false],["venti","벤티","../../site/assets/genshin/portraits/venti.webp",false,false],["beidou","북두","../../site/assets/genshin/portraits/beidou.webp",true,false],["sucrose","설탕","../../site/assets/genshin/portraits/sucrose.webp",true,false],["amber","엠버","../../site/assets/genshin/portraits/amber.webp",true,false],["traveler-anemo","여행자(바람)","../../site/assets/genshin/portraits/traveler.webp",false,true],["traveler-geo","여행자(바위)","../../site/assets/genshin/portraits/traveler.webp",false,true],["ningguang","응광","../../site/assets/genshin/portraits/ningguang.webp",true,false],["chongyun","중운","../../site/assets/genshin/portraits/chongyun.webp",true,false],["jean","진","../../site/assets/genshin/portraits/jean.webp",false,false],["qiqi","치치","../../site/assets/genshin/portraits/qiqi.webp",false,false],["kaeya","케이아","../../site/assets/genshin/portraits/kaeya.webp",true,false],["fischl","피슬","../../site/assets/genshin/portraits/fischl.webp",true,false],["xingqiu","행추","../../site/assets/genshin/portraits/xingqiu.webp",true,false],["xiangling","향릉","../../site/assets/genshin/portraits/xiangling.webp",true,false]]</script>
         <div class="draw-recruit" data-recruit hidden>
           <img width="44" height="44" alt="">
           <div><small>가상 영입</small><strong data-recruit-name></strong></div>
           <a class="text-link" data-recruit-return>비교로 돌아가기</a>
           <button type="button" data-recruit-apply>명함으로 계산</button>
+          <button type="button" data-recruit-save hidden>목표 저장</button>
+          <button type="button" data-recruit-cancel hidden>미리보기 끝내기</button>
           <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
         </div>
         <div class="draw-controls">
@@ -917,13 +943,23 @@
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 원석</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           <small data-draw-funds hidden></small>
+          <small data-ticket-balance hidden></small>
           <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
-    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <label class="draw-deadline">픽업 종료 기준
+      <select data-pickup-cutoff>
+        <option value="">진행 중인 보상</option>
+        <option value="genshin-72-p2-zibai" data-until="1797318000000">12/15 15:59 · 자백 픽업 · 사직 의례</option><option value="genshin-72-p2-linnea" data-until="1797318000000">12/15 15:59 · 린네아 픽업 · 야호 박물지</option><option value="genshin-72-p2-weapons" data-until="1797318000000">12/15 15:59 · 신의 주조 · 신월의 달빛 / 서리 맺힌 금빛 가지</option><option value="genshin-72-p2-chronicled" data-until="1797318000000">12/15 15:59 · 묶음 기원 · 불꽃에 새긴 이름</option><option value="genshin-72-polyphonic-harmony-ode" data-until="1797318000000">12/15 15:59 · 별세계 보물 · 환상의 하모니 축원</option><option value="genshin-72-frosty-court-ode" data-until="1797318000000">12/15 15:59 · 별세계 보물 · 눈꽃 정원 축원</option><option value="genshin-73-p1-anastasya" data-until="1799143200000">1/5 18:59 · 아나스타샤 픽업 · 극야의 첫 여명</option><option value="genshin-73-p1-danica" data-until="1799143200000">1/5 18:59 · 다니카 픽업 · 별을 섬기는 자</option><option value="genshin-73-p1-weapons" data-until="1799143200000">1/5 18:59 · 신의 주조 · 은빛 백야 / 봄의 파도</option>
+        <option value="custom">직접 입력 (한국 시간)</option>
+      </select>
+      <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
+    </label>
+    <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+
     <output class="reward-projection" data-reward-projection></output>
-    <div class="reward-list"><div data-reward-event="genshin-72-stygian-onslaught" data-start="1794362400000" data-end="1797278400000" data-type="crystals" hidden>
+    <div class="reward-list"><div data-reward-event="genshin-72-stygian-onslaught" data-start="1794362400000" data-end="1797278400000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="지맥 제압전 · 7.2 원석 반영">
           <span>지맥 제압전 · 7.2<small>~12/15 04:59</small></span>
         </label>
@@ -933,7 +969,7 @@
             aria-label="지맥 제압전 · 7.2 남은 원석" disabled>
         </div>
         <small hidden>0~450 사이 정수</small>
-      </div><div data-reward-event="genshin-72-p2-test-run" data-start="1795514400000" data-end="1797318000000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-72-p2-test-run" data-start="1795514400000" data-end="1797318000000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="7.2 제2회 솜씨 시험 원석 반영">
           <span>7.2 제2회 솜씨 시험<small>~12/15 15:59</small></span>
         </label>
@@ -943,7 +979,7 @@
             aria-label="7.2 제2회 솜씨 시험 남은 원석" disabled>
         </div>
         <small hidden>0~40 사이 정수</small>
-      </div><div data-reward-event="genshin-72-archon-rewards" data-start="1793761200000" data-end="1797318000000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-72-archon-rewards" data-start="1793761200000" data-end="1797318000000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="종말의 서막 · 마신 임무 기간 한정 보상 원석 반영">
           <span>종말의 서막 · 마신 임무 기간 한정 보상<small>~12/15 15:59</small></span>
         </label>
@@ -953,7 +989,7 @@
             aria-label="종말의 서막 · 마신 임무 기간 한정 보상 남은 원석" disabled>
         </div>
         <small hidden>0~560 사이 정수</small>
-      </div><div data-reward-event="genshin-72-repertoire" data-start="1793761200000" data-end="1797318000000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-72-repertoire" data-start="1793761200000" data-end="1797318000000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="만남·여정의 쉼표 · 연주 임무 보상 원석 반영">
           <span>만남·여정의 쉼표 · 연주 임무 보상<small>~12/15 15:59</small></span>
         </label>
@@ -963,7 +999,7 @@
             aria-label="만남·여정의 쉼표 · 연주 임무 보상 남은 원석" disabled>
         </div>
         <small hidden>0~60 사이 정수</small>
-      </div><div data-reward-event="genshin-72-polyphonic-harmony-trial" data-start="1793761200000" data-end="1797318000000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-72-polyphonic-harmony-trial" data-start="1793761200000" data-end="1797318000000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="별바다 세계 · 환상의 하모니 코스튬 체험 원석 반영">
           <span>별바다 세계 · 환상의 하모니 코스튬 체험<small>~12/15 15:59</small></span>
         </label>
@@ -973,7 +1009,7 @@
             aria-label="별바다 세계 · 환상의 하모니 코스튬 체험 남은 원석" disabled>
         </div>
         <small hidden>0~60 사이 정수</small>
-      </div><div data-reward-event="genshin-abyss-2026-11" data-start="1794772800000" data-end="1797364800000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-abyss-2026-11" data-start="1794772800000" data-end="1797364800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="나선 비경 · 11월 원석 반영">
           <span>나선 비경 · 11월<small>~12/16 04:59</small></span>
         </label>
@@ -983,7 +1019,7 @@
             aria-label="나선 비경 · 11월 남은 원석" disabled>
         </div>
         <small hidden>0~800 사이 정수</small>
-      </div><div data-reward-event="genshin-73-bugfix-compensation" data-start="1797346800000" data-end="1797631200000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-73-bugfix-compensation" data-start="1797346800000" data-end="1797631200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="7.3 문제 수정 보상 우편 원석 반영">
           <span>7.3 문제 수정 보상 우편<small>~12/19 06:59</small></span>
         </label>
@@ -993,7 +1029,7 @@
             aria-label="7.3 문제 수정 보상 우편 남은 원석" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="genshin-73-study-in-divergence" data-start="1797559200000" data-end="1798401600000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-73-study-in-divergence" data-start="1797559200000" data-end="1798401600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="이미지 비교 식별 연구 원석 반영">
           <span>이미지 비교 식별 연구<small>~12/28 04:59</small></span>
         </label>
@@ -1003,7 +1039,7 @@
             aria-label="이미지 비교 식별 연구 남은 원석" disabled>
         </div>
         <small hidden>0~420 사이 정수</small>
-      </div><div data-reward-event="genshin-72-imaginarium-dec" data-start="1796068800000" data-end="1798747200000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-72-imaginarium-dec" data-start="1796068800000" data-end="1798747200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="현실 속 환상극 · 12월 시즌 원석 반영">
           <span>현실 속 환상극 · 12월 시즌<small>~1/1 04:59</small></span>
         </label>
@@ -1013,7 +1049,7 @@
             aria-label="현실 속 환상극 · 12월 시즌 남은 원석" disabled>
         </div>
         <small hidden>0~1000 사이 정수</small>
-      </div><div data-reward-event="genshin-abyss-2026-12" data-start="1797364800000" data-end="1800043200000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-abyss-2026-12" data-start="1797364800000" data-end="1800043200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="나선 비경 · 12월 원석 반영">
           <span>나선 비경 · 12월<small>~1/16 04:59</small></span>
         </label>
@@ -1023,7 +1059,7 @@
             aria-label="나선 비경 · 12월 남은 원석" disabled>
         </div>
         <small hidden>0~800 사이 정수</small>
-      </div><div data-reward-event="genshin-72-kristall-exploration" data-start="1793761200000" data-end="1800946800000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-72-kristall-exploration" data-start="1793761200000" data-end="1800946800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="수정이 우거진 땅 · 탐사 임무 보상 원석 반영">
           <span>수정이 우거진 땅 · 탐사 임무 보상<small>~1/26 15:59</small></span>
         </label>
@@ -1033,7 +1069,7 @@
             aria-label="수정이 우거진 땅 · 탐사 임무 보상 남은 원석" disabled>
         </div>
         <small hidden>0~400 사이 정수</small>
-      </div><div data-reward-event="genshin-abyss-2027-01" data-start="1800043200000" data-end="1802721600000" data-type="crystals" hidden>
+      </div><div data-reward-event="genshin-abyss-2027-01" data-start="1800043200000" data-end="1802721600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="나선 비경 · 1월 원석 반영">
           <span>나선 비경 · 1월<small>~2/16 04:59</small></span>
         </label>
@@ -1209,12 +1245,14 @@
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="nte" data-rules="{&quot;currency&quot;:&quot;환석&quot;,&quot;paid&quot;:&quot;이상 수정&quot;,&quot;icon&quot;:&quot;site/assets/calendar/nte-annulith.webp&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;진실의 주사위&quot;,&quot;weapon&quot;:&quot;아크&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:8,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;arc&quot;,&quot;weaponTicket&quot;:&quot;삼중 열쇠&quot;,&quot;lowRank&quot;:&quot;A급&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/nte-solid-dice.webp&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;탈차원 기물&quot;,&quot;unit&quot;:24,&quot;low&quot;:[0,6,12],&quot;high&quot;:[0,40,80],&quot;lowerWeapon&quot;:4,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[],&quot;extra&quot;:[]},&quot;lowNote&quot;:&quot;해당 한정 보드의 A급 3명만 입력&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;방향치 기물&quot;,&quot;unit&quot;:70,&quot;character&quot;:5,&quot;weapon&quot;:20,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;nte&quot;,&quot;lowAll&quot;:6,&quot;lowSize&quot;:3}">
       <form data-draw-planner autocomplete="off" novalidate>
-        <script type="application/json" data-recruits>[["exe","Exe","../../site/assets/nte/characters/exe.webp",false],["elyms","엘림","../../site/assets/nte/characters/elyms.webp",false],["akane-rin","아카네 린","../../site/assets/nte/characters/akane-rin.webp",false],["raven","레이븐","../../site/assets/nte/characters/raven.webp",false],["linko","링코","../../site/assets/nte/characters/linko.webp",false],["zankou","잔홍","../../site/assets/nte/characters/zankou.webp",false],["iroi","일로이","../../site/assets/nte/characters/iroi.webp",false],["shinku","신쿠","../../site/assets/nte/characters/shinku.webp",false],["chaos","카오스","../../site/assets/nte/characters/chaos.webp",false],["lacrimosa","라크리모사","../../site/assets/nte/characters/lacrimosa.webp",false],["hotori","호토리","../../site/assets/nte/characters/hotori.webp",false],["jiuyuan","구원","../../site/assets/nte/characters/jiuyuan.webp",false],["nanally","나나리","../../site/assets/nte/characters/nanally.webp",false],["daffodill","다포딜","../../site/assets/nte/characters/daffodill.webp",false],["mint","민트","../../site/assets/nte/characters/mint.webp",true],["baicang","백장","../../site/assets/nte/characters/baicang.webp",false],["sakiri","사키리","../../site/assets/nte/characters/sakiri.webp",false],["skia","스키아","../../site/assets/nte/characters/skia.webp",true],["adler","아들러","../../site/assets/nte/characters/adler.webp",true],["edgar","에드가","../../site/assets/nte/characters/edgar.webp",true],["aurelia","우미츠키","../../site/assets/nte/characters/aurelia.webp",true],["zero","제로","../../site/assets/nte/characters/zero.webp",false],["chiz","치즈","../../site/assets/nte/characters/chiz.webp",false],["fadia","파디아","../../site/assets/nte/characters/fadia.webp",false],["haniel","하니엘","../../site/assets/nte/characters/haniel.webp",true],["hathor","하토르","../../site/assets/nte/characters/hathor.webp",false]]</script>
+        <script type="application/json" data-recruits>[["exe","Exe","../../site/assets/nte/characters/exe.webp",false,false],["elyms","엘림","../../site/assets/nte/characters/elyms.webp",false,false],["akane-rin","아카네 린","../../site/assets/nte/characters/akane-rin.webp",false,false],["raven","레이븐","../../site/assets/nte/characters/raven.webp",false,false],["linko","링코","../../site/assets/nte/characters/linko.webp",false,false],["zankou","잔홍","../../site/assets/nte/characters/zankou.webp",false,false],["iroi","일로이","../../site/assets/nte/characters/iroi.webp",false,false],["shinku","신쿠","../../site/assets/nte/characters/shinku.webp",false,false],["chaos","카오스","../../site/assets/nte/characters/chaos.webp",false,false],["lacrimosa","라크리모사","../../site/assets/nte/characters/lacrimosa.webp",false,false],["hotori","호토리","../../site/assets/nte/characters/hotori.webp",false,false],["jiuyuan","구원","../../site/assets/nte/characters/jiuyuan.webp",false,false],["nanally","나나리","../../site/assets/nte/characters/nanally.webp",false,false],["daffodill","다포딜","../../site/assets/nte/characters/daffodill.webp",false,false],["mint","민트","../../site/assets/nte/characters/mint.webp",true,false],["baicang","백장","../../site/assets/nte/characters/baicang.webp",false,false],["sakiri","사키리","../../site/assets/nte/characters/sakiri.webp",false,false],["skia","스키아","../../site/assets/nte/characters/skia.webp",true,false],["adler","아들러","../../site/assets/nte/characters/adler.webp",true,false],["edgar","에드가","../../site/assets/nte/characters/edgar.webp",true,false],["aurelia","우미츠키","../../site/assets/nte/characters/aurelia.webp",true,false],["zero","제로","../../site/assets/nte/characters/zero.webp",false,false],["chiz","치즈","../../site/assets/nte/characters/chiz.webp",false,false],["fadia","파디아","../../site/assets/nte/characters/fadia.webp",false,false],["haniel","하니엘","../../site/assets/nte/characters/haniel.webp",true,false],["hathor","하토르","../../site/assets/nte/characters/hathor.webp",false,false]]</script>
         <div class="draw-recruit" data-recruit hidden>
           <img width="44" height="44" alt="">
           <div><small>가상 영입</small><strong data-recruit-name></strong></div>
           <a class="text-link" data-recruit-return>비교로 돌아가기</a>
           <button type="button" data-recruit-apply>명함으로 계산</button>
+          <button type="button" data-recruit-save hidden>목표 저장</button>
+          <button type="button" data-recruit-cancel hidden>미리보기 끝내기</button>
           <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
         </div>
         <div class="draw-controls">
@@ -1226,13 +1264,23 @@
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 환석</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           <small data-draw-funds hidden></small>
+          <small data-ticket-balance hidden></small>
           <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
-    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <label class="draw-deadline">픽업 종료 기준
+      <select data-pickup-cutoff>
+        <option value="">진행 중인 보상</option>
+        <option value="nte-15-elyms" data-until="1796162400000">12/2 06:59 · 「디지털 드림」 한정 보드 · 엘림</option><option value="nte-15-echo-arc" data-until="1796162400000">12/2 06:59 · 「에코 특간」 아크 연구 · 연결음이 흐르는 동안</option><option value="nte-15-shinku" data-until="1796162400000">12/2 06:59 · 「동틀 녘」 한정 보드 · 신쿠 복각</option><option value="nte-15-resolve-arc" data-until="1796162400000">12/2 06:59 · 「결의 특간」 아크 연구 · 홍염의 신기루 복각</option><option value="nte-15-exe" data-until="1797976800000">12/23 06:59 · 「오프라인 알고리즘」 한정 보드 · Exe</option><option value="nte-15-chaos" data-until="1797976800000">12/23 06:59 · 「돌아올 수 없는 길」 한정 보드 · 카오스 복각</option><option value="nte-15-cipher-arc" data-until="1797976800000">12/23 06:59 · 「암호키 특간」 아크 연구 · 점선 너머</option><option value="nte-15-hunter-arc" data-until="1797976800000">12/23 06:59 · 「사냥꾼 특간」 아크 연구 · 만인의 갈망 복각</option><option value="nte-15-road-boxes" data-until="1797976800000">12/23 06:59 · 「가는 길마다 탄탄대로」 블라인드 박스</option><option value="nte-16-nitsa" data-until="1799791200000">1/13 06:59 · 「다양체 이론」 한정 보드 · 니샤</option><option value="nte-16-iroi" data-until="1799791200000">1/13 06:59 · 「생명선」 한정 보드 · 일로이 복각</option><option value="nte-16-endgame-arc" data-until="1799791200000">1/13 06:59 · 「종반 특간」 아크 연구 · E8=Q#</option><option value="nte-16-dreamgate-arc" data-until="1799791200000">1/13 06:59 · 「꿈의 문 특간」 아크 연구 · 금기의 문 복각</option><option value="nte-16-ellie" data-until="1801605600000">2/3 06:59 · 「인형에 관한 역설」 한정 보드 · 앨리</option><option value="nte-16-zankou" data-until="1801605600000">2/3 06:59 · 「현혹의 그림자」 한정 보드 · 잔홍 복각</option><option value="nte-16-bouquet-arc" data-until="1801605600000">2/3 06:59 · 「꽃잎 특간」 아크 연구 · 꽃피움 극장</option><option value="nte-16-spellbound-arc" data-until="1801605600000">2/3 06:59 · 「미혹 특간」 아크 연구 · 심장을 좀먹는 칼 복각</option>
+        <option value="custom">직접 입력 (한국 시간)</option>
+      </select>
+      <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
+    </label>
+    <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+
     <output class="reward-projection" data-reward-projection></output>
-    <div class="reward-list"><div data-reward-event="nte-15-circle-gifts" data-start="1794322800000" data-end="1797976800000" data-type="charTickets" hidden>
+    <div class="reward-list"><div data-reward-event="nte-15-circle-gifts" data-start="1794322800000" data-end="1797976800000" data-type="charTickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="「시즌 선물」 출석 이벤트 진실의 주사위 반영">
           <span>「시즌 선물」 출석 이벤트<small>~12/23 06:59</small></span>
         </label>
@@ -1242,7 +1290,7 @@
             aria-label="「시즌 선물」 출석 이벤트 남은 진실의 주사위" disabled>
         </div>
         <small hidden>0~10 사이 정수</small>
-      </div><div data-reward-event="nte-15-city-logistics" data-start="1794322800000" data-end="1797976800000" data-type="crystals" hidden>
+      </div><div data-reward-event="nte-15-city-logistics" data-start="1794322800000" data-end="1797976800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="「시티 익스프레스」 환석 반영">
           <span>「시티 익스프레스」<small>~12/23 06:59</small></span>
         </label>
@@ -1252,7 +1300,7 @@
             aria-label="「시티 익스프레스」 남은 환석" disabled>
         </div>
         <small hidden>0~640 사이 정수</small>
-      </div><div data-reward-event="nte-15-hunters-crucible" data-start="1794322800000" data-end="1797976800000" data-type="crystals" hidden>
+      </div><div data-reward-event="nte-15-hunters-crucible" data-start="1794322800000" data-end="1797976800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="「시련의 연회·공략」 환석 반영">
           <span>「시련의 연회·공략」<small>~12/23 06:59</small></span>
         </label>
@@ -1262,7 +1310,7 @@
             aria-label="「시련의 연회·공략」 남은 환석" disabled>
         </div>
         <small hidden>0~240 사이 정수</small>
-      </div><div data-reward-event="nte-15-full-tank" data-start="1795053600000" data-end="1797976800000" data-type="crystals" hidden>
+      </div><div data-reward-event="nte-15-full-tank" data-start="1795053600000" data-end="1797976800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="「탄탄대로」 환석 반영">
           <span>「탄탄대로」<small>~12/23 06:59</small></span>
         </label>
@@ -1272,7 +1320,7 @@
             aria-label="「탄탄대로」 남은 환석" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="nte-15-fishing" data-start="1795381200000" data-end="1797976800000" data-type="crystals" hidden>
+      </div><div data-reward-event="nte-15-fishing" data-start="1795381200000" data-end="1797976800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="「어획 대작전」 환석 반영">
           <span>「어획 대작전」<small>~12/23 06:59</small></span>
         </label>
@@ -1282,7 +1330,7 @@
             aria-label="「어획 대작전」 남은 환석" disabled>
         </div>
         <small hidden>0~200 사이 정수</small>
-      </div><div data-reward-event="nte-15-fortunes-bounty" data-start="1794322800000" data-end="1797976800000" data-type="charTickets" hidden>
+      </div><div data-reward-event="nte-15-fortunes-bounty" data-start="1794322800000" data-end="1797976800000" data-type="charTickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="「행운의 마켓」 진실의 주사위 반영">
           <span>「행운의 마켓」<small>~12/23 06:59</small></span>
         </label>
@@ -1425,12 +1473,14 @@
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="wuwa" data-rules="{&quot;currency&quot;:&quot;별의 소리&quot;,&quot;paid&quot;:&quot;달빛&quot;,&quot;icon&quot;:&quot;site/assets/calendar/wuwa-astrite.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;금빛 파도의 무늬&quot;,&quot;weapon&quot;:&quot;무기&quot;,&quot;charLimit&quot;:80,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;weaponTicket&quot;:&quot;울린 조수의 무늬&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;ticketIcon&quot;:&quot;site/assets/calendar/audit-gw/wuwa-radiant-tide.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;여파의 산호&quot;,&quot;unit&quot;:8,&quot;low&quot;:[3,3,8],&quot;high&quot;:[15,15,40],&quot;lowerWeapon&quot;:3,&quot;higherWeapon&quot;:15,&quot;pool&quot;:[&quot;calcharo&quot;,&quot;encore&quot;,&quot;verina&quot;,&quot;lingyang&quot;,&quot;jianxin&quot;],&quot;extra&quot;:[],&quot;offBonus&quot;:30},&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;잔진의 산호&quot;,&quot;unit&quot;:70,&quot;character&quot;:7,&quot;weapon&quot;:7,&quot;period&quot;:&quot;이번 버전&quot;},&quot;id&quot;:&quot;wuwa&quot;,&quot;lowAll&quot;:12,&quot;lowSize&quot;:12}">
       <form data-draw-planner autocomplete="off" novalidate>
-        <script type="application/json" data-recruits>[["lily","릴리","../../site/assets/wuwa/characters/lily.webp",false],["suoming","쇄명","../../site/assets/wuwa/characters/suoming.webp",false],["hsin","여우의 별자리","../../site/assets/wuwa/characters/hsin.webp",false],["jingran","경연","../../site/assets/wuwa/characters/jingran.webp",false],["qingxiao","청초","../../site/assets/wuwa/characters/qingxiao.webp",false],["suisui","수수","../../site/assets/wuwa/characters/suisui.webp",false],["rover-electro","방랑자 · 전도","../../site/assets/wuwa/characters/rover.webp",false],["yangyang-xuanling","양양 · 현령","../../site/assets/wuwa/characters/yangyang-xuanling.webp",false],["lucilla","루실라","../../site/assets/wuwa/characters/lucilla.webp",false],["rebecca","레베카","../../site/assets/wuwa/characters/rebecca.webp",false],["lucy","루시","../../site/assets/wuwa/characters/lucy.webp",false],["denia","데니아","../../site/assets/wuwa/characters/denia.webp",false],["hiyuki","히유키","../../site/assets/wuwa/characters/hiyuki.webp",false],["sigrika","시그리카","../../site/assets/wuwa/characters/sigrika.webp",false],["luuk-herssen","루크 · 헤르센","../../site/assets/wuwa/characters/luuk-herssen.webp",false],["aemeath","에이메스","../../site/assets/wuwa/characters/aemeath.webp",false],["mornye","모니에","../../site/assets/wuwa/characters/mornye.webp",false],["lynae","린네","../../site/assets/wuwa/characters/lynae.webp",false],["buling","복링","../../site/assets/wuwa/characters/buling.webp",true],["chisa","치사","../../site/assets/wuwa/characters/chisa.webp",false],["qiuyuan","구원","../../site/assets/wuwa/characters/qiuyuan.webp",false],["galbrena","갈브레나","../../site/assets/wuwa/characters/galbrena.webp",false],["iuno","유노","../../site/assets/wuwa/characters/iuno.webp",false],["augusta","아우구스타","../../site/assets/wuwa/characters/augusta.webp",false],["phrolova","플로로","../../site/assets/wuwa/characters/phrolova.webp",false],["lupa","루파","../../site/assets/wuwa/characters/lupa.webp",false],["cartethyia","카르티시아","../../site/assets/wuwa/characters/cartethyia.webp",false],["ciaccona","샤콘","../../site/assets/wuwa/characters/ciaccona.webp",false],["zani","젠니","../../site/assets/wuwa/characters/zani.webp",false],["rover-aero","방랑자 · 기류","../../site/assets/wuwa/characters/rover.webp",false],["cantarella","칸타렐라","../../site/assets/wuwa/characters/cantarella.webp",false],["brant","브렌트","../../site/assets/wuwa/characters/brant.webp",false],["phoebe","페비","../../site/assets/wuwa/characters/phoebe.webp",false],["roccia","로코코","../../site/assets/wuwa/characters/roccia.webp",false],["carlotta","카를로타","../../site/assets/wuwa/characters/carlotta.webp",false],["lumi","루미","../../site/assets/wuwa/characters/lumi.webp",true],["camellya","카멜리아","../../site/assets/wuwa/characters/camellya.webp",false],["youhu","유호","../../site/assets/wuwa/characters/youhu.webp",true],["shorekeeper","파수인","../../site/assets/wuwa/characters/shorekeeper.webp",false],["xiangli-yao","상리요","../../site/assets/wuwa/characters/xiangli-yao.webp",false],["zhezhi","절지","../../site/assets/wuwa/characters/zhezhi.webp",false],["changli","장리","../../site/assets/wuwa/characters/changli.webp",false],["jinhsi","금희","../../site/assets/wuwa/characters/jinhsi.webp",false],["yinlin","음림","../../site/assets/wuwa/characters/yinlin.webp",false],["jianxin","감심","../../site/assets/wuwa/characters/jianxin.webp",false],["jiyan","기염","../../site/assets/wuwa/characters/jiyan.webp",false],["lingyang","능양","../../site/assets/wuwa/characters/lingyang.webp",false],["danjin","단근","../../site/assets/wuwa/characters/danjin.webp",true],["taoqi","도기","../../site/assets/wuwa/characters/taoqi.webp",true],["mortefi","모르테피","../../site/assets/wuwa/characters/mortefi.webp",true],["rover-havoc","방랑자 · 인멸","../../site/assets/wuwa/characters/rover.webp",false],["rover-spectro","방랑자 · 회절","../../site/assets/wuwa/characters/rover.webp",false],["verina","벨리나","../../site/assets/wuwa/characters/verina.webp",false],["sanhua","산화","../../site/assets/wuwa/characters/sanhua.webp",true],["baizhi","설지","../../site/assets/wuwa/characters/baizhi.webp",true],["aalto","알토","../../site/assets/wuwa/characters/aalto.webp",true],["encore","앙코","../../site/assets/wuwa/characters/encore.webp",false],["yangyang","양양","../../site/assets/wuwa/characters/yangyang.webp",true],["yuanwu","연무","../../site/assets/wuwa/characters/yuanwu.webp",true],["chixia","치샤","../../site/assets/wuwa/characters/chixia.webp",true],["calcharo","카카루","../../site/assets/wuwa/characters/calcharo.webp",false]]</script>
+        <script type="application/json" data-recruits>[["lily","릴리","../../site/assets/wuwa/characters/lily.webp",false,false],["suoming","쇄명","../../site/assets/wuwa/characters/suoming.webp",false,false],["hsin","여우의 별자리","../../site/assets/wuwa/characters/hsin.webp",false,false],["jingran","경연","../../site/assets/wuwa/characters/jingran.webp",false,false],["qingxiao","청초","../../site/assets/wuwa/characters/qingxiao.webp",false,false],["suisui","수수","../../site/assets/wuwa/characters/suisui.webp",false,false],["rover-electro","방랑자 · 전도","../../site/assets/wuwa/characters/rover.webp",false,true],["yangyang-xuanling","양양 · 현령","../../site/assets/wuwa/characters/yangyang-xuanling.webp",false,false],["lucilla","루실라","../../site/assets/wuwa/characters/lucilla.webp",false,false],["rebecca","레베카","../../site/assets/wuwa/characters/rebecca.webp",false,false],["lucy","루시","../../site/assets/wuwa/characters/lucy.webp",false,false],["denia","데니아","../../site/assets/wuwa/characters/denia.webp",false,false],["hiyuki","히유키","../../site/assets/wuwa/characters/hiyuki.webp",false,false],["sigrika","시그리카","../../site/assets/wuwa/characters/sigrika.webp",false,false],["luuk-herssen","루크 · 헤르센","../../site/assets/wuwa/characters/luuk-herssen.webp",false,false],["aemeath","에이메스","../../site/assets/wuwa/characters/aemeath.webp",false,false],["mornye","모니에","../../site/assets/wuwa/characters/mornye.webp",false,false],["lynae","린네","../../site/assets/wuwa/characters/lynae.webp",false,false],["buling","복링","../../site/assets/wuwa/characters/buling.webp",true,false],["chisa","치사","../../site/assets/wuwa/characters/chisa.webp",false,false],["qiuyuan","구원","../../site/assets/wuwa/characters/qiuyuan.webp",false,false],["galbrena","갈브레나","../../site/assets/wuwa/characters/galbrena.webp",false,false],["iuno","유노","../../site/assets/wuwa/characters/iuno.webp",false,false],["augusta","아우구스타","../../site/assets/wuwa/characters/augusta.webp",false,false],["phrolova","플로로","../../site/assets/wuwa/characters/phrolova.webp",false,false],["lupa","루파","../../site/assets/wuwa/characters/lupa.webp",false,false],["cartethyia","카르티시아","../../site/assets/wuwa/characters/cartethyia.webp",false,false],["ciaccona","샤콘","../../site/assets/wuwa/characters/ciaccona.webp",false,false],["zani","젠니","../../site/assets/wuwa/characters/zani.webp",false,false],["rover-aero","방랑자 · 기류","../../site/assets/wuwa/characters/rover.webp",false,true],["cantarella","칸타렐라","../../site/assets/wuwa/characters/cantarella.webp",false,false],["brant","브렌트","../../site/assets/wuwa/characters/brant.webp",false,false],["phoebe","페비","../../site/assets/wuwa/characters/phoebe.webp",false,false],["roccia","로코코","../../site/assets/wuwa/characters/roccia.webp",false,false],["carlotta","카를로타","../../site/assets/wuwa/characters/carlotta.webp",false,false],["lumi","루미","../../site/assets/wuwa/characters/lumi.webp",true,false],["camellya","카멜리아","../../site/assets/wuwa/characters/camellya.webp",false,false],["youhu","유호","../../site/assets/wuwa/characters/youhu.webp",true,false],["shorekeeper","파수인","../../site/assets/wuwa/characters/shorekeeper.webp",false,false],["xiangli-yao","상리요","../../site/assets/wuwa/characters/xiangli-yao.webp",false,false],["zhezhi","절지","../../site/assets/wuwa/characters/zhezhi.webp",false,false],["changli","장리","../../site/assets/wuwa/characters/changli.webp",false,false],["jinhsi","금희","../../site/assets/wuwa/characters/jinhsi.webp",false,false],["yinlin","음림","../../site/assets/wuwa/characters/yinlin.webp",false,false],["jianxin","감심","../../site/assets/wuwa/characters/jianxin.webp",false,false],["jiyan","기염","../../site/assets/wuwa/characters/jiyan.webp",false,false],["lingyang","능양","../../site/assets/wuwa/characters/lingyang.webp",false,false],["danjin","단근","../../site/assets/wuwa/characters/danjin.webp",true,false],["taoqi","도기","../../site/assets/wuwa/characters/taoqi.webp",true,false],["mortefi","모르테피","../../site/assets/wuwa/characters/mortefi.webp",true,false],["rover-havoc","방랑자 · 인멸","../../site/assets/wuwa/characters/rover.webp",false,true],["rover-spectro","방랑자 · 회절","../../site/assets/wuwa/characters/rover.webp",false,true],["verina","벨리나","../../site/assets/wuwa/characters/verina.webp",false,false],["sanhua","산화","../../site/assets/wuwa/characters/sanhua.webp",true,false],["baizhi","설지","../../site/assets/wuwa/characters/baizhi.webp",true,false],["aalto","알토","../../site/assets/wuwa/characters/aalto.webp",true,false],["encore","앙코","../../site/assets/wuwa/characters/encore.webp",false,false],["yangyang","양양","../../site/assets/wuwa/characters/yangyang.webp",true,false],["yuanwu","연무","../../site/assets/wuwa/characters/yuanwu.webp",true,false],["chixia","치샤","../../site/assets/wuwa/characters/chixia.webp",true,false],["calcharo","카카루","../../site/assets/wuwa/characters/calcharo.webp",false,false]]</script>
         <div class="draw-recruit" data-recruit hidden>
           <img width="44" height="44" alt="">
           <div><small>가상 영입</small><strong data-recruit-name></strong></div>
           <a class="text-link" data-recruit-return>비교로 돌아가기</a>
           <button type="button" data-recruit-apply>명함으로 계산</button>
+          <button type="button" data-recruit-save hidden>목표 저장</button>
+          <button type="button" data-recruit-cancel hidden>미리보기 끝내기</button>
           <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
         </div>
         <div class="draw-controls">
@@ -1442,13 +1492,23 @@
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 별의 소리</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           <small data-draw-funds hidden></small>
+          <small data-ticket-balance hidden></small>
           <a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
-    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <label class="draw-deadline">픽업 종료 기준
+      <select data-pickup-cutoff>
+        <option value="">진행 중인 보상</option>
+        <option value="wuwa-38-p1-lily" data-until="1796263200000">12/3 10:59 · 릴리 픽업 · 지난날의 꿈터에 만개한 꽃</option><option value="wuwa-38-p1-lullaby" data-until="1796263200000">12/3 10:59 · 럴러바이 무기 픽업</option><option value="wuwa-38-p1-sigrika" data-until="1796263200000">12/3 10:59 · 시그리카 픽업</option><option value="wuwa-38-p1-solsworn-ciphers" data-until="1796263200000">12/3 10:59 · 시그리카 무기 픽업 · 솔스원의 해석</option><option value="wuwa-38-p1-qiuyuan" data-until="1796263200000">12/3 10:59 · 구원 픽업</option><option value="wuwa-38-p1-emerald-sentence" data-until="1796263200000">12/3 10:59 · 구원 무기 픽업 · 푸른 의지</option><option value="wuwa-38-p2-xuanling" data-until="1797825600000">12/21 12:59 · 양양·현령 픽업 · 깃털에 실은 만물의 소리</option><option value="wuwa-38-p2-azure-oath" data-until="1797825600000">12/21 12:59 · 양양·현령 무기 픽업 · 아득히 푸른 하늘</option><option value="wuwa-38-p2-suisui" data-until="1797825600000">12/21 12:59 · 수수 픽업 · 단비에서 전하는 연꽃 바람의 축복</option><option value="wuwa-38-p2-firstlights-herald" data-until="1797825600000">12/21 12:59 · 수수 무기 픽업 · 노을에 깃든 이슬</option><option value="wuwa-38-p2-hiyuki" data-until="1797825600000">12/21 12:59 · 히유키 픽업 · 눈 속에 비친 무수한 미래</option><option value="wuwa-38-p2-frostburn" data-until="1797825600000">12/21 12:59 · 히유키 무기 픽업 · 서린 불꽃</option><option value="wuwa-38-starpath-reverbs-ii" data-until="1797825600000">12/21 12:59 · 여정이 남긴 울림 Ⅱ · 공명자 선택 튜닝</option><option value="wuwa-38-tideforge-reverbs-ii" data-until="1797825600000">12/21 12:59 · 울림에 새겨진 추억 Ⅱ · 무기 선택 튜닝</option><option value="wuwa-40-collab-characters" data-until="1801454400000">2/1 12:59 · 엣지러너 캐릭터 튜닝 복각 · 루시 / 레베카</option><option value="wuwa-40-collab-weapons" data-until="1801454400000">2/1 12:59 · 엣지러너 무기 튜닝 복각 · 스펙트럴 트리거 / 스컬 스래셔</option>
+        <option value="custom">직접 입력 (한국 시간)</option>
+      </select>
+      <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
+    </label>
+    <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+
     <output class="reward-projection" data-reward-projection></output>
-    <div class="reward-list"><div data-reward-event="wuwa-38-lollo-groundwork" data-start="1796263200000" data-end="1797451200000" data-type="crystals" hidden>
+    <div class="reward-list"><div data-reward-event="wuwa-38-lollo-groundwork" data-start="1796263200000" data-end="1797451200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="무무 기획 · 정비 별의 소리 반영">
           <span>무무 기획 · 정비<small>~12/17 04:59</small></span>
         </label>
@@ -1458,7 +1518,7 @@
             aria-label="무무 기획 · 정비 남은 별의 소리" disabled>
         </div>
         <small hidden>0~400 사이 정수</small>
-      </div><div data-reward-event="wuwa-38-dreamfield-odyssey" data-start="1796263200000" data-end="1797796800000" data-type="crystals" hidden>
+      </div><div data-reward-event="wuwa-38-dreamfield-odyssey" data-start="1796263200000" data-end="1797796800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="꿈의 들판, 기이함을 찾아서 별의 소리 반영">
           <span>꿈의 들판, 기이함을 찾아서<small>~12/21 04:59</small></span>
         </label>
@@ -1468,7 +1528,7 @@
             aria-label="꿈의 들판, 기이함을 찾아서 남은 별의 소리" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="wuwa-38-bygone-dreams" data-start="1794452400000" data-end="1797796800000" data-type="charTickets" hidden>
+      </div><div data-reward-event="wuwa-38-bygone-dreams" data-start="1794452400000" data-end="1797796800000" data-type="charTickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="옛 꿈의 선물 · 7일 출석 금빛 파도의 무늬 반영">
           <span>옛 꿈의 선물 · 7일 출석<small>~12/21 04:59</small></span>
         </label>
@@ -1478,7 +1538,7 @@
             aria-label="옛 꿈의 선물 · 7일 출석 남은 금빛 파도의 무늬" disabled>
         </div>
         <small hidden>0~5 사이 정수</small>
-      </div><div data-reward-event="wuwa-38-whither-the-wind" data-start="1796587200000" data-end="1797796800000" data-type="crystals" hidden>
+      </div><div data-reward-event="wuwa-38-whither-the-wind" data-start="1796587200000" data-end="1797796800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="바람이 향하는 곳 · 출석 별의 소리 반영">
           <span>바람이 향하는 곳 · 출석<small>~12/21 04:59</small></span>
         </label>
@@ -1488,7 +1548,7 @@
             aria-label="바람이 향하는 곳 · 출석 남은 별의 소리" disabled>
         </div>
         <small hidden>0~300 사이 정수</small>
-      </div><div data-reward-event="wuwa-whiwa-2026-11-23" data-start="1795377600000" data-end="1797796800000" data-type="crystals" hidden>
+      </div><div data-reward-event="wuwa-whiwa-2026-11-23" data-start="1795377600000" data-end="1797796800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="죽음의 노래와 바닷속 폐허 별의 소리 반영">
           <span>죽음의 노래와 바닷속 폐허<small>~12/21 04:59</small></span>
         </label>
@@ -1498,7 +1558,7 @@
             aria-label="죽음의 노래와 바닷속 폐허 남은 별의 소리" disabled>
         </div>
         <small hidden>0~800 사이 정수</small>
-      </div><div data-reward-event="wuwa-38-unwritten-dreams" data-start="1794452400000" data-end="1797825600000" data-type="crystals" hidden>
+      </div><div data-reward-event="wuwa-38-unwritten-dreams" data-start="1794452400000" data-end="1797825600000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="세컨드 솔라리스: 이름 없는 꿈 별의 소리 반영">
           <span>세컨드 솔라리스: 이름 없는 꿈<small>~12/21 12:59</small></span>
         </label>
@@ -1508,7 +1568,7 @@
             aria-label="세컨드 솔라리스: 이름 없는 꿈 남은 별의 소리" disabled>
         </div>
         <small hidden>0~1200 사이 정수</small>
-      </div><div data-reward-event="wuwa-endstate-matrix-adversity-vanguard" data-start="1784232000000" data-end="1797883200000" data-type="crystals" hidden>
+      </div><div data-reward-event="wuwa-endstate-matrix-adversity-vanguard" data-start="1784232000000" data-end="1797883200000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="종말 매트릭스 · 위험한 경지의 강습 별의 소리 반영">
           <span>종말 매트릭스 · 위험한 경지의 강습<small>~12/22 04:59</small></span>
         </label>
@@ -1518,7 +1578,7 @@
             aria-label="종말 매트릭스 · 위험한 경지의 강습 남은 별의 소리" disabled>
         </div>
         <small hidden>0~400 사이 정수</small>
-      </div><div data-reward-event="wuwa-38-120m-downloads" data-start="1796991600000" data-end="1798732800000" data-type="crystals" hidden>
+      </div><div data-reward-event="wuwa-38-120m-downloads" data-start="1796991600000" data-end="1798732800000" data-type="crystals" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="글로벌 다운로드 1.2억 기념 감사 선물 별의 소리 반영">
           <span>글로벌 다운로드 1.2억 기념 감사 선물<small>~1/1 00:59</small></span>
         </label>
@@ -1685,12 +1745,14 @@
         <p class="draw-notice" role="status" data-notice></p>
       </form></template><template data-game-template="silverpalace" data-rules="{&quot;ticketIcon&quot;:&quot;site/assets/silverpalace/items/21100002.webp&quot;,&quot;weaponTicketIcon&quot;:&quot;site/assets/silverpalace/items/21100005.webp&quot;,&quot;paid&quot;:&quot;현자의 돌&quot;,&quot;paidUnknown&quot;:true,&quot;charType&quot;:&quot;fixed&quot;,&quot;weaponType&quot;:&quot;fixed&quot;,&quot;checked&quot;:&quot;2026-12-14&quot;,&quot;id&quot;:&quot;silverpalace&quot;,&quot;currency&quot;:&quot;리액터 결정&quot;,&quot;weapon&quot;:&quot;동기&quot;,&quot;price&quot;:160,&quot;icon&quot;:&quot;site/assets/silverpalace/items/770002.png&quot;,&quot;ticket&quot;:&quot;판별 탄환&quot;,&quot;weaponTicket&quot;:&quot;추리 탄환&quot;,&quot;charLimit&quot;:100,&quot;weaponLimit&quot;:80}">
       <form data-draw-planner autocomplete="off" novalidate>
-        <script type="application/json" data-recruits>[["cinderella","신데렐라","../../site/assets/silverpalace/portraits/cinderella.png",false],["gucia","구시아","../../site/assets/silverpalace/portraits/gucia.png",true],["gratia","그라티아","../../site/assets/silverpalace/portraits/gratia.png",false],["grimm","그림","../../site/assets/silverpalace/portraits/grimm.png",true],["captain-kaboom","덜커덩 팀장","../../site/assets/silverpalace/portraits/captain-kaboom.png",true],["rex","렉스","../../site/assets/silverpalace/portraits/rex.png",false],["lorin","로른","../../site/assets/silverpalace/portraits/lorin.png",true],["morgane","모르가네","../../site/assets/silverpalace/portraits/morgane.png",false],["bentham","벤담","../../site/assets/silverpalace/portraits/bentham.png",true],["skink","블루텅","../../site/assets/silverpalace/portraits/skink.png",true],["susan","수잔","../../site/assets/silverpalace/portraits/susan.png",true],["cynthia-ii","신시아 2세","../../site/assets/silverpalace/portraits/cynthia-ii.png",false],["argos","아르고스","../../site/assets/silverpalace/portraits/argos.png",true],["alf","알프","../../site/assets/silverpalace/portraits/alf.png",true],["cordelia","코델리아","../../site/assets/silverpalace/portraits/cordelia.png",true],["detective-claw","탐정 · 까마귀의 발톱","../../site/assets/silverpalace/portraits/detective-claw.png",false],["detective-beak","탐정 · 까마귀의 부리","../../site/assets/silverpalace/portraits/detective-beak.png",false],["tinsley","틴슬리","../../site/assets/silverpalace/portraits/tinsley.png",false],["firtho","퍼소","../../site/assets/silverpalace/portraits/firtho.png",true],["feys","페시","../../site/assets/silverpalace/portraits/feys.png",true]]</script>
+        <script type="application/json" data-recruits>[["cinderella","신데렐라","../../site/assets/silverpalace/portraits/cinderella.png",false,false],["gucia","구시아","../../site/assets/silverpalace/portraits/gucia.png",true,false],["gratia","그라티아","../../site/assets/silverpalace/portraits/gratia.png",false,false],["grimm","그림","../../site/assets/silverpalace/portraits/grimm.png",true,false],["captain-kaboom","덜커덩 팀장","../../site/assets/silverpalace/portraits/captain-kaboom.png",true,false],["rex","렉스","../../site/assets/silverpalace/portraits/rex.png",false,false],["lorin","로른","../../site/assets/silverpalace/portraits/lorin.png",true,false],["morgane","모르가네","../../site/assets/silverpalace/portraits/morgane.png",false,false],["bentham","벤담","../../site/assets/silverpalace/portraits/bentham.png",true,false],["skink","블루텅","../../site/assets/silverpalace/portraits/skink.png",true,false],["susan","수잔","../../site/assets/silverpalace/portraits/susan.png",true,false],["cynthia-ii","신시아 2세","../../site/assets/silverpalace/portraits/cynthia-ii.png",false,false],["argos","아르고스","../../site/assets/silverpalace/portraits/argos.png",true,false],["alf","알프","../../site/assets/silverpalace/portraits/alf.png",true,false],["cordelia","코델리아","../../site/assets/silverpalace/portraits/cordelia.png",true,false],["detective-claw","탐정 · 까마귀의 발톱","../../site/assets/silverpalace/portraits/detective-claw.png",false,true],["detective-beak","탐정 · 까마귀의 부리","../../site/assets/silverpalace/portraits/detective-beak.png",false,true],["tinsley","틴슬리","../../site/assets/silverpalace/portraits/tinsley.png",false,false],["firtho","퍼소","../../site/assets/silverpalace/portraits/firtho.png",true,false],["feys","페시","../../site/assets/silverpalace/portraits/feys.png",true,false]]</script>
         <div class="draw-recruit" data-recruit hidden>
           <img width="44" height="44" alt="">
           <div><small>가상 영입</small><strong data-recruit-name></strong></div>
           <a class="text-link" data-recruit-return>비교로 돌아가기</a>
           <button type="button" data-recruit-apply>명함으로 계산</button>
+          <button type="button" data-recruit-save hidden>목표 저장</button>
+          <button type="button" data-recruit-cancel hidden>미리보기 끝내기</button>
           <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
         </div>
         <div class="draw-controls">
@@ -1702,13 +1764,23 @@
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 리액터 결정</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           <small data-draw-funds hidden></small>
+          <small data-ticket-balance hidden></small>
 
         </section>
         <details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
-    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <label class="draw-deadline">픽업 종료 기준
+      <select data-pickup-cutoff>
+        <option value="">진행 중인 보상</option>
+
+        <option value="custom">직접 입력 (한국 시간)</option>
+      </select>
+      <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
+    </label>
+    <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+
     <output class="reward-projection" data-reward-projection></output>
-    <div class="reward-list"><div data-reward-event="silverpalace-opening-checkin" data-start="1797217200000" data-end="1800828000000" data-type="charTickets" hidden>
+    <div class="reward-list"><div data-reward-event="silverpalace-opening-checkin" data-start="1797217200000" data-end="1800828000000" data-type="charTickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="개막 출석 · 7일 판별 탄환 반영">
           <span>개막 출석 · 7일<small>~1/25 06:59</small></span>
         </label>
@@ -1718,7 +1790,7 @@
             aria-label="개막 출석 · 7일 남은 판별 탄환" disabled>
         </div>
         <small hidden>0~10 사이 정수</small>
-      </div><div data-reward-event="silverpalace-welcome-15" data-start="1797300000000" data-end="1800828000000" data-type="charTickets" hidden>
+      </div><div data-reward-event="silverpalace-welcome-15" data-start="1797300000000" data-end="1800828000000" data-type="charTickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="탐정님께 드리는 환영 선물 · 1차 판별 탄환 반영">
           <span>탐정님께 드리는 환영 선물 · 1차<small>~1/25 06:59</small></span>
         </label>
@@ -1728,7 +1800,7 @@
             aria-label="탐정님께 드리는 환영 선물 · 1차 남은 판별 탄환" disabled>
         </div>
         <small hidden>0~10 사이 정수</small>
-      </div><div data-reward-event="silverpalace-welcome-16" data-start="1797386400000" data-end="1800828000000" data-type="weaponTickets" hidden>
+      </div><div data-reward-event="silverpalace-welcome-16" data-start="1797386400000" data-end="1800828000000" data-type="weaponTickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="탐정님께 드리는 환영 선물 · 2차 추리 탄환 반영">
           <span>탐정님께 드리는 환영 선물 · 2차<small>~1/25 06:59</small></span>
         </label>
@@ -1738,7 +1810,7 @@
             aria-label="탐정님께 드리는 환영 선물 · 2차 남은 추리 탄환" disabled>
         </div>
         <small hidden>0~10 사이 정수</small>
-      </div><div data-reward-event="silverpalace-welcome-17" data-start="1797472800000" data-end="1800828000000" data-type="charTickets" hidden>
+      </div><div data-reward-event="silverpalace-welcome-17" data-start="1797472800000" data-end="1800828000000" data-type="charTickets" data-permanent="0" hidden>
         <label><input type="checkbox" aria-label="탐정님께 드리는 환영 선물 · 3차 판별 탄환 반영">
           <span>탐정님께 드리는 환영 선물 · 3차<small>~1/25 06:59</small></span>
         </label>

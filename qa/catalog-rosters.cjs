@@ -85,10 +85,18 @@ async function verifyRosters(browser, { screenshots, origin = pathToFileURL(path
         assert.equal(await page.locator('[data-registered-slot]:visible').count(), build.slots.length);
         await page.locator('#equipment').scrollIntoViewIfNeeded();
         await check(game + '-equipment', '#equipment');
-        const picker = page.locator('[data-team-picker]');
-        if (selectedTeams.length > 4) await interact(picker.locator('summary'));
-        await interact(page.locator(`#parties [data-choice-id="${team.id}"]`));
-        if (selectedTeams.length > 4) assert.equal(await picker.evaluate(element => element.open), false);
+        const target = page.locator(`#parties [data-choice-id="${team.id}"]`);
+        if (selectedTeams.length > 4) {
+          const controls = page.locator('#parties .guide-selector');
+          const panel = page.locator(`[data-registered-team="${team.id}"]`);
+          const strategy = controls.locator('select').first();
+          if (await strategy.isVisible()) await strategy.selectOption(await panel.getAttribute('data-team-strategy'));
+          const dealer = await panel.locator('[data-registered-member] strong').first().innerText();
+          const leadButton = controls.getByRole('button', { name: dealer, exact: true });
+          if (await leadButton.isVisible()) await interact(leadButton);
+        }
+        if (await target.isVisible()) await interact(target);
+        assert.equal(await target.getAttribute('aria-pressed'), 'true');
         const chosen = page.locator(`[data-registered-team="${team.id}"]:visible`);
         assert.equal(await chosen.locator('[data-formation-current]').getAttribute('data-registered-member'), id);
         await chosen.scrollIntoViewIfNeeded();

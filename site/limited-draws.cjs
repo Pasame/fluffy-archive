@@ -84,20 +84,38 @@ function rewardChoices(rule, events) {
       if (!type || seen.has(event.id + '/' + type)) continue;
       seen.add(event.id + '/' + type);
       choices.push({ id: event.id, title: event.title, start: stamp(event.start), end: stamp(event.end),
+        permanent: Number.isSafeInteger(prize.permanent) ? prize.permanent : 0,
         time: period(event).split(' → ').at(-1), type, titleUnit: prize.name, cap: prize.quantity, image: prize.image });
     }
   }
   return choices.sort((a, b) => a.end - b.end);
 }
 
-function rewardPanel(choices, prefix, escape) {
+function pickupDeadlines(game, events) {
+  return events.filter(event => event.game === game && event.type === 'gacha' && event.end &&
+    !event.endUnknown && !event.endEstimated && !event.startEstimated && !event.endPrecision &&
+    event.end.length > 10 && stamp(event.start) < stamp(event.end))
+    .map(event => ({ id:event.id, end:stamp(event.end), label:period(event).split(' → ').at(-1) + ' · ' + event.title }))
+    .sort((a,b) => a.end - b.end);
+}
+
+function rewardPanel(choices, prefix, escape, pickups) {
   if (!choices.length) return '';
   return `<details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
-    <p>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <label class="draw-deadline">픽업 종료 기준
+      <select data-pickup-cutoff>
+        <option value="">진행 중인 보상</option>
+        ${pickups.map(event => `<option value="${escape(event.id)}" data-until="${event.end}">${escape(event.label)}</option>`).join('')}
+        <option value="custom">직접 입력 (한국 시간)</option>
+      </select>
+      <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
+    </label>
+    <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list">${choices.map(row =>
-      `<div data-reward-event="${escape(row.id)}" data-start="${row.start}" data-end="${row.end}" data-type="${row.type}" hidden>
+      `<div data-reward-event="${escape(row.id)}" data-start="${row.start}" data-end="${row.end}" data-type="${row.type}" data-permanent="${row.permanent}" hidden>
         <label><input type="checkbox" aria-label="${escape(row.title)} ${escape(row.titleUnit)} 반영">
           <span>${escape(row.title)}<small>~${escape(row.time)}</small></span>
         </label>
@@ -205,8 +223,8 @@ function limitedDrawsPage(options) {
     const hasPaidRate = !r.paidUnknown;
     const goal = [['character', '캐릭터'], ['motive', r.weapon], ['both', '둘 다']];
     const { sources, people, notes, ...publicRule } = r;
-    const candidates = (options.finders?.get(game.id)?.roster || []).map(({id,name,portrait,low}) =>
-      [id,name,prefix + portrait,!!low]);
+    const candidates = (options.finders?.get(game.id)?.roster || []).map(({id,name,portrait,low,unlock}) =>
+      [id,name,prefix + portrait,!!low,!!unlock]);
     return `<template data-game-template="${game.id}" data-rules="${escape(JSON.stringify(publicRule))}">
       <form data-draw-planner autocomplete="off" novalidate>
         <script type="application/json" data-recruits>${JSON.stringify(candidates).replace(/</g,'\\u003c')}</script>
@@ -215,6 +233,8 @@ function limitedDrawsPage(options) {
           <div><small>가상 영입</small><strong data-recruit-name></strong></div>
           <a class="text-link" data-recruit-return>비교로 돌아가기</a>
           <button type="button" data-recruit-apply>명함으로 계산</button>
+          <button type="button" data-recruit-save hidden>목표 저장</button>
+          <button type="button" data-recruit-cancel hidden>미리보기 끝내기</button>
           <small data-recruit-excluded hidden>개별 확정 계산 제외</small>
         </div>
         <div class="draw-controls">
@@ -227,9 +247,10 @@ function limitedDrawsPage(options) {
           <div><span>픽업 확정까지</span><strong data-needed>—</strong><small data-funded></small></div>
           <div class="draw-needed"><span data-total-label>부족한 ${r.currency}</span><strong data-shortfall>—</strong><small data-conversion></small></div>
           <small data-draw-funds hidden></small>
+          <small data-ticket-balance hidden></small>
           ${r.refund ? '<a class="draw-projection" href="#draw-payback" data-projection hidden>페이백 가정 시 보기 ↓</a>' : ''}
         </section>
-        ${rewardPanel(rewardChoices(r, options.calendar?.events || []), prefix, escape)}
+        ${rewardPanel(rewardChoices(r, options.calendar?.events || []), prefix, escape, pickupDeadlines(r.id, options.calendar?.events || []))}
         <section class="draw-wallet" aria-label="보유 재화">
           ${field('crystals', r.currency, '개', 1e9, r.icon)}
           ${!r.weaponTicket ? field('tickets', r.ticket, '장', 1e9, r.ticketIcon) : ''}
@@ -295,4 +316,4 @@ function limitedDrawsPage(options) {
   </div>`;
 }
 
-module.exports = { limitedDrawsPage, gameRule, rewardChoices, drawBackupRules };
+module.exports = { limitedDrawsPage, gameRule, rewardChoices, drawBackupRules, pickupDeadlines };

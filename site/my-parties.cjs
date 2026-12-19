@@ -4,8 +4,17 @@ const { dates } = require('./hsr-release-order.json');
 const { guideLineups } = require('./zzz-formation-catalog.cjs');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { guideSections } = require('./character-guide.cjs');
-const { categories } = require('./visual.cjs');
-const { partyKey, partyGroups: catalogGroups, roles, roleOptions } = require('./party-browser.cjs');
+const { hsrCategories: categories, partyKey, partyGroups: catalogGroups, roles, roleOptions } = require('./party-browser.cjs');
+
+// Forms of the playable protagonist are unlocked in-game. Do not infer this
+// from rarity or from shared level costs (which also include March 7th).
+const protagonistForms = {
+  hsr: /^80(?:02|04|06|08|10)$/,
+  genshin: /^traveler-/,
+  wuwa: /^rover-/,
+  silverpalace: /^detective-/,
+};
+const trailNames = { '8002': '파척자', '8004': '보척자', '8006': '화척자', '8008': '기척자', '8010': '환척자' };
 
 const pathFor = game => `tools/${game}-parties/index.html`;
 const sortRecent = (a, b) => (b.released || '').localeCompare(a.released || '') ||
@@ -14,9 +23,9 @@ const sortRecent = (a, b) => (b.released || '').localeCompare(a.released || '') 
 function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
   const byGuide = new Map(docs.map(doc => [doc.id, doc]));
   const rarities = new Map(hsrRoster.characters.map(c => [c.id, c.rarity]));
-  const roster = profiles.map(({ characterId: id, name, id: guide, released }) => ({
-    id, name, portrait: assets.characters[id].path, detail: `guides/${guide}/index.html`, released: released || dates[id],
-    low: rarities.get(id) === 4, aliases: byGuide.get(guide)?.tags,
+  const roster = profiles.map(({ characterId: id, name, id: guide, released, path }) => ({
+    id, name, path, portrait: assets.characters[id].path, detail: `guides/${guide}/index.html`, released: released || dates[id],
+    low: rarities.get(id) === 4, aliases: [...(byGuide.get(guide)?.tags || []), ...(trailNames[id] ? [trailNames[id]] : [])],
   }));
   const names = new Map(roster.map(row => [row.id, row.name]));
   const grouped = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group.id])));
@@ -37,7 +46,7 @@ function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
         name: changed ? party.lead + ' · ' + (replacements.length === 1 ? replacements[0] : replacements.length + '명 교체') : title,
         ...(replacements.length > 1 && { condition: replacements.join(' · ') }),
         members, href: `guides/${guide}/index.html` + (query.length ? '?' + query.join('&') : ''),
-        variant: changed, tag: categories[party.category],
+        variant: changed, tag: categories[party.category], group: guide,
       });
     };
     add(base);
@@ -87,11 +96,14 @@ function registered(game, { roster, teams, entries }) {
 }
 
 function partyIndex(game, input) {
-  const catalog = input.catalogs.get(game);
+  const catalog = input.catalogs?.get(game);
   const source = game === 'hsr' ? starRail(input) : game === 'zzz' ? zenless(input)
     : catalog?.teams?.length ? registered(game, catalog) : null;
   if (!source?.teams.length) return null;
   const { roster, teams } = source;
+  for (const person of roster) {
+    if (protagonistForms[game]?.test(person.id)) person.unlock = true;
+  }
   const people = new Map(roster.sort(sortRecent).map(person => [person.id, person]));
   const unique = new Map();
   for (const team of teams) {
@@ -123,7 +135,7 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
   const shortcuts = games.map(item => `<a href="${prefix}${pathFor(item.id)}"${game === item ? ' aria-current="page"' : ''} aria-label="${escape(item.name)}">
         <img src="${prefix}${escape(item.image)}" alt="" width="30" height="30">${escape(item.compact || item.name)}</a>`).join('');
   const low = ['zzz', 'nte'].includes(game.id) ? 'A급' : '4성';
-  const choices = roster.map(row => `<button type="button" data-own-id="${escape(row.id)}" data-detail="${prefix}${escape(row.detail)}" data-search="${escape([row.name, ...(row.aliases || [])].join('|'))}"${row.low ? ' data-low' : ''} aria-pressed="false">
+  const choices = roster.map(row => `<button type="button" data-own-id="${escape(row.id)}" data-detail="${prefix}${escape(row.detail)}" data-search="${escape([row.name, ...(row.aliases || [])].join('|'))}"${row.low ? ' data-low' : ''}${row.unlock ? ' data-unlock' : ''} aria-pressed="false">
     <img src="${prefix}${escape(row.portrait)}" alt="" width="52" height="52" loading="lazy"><span>${escape(row.name)}</span></button>`).join('');
   const data = JSON.stringify(teams).replace(/</g, '\\u003c');
   const tags = [...new Set(teams.map(team => team.tag).filter(Boolean))];
@@ -143,7 +155,7 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
           <label class="finder-search"><span class="sr-only">캐릭터 이름 또는 초성 검색</span>
             <input type="search" data-owned-search autocomplete="off" placeholder="이름 또는 초성 검색" maxlength="80"></label>
           <div class="finder-actions">
-            <button type="button" data-owned-only aria-pressed="false">보유만</button>
+            <button type="button" data-owned-only aria-pressed="false">선택만</button>
             ${roster.some(row => row.low) ? `<button type="button" data-owned-low>+ ${low} 전체</button>` : ''}
             <button type="button" data-owned-reset aria-label="현재 게임의 보유 선택 모두 해제">선택 해제</button>
           </div>
@@ -162,10 +174,10 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
           <button type="button" data-finder-mode="slot" aria-pressed="false">한 자리</button>
           <button type="button" data-finder-mode="compare" aria-pressed="false">영입 비교</button>
         </div>
-        <div data-basic-finder>
         <div class="finder-result-tools finder-strategies"${tags.length < 2 ? ' hidden' : ''}>
           ${roleFilter}<label>운용<select data-find-strategy><option value="">전체 운용</option>${strategies}</select></label>
         </div>
+        <div data-basic-finder>
         <div class="finder-result-tools">
           <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>
           <button type="button" data-add-member aria-label="필수 멤버 추가" hidden>추가</button>
@@ -173,20 +185,26 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
         </div>
         <div data-extra-members></div>
         <div class="finder-tabs" role="group" aria-label="편성 조건">
-          ${[['ready','바로 편성'],['near','한 명 부족'],['all','모든 편성']].map(([id, title]) =>
+          ${[['ready','보유만'],['near','한 명 부족'],['all','보유 우선']].map(([id, title]) =>
             `<button type="button" data-party-state="${id}" aria-pressed="false">${title} <span>0</span></button>`).join('')}
         </div>
         </div>
         <div data-slot-finder hidden>
+          <label class="finder-owned-slots"><input type="checkbox" data-slot-owned> 보유만</label>
           <div class="finder-options">${teams[0].members.slice(1).map((_, i) =>
             `<label>고정 ${i+1}<select data-pin-member></select></label>`).join('')}</div>
           <button type="button" data-pin-transfer hidden></button>
           <div class="finder-candidates" role="group" aria-label="마지막 한 자리" data-slot-list></div>
         </div>
         <div data-compare-finder hidden>
+          <button type="button" data-compare-context class="text-link" hidden></button>
           <div class="finder-options">${['A','B'].map(key =>
             `<label>후보 ${key}<select data-trial-pick></select></label>`).join('')}</div>
           <div class="finder-candidates trial-picks" role="group" aria-label="영입 시 추가되는 편성" data-trial-list></div>
+          <div class="finder-pair" role="group" aria-label="두 명 영입 결과" hidden data-trial-pair>
+            <button type="button" aria-pressed="false" data-pair-view="all"></button>
+            <button type="button" aria-pressed="false" data-pair-view="together"></button>
+          </div>
           <a class="text-link" data-trial-draw href="../gacha/index.html?game=${game.id}">뽑기 계산 →</a>
         </div>
         <p class="finder-summary" role="status" data-found-summary></p>

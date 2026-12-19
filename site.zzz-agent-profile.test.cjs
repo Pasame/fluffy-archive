@@ -194,12 +194,12 @@ test('예고 에이전트 상세는 예정 한국 시간과 자료에서 지정�
 test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마를 보여 준다', () => {
   const profile = loadAgentProfiles({ roster, docs, data: fixture() }).get(agent.id);
   const html = render(profile);
-  const sections = ['w-engines', 'drive-discs', 'setup', 'mindscape', 'recommended-teams'];
+  const sections = ['setup', 'w-engines', 'drive-discs', 'mindscape', 'recommended-teams'];
   assert.deepEqual([...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]), sections);
   const toc = html.match(/<nav class="profile-nav zzz-profile-nav"[^>]*>(.*?)<\/nav>/s)[1];
   const links = [...toc.matchAll(/<a href="#([^"]+)"(?: aria-label="([^"]+)")?>([^<]+)<\/a>/g)].map(([, id, name, label]) => [id, name || label]);
   assert.deepEqual(links, [
-    ['w-engines', '추천 W-엔진'], ['drive-discs', '추천 드라이브 디스크'], ['setup', '목표 스탯(이잘키)'],
+    ['setup', '목표 스탯(이잘키)'], ['w-engines', '추천 W-엔진'], ['drive-discs', '추천 드라이브 디스크'],
     ['zzz-profile-operations', '기본 운영'], ['mindscape', '형상 시네마'], ['recommended-teams', '추천 편성'],
   ]);
   for (const [id, label] of links) {
@@ -215,7 +215,7 @@ test('출처가 붙은 자료에서 선택별 이유·1~6번·옵션·시네마�
   assert.match(html, /data-profile-stat-option="damage" aria-controls="disc-damage target-damage"/);
   assert.match(html, /id="target-speed" data-profile-stat-panel="speed"[\s\S]*스탯 A[\s\S]*1–2/);
   assert.match(html, /id="target-damage" data-profile-stat-panel="damage"[\s\S]*스탯 B[\s\S]*—[\s\S]*3–4/);
-  assert.match(html, /id="setup"[^>]*>(?:(?!<\/section>)[\s\S])*<\/section>\s*<details class="profile-operations zzz-profile-operations" id="zzz-profile-operations">\s*<summary>기본 운영<\/summary>[\s\S]*id="mindscape"/);
+  assert.match(html, /id="setup"[\s\S]*id="w-engines"[\s\S]*id="drive-discs"[\s\S]*<\/section>\s*<details class="profile-operations zzz-profile-operations" id="zzz-profile-operations">\s*<summary>기본 운영<\/summary>[\s\S]*id="mindscape"/);
   assert.equal(html.match(/id="substats"/g).length, 1);
   for (let i = 1; i <= 6; i++) assert.equal(html.split(`data-disc-slot="${i}"`).length, 3);
   assert.match(html, /추천 형상<\/h3>[\s\S]*?<dt>M2<\/dt><dd>추천 이유<\/dd>/);

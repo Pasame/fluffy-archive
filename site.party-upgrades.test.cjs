@@ -2,9 +2,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { games } = require('./site/build.cjs');
 const { partyIndex } = require('./site/my-parties.cjs');
-const { matchTeams, groupedMatches, followMember, trialParams, finderParams, materialPath } = require('./site/party-collection.js');
-const { partyGroups, rolesFor } = require('./site/party-browser.cjs');
-const { narrowTeams } = require('./site/multi-planner.js');
+const { matchTeams, groupedMatches, followMember, trialParams, finderParams, materialPath,
+  candidateOrder, lineupCount, recruitOutcomes, closestMissing } = require('./site/party-collection.js');
+const { partyGroups, rolesFor, starRailGroups } = require('./site/party-browser.cjs');
+const { narrowTeams, remainingUnits, propose, seatChanges } = require('./site/multi-planner.js');
+const { parsePreview } = require('./site/team-planner.js');
+const { characterCost } = require('./site/party-costs.cjs');
 const { agentTeams } = require('./site/zzz-agents.cjs');
 const { guideLineups } = require('./site/zzz-formation-catalog.cjs');
 const { loadRecommendations } = require('./site/zzz-recommendation-data.cjs');
@@ -20,6 +23,123 @@ const input = {
 };
 const agents = input.zzzRoster.agents;
 input.lineups = guideLineups(agents,input.recommendations);
+
+test('보유만은 자동·직접 후보에 같은 검색을 적용하며, 부족해도 미보유 후보를 확정하지 않는다',()=>{
+  const search = { normalizeName: value=>value, matchesQueryText:(text,word)=>text.includes(word) };
+  const people = Object.fromEntries(['a','b','c','d','e','f','g'].map(id=>[id,{name:id}]));
+  const owner = new Set(['a','b','c','d','e','f']);
+  const fixed = {members:['a','b','c']}, available={members:['d','e','f']}, wanted={members:['d','e','g']};
+  const panels = [{ candidates:[fixed], locked:fixed, filter:{text:''} },
+    {candidates:[fixed,available,wanted],filter:{text:''}}];
+  const find = strict=>propose('nte',panels,[10,10],owner,true,strict,people,search);
+  assert.deepEqual(find(true).options[1].rows,[available]);
+  assert.deepEqual(find(true).result.map(x=>x.team),[fixed,available]);
+  panels[1].filter.text='g';
+  assert.equal(find(true).result,null);
+  assert.deepEqual(find(true).missingRows,[{index:1,missing:['g']}]);
+  assert.deepEqual(find(false).result.map(x=>x.team),[fixed,wanted]);
+  panels[1].filter.owned=true;
+  assert.equal(find(false).result,null);
+  panels[1].filter.text='';
+  panels[1].locked=fixed;
+  assert.equal(find(false).result,null);
+});
+
+test('명조 피로도는 고정된 방과 방랑자 전환을 합산하고 해제한 층과 현재 방을 제외한다',()=>{
+  const locks=[{members:['rover-havoc','a']},{members:['a','b']},{members:['rover-spectro','a']}];
+  const left = remainingUnits('wuwa',locks,[6,0,5],2);
+  assert.equal(left('rover-aero'),4);
+  assert.equal(left('a'),4);
+  assert.equal(left('b'),10);
+  assert.equal(remainingUnits('wuwa',locks,[6,0,5],1)('rover-aero'),0);
+});
+
+test('스타레일 자유 편성 미리보기는 순서와 2·3파티를 보존하고 미등록 또는 중복된 캐릭터를 거부한다',()=>{
+  const data = partyIndex('hsr',input);
+  const roster = new Set(data.roster.map(p=>p.id));
+  const two = '1505,8010,1511,1217;1001,1002,1003,1004';
+  const three = two+';1005,1006,1008,1009';
+  for (const lineups of [two,three]) {
+    assert.deepEqual(parsePreview(lineups,roster)?.map(p=>p.members.join(',')).join(';'),lineups);
+  }
+  for (const invalid of [two.replace('1001','8008'),two.replace('1217','1505'),three.replace('1005','broken'),two+';',two.slice(2)]) {
+    assert.equal(parsePreview(invalid,roster),null);
+  }
+});
+
+test('붕스 교체 후보는 다른 세 자리와 순서가 같은 실제 공략만, 명함 코스트만 비교한다',()=>{
+  const data = partyIndex('hsr',input);
+  const people = Object.fromEntries(data.roster.map(p=>[p.id,{cost:characterCost(p.id)}]));
+  const current = data.teams.find(t=>t.members.join(',')==='1505,1502,1511,1503');
+  const changes = seatChanges([current],data.teams,people,new Set(['1503']),new Set(['1217']));
+  assert.equal(changes[0].to,'1217');
+  assert.equal(changes[0].delta,-1);
+  assert.ok(changes.every(c=>data.teams.includes(c.team) && c.team.members.slice(0,3).join(',')==='1505,1502,1511'));
+  assert.equal(seatChanges([current,{members:['1217']}],data.teams,people,new Set(['1503'])).some(c=>c.to==='1217'),false);
+});
+
+test('영입 비용에서 제외할 주인공 18형태를 확인하고 다른 5성·공유 레벨까지 제외하지 않는다', () => {
+  const expected = {
+    hsr: ['8002','8004','8006','8008','8010'],
+    genshin: ['anemo','cryo','dendro','electro','geo','hydro','pyro'].map(s => 'traveler-'+s),
+    wuwa: ['aero','electro','havoc','spectro'].map(s => 'rover-'+s),
+    silverpalace: ['detective-beak','detective-claw'],
+  };
+  for (const {id} of games) {
+    const { roster } = partyIndex(id,input);
+    assert.deepEqual(roster.filter(p => p.unlock).map(p => p.id).sort(), expected[id] || []);
+    assert.ok(roster.filter(p => p.unlock).every(p => p.detail.endsWith('/index.html')));
+  }
+});
+
+test('붕스 43개 공략 묶음은 내 파티의 281개 실편성과 동일하고 동시 교체만 따로 꾸며내지 않는다', () => {
+  const index = partyIndex('hsr',input);
+  const group = input.partyGroups[0];
+  const guides = [...input.docs.filter(d => d.party && !group.variants.includes(d.id)),
+    {id:group.id, title:group.title, party:{category:group.category}, partyGroup:group}];
+  const groups = starRailGroups(guides,input.docs,index,'../../');
+  const rows = groups.flatMap(g => g.variants);
+  assert.equal(groups.length,43);
+  assert.equal(rows.length,281);
+  assert.equal(groupedMatches(matchTeams(index.teams,new Set()).matches.all).length,43);
+  assert.deepEqual(new Set(rows.map(row => row.id)), new Set(index.teams.map(row => row.members.join('-'))));
+  for (const row of rows) {
+    const team = index.teams.find(t => t.members.join('-') === row.id);
+    assert.equal(row.guide,'../../'+team.href);
+    assert.ok(row.members.includes(row.lead));
+  }
+  const simultaneous = rows.filter(row => (row.members.includes('1505') && row.members.includes('8010') &&
+    row.members.includes('1217')) || row.id === '1310-1303-8006-1301');
+  assert.deepEqual(simultaneous.map(t => t.id).sort(),['1310-1303-8006-1301','1505-1502-8010-1217','1505-8010-1511-1217']);
+  assert.ok(simultaneous.every(team => team.guide.includes('lineup='+team.members.join(','))));
+  assert.ok(!rows.some(row => row.members.includes('1505') && row.members.includes('1501')));
+});
+
+test('새 인원 조합 수를 먼저, 같은 조합의 운용 수를 다음으로 비교한다', () => {
+  const { teams } = partyIndex('hsr',input);
+  const owned = new Set(['키레네','에버나이트','카스토리스','곽향','카프카','은랑'].map(name =>
+    input.profiles.find(p => p.name === name).characterId));
+  const stats = matchTeams(teams, owned);
+  assert.equal(stats.counts.get('1409'), 2);
+  assert.equal(stats.counts.get('1410'), 2);
+  assert.deepEqual([...stats.counts.keys()].sort(candidateOrder(stats)).slice(0,2),['1410','1409']);
+});
+
+test('가상 A만·B만·둘 다 영입에서 기존 보유와 제3의 미보유 후보를 제외한다', () => {
+  const teams = ['abc','abd','adb','ace','ade','aed','def'].map(ids => ({ members:[...ids] }));
+  const owned = new Set(['a','b','c']);
+  const matches = matchTeams(teams,owned).matches;
+  const result = recruitOutcomes(matches.all,['d','e']);
+  assert.deepEqual(lineupCount(result.single.get('d')),{combinations:1,tactics:2});
+  assert.deepEqual(lineupCount(result.single.get('e')),{combinations:1,tactics:1});
+  assert.deepEqual(lineupCount(result.all),{combinations:3,tactics:5});
+  assert.deepEqual(lineupCount(result.together),{combinations:1,tactics:2});
+  assert.equal(recruitOutcomes(matches.all,['d','d']).together.length,0);
+  assert.deepEqual([...owned],['a','b','c']);
+  assert.deepEqual(closestMissing(matches.all),[]);
+  assert.deepEqual(closestMissing([]),[]);
+  assert.deepEqual(closestMissing(matches.all.slice(1)),[['d'],['d'],['e']]);
+});
 
 test('가챠 왕복은 A·B와 선택을 보존하고 다른 탭으로 가면 영입 주소만 정리한다', () => {
   const picks = ['1511','1503'];

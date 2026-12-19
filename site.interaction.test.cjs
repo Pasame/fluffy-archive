@@ -516,6 +516,27 @@ partyQueryInput.events.input();
 assert.equal(elationGroupTile.hidden, true, 'multi-word Chosung across different variants does not match');
 assert.equal(partyEmptyNode.hidden, false);
 
+// The public HSR browser shares the other games' renderer. Keep the legacy
+// controls above covered while verifying the active row, portraits and links.
+{
+  const { matchingSquads, squadRows } = require('./site/party-browser.js');
+  const variants = [
+    { id:'1505-1502-1511-1217', title:'환락', members:['1505','1502','1511','1217'],
+      name:'에바네시아', roles:['딜러','지원','지원','생존'], href:'./group?member=1217&slot=1503', guide:'./group' },
+    { id:'1506-8010-1511-1217', title:'환락', members:['1506','8010','1511','1217'] },
+  ];
+  const people = new Map([['1505','에바네시아'],['1502','효광'],['1511','아하'],['1217','곽향'],
+    ['1506','은랑'],['8010','환척자']].map(([id,names])=>[id,{ names }]));
+  const find = (fixed,words) => matchingSquads(variants,new Set(fixed),words,people,(str,word)=>str.includes(word));
+  assert.deepEqual(find(['1217'],['환락','효광']),[variants[0]]);
+  assert.deepEqual(find(['1505'],['환척자']),[],'대체 두 자리를 서로 다른 편성에서 섞지 않는다');
+  const profiles = Object.fromEntries([...people].map(([id,{names}])=>[id,{name:names,href:'guide/'+id,portrait:id+'.png'}]));
+  const html = squadRows({tag:'환락',variants:[variants[0]]},profiles,'parties');
+  assert.equal((html.match(/loading="lazy"/g)||[]).length,4);
+  assert.equal((html.match(/formation=1505-1502-1511-1217#parties/g)||[]).length,4);
+  assert.match(html,/data-party-open href="\.\/group\?member=1217&amp;slot=1503"/);
+}
+
 const globalEntries = [
   control({ game: 'hsr', kind: 'character', search: '갤러거 붕괴: 스타레일 알맞은 타이밍 태양과 번개의 여전사' }),
   control({ game: 'hsr', kind: 'character', search: '에이언즈★아하 붕괴: 스타레일 환락 서포터' }),

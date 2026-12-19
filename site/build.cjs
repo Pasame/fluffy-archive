@@ -282,17 +282,16 @@ function buildArchive(root, art) {
 
   const dedupeSearchText = parts => {
     const seen = new Set();
-    const tokens = [];
+    const phrases = [];
     for (const part of parts) {
-      for (const token of String(part || '').trim().split(/\s+/)) {
-        if (!token) continue;
-        const key = token.normalize('NFKC').toLocaleLowerCase('ko');
-        if (seen.has(key)) continue;
-        seen.add(key);
-        tokens.push(token);
-      }
+      const text = String(part || '').trim().replace(/\s+/g,' ');
+      const key = text.normalize('NFKC').toLocaleLowerCase('ko');
+      if (!text || seen.has(key)) continue;
+      seen.add(key);
+      phrases.push(text);
     }
-    return tokens.join(' ');
+    // Preserve word order and short repeated words for the visible search excerpt.
+    return phrases.join(' · ');
   };
 
   // Keep exact equipment searches on the same routes used by the reverse lookup tools.
@@ -356,12 +355,14 @@ function buildArchive(root, art) {
       ...equipmentDetails,
     ]);
     const gear = searchable ? doc.equipmentLinks || gearByGuide.get(doc.id) : null;
-    const gearAttribute = gear?.length ? ` data-search-gear="${escape(JSON.stringify(gear))}"` : '';
+    // JSON uses many double quotes. Keep them literal in a single-quoted
+    // attribute while escaping apostrophes, markup and original ampersands.
+    const gearAttribute = gear?.length ? ` data-search-gear='${escape(JSON.stringify(gear)).replaceAll('&quot;', '"')}'` : '';
     const searchAttributes = searchable
       ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName || doc.title)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"${gearAttribute}`
       : '';
     const actionLabel = doc.kind === 'tool' ? '도구 열기' : '읽어보기';
-    return `
+    const html = `
       <a class="doc-card" href="${prefix}${hrefFor(doc)}"${searchAttributes}>
         <div class="doc-top">
           <span class="eyebrow">${searchable && game.image ? `<img class="search-game-icon" src="${prefix}${escape(game.image)}" width="22" height="22" alt="" loading="lazy">` : ''}${escape(game.name)} · ${kinds[doc.kind]}</span>${imageFor(doc, prefix)}
@@ -370,6 +371,7 @@ function buildArchive(root, art) {
         <p>${escape(doc.summary)}</p>
         <span class="doc-more">${actionLabel} <span aria-hidden="true">↗</span></span>
       </a>`;
+    return searchable ? html.trim().replace(/>\n +</g, '><') : html;
   };
 
   function layout({ title, description, prefix = '', body, pageStyles = '', active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website', catalogGame }) {
@@ -399,7 +401,7 @@ function buildArchive(root, art) {
         !item.endPrecision && !item.endUnknown && !item.instant && item.end && !['offline', 'version', 'update', 'pass'].includes(item.type))
         .map(item => {
           const time = value => Date.parse(value.length === 10 ? value + 'T00:00:00+09:00' : value);
-          return { start: time(item.start), end: time(item.end), title: item.title, mode: item.type === 'endgame' };
+          return { id:item.id, start: time(item.start), end: time(item.end), title: item.title, mode: item.type === 'endgame' };
         }).filter(item => Number.isFinite(item.start) && Number.isFinite(item.end)).sort((a,b) => a.end - b.end) : [];
       body += `<script type="application/json" data-catalog-context>${JSON.stringify({ game: catalogGame, path: isCharacter ? canonicalPath : '', events }).replace(/</g, '\\u003c')}</script>`;
     }
@@ -425,7 +427,7 @@ function buildArchive(root, art) {
     const extraScripts = [];
     const extraStyles = [];
     if (canonicalPath.includes('/endgame/') || canonicalPath.startsWith('games/zzz/bosses/')) extraStyles.push('endgame-upgrades.css');
-    if (body.includes('data-verified-flows') || (catalogGame === 'silverpalace' && (body.includes('data-registered-team') || body.includes('data-squad-explorer') || body.includes('data-registered-slot')))) {
+    if (body.includes('data-energy-guide') || body.includes('data-vg-condition') || body.includes('data-verified-flows') || (catalogGame === 'silverpalace' && (body.includes('data-registered-team') || body.includes('data-squad-explorer') || body.includes('data-registered-slot')))) {
       extraStyles.push('verified-guides.css');
       extraScripts.push('verified-guides.js');
     }
@@ -440,6 +442,11 @@ function buildArchive(root, art) {
     if (canonicalPath === 'tools/nte-equipment/index.html') {
       extraStyles.push('nte-compatibility.css');
       extraScripts.push('nte-compatibility.js');
+    }
+    if (canonicalPath === 'tools/wuwa-equipment/index.html') {
+      body = body.replace('</header>', () => '</header>'+require('./echo-planner.cjs').echoPlanner(catalogs.get('wuwa'),prefix));
+      extraStyles.push('echo-planner.css');
+      extraScripts.push('echo-planner.js');
     }
     if (isCharacter && body.includes('profile-gear-slots')) {
       extraStyles.push('guide-loadouts.css');
@@ -546,25 +553,24 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
       <img class="game-cover" src="${escape(game.image)}" alt="" width="54" height="54">
       <strong><span class="game-full">${game.name}</span>${game.compact ? `<span class="game-abbr" aria-hidden="true">${game.compact}</span>` : ''}</strong>
     </a>`).join('');
-  const heroArt = `
-    <img class="hero-raccoon" src="site/raccoon.png" alt="카메라를 든 너구리" width="493" height="645">
-    <img class="evanescia-sticker" src="${art['char-eva']}" alt="에바네시아" width="80" height="80">`;
-
   const redeemCodes = JSON.parse(fs.readFileSync(path.join(root, 'site/redeem-codes.json'), 'utf8'));
   const codeFilters = games.map((game, index) => {
     const short = game.compact;
     const label = short ? `<span class="code-game-name">${escape(game.name)}</span><span class="code-game-short">${short}</span>` : escape(game.name);
     return `<button type="button" data-code-filter="${game.id}" aria-pressed="${index === 0}" aria-controls="redeem-code-list" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" alt="" width="20" height="20">${label}</button>`;
   }).join('');
-  const codeRows = redeemCodes.codes.map(({ game, code, validFrom, validThrough, redeemUrl, availability, deadlineNote }) => {
+  const codeEnd = ({ validThrough, availability }) => !validThrough
+    ? (availability === 'permanent' ? Infinity : Number.MAX_SAFE_INTEGER)
+    : Date.parse(validThrough.length === 10 ? validThrough + 'T23:59:59+09:00' : validThrough);
+  const codeRows = redeemCodes.codes.slice().sort((a,b) => codeEnd(a) - codeEnd(b))
+    .map(({ game, code, validFrom, validThrough, redeemUrl, availability, deadlineNote, region, rewards, condition }) => {
     const name = games.find(entry => entry.id === game).name;
-    const start = validFrom ? Date.parse(validFrom) : undefined;
+    const start = validFrom ? Date.parse(validFrom.length === 10 ? validFrom+'T00:00:00+09:00' : validFrom) : undefined;
     if (validFrom && !Number.isFinite(start)) throw new Error('리딤 시작일 확인 · ' + code);
     const permanent = availability === 'permanent';
     if (permanent && validThrough) throw new Error('상시 코드의 개별 마감일 확인 · ' + code);
     let end = '', date = permanent ? '영구' : '??/??';
     let deadline = permanent ? '영구' : '기한 미공개';
-    const timed = Boolean(validThrough && validThrough.length > 10);
     if (validThrough?.length === 10) {
       end = Date.parse(validThrough + 'T00:00:00+09:00') + 86400000;
       date = validThrough.slice(5).replace('-', '/');
@@ -573,16 +579,29 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
       end = Date.parse(validThrough) + 1000;
       const kst = new Date(end - 1000 + 9 * 3600000).toISOString();
       date = kst.slice(5, 10).replace('-', '/');
+      if (kst.slice(11,16) !== '23:59') date += ' ' + kst.slice(11,16);
       deadline = kst.slice(0, 10).replaceAll('-', '/') + ' ' + kst.slice(11, 19) + ' KST까지';
     }
     const value = `<code>${escape(code)}</code>`;
     const link = redeemUrl ? `<a class="code-value" href="${escape(redeemUrl)}" aria-label="${escape(name + ' ' + code + ' 공식 교환 페이지')}">${value}</a>` : `<span class="code-value">${value}</span>`;
-    if (deadlineNote) deadline = escape(deadline + ' · ' + deadlineNote);
-    const expiry = timed || deadlineNote
-      ? `<details class="code-expiry" name="redeem-expiry" aria-label="교환 기한 ${deadline}"><summary class="code-deadline" title="${deadline}" aria-label="${date} ${timed ? '마감 시각' : '교환 조건'}">~${date}</summary><span class="code-expiry-detail">${deadline}</span></details>`
-      : `<span class="code-deadline" title="${deadline}" aria-hidden="true">~${date}</span><span class="sr-only">교환 기한 ${deadline}</span>`;
-    return `<li data-game="${escape(game)}"${start == null ? '' : ` data-start="${start}"`} data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button><label class="code-used" title="사용함"><input type="checkbox" data-code-used aria-label="${escape(code)} 사용함"></label></li>`;
+    deadline = escape([deadline, deadlineNote, region, condition].filter(Boolean).join(' · '));
+    const prizes = (rewards || []).map(({name, quantity, image}) =>
+      `<span>${image ? `<img loading="lazy" src="${escape(image)}" width="22" height="22" alt="">` : ''}${escape(name)}${Number.isFinite(quantity) ? ' × ' + quantity.toLocaleString('ko-KR') : ''}</span>`).join('');
+    const expiry = `<details class="code-expiry" name="redeem-expiry" aria-label="${deadline}"><summary class="code-deadline" title="${deadline}" aria-label="${date} · 교환 조건 및 보상">~${date}</summary><span class="code-expiry-detail"><span>${deadline}</span>${prizes ? `<span class="code-prizes">${prizes}</span>` : ''}</span></details>`;
+    return `<li data-game="${escape(game)}"${start == null ? '' : ` data-start="${start}"`} data-end="${end}" hidden><div class="code-entry">${link}${expiry}</div><button type="button" class="code-copy" aria-label="${escape(code)} 복사">복사</button></li>`;
   }).join('');
+
+  const homeCodes = `<details class="home-codes" id="redeem-codes" hidden>
+          <summary>리딤코드 <span data-code-caption></span> <small></small></summary>
+          <div class="code-game-filters" role="group" aria-label="리딤코드 게임 선택">
+            ${codeFilters}
+          </div>
+          <ul id="redeem-code-list">${codeRows}</ul>
+          <p data-empty hidden>현재 안내할 코드가 없습니다.</p>
+          <footer>${escape(redeemCodes.checkedAt)} 확인</footer>
+          <p role="status"></p>
+        </details>
+        <script defer src="site/redeem-codes.js?v=${assetVersion('redeem-codes.js')}"></script>`;
 
   write('index.html', layout({
     title: '복슬복슬호 자료실',
@@ -592,12 +611,12 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
     legacy: true,
     pageStyles: ['calendar-deadlines.css', 'redeem-codes.css'].map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n'),
     body: `
-      <section class="home-hero">
-        <div class="hero-copy">
-          <h1>복슬복슬호 자료실</h1>
+      <section id="games" class="home-section home-game-links" aria-labelledby="library-title">
+        <div class="library-head">
+          <h1 id="library-title">게임 자료실</h1>
           <form class="search-box" action="search/index.html" role="search">
             <label class="sr-only" for="home-search">가이드와 도구 검색</label>
-            <input id="home-search" type="search" name="q" placeholder="캐릭터, 장비, 파티, 도구 검색" maxlength="120">
+            <input id="home-search" type="search" name="q" placeholder="캐릭터·장비·파티·도구" maxlength="120">
             <button type="submit" aria-label="검색">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="10" cy="10" r="6"></circle>
@@ -606,30 +625,9 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
             </button>
           </form>
         </div>
-        <div class="hero-visual">
-          ${heroArt}
-        </div>
-      </section>
-      <section id="games" class="home-section home-game-links">
-        <div class="section-heading horizontal">
-          <h2>게임 자료실</h2>
-          <a class="text-link" href="search/index.html">전체 검색 <span aria-hidden="true">→</span></a>
-        </div>
         <div class="game-grid">${gameCards}</div>
-        <details class="home-codes" id="redeem-codes" hidden>
-          <summary>리딤코드 <span data-code-caption></span> <small></small></summary>
-          <div class="code-game-filters" role="group" aria-label="리딤코드 게임 선택">
-            ${codeFilters}
-          </div>
-          <div class="code-options"><label><input type="checkbox" data-code-unused>미사용만</label><span>사용함</span></div>
-          <ul id="redeem-code-list">${codeRows}</ul>
-          <p data-empty hidden>현재 안내할 코드가 없습니다.</p>
-          <footer>${escape(redeemCodes.checkedAt)} 확인</footer>
-          <p role="status"></p>
-        </details>
-        <script defer src="site/redeem-codes.js?v=${assetVersion('redeem-codes.js')}"></script>
       </section>
-      ${calendarSection(calendar, games, escape, calendarVersion, recommendations, catalogs)}`,
+      ${calendarSection(calendar, games, escape, calendarVersion, recommendations, catalogs, homeCodes)}`,
   }));
 
   const statPages = Object.fromEntries([
@@ -698,12 +696,13 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         profiles, assets, recommendations, zzzRoster, zzzAssets, escape }) + fieldScript('../../../', 'endgame.js'),
     }));
 
+    const changes = require('./guide-updates.cjs').guideUpdates(game.id,escape);
     write(`games/${game.id}/index.html`, layout({
       title: game.name,
       description: hasAgents ? '젠레스 존 제로 에이전트 육성, 추천 파티, 도구와 보스·방부 도감' : isStarRail
         ? '붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기' : registered && !registered.previewsOnly
           ? `${game.name} 캐릭터 도감, 추천 파티와 도구, 입문 가이드` : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
-      pageStyles: [hasAgents ? zzzCatalogStyles : '', hasAgents || registered?.teams.length ? styles('party-browser.css') : ''].join('\n'),
+      pageStyles: [hasAgents ? zzzCatalogStyles : '', hasCatalog ? styles('party-browser.css') : ''].join('\n'),
       catalogGame: game.id,
       canonicalPath: `games/${game.id}/index.html`,
       ogImage: game.image,
@@ -712,6 +711,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
       body: `
         <div class="page-heading${hasCatalog ? ' catalog-page-heading' : ''}">
           <div class="catalog-actions">
+            ${changes ? '<a class="catalog-changes" href="#guide-updates">변경점</a>' : ''}
             ${finder ? `<a class="catalog-endgame catalog-finder" href="../../${finder.href}" data-finder-link aria-label="내 파티 찾기">내 파티<span> 찾기</span></a>` : ''}
             <a href="endgame/index.html" class="catalog-endgame" data-endgame-link>엔드<span> 콘텐츠</span></a>
             <a class="back-link" href="../../index.html#games" aria-label="모든 게임">← <span>모든 게임</span></a>
@@ -727,10 +727,11 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         <div class="game-page">
           ${registered ? registered.hub(catalogOptions) : hasAgents
             ? agentCatalog({ ...catalogOptions, catalogAssets: zzzAssets, lineups })
-            : visual.starRailCatalog(catalogOptions)}
+            : visual.starRailCatalog({ ...catalogOptions, partyData: finder.partyData })}
           <aside class="info-board">
             <h2>빠른 이동</h2>
             <div data-game-recent></div>
+            ${changes}
             <a class="game-activity" data-game-live href="endgame/index.html" hidden></a>
             <a class="game-activity" data-game-deadline href="../../index.html?schedule=${game.id}#calendar-title" hidden></a>
             <a class="text-link" href="${game.official}" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>
@@ -1021,7 +1022,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
               <option value="">모든 게임</option>${gameOptions}
             </select></label>
           <label>종류<select data-type-filter>
-              <option value="">모든 자료</option>${kindOptions}
+              <option value="">모든 자료</option>${kindOptions}<option value="equipment">장비</option>
             </select></label>
         </div>
         <script type="application/json" data-search-index>${JSON.stringify({
@@ -1036,9 +1037,11 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         <div data-search-leading></div>
         <p class="result-count" data-count role="status">자료 ${searchEntries.length}개</p>
         <script type="application/json" data-search-parties>${JSON.stringify(partySearch).replace(/</g, '\\u003c')}</script>
-        <div class="doc-grid">${searchEntries.map(doc => card(doc, '../', true)).join('')}</div>
+        <div class="doc-grid">${searchEntries.slice(0,20).map(doc => card(doc, '../', true)).join('')}</div>
+        <template data-next-entries>${searchEntries.slice(20).map(doc => card(doc, '../', true)).join('')}</template>
         <button class="small-action search-more" data-search-more type="button" hidden>더 보기</button>
         <div class="empty-state" data-empty hidden>
+          <img class="empty-raccoon" src="../site/raccoon.png" alt="" width="62" height="81" loading="lazy">
           <h2>검색 결과가 없어요</h2>
           <p>캐릭터 이름을 짧게 입력하거나 다른 게임·종류를 선택해 주세요.</p>
           <div data-search-recover></div>

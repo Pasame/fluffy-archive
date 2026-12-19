@@ -22,10 +22,16 @@ function squadRows({ tag, variants }, people, section) {
       </a><small>${escape(team.roles[i])}</small></li>`;
     }).join('')}</ol>
     ${team.reason ? `<p>${escape(team.reason)}</p>` : ''}${team.condition ? `<small>${escape(team.condition)}</small>` : ''}
+    ${team.flow ? `<a class="squad-guide" data-squad-flow href="${escape(people[team.members[0]].href)}?formation=${escape(team.id)}#operations">▶ 운용 순서</a>` : ''}
+    ${team.guide ? `<a class="squad-guide" data-party data-party-open href="${escape(team.href || team.guide)}">공략 보기 →</a>` : ''}
     </article>`).join('');
   return rows + controls;
 }
-if (typeof module !== 'undefined') module.exports = { squadRows };
+function matchingSquads(variants, selected, query, people, matches) {
+  return variants.filter(v => [...selected].every(id => v.members.includes(id)) &&
+    query.every(word => matches(v.title, word) || v.members.some(id => matches(people.get(id).names, word))));
+}
+if (typeof module !== 'undefined') module.exports = { squadRows, matchingSquads };
 
 function createPartyBrowser(root, normalizeName, matches, update) {
   'use strict';
@@ -48,15 +54,80 @@ function createPartyBrowser(root, normalizeName, matches, update) {
   const index = get('[data-squad-rows]');
   const deferred = index && JSON.parse(index.textContent);
   const groups = [...root.querySelectorAll('[data-squad-tag]')].map((el, i) => {
-    const row = deferred?.rows[i];
     const tag = el.dataset.squadTag;
+    const row = el.dataset.partyVariants
+      ? { tag, variants: JSON.parse(el.dataset.partyVariants) } : deferred?.rows[i];
     const records = row ? row.variants : [...el.querySelectorAll('[data-squad-id]')].map(panel => ({
       id: panel.dataset.squadId, members: panel.dataset.members.split(' '), name: panel.dataset.title,
     }));
-    return { el, tag, row, variants: records.map(({ id, members, name }) => ({
-      id, members, title: normalizeName(tag + '|' + name),
+    return { el, tag, row, variants: records.map(record => ({
+      ...record, title: normalizeName(tag + '|' + record.name),
     })) };
   });
+
+  // The active row is a fully registered lineup. A dealer switch selects its
+  // own defaults. Never carry incompatible swaps over to a different dealer.
+  function renderGuide(group, variants, active) {
+    const { el } = group;
+    const signature = [active.id, ...variants.map(v => v.id)].join(',');
+    if (group.signature !== signature) {
+      group.signature = signature;
+      const profiles = deferred.people;
+      const dealers = new Map();
+      for (const v of variants) if (!dealers.has(v.lead)) dealers.set(v.lead, v);
+      const sameLead = variants.filter(v => v.lead === active.lead);
+      el.innerHTML = squadRows({ tag:group.tag, variants:[active] }, profiles, deferred.section);
+      const article = el.querySelector('article');
+      if (dealers.size > 1) {
+        const row = document.createElement('div');
+        row.className = 'squad-choices squad-leads';
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', '메인 딜러 선택');
+        for (const [id, next] of dealers) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.squadDealer = id;
+          button.setAttribute('aria-pressed', String(id === active.lead));
+          const img = document.createElement('img');
+          img.alt = '';
+          img.loading = 'lazy';
+          img.src = profiles[id].portrait;
+          img.width = img.height = 28;
+          button.append(img, profiles[id].name);
+          button.addEventListener('click', () => {
+            if (id === active.lead) return;
+            group.choice = next.id;
+            update();
+            el.querySelector('[data-squad-dealer][aria-pressed=true]')?.focus({ preventScroll:true });
+          });
+          row.append(button);
+        }
+        article.before(row);
+      }
+      if (sameLead.length > 1) {
+        const label = document.createElement('label');
+        label.className = 'squad-guide-options';
+        const selector = document.createElement('select');
+        for (const v of sameLead) selector.add(new Option(v.label || '기본 편성', v.id));
+        selector.value = active.id;
+        selector.addEventListener('change', () => {
+          group.choice = selector.value;
+          update();
+          el.querySelector('select')?.focus({ preventScroll:true });
+        });
+        label.append('편성', selector);
+        article.querySelector('.squad-guide').before(label);
+      } else if (active.label) {
+        const note = document.createElement('small');
+        note.dataset.partyMatch = '';
+        note.textContent = active.label;
+        article.querySelector('.squad-guide').before(note);
+      }
+    }
+    for (const a of el.querySelectorAll('[data-squad-link]')) {
+      a.classList.toggle('squad-fixed', selected.has(a.dataset.squadLink));
+    }
+  }
 
   function mount(group) {
     if (group.mounted) return;
@@ -84,8 +155,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     const possible = new Set(), relevant = new Set();
     let shown = 0, found = 0;
     for (const group of groups) {
-      const variants = group.variants.filter(v => [...selected].every(id => v.members.includes(id)) &&
-        query.every(word => matches(v.title, word) || v.members.some(id => matches(people.get(id).names, word))));
+      const variants = matchingSquads(group.variants,selected,query,people,matches);
       if (variants.length) relevant.add(group.tag);
       const included = variants.length && inRole(group.tag) && (!tag || group.tag === tag);
       if (included) {
@@ -94,8 +164,12 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       }
       group.el.hidden = !included || shown++ >= limit;
       if (group.el.hidden) continue;
-      mount(group);
       const active = variants.find(v => v.id === group.choice) || variants[0];
+      if (active.guide) {
+        renderGuide(group, variants, active);
+        continue;
+      }
+      mount(group);
       for (const v of group.variants) {
         v.panel.hidden = v !== active;
         if (v.button) {
@@ -216,7 +290,9 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       selected.clear();
       ids.slice(0, size).forEach(id => selected.add(id));
       role = roles.find(b => b.dataset.squadRole === params.get('role'))?.dataset.squadRole || '';
-      tag = groups.find(g => g.tag === params.get('strategy') && inRole(g.tag))?.tag || '';
+      const legacy = tags.find(b => b.dataset.hsrCategory && b.dataset.hsrCategory === params.get('category'));
+      const requested = params.get('strategy') || legacy?.dataset.squadType;
+      tag = groups.find(g => g.tag === requested && inRole(g.tag))?.tag || '';
       linkFinder(params);
       expanded = params.get('picker') === '1';
       const length = Number(params.get('show'));

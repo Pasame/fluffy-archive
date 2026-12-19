@@ -66,7 +66,9 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
   for (const person of catalog.roster) {
     if (!person.weapons.length && !person.builds.length && !person.equipmentGroups.length) continue;
     const { id: character, name, portrait } = person;
-    characters[character] = { id: character, name, image: prefix + portrait,
+    characters[character] = { id: character, name, aliases: person.aliases, image: prefix + portrait, buildSlots: {},
+      ...(person.releaseStatus === 'upcoming' && { status: [person.releaseVersion, '미출시'].filter(Boolean).join(' ') }),
+      ...(['genshin', 'wuwa'].includes(game) && { weaponType: person.classification.path?.label }),
       href: prefix + `games/${game}/characters/${character}/index.html` };
 
     function add(kind, key, source, detail, aliases, recommendation, main = false) {
@@ -83,13 +85,18 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
       (main ? match.mains : match.recommendations).push(recommendation);
     }
 
-    const perCharacter = game === 'genshin' || game === 'silverpalace';
     for (const weapon of person.weapons) {
-      const kind = game === 'silverpalace' ? person.classification.path?.label : !perCharacter && weapon.kind;
+      const kind = ['silverpalace', 'genshin'].includes(game) ? person.classification.path?.label : weapon.kind;
       const owner = people.get(weapon.ownerId);
-      add('weapon', weapon.id, weapon, [weapon.rank, kind, owner?.name].filter(Boolean).join(' · '), [kind],
-        { name: perCharacter ? weapon.kind : weapon.name, detail: weapon.refinement, suffix: `?weapon=${weapon.id}#weapons` });
-      if (owner) Object.assign(items.get('weapon-' + weapon.id), { owner: owner.name, ownerAliases: owner.aliases });
+      const reason = game === 'wuwa' && weapon.detail?.startsWith('Lv.90 부가 능력치 · ')
+        ? weapon.detail.slice('Lv.90 부가 능력치 · '.length) + ' (Lv.90)' : weapon.reason;
+      const use = owner ? (owner.id === character ? '전용' : '대체')
+        : ['genshin', 'silverpalace'].includes(game) ? weapon.kind : '추천';
+      add('weapon', weapon.id, weapon, [weapon.rank, kind, owner && owner.name + ' 전용'].filter(Boolean).join(' · '), [kind],
+        { name: reason, detail: [use, weapon.refinement].filter(Boolean).join(' · '), suffix: `?weapon=${weapon.id}#weapons` });
+      const item = items.get('weapon-' + weapon.id);
+      if (owner) Object.assign(item, { owner: owner.name, ownerAliases: owner.aliases });
+      if (characters[character].weaponType === kind) item.weaponType = kind;
     }
     for (const group of person.equipmentGroups) {
       if (!categories[group.id]) throw new Error(`장비 분류 확인: ${game}/${group.id}`);
@@ -100,6 +107,11 @@ function registeredEquipmentIndex(game, catalog, prefix = '') {
     for (const build of person.builds) {
       const suffix = `?build=${build.id}#equipment`;
       const label = [build.echoPattern, build.usage || build.name].filter(Boolean).join(' · ');
+      characters[character].buildSlots[suffix] = build.slots.map((slot, index) => {
+        const name = game === 'wuwa' ? `${index === 0 ? '메인 · ' : ''}${slot.cost}코 ${slot.name}`
+          : game === 'nte' ? slot.label : `${slot.label} · ${slot.name}`;
+        return [name, game === 'nte' ? slot.name : slot.mainStat.replace(/\s*\n\s*/g, ' · '), prefix + slot.image];
+      });
       if (game === 'nte') {
         const cartridge = build.slots.find(slot => slot.id === 'cartridge');
         if (!cartridge) continue;

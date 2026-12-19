@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -209,7 +209,7 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
@@ -217,7 +217,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -294,18 +294,18 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=fde309b87445" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -339,9 +339,21 @@
       <p class="profile-role">궁관진으로 아군 피해 분담 · 치확·제어 저항 제공</p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div id="build-target-main" data-build-panel="main">
+      <p class="build-summary">HP를 높여 피해 분담에 대비하고 효과 저항 30%로 용골을 발동합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">부현 피해 분담 · 용골 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="HP" id="build-main-stat-row-1-label">HP</th><td id="build-main-stat-row-1-value" data-stat-value="8000" data-tier="권장">8,000</td><td id="build-main-stat-row-1-final" data-stat-value="8000+" data-tier="종결">8,000+</td></tr><tr id="build-main-stat-row-2"><th scope="row" data-stat-name="속도" id="build-main-stat-row-2-label">속도</th><td id="build-main-stat-row-2-value" data-stat-value="133.4+" data-tier="권장">133.4+</td><td id="build-main-stat-row-2-final" data-stat-value="134 / 143" data-tier="종결">134 / <span class="stat-annotated">143<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">공개 가이드는 파티 속도에 따라 134 또는 143을 종결 후보로 제시합니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 공개 가이드는 파티 속도에 따라 134 또는 143을 종결 후보로 제시합니다. <a href="#build-main-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+      <p class="profile-stat-condition">아케론처럼 디버프가 필요한 파티에서는 「우주 시장 동향」으로 피격 시 연소를 부여할 수 있습니다.</p></div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
           <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23011" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23011.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
@@ -439,18 +451,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>제자와 명장의 2세트 효과로 HP를 각각 12% 높입니다. 용골은 효과 저항 30%부터 파티 치명타 피해를 10% 높입니다.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div id="build-target-main" data-build-panel="main">
-      <p class="build-summary">HP를 높여 피해 분담에 대비하고 효과 저항 30%로 용골을 발동합니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">부현 피해 분담 · 용골 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="HP" id="build-main-stat-row-1-label">HP</th><td id="build-main-stat-row-1-value" data-stat-value="8000" data-tier="권장">8,000</td><td id="build-main-stat-row-1-final" data-stat-value="8000+" data-tier="종결">8,000+</td></tr><tr id="build-main-stat-row-2"><th scope="row" data-stat-name="속도" id="build-main-stat-row-2-label">속도</th><td id="build-main-stat-row-2-value" data-stat-value="133.4+" data-tier="권장">133.4+</td><td id="build-main-stat-row-2-final" data-stat-value="134 / 143" data-tier="종결">134 / <span class="stat-annotated">143<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">공개 가이드는 파티 속도에 따라 134 또는 143을 종결 후보로 제시합니다.</span></span></span></td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 공개 가이드는 파티 속도에 따라 134 또는 143을 종결 후보로 제시합니다. <a href="#build-main-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
-      <p class="profile-stat-condition">아케론처럼 디버프가 필요한 파티에서는 「우주 시장 동향」으로 피격 시 연소를 부여할 수 있습니다.</p></div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -468,15 +468,18 @@
           <p class="investment-note">1돌 궁관진 치피 +30% · 2돌 궁관진 중 1회 아군 전투 불능 방지.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>감식 → 파티 치피 +30%</span><span class="recommend-tag">추천</span></summary><p>사위(司危)</p></details><details><summary><span class="eidolon-number">2</span><span>궁관진 중 치명상 방지·회복</span><span class="recommend-tag">추천</span></summary><p>전투당 1회 전원 해당 행동 중 전투 불능 방지·각자 최대 HP 70% 회복.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬·특성 +2</span></summary><p>스킬·특성 레벨 상한 각각 15.</p></details><details><summary><span class="eidolon-number">4</span><span>궁관진 중 동료 피격 → 에너지 +5pt</span></summary><p>격택(格澤)</p></details><details><summary><span class="eidolon-number">5</span><span>필살기 +2 · 일반 공격 +1</span></summary><p>필살기·일반 공격 레벨 상한 각각 15·10.</p></details><details><summary><span class="eidolon-number">6</span><span>잃은 HP의 200%만큼 필살기 피해 추가</span></summary><p>아군 누적 손실 HP 상한은 부현 최대 HP의 120%. 필살기 사용 후 초기화.</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1208" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">제레</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-seele-team/index.html?member=1208" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-seele-team&quot;,&quot;pinned&quot;:&quot;1208&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1102&quot;,&quot;name&quot;:&quot;제레&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1102.png&quot;,&quot;guide&quot;:&quot;hsr-seele&quot;},{&quot;id&quot;:&quot;1006&quot;,&quot;name&quot;:&quot;은랑&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1006.png&quot;,&quot;guide&quot;:&quot;hsr-silver-wolf&quot;},{&quot;id&quot;:&quot;1306&quot;,&quot;name&quot;:&quot;스파클&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1306.png&quot;,&quot;guide&quot;:&quot;hsr-sparkle&quot;},{&quot;id&quot;:&quot;1208&quot;,&quot;name&quot;:&quot;부현&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1208.png&quot;,&quot;guide&quot;:&quot;hsr-fu-xuan&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1106&quot;,&quot;name&quot;:&quot;페라&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1106.png&quot;,&quot;guide&quot;:&quot;hsr-pela&quot;,&quot;replaces&quot;:&quot;1006&quot;},{&quot;id&quot;:&quot;1504&quot;,&quot;name&quot;:&quot;애쉬베일&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1504.png&quot;,&quot;guide&quot;:&quot;hsr-ashveil&quot;,&quot;replaces&quot;:&quot;1006&quot;},{&quot;id&quot;:&quot;1412&quot;,&quot;name&quot;:&quot;케리드라&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1412.png&quot;,&quot;guide&quot;:&quot;hsr-cerydra&quot;,&quot;replaces&quot;:&quot;1006&quot;},{&quot;id&quot;:&quot;1512&quot;,&quot;name&quot;:&quot;로빈•서머레토&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1512.png&quot;,&quot;guide&quot;:&quot;hsr-robin-summeretto&quot;,&quot;replaces&quot;:&quot;1306&quot;}]}">
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1208" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-seele-team/index.html?member=1208" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-seele-team&quot;,&quot;pinned&quot;:&quot;1208&quot;,&quot;lead&quot;:&quot;1102&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1102&quot;,&quot;1006&quot;,&quot;1306&quot;,&quot;1208&quot;],&quot;variants&quot;:[[&quot;1102&quot;,&quot;1006&quot;,&quot;1512&quot;,&quot;1208&quot;],[&quot;1102&quot;,&quot;1504&quot;,&quot;1306&quot;,&quot;1208&quot;],[&quot;1102&quot;,&quot;1412&quot;,&quot;1306&quot;,&quot;1208&quot;],[&quot;1102&quot;,&quot;1106&quot;,&quot;1306&quot;,&quot;1208&quot;]]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1102.png" alt="제레" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="은랑" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="스파클" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="부현" loading="lazy" width="256" height="256"></div>
-      <strong>은랑 양자 약점</strong><span>기본 멤버 · 대체 후보 4명</span>
+      <strong>제레·은랑 양자 약점 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">제레 · 은랑 · 스파클 · 부현</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div><h3 class="party-lead">청작</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-qingque-team/index.html?member=1208&amp;slot=1203" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-qingque-team&quot;,&quot;pinned&quot;:&quot;1208&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1201&quot;,&quot;name&quot;:&quot;청작&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1201.png&quot;,&quot;guide&quot;:&quot;hsr-qingque&quot;},{&quot;id&quot;:&quot;1306&quot;,&quot;name&quot;:&quot;스파클&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1306.png&quot;,&quot;guide&quot;:&quot;hsr-sparkle&quot;},{&quot;id&quot;:&quot;1006&quot;,&quot;name&quot;:&quot;은랑&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1006.png&quot;,&quot;guide&quot;:&quot;hsr-silver-wolf&quot;},{&quot;id&quot;:&quot;1208&quot;,&quot;name&quot;:&quot;부현&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1208.png&quot;,&quot;guide&quot;:&quot;hsr-fu-xuan&quot;}],&quot;choices&quot;:[]}">
+    </a><a class="party-tile" href="../../guides/hsr-qingque-team/index.html?member=1208&amp;slot=1203" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-qingque-team&quot;,&quot;pinned&quot;:&quot;1208&quot;,&quot;lead&quot;:&quot;1201&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1201&quot;,&quot;1306&quot;,&quot;1006&quot;,&quot;1208&quot;],&quot;variants&quot;:[]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1201.png" alt="청작" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="스파클" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="은랑" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="부현" loading="lazy" width="256" height="256"></div>
-      <strong>강화 일반 공격·SP</strong><span>나찰 대체</span>
+      <strong>청작 강화 일반 공격·SP 파티</strong><span>나찰 대체</span>
       <span class="pinned-party-roster">청작 · 스파클 · 은랑 · 부현</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1006":{"name":"은랑","face":"site/assets/hsr/characters/1006.png","guide":"hsr-silver-wolf","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"1102":{"name":"제레","face":"site/assets/hsr/characters/1102.png","guide":"hsr-seele","role":"수렵","icon":"site/assets/hsr/filters/path-hunt.png"},"1106":{"name":"페라","face":"site/assets/hsr/characters/1106.png","guide":"hsr-pela","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"1201":{"name":"청작","face":"site/assets/hsr/characters/1201.png","guide":"hsr-qingque","role":"지식","icon":"site/assets/hsr/filters/path-erudition.png"},"1208":{"name":"부현","face":"site/assets/hsr/characters/1208.png","guide":"hsr-fu-xuan","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"},"1306":{"name":"스파클","face":"site/assets/hsr/characters/1306.png","guide":"hsr-sparkle","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1412":{"name":"케리드라","face":"site/assets/hsr/characters/1412.png","guide":"hsr-cerydra","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1504":{"name":"애쉬베일","face":"site/assets/hsr/characters/1504.png","guide":"hsr-ashveil","role":"수렵","icon":"site/assets/hsr/filters/path-hunt.png"},"1512":{"name":"로빈•서머레토","face":"site/assets/hsr/characters/1512.png","guide":"hsr-robin-summeretto","role":"기억","icon":"site/assets/hsr/filters/path-remembrance.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1208">부현 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 데이터 · Prydwen 장비 참고 · 자료실 편성 예시</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/fu-xuan" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬과 추가 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 추가 행적 효과 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A18:P21" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-5"><a href="https://foreverhan.tistory.com/2066" target="_blank" rel="noopener noreferrer">영원한 주말 · 부현 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 성혼 효과 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/fu-xuan" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-fu-xuan/index.html","events":[]}</script></main>

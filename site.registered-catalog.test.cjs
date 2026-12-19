@@ -238,7 +238,7 @@ test('가상 등록 3인에 게임별 분류·검색 항목과 동일 6섹션의
   const render = catalog.profiles[0].render({ prefix: '../../../../', escape });
   const nav = render.match(/<nav class="profile-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
   assert.deepEqual([...nav.matchAll(/href="#([^"]+)"/g)].map(match => match[1]),
-    ['weapons', 'equipment', 'targets', 'operations', 'upgrades', 'parties']);
+    ['targets', 'weapons', 'equipment', 'operations', 'upgrades', 'parties']);
   assert.match(render, /data-catalog-return href="\.\.\/\.\.\/\.\.\/\.\.\/games\/wuwa\/index\.html\?view=character"/);
   assert.match(render, /data-choice-param="weapon"[\s\S]+data-choice-id="fixture-common"/);
   assert.match(render, /data-build-choice="rotation" aria-controls="build-equipment-rotation build-target-rotation"/);
@@ -285,7 +285,8 @@ test('조건 한 개로 권장·종결을 채우지 않고 여러 스탯에 같�
   const targets = html.split('id="build-target-rotation"')[1].split('</table>')[0];
   assert.match(targets.split('</thead>')[0], /종결 공통 각주 1[\s\S]*비전투 상태/);
   assert.equal((targets.match(/비전투 상태/g) || []).length, 1);
-  assert.equal((targets.match(/class="stat-unlisted"/g) || []).length, 2);
+  assert.doesNotMatch(targets, /class="stat-unlisted"|data-tier="권장"/);
+  assert.equal((targets.match(/data-tier="종결"/g) || []).length, 2);
 });
 
 test('세팅만 확인된 캐릭터는 빈 목표 표나 잘못 연결된 장비 탭을 표시하지 않는다', t => {

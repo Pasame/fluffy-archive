@@ -12,7 +12,7 @@
   }
 
   function remaining(end, now) {
-    if (end <= now) return '';
+    if (!Number.isFinite(end) || end <= now) return '';
     const minutes = Math.ceil((end - now) / 60000);
     const days = Math.floor(minutes / 1440);
     const hours = Math.floor(minutes / 60) % 24;
@@ -36,6 +36,13 @@
     if (rows.some(row => row.battles && roundState(row, now) === '진행 중')) return 'current';
     if (rows.some(row => row.battles && now >= row.end)) return 'past';
     return 'atlas';
+  }
+
+  function targetRound(rows, now, linked) {
+    const exact = rows.find(row => row.id===linked);
+    if (exact) return exact;
+    return rows.find(row => row.battles && roundState(row,now)==='진행 중') ||
+      rows.filter(row => row.battles && row.end<=now).sort((a,b) => b.end-a.end)[0];
   }
 
   // Team IDs identify the actual form picked. Different modes are separate
@@ -70,7 +77,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { budget, roundState, remaining, partitionRounds, plannerAction, companionDiff };
+    module.exports = { budget, roundState, remaining, partitionRounds, plannerAction, targetRound, companionDiff };
     return;
   }
   const page = document.querySelector('[data-endgame]');
@@ -81,7 +88,7 @@
     panel,
     group: panel.querySelector('.eg-rounds'),
     rows: [...panel.querySelectorAll('.eg-round')].map(node => ({
-      node, id:node.dataset.event, start:+node.dataset.start, end:+node.dataset.end,
+      node, id:node.dataset.event, start:+node.dataset.start, end:node.dataset.untilVersion ? Infinity : +node.dataset.end,
       estimated:node.hasAttribute('data-estimated'), imprecise:node.hasAttribute('data-imprecise'),
       battles:node.hasAttribute('data-eg-battles'),
     })),
@@ -155,7 +162,7 @@
     }
     for (const { node, state, end, imprecise } of [...main, ...past]) {
       const countdown = node.querySelector('[data-eg-remaining]');
-      countdown.hidden = state !== '진행 중' || imprecise;
+      countdown.hidden = state !== '진행 중' || imprecise || !Number.isFinite(end);
       countdown.textContent = countdown.hidden ? '' : remaining(end, now);
     }
   }
@@ -163,17 +170,47 @@
   function roomLink(panel, rows, now) {
     const info = panel.querySelector('[data-eg-availability]');
     if (!info) return;
-    const kind = plannerAction(rows, now);
+    const selected = panel.dataset.selectedRound || linkedRound();
+    const round = targetRound(rows,now,selected);
+    const kind = plannerAction(round ? [round] : [],now);
     info.hidden = kind === 'current';
-    info.textContent = rows.some(row => roundState(row, now) === '진행 중')
+    info.textContent = round?.id === selected && kind==='past' ? '지난 회차' : rows.some(row => roundState(row, now) === '진행 중')
       ? '이번 회차 편성 미등록' : '현재 회차 미등록';
     const link = panel.querySelector('[data-eg-rooms]');
     if (!link) return;
     const url = new URL(link.dataset.egRooms, location.href);
-    if (kind === 'past') url.searchParams.set('past', '1');
-    if (kind === 'atlas') { url.search = ''; url.hash = ''; }
-    link.href = url.href;
-    link.textContent = { current:'3파티 편성', past:'지난 편성 보기', atlas:'보스 도감' }[kind] + ' ↗';
+    const battle = new URLSearchParams(location.search).get('battle');
+    const entries = [...(round?.node.querySelectorAll('[data-room-plan]') || [])];
+    const selectedBoss = [...(round?.node.querySelectorAll('[data-room-boss]') || [])].find(a=>a.dataset.roomBoss===battle);
+    const target = selectedBoss ? entries.find(a=>a.dataset.roomPlan===battle) : entries[0];
+    const hasPlan = kind!=='atlas' && !!target;
+    const boss = selectedBoss || round?.node.querySelector('.eg-room h4 a');
+    if (!hasPlan && boss) {
+      info.hidden = false;
+      info.textContent = '이 전투의 추천 편성 미등록';
+    }
+    if (hasPlan) {
+      url.searchParams.set('round',round.id);
+      url.searchParams.set('battle',target.dataset.roomPlan);
+      url.searchParams.set('owned','0');
+      if (kind==='past') url.searchParams.set('past','1');
+    } else {
+      url.search = ''; url.hash = '';
+    }
+    link.href = !hasPlan && boss ? boss.href : url.href;
+    link.textContent = (hasPlan ? kind==='past' ? '지난 편성 보기' : '3파티 편성' : boss ? '보스 정보' : '보스 도감')+' ↗';
+    for (const row of rows) {
+      for (const entry of row.node.querySelectorAll('[data-room-plan]')) entry.hidden = now<row.start;
+    }
+  }
+
+  for (const {panel,rows} of groups) {
+    if (!panel.querySelector('[data-eg-rooms]')) continue;
+    for (const row of rows) row.node.querySelector('summary').addEventListener('click',()=>{
+      if (!row.node.open) panel.dataset.selectedRound = row.id;
+      else if (panel.dataset.selectedRound===row.id) delete panel.dataset.selectedRound;
+      roomLink(panel,rows,Date.now());
+    });
   }
 
   function collectPlans() {
@@ -195,7 +232,7 @@
     if (!base) return;
     const output = compare.querySelector('[data-eg-comparison]');
     const key = JSON.stringify([selected, plans.map(plan =>
-      [plan.mode, plan.flags, plan.cycleId, plan.picks.map(t => t.members)])]);
+      [plan.mode, plan.flags, plan.cycleId, plan.picks.map(t => t.members),plan.ownedIds])]);
     if (output.dataset.key === key) return;
     output.dataset.key = key;
     const element = (tag, text = '') => {
@@ -258,6 +295,19 @@
         }
         change.append(detail);
       }
+      const alternatives = plan !== base && plan.swaps?.(diff.same);
+      if (alternatives?.length) {
+        const options = element('details');
+        options.append(element('summary','교체 후보 · 명함 코스트'));
+        for (const item of alternatives) {
+          const line = element('p');
+          const link = element('a',(item.index+1)+'파티 · '+base.people[item.from].name+' → '+
+            base.people[item.to].name+' ('+(item.delta>0?'+':'')+item.delta+'코)'+(item.owned===false?' 미보유':''));
+          link.href=item.href;
+          line.append(link); options.append(line);
+        }
+        change.append(options);
+      }
     }
     table.setAttribute('aria-label','선택한 모드와 동료 비교');
     output.replaceChildren(table);
@@ -281,6 +331,11 @@
     let next = Infinity;
     let changed = false;
     for (const {panel,group,rows} of groups) {
+      for (const notice of panel.querySelectorAll('[data-eg-break]')) {
+        const start = +notice.dataset.start, end = +notice.dataset.end;
+        notice.hidden = now < start || now >= end;
+        if (now < end) next = Math.min(next, now < start ? start : end);
+      }
       roomLink(panel, rows, now);
       if (!group) continue;
       const previous = group.dataset.layout;
@@ -289,7 +344,7 @@
       for (const {start,end,imprecise,estimated} of rows) {
         const times = imprecise ? [start, start + 86400000, end - 86400000, end] : [start, end];
         for (const time of times) if (time > now) next = Math.min(next, time);
-        if (!estimated && !imprecise && start <= now && now < end) {
+        if (!estimated && !imprecise && Number.isFinite(end) && start <= now && now < end) {
           next = Math.min(next, now + ((end - now) % 60000 || 60000));
         }
       }
@@ -307,6 +362,9 @@
   for (const tracker of page.querySelectorAll('[data-budget]')) {
     const select = tracker.querySelector('select');
     const fields = [...tracker.querySelectorAll('input')];
+    const suggestion = tracker.querySelector('[data-eg-size]');
+    const planner = tracker.closest('[data-mode]').querySelector('[data-multi-planner]');
+    const starward = planner?.querySelector('[data-mp-starward]');
     function render() {
       const count = +select.selectedOptions[0].dataset.size;
       const result = budget(fields.slice(0, count).map(input => input.value.trim()),
@@ -316,9 +374,20 @@
         field.setAttribute('aria-invalid', String(!!result.invalid[i]));
       });
       tracker.querySelector('output').textContent = result.text;
+      if (starward) {
+        suggestion.hidden = (count===3) === starward.checked;
+        suggestion.textContent = count+'전 목표 · '+count+'파티로 보기';
+      }
     }
     tracker.addEventListener('input', render);
     select.addEventListener('change', render);
+    starward?.addEventListener('change',render);
+    if (starward) suggestion.onclick = () => {
+      starward.checked = +select.selectedOptions[0].dataset.size===3;
+      planner.open = true;
+      starward.dispatchEvent(new Event('change'));
+      starward.focus();
+    };
     render();
   }
   page.dataset.egReady = '';

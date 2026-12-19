@@ -148,7 +148,10 @@ function bossAtlasPage(options) {
   const namesOf = boss => [boss.name, ...(boss.aliases || []), variantLabel(boss)].filter(Boolean).join('|');
 
   function tile(boss, { item, release } = {}) {
+    // Keep variant terms searchable, but avoid a duplicate second line for
+    // names such as 융합·기르타블리르·퇴행 변종.
     const variant = variantLabel(boss);
+    const redundant = variant && variant.split(/[·\s]+/).filter(Boolean).every(part => boss.name.includes(part));
     const target = item ? bossEncounterPath(boss.id, item.encounterId) : bossDetailPath(boss.id);
     const current = item ? ' hidden data-zzz-current-card data-zzz-appearance="' + item.start + ' ' + item.end +
       '" data-search="' + escape(namesOf(boss)) + '"' : '';
@@ -157,7 +160,7 @@ function bossAtlasPage(options) {
       (item ? slotBadge(slotLookup.get(item.slot)) : '') +
       '<span class="zzz-atlas-portrait">' + face(boss, options) + '</span>' +
       '<span class="zzz-boss-name">' + escape(boss.name) + '</span>' +
-      (variant ? '<span class="zzz-boss-variant">' + escape(variant) + '</span>' : '') +
+      (variant && !redundant ? '<span class="zzz-boss-variant">' + escape(variant) + '</span>' : '') +
       (release ? '<span class="zzz-boss-release">' + escape(release.version) + ' 첫 출현' +
         (release.date ? ' <time class="sr-only" datetime="' + escape(release.date) + '">' + escape(release.date) + '</time>' : '') +
         '</span>' : '') + '</a>';
