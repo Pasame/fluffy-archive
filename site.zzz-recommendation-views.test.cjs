@@ -930,8 +930,14 @@ test('현재 회차는 KST 경계에서 교체되며 정확한 팀·교체 링�
   assert.deepEqual([...activeRotations(intervals, end).ids], ['zzz-33-shiyu-defense-20261127', 'zzz-34-deadly-assault-20261202']);
   const change = Date.parse('2026-12-11T05:00:00+09:00');
   assert.deepEqual([...activeRotations(intervals, change).ids], ['zzz-34-deadly-assault-20261202', 'zzz-34-shiyu-defense-20261211']);
-  assert.deepEqual([...activeRotations(intervals, Date.parse('2026-12-18T05:00:00+09:00')).ids], ['zzz-34-shiyu-defense-20261211']);
-  assert.equal(activeRotations(intervals, Date.parse('2026-12-25T05:00:00+09:00')).ids.size, 0);
+  const switchTime = Date.parse('2026-12-18T05:00:00+09:00');
+  const phase2 = 'zzz-34-deadly-assault-20261218';
+  assert.deepEqual([...activeRotations(intervals, switchTime).ids], ['zzz-34-shiyu-defense-20261211', phase2]);
+  const afterShiyu = Date.parse('2026-12-25T05:00:00+09:00');
+  assert.deepEqual([...activeRotations(intervals, afterShiyu).ids], [phase2]);
+  const oldIntervals = intervals.filter(([id]) => id !== phase2);
+  assert.deepEqual([...activeRotations(oldIntervals, switchTime).ids], ['zzz-34-shiyu-defense-20261211']);
+  assert.equal(activeRotations(oldIntervals, afterShiyu).ids.size, 0);
   const agent = roster.agents.find(row => row.id === '1631');
   const html = agentRecommendationContent({ recommendations, agents: roster.agents, agent, prefix: '', escape });
   assert.match(html, /data-zzz-agent-current hidden><h4>현재 회차/);

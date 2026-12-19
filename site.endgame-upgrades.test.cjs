@@ -126,4 +126,5 @@ test('관리용 시간 감사는 영구·기한 미공개·한국 날짜·시각
   const current = report.checks.find(c => c.mode === 'assault' && c.at === report.at);
   assert.ok(current.before.some(row => row.id === 'zzz-34-deadly-assault-20261202'));
   assert.ok(current.exact.every(row => row.id !== 'zzz-34-deadly-assault-20261202'));
+  assert.deepEqual(current.exact.map(row => row.id), ['zzz-34-deadly-assault-20261218']);
 });

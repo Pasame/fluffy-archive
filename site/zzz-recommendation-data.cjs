@@ -559,7 +559,6 @@ function loadRecommendations({
       if (atlasTime < cutoff) invalid(at, '도감 추가 자료는 기존 전투 자료보다 오래될 수 없습니다.');
       const atlasResolve = resolveSources({ sources: [...list(data.sources, 'sources'), ...list(atlasData.sources, at + '.sources')] });
       const atlasSources = (row, label) => atlasResolve(row, label, atlasData.verifiedAt);
-      const atlasAvailable = availableAt(atlasTime, atlasData.verifiedAt.slice(0, 10));
       const atlasBosses = records(atlasData.bosses, at + '.bosses');
       const atlasRotations = records(atlasData.rotations, at + '.rotations').map(rotation => ({
         ...rotation, effects: records(rotation.effects, at + '.effects'),
@@ -572,7 +571,16 @@ function loadRecommendations({
         .map(row => row.id), at + '.id');
       requireUnique(combined.bosses.map(boss => boss.gameId).filter(Boolean), at + '.gameId');
       result.bosses.push(...atlasBosses.map(boss => selectBoss(boss, atlasSources)));
-      result.rotations.push(...atlasRotations.map(rotation => selectRotation(rotation, combined, lookups, atlasAvailable, openings, atlasSources, teams, atlasData.verifiedAt)));
+      for (const rotation of atlasRotations) {
+        // Updating another mode must not admit later substitutions into a reviewed encounter.
+        const asOf = rotation.verifiedAt ?? atlasData.verifiedAt;
+        const key = `${at}.rotations.${rotation.id}.verifiedAt`;
+        const time = timestamp(asOf, key);
+        if (time > atlasTime) invalid(key, '회차 확인 시각이 도감 확인 시각보다 늦습니다.');
+        const rosterAt = availableAt(time, asOf.slice(0, 10));
+        const sourcesAt = (row, label) => atlasResolve(row, label, asOf);
+        result.rotations.push(selectRotation(rotation, combined, lookups, rosterAt, openings, sourcesAt, teams, asOf));
+      }
       if (data.bossCodex) result.bossCodex = selectBossCodex({
         ...data.bossCodex, version: atlasData.version, verifiedAt: atlasData.verifiedAt,
       }, atlasSources);
