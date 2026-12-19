@@ -12,16 +12,41 @@
     return result;
   }
   const hasChosung = text => /[\u1100-\u1112]/.test(text);
-  const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/[·•・★☆「」『』]/g, '').replace(/\s+/g, ' ').trim();
+  const normalize = value => value.normalize('NFKC').toLowerCase().replace(/[·•・★☆「」『』]/g, '').replace(/\s+/g, ' ').trim();
   // Ignore punctuation in character names without turning version numbers in search text into integers.
   const compactName = value => value.replace(/[\s.()&]/g, '');
   const normalizeName = value => compactName(normalize(value));
   function matchesQueryText(normalizedTarget, normalizedQuery) {
     if (!normalizedQuery) return true;
     if (normalizedTarget.includes(normalizedQuery)) return true;
-    return hasChosung(normalizedQuery) && toChosung(normalizedTarget).includes(normalizedQuery);
+    if (!hasChosung(normalizedQuery)) return false;
+    const initials = toChosung(normalizedTarget);
+    if (initials.includes(normalizedQuery)) return true;
+    // A partially typed name such as "카ㅍㅋ" still requires 카 at that
+    // position. Don't let another name with the same initial match it.
+    if (!/[가-힣]/.test(normalizedQuery)) return false;
+    const key = toChosung(normalizedQuery);
+    for (let at = initials.indexOf(key); at >= 0; at = initials.indexOf(key, at + 1)) {
+      let ok = true;
+      for (let i = 0; i < key.length; i++) {
+        if (!hasChosung(normalizedQuery[i]) && normalizedTarget[at + i] !== normalizedQuery[i]) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+    return false;
   }
 
+  if (typeof window !== 'undefined') window.ArchiveHomeSearch?.(normalizeName, matchesQueryText);
+  const toolHub = document.querySelector('.site-header a[href$="tools/index.html"]');
+  if (toolHub) {
+    const fallback = document.querySelector('a[data-catalog-return][href$="tools/index.html"]:not([data-internal-return])');
+    window.ArchiveToolGame = game => {
+      const href = new URL(toolHub.href);
+      href.searchParams.set('game', game);
+      toolHub.href = href.href;
+      if (fallback) fallback.href = href.href;
+    };
+  }
   if (document.querySelector('[data-materials]')) window.ArchiveMaterialSearch = { normalizeName, matchesQueryText };
   if (document.querySelector('[data-party-finder], [data-multi-planner]') && window.ArchivePartyCollection) {
     Object.assign(window.ArchivePartyCollection, { normalizeName, matchesQueryText });
@@ -820,6 +845,12 @@
   const chips = [...catalog.querySelectorAll('[data-kind-filter]')];
   let selectedKind = '';
   const partyIndex = JSON.parse(catalog.querySelector('[data-search-parties]')?.textContent || '{}');
+  const gearTokens = JSON.parse(catalog.querySelector('[data-search-gear-tokens]')?.textContent || '[]');
+  const gearNames = new Map();
+  const gearName = token => {
+    if (!gearNames.has(token)) gearNames.set(token, normalizeName(gearTokens[token] ?? token));
+    return gearNames.get(token);
+  };
   const indexedEntries = entries.map(entry => ({
     teams: entry.dataset.kind === 'party' && partyIndex[entry.dataset.game],
     entry,
@@ -831,7 +862,7 @@
   }));
   const grid = catalog.querySelector('.doc-grid');
   const experience = window.ArchiveSearch?.(catalog, normalizeName, () => { limit=20; update(true); }, entries, matchesQueryText);
-  const more = catalog.querySelector('[data-search-more]');
+  const more = experience && catalog.querySelector('[data-search-more]');
   const records = new Map(indexedEntries.map(item => [item.entry, item]));
   let limit = 20;
   let renderedOrder = entries;
@@ -844,7 +875,9 @@
     item.text = normalize(dataset.search);
     item.name = normalizeName(dataset.searchName || '');
     item.aliases = (dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName);
-    item.gear = dataset.searchGear && JSON.parse(dataset.searchGear).map(([name, suffix]) => [normalizeName(name), suffix]);
+    item.related = dataset.searchRelated?.split('|').filter(Boolean).map(normalizeName);
+    item.gear = dataset.searchGear && JSON.parse(dataset.searchGear).map(([name, suffix]) =>
+      [gearName(name), gearTokens[suffix] ?? suffix]);
     if (item.teams && !item.teams.index) {
       item.teams.labels = new Set(item.teams.labels.map(normalizeName));
       item.teams.index = item.teams.entries.map(([title, ...members]) =>
@@ -891,29 +924,31 @@
     const words = normalized.split(' ').filter(Boolean).map(word => ({ word, namePart: compactName(word) }));
     const selectedGame = selection || lookup?.game || '';
     const term = compactName(normalized);
+    const initialsOnly = words.length === 1 && /^[\u1100-\u1112]{1,3}$/.test(term);
     const ranked = [[], [], [], []];
     let count = 0;
     for (const item of indexedEntries) {
       const {entry} = item;
       const sharedTool = entry.dataset.game === 'all';
-      const relevant = !lookup?.conflict && (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
+      const href = sharedTool && selectedGame ? item.originalHref + '?game=' + encodeURIComponent(selectedGame) : item.originalHref;
+      const relevant = !lookup?.conflict && !lookup?.direct.has(href) &&
+        (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
       if (!relevant) {
         entry.hidden = true;
         continue;
       }
       if (words.length) indexForQuery(item);
       const {text} = item;
-      const gear = term && term !== item.name && !item.aliases.includes(term) &&
+      const nameMatch = term && item.name && [item.name, ...item.aliases].some(name => matchesQueryText(name, term));
+      const gear = term && !nameMatch && (!initialsOnly || term.length > 2) &&
         (item.gear?.find(([name]) => name === term) || item.gear?.find(([name]) => matchesQueryText(name, term)));
       if (item.gear && item.gearMatch !== (gear?.[1] || '')) {
         item.gearMatch = gear?.[1] || '';
         entry.setAttribute('href', item.originalHref + item.gearMatch);
+        entry.toggleAttribute('data-gear-hit', Boolean(gear));
         entry.querySelector('.doc-more').firstChild.textContent = gear ? '세팅 열기 ' : '읽어보기 ';
       }
-      if (sharedTool) {
-        const suffix = selectedGame ? '?game=' + encodeURIComponent(selectedGame) : '';
-        entry.setAttribute('href', item.originalHref + suffix);
-      }
+      if (sharedTool) entry.setAttribute('href', href);
       let squadMatches = 0;
       if (item.teams) {
         const terms = words.filter(({ namePart }) => !item.teams.labels.has(namePart));
@@ -931,6 +966,10 @@
       const matches = item.teams ? squadMatches : gear || words.every(({ word, namePart }) => {
         if (text.includes(word)) return true;
         if (item.name && namePart && [item.name, ...item.aliases].some(alias => matchesQueryText(alias, namePart))) return true;
+        // Keep curated partner names searchable without ranking a Bangboo
+        // alongside the agent or matching unrelated prose by two initials.
+        if (item.related?.some(name => matchesQueryText(name, namePart))) return true;
+        if (initialsOnly && item.name) return false;
         // Names ignore spacing. A body-only hit must be a real phrase.
         if (experience && !hasChosung(word)) return false;
         if (item.compact === null) item.compact = text.replace(/\s+/g, '');
@@ -949,15 +988,14 @@
         let rank = gear || item.teams ? 2 : 3;
         if (term && item.name) {
           if (item.name === term) rank = 0;
-          else if (item.aliases.includes(term)) rank = 1;
-          else if ([item.name, ...item.aliases].some(alias => matchesQueryText(alias, term))) rank = 1;
+          else if (nameMatch) rank = 1;
         }
         ranked[rank].push(entry);
       }
     }
     if (grid && query && !experience) {
       const next = term ? ranked.flat().concat(entries.filter(entry => entry.hidden)) : entries;
-      if (next.some((entry, index) => entry !== renderedOrder[index])) {
+      if (grid.children?.length !== entries.length || next.some((entry, index) => entry !== renderedOrder[index])) {
         grid.append(...next);
         renderedOrder = next;
       }
@@ -966,7 +1004,7 @@
       const first = !normalized && !selectedGame && !kind;
       const { results, shortcuts } = experience.render(lookup, first, count);
       const primary = term ? [...ranked[0], ...ranked[1]] : entries.filter(row=>!row.hidden);
-      const sections = [[term && '이름·별칭',primary],['장비 일치',results],['관련 편성·세팅',term ? ranked[2] : []],
+      const sections = [[term && '이름·별칭',primary],[kind === 'schedule' ? '일정' : '장비 일치',results],['관련 편성·세팅',term ? ranked[2] : []],
         ['설명에서 찾은 자료',term ? ranked[3] : []]];
       const nodes = [];
       renderedOrder = [];
@@ -979,7 +1017,7 @@
           nodes.push(title);
         }
         for (const item of items.slice(0,limit-renderedOrder.length)) {
-          const node = items === results ? experience.gearCard(item) : item;
+          const node = items === results ? experience.resultCard(item) : item;
           if (items !== results && item.dataset.kind !== 'party') {
             const record = records.get(item);
             const paragraph = item.querySelector('p');
@@ -1026,4 +1064,28 @@
   const earlySearch = Boolean(query?.value || game?.value || type?.value);
   readLocation(true);
   update(earlySearch);
+  // Give an idle search page a head start on the first keystroke. Never wait
+  // for idle time: typing or changing a filter switches to on-demand indexing.
+  if (experience && window.requestIdleCallback) {
+    let cursor = 0;
+    function warmSearch(deadline) {
+      if (query.value || game.value || type.value || document.hidden) return;
+      const start = performance.now();
+      while (cursor < indexedEntries.length && deadline.timeRemaining() > 2 && performance.now() - start < 4) {
+        indexForQuery(indexedEntries[cursor++]);
+      }
+      if (cursor < indexedEntries.length) window.requestIdleCallback(warmSearch);
+    }
+    window.requestIdleCallback(warmSearch);
+  }
+  experience?.watch?.(() => {
+    if (!query.value.trim() && type.value !== 'schedule') return;
+    const focus = document.activeElement;
+    const href = focus?.matches('[data-search-link], [data-entry]') && focus.href;
+    update();
+    if (href && !focus.isConnected) {
+      const restored = [...catalog.querySelectorAll('[data-search-link], [data-entry]')].find(link => link.href === href);
+      (restored || query).focus({preventScroll:true});
+    }
+  });
 })();

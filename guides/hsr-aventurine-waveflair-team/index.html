@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
 
   </head>
   <body>
@@ -309,7 +317,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,47 +336,47 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1513"><div class="roster-member" data-member-preview="1513">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine-waveflair/index.html" data-party-member="1513:roster:1513"><img class="member-face" src="../../site/assets/hsr/characters/1513.png" alt="" loading="lazy" width="256" height="256"><strong>어벤츄린•웨이브</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>열의·환락 딜러</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine-waveflair/index.html" data-party-member="1513:roster:1513"><img class="member-face" src="../../site/assets/hsr/characters/1513.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d8aeda755bf7e1e605ff.webp"><strong>어벤츄린•웨이브</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>열의·환락 딜러</span>
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1504"><div class="roster-member" data-member-preview="1504">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ashveil/index.html" data-party-member="1504:roster:1504"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256"><strong>애쉬베일</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>추가 공격·미끼</span>
-        <div class="portrait-options" role="group" aria-label="애쉬베일 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="애쉬베일 자리 교체 · 천야•블레이드" aria-label="애쉬베일 자리 교체 · 천야•블레이드" data-party-option="1507" data-slot="1504" aria-pressed="false" data-replacement-badge="1504"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="애쉬베일 자리 교체 · 트리비" aria-label="애쉬베일 자리 교체 · 트리비" data-party-option="1403" data-slot="1504" aria-pressed="false" data-replacement-badge="1504"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ashveil/index.html" data-party-member="1504:roster:1504"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa3fb25c4dbbcdc0fa2c.webp"><strong>애쉬베일</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>추가 공격·미끼</span>
+        <div class="portrait-options" role="group" aria-label="애쉬베일 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="애쉬베일 자리 교체 · 천야•블레이드" aria-label="애쉬베일 자리 교체 · 천야•블레이드" data-party-option="1507" data-slot="1504" aria-pressed="false" data-replacement-badge="1504"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"></button><button type="button" class="replacement-badge" title="애쉬베일 자리 교체 · 트리비" aria-label="애쉬베일 자리 교체 · 트리비" data-party-option="1403" data-slot="1504" aria-pressed="false" data-replacement-badge="1504"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1507" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1504:roster:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>애쉬베일 대체</span></div><div class="roster-member" data-member-preview="1403" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1504:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>애쉬베일 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1504:roster:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>애쉬베일 대체</span></div><div class="roster-member" data-member-preview="1403" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1504:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>애쉬베일 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">애쉬베일 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1504" data-slot="1504" aria-pressed="true">애쉬베일로 복원</button>
           <ul><li data-replaces="1504">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1504:candidate:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1504:candidate:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1507" data-slot="1504" aria-pressed="false" aria-label="애쉬베일 자리 교체 · 천야•블레이드">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>2돌 천야에서 필살기를 추가 공격으로도 취급.</p></details>
           </li><li data-replaces="1504">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1504:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1504:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1403" data-slot="1504" aria-pressed="false" aria-label="애쉬베일 자리 교체 · 트리비">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>다수 적 대상 추가 공격과 저항 관통.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1511"><div class="roster-member" data-member-preview="1511">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aha/index.html" data-party-member="1511:roster:1511"><img class="member-face" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256"><strong>에이언즈★아하</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>유일한 환락 동료·승격</span>
-        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 로빈•서머레토" aria-label="에이언즈★아하 자리 교체 · 로빈•서머레토" data-party-option="1512" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aha/index.html" data-party-member="1511:roster:1511"><img class="member-face" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27512397375bf43213ed.webp"><strong>에이언즈★아하</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>유일한 환락 동료·승격</span>
+        <div class="portrait-options" role="group" aria-label="에이언즈★아하 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에이언즈★아하 자리 교체 · 로빈•서머레토" aria-label="에이언즈★아하 자리 교체 · 로빈•서머레토" data-party-option="1512" data-slot="1511" aria-pressed="false" data-replacement-badge="1511"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1512" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1511:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1511:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에이언즈★아하 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">에이언즈★아하 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1511" data-slot="1511" aria-pressed="true">에이언즈★아하로 복원</button>
           <ul><li data-replaces="1511">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1511:candidate:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1511:candidate:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1512" data-slot="1511" aria-pressed="false" aria-label="에이언즈★아하 자리 교체 · 로빈•서머레토">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>웨이브 단독 환락으로 추가 공격 판정 유지. 아하 승격·승격 중 팀 속도 지원은 사라지고 단독 환락 분기 적용.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1414"><div class="roster-member" data-member-preview="1414">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1414:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·용령</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1414:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·용령</span>
 
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div></div>
           <p class="party-note" data-base-note>웨이브 단독 환락이면 동료 공격 시 그 아하 타임 동안 아하 속도 +25pt. 아하가 유일한 환락 동료이고 승격 중이면 두 행적이 활성화되며, 아하 명함/2돌에 따라 팀 속도 +15%/+25%.</p>
@@ -382,14 +390,14 @@
 
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1513.png" alt="" loading="lazy" width="256" height="256"><strong>어벤츄린•웨이브 1돌</strong></summary>
-        <div class="cost-reason"><p>저항 관통을 얻고 열의가 10·20·30pt에 도달할 때마다 건배를 즉시 발동합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1513.png" alt="" loading="lazy" width="256" height="256"><strong>어벤츄린•웨이브 2돌</strong></summary>
-        <div class="cost-reason"><p>열의 40·50pt에서도 건배가 열리고 환락 스킬마다 열의를 더 모읍니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/cones/23064.png" alt="" loading="lazy" width="256" height="256"><strong>어벤츄린•웨이브 전광</strong></summary>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1513.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d8aeda755bf7e1e605ff.webp"><strong>어벤츄린•웨이브 1돌</strong></summary>
+        <div class="cost-reason"><p>저항 관통을 얻고 열의가 10·20·30pt에 도달할 때마다 건배를 즉시 발동합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1513.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d8aeda755bf7e1e605ff.webp"><strong>어벤츄린•웨이브 2돌</strong></summary>
+        <div class="cost-reason"><p>열의 40·50pt에서도 건배가 열리고 환락 스킬마다 열의를 더 모읍니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/cones/23064.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d6a7069fad9f701c39dc.webp"><strong>어벤츄린•웨이브 전광</strong></summary>
         <div class="cost-reason"><strong>파도에 내던진 한여름 · 1재</strong><p>환락 스킬 후 속도 +24%, 직전과 다른 환락 스킬이면 환락도 +40%. 각 전투 웨이브 시작 또는 자신의 환락 스킬 3회마다 SP 1pt를 회복합니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 4단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256"><strong>에이언즈★아하 1돌</strong></summary>
-        <div class="cost-reason"><p>초기 원력과 환락 피해 증소로 웨이브의 승격 순환을 보강합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256"><strong>에이언즈★아하 2돌</strong></summary>
-        <div class="cost-reason"><p>아하가 웨이브의 유일한 환락 동료일 때 승격 중 팀 속도 15→25%, 동료 공격당 추가 열의·쾌감이 각각 1→2pt가 됩니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256"><strong>애쉬베일 1돌</strong></summary>
-        <div class="cost-reason"><p>모든 적의 피해 취약을 높이고 체력 절반 이하인 적에는 더 큰 효과를 적용합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황 1돌</strong></summary>
+        <details class="cost-more"><summary>이후 투자 4단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27512397375bf43213ed.webp"><strong>에이언즈★아하 1돌</strong></summary>
+        <div class="cost-reason"><p>초기 원력과 환락 피해 증소로 웨이브의 승격 순환을 보강합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1511.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27512397375bf43213ed.webp"><strong>에이언즈★아하 2돌</strong></summary>
+        <div class="cost-reason"><p>아하가 웨이브의 유일한 환락 동료일 때 승격 중 팀 속도 15→25%, 동료 공격당 추가 열의·쾌감이 각각 1→2pt가 됩니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa3fb25c4dbbcdc0fa2c.webp"><strong>애쉬베일 1돌</strong></summary>
+        <div class="cost-reason"><p>모든 적의 피해 취약을 높이고 체력 절반 이하인 적에는 더 큰 효과를 적용합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황 1돌</strong></summary>
         <div class="cost-reason"><p>웨이브를 전우로 둘 때 저항 관통을 받고 필살기로 파티 포인트를 회수합니다.</p></div></details></li></ol></details>
         <p class="cost-note">이 편성은 환락 두 명과 비환락 두 명입니다. 웨이브 자체 2돌의 40·50pt 건배를 아하 2돌보다 앞에 둡니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>

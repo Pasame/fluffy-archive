@@ -2,7 +2,7 @@
 (() => {
   const host = document.querySelector('[data-catalog-context]');
   if (!host) return;
-  const { game, path, events } = JSON.parse(host.textContent);
+  const { game, path, events, pickups } = JSON.parse(host.textContent);
   const historyKey = 'fluffy-recent-guides-v1';
   const favoriteKey = 'fluffy-favorite-guides-v1:' + game;
   function read(key, fallback = []) {
@@ -18,6 +18,20 @@
 
   if (path) {
     save(historyKey, [path, ...read(historyKey).filter(old => old !== path)].slice(0, 48));
+    const calendar = window.ArchiveCalendarWindow;
+    if (pickups?.length && calendar) {
+      const link = document.createElement('a');
+      link.className = 'profile-pickup text-link';
+      document.querySelector('.profile-owner').before(link);
+      calendar.watchTimes(pickups, range => {
+        const row = calendar.activeSchedules(pickups, range)[0];
+        link.hidden = !row;
+        if (row) {
+          link.href = '../'.repeat(path.split('/').length - 1) + 'index.html?calendarEvent=' + encodeURIComponent(row.id) + '#calendar-title';
+          link.textContent = '픽업 ' + calendar.scheduleLabel(row, range) + ' →';
+        }
+      });
+    }
     const toggle = document.querySelector('[data-favorite-guide]');
     if (!toggle) return;
     let list = read(favoriteKey);

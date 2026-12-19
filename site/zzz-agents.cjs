@@ -42,7 +42,7 @@ function agentCatalog({ escape, prefix, catalogAssets, lineups, toolCards, guide
         ...(agent.faction ? { faction: agent.faction } : {}),
         'release-date': agent.released || '', ...(agent.rankNote ? { 'rank-note': agent.rankNote } : {}),
       },
-      portrait: `<img class="character-portrait" src="${prefix}${escape(agent.portrait)}" width="100" height="100" alt="" decoding="async">`,
+      portrait: `<img class="character-portrait" src="${prefix}${escape(agent.portrait)}" width="100" height="100" alt="" decoding="async" loading="lazy">`,
       name: agent.name,
       classification: agentClassification(agent, iconOptions),
       upcomingVersion: upcoming ? (agent.releaseVersion || '') : undefined,

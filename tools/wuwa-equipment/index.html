@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,11 +299,15 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
-    <link rel="stylesheet" href="../../site/equipment.css?v=4498bd4ddf3f">
-    <script src="../../site/equipment.js?v=6cfe291fa1f5" defer></script>
+
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
+    <link rel="stylesheet" href="../../site/equipment.css?v=143fd1ad6452">
+    <script src="../../site/equipment.js?v=361966ff5734" defer></script>
 <link rel="stylesheet" href="../../site/echo-planner.css?v=575ada599545">
 <script src="../../site/echo-planner.js?v=6b9f8de608b8" defer></script>
   </head>
@@ -311,7 +320,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games">게임</a>
-          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a href="../../tools/index.html?game=wuwa" aria-current="page">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -327,7 +336,7 @@
       <a class="back-link" data-catalog-return href="../../games/wuwa/index.html">← 명조 자료실</a>
       <h1>장비 역검색</h1>
       <p>무기·화음 이펙트·에코 → 추천 캐릭터</p>
-    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조" aria-current="page"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="">실팰</a></div></header><details id="echo-plan" class="echo-plan" data-echo-plan>
+    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="" srcset="../../site/previews/7d6d90645d28709e9f4c.webp">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="" srcset="../../site/previews/fa83ead98d2cbc8fc448.webp">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="" srcset="../../site/previews/89b1d1a9eff6bada98c1.webp">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="" srcset="../../site/previews/353bc0056d9440757e88.webp">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조" aria-current="page"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="" srcset="../../site/previews/90c548a3f37f0e4a517c.webp">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">실팰</a></div></header><details id="echo-plan" class="echo-plan" data-echo-plan>
     <summary>에코 배치 비교</summary>
     <p>같은 에코·세트·주옵션을 1개씩 보유한 기준입니다. 유지할 부위를 누르세요.</p>
     <div class="echo-roster"></div>
@@ -344,8 +353,10 @@
           <button type="submit">검색</button>
         </form>
         <div class="filter-chips" role="group" aria-label="장비 분류"><button type="button" data-equipment-filter="weapon" aria-pressed="false">무기</button><button type="button" data-equipment-filter="set" aria-pressed="false">화음 이펙트</button><button type="button" data-equipment-filter="echo" aria-pressed="false">에코</button></div>
-        <label class="gear-recommended"><input type="checkbox" data-equipment-by-character> 추천 캐릭터로 검색</label>
+        <div class="gear-scopes">
+          <label class="gear-recommended"><input type="checkbox" data-equipment-by-character aria-label="추천 캐릭터로 검색"> 캐릭터 검색</label>
 
+        </div>
         <div class="equipment-picker-meta">
           <p role="status" data-equipment-count>장비 210개</p>
           <button type="button" data-equipment-reset hidden>조건 지우기</button>
@@ -373,7 +384,7 @@
       <span>날카로운 봄<small>무기 · 5성 · 직검 · 카멜리아 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-firstlight-s-herald" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21050096.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21050096.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/2fcb0bafbedce151832b.webp">
       <span>노을에 깃든 이슬<small>무기 · 5성 · 증폭기 · 수수 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-lullaby" aria-pressed="false">
@@ -385,7 +396,7 @@
       <span>물결의 파동<small>무기 · 5성 · 권갑</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-stellar-symphony" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21050036.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21050036.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/ac55cf781a388521c2e3.webp">
       <span>뭇별의 교향곡<small>무기 · 5성 · 증폭기 · 파수인 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-whispers-of-sirens" aria-pressed="false">
@@ -397,7 +408,7 @@
       <span>바람의 악센트<small>무기 · 4성 · 권갑</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-starfield-calibrator" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21010066.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21010066.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f3e828edb789d1bc7ac5.webp">
       <span>별하늘 연산 측정기<small>무기 · 5성 · 대검 · 모니에 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-static-mist" aria-pressed="false">
@@ -417,11 +428,11 @@
       <span>불빛의 심판<small>무기 · 5성 · 권갑 · 젠니 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-frostburn" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21020086.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21020086.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/ffa493636625f082a839.webp">
       <span>서린 불꽃<small>무기 · 5성 · 직검 · 히유키 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-moongazer-s-sigil" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21040046.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21040046.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/be405409a49bdf01b408.webp">
       <span>세상 만물의 진리<small>무기 · 5성 · 권갑 · 유노 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-solsworn-ciphers" aria-pressed="false">
@@ -433,11 +444,11 @@
       <span>솟아오르는 화염<small>무기 · 5성 · 직검 · 장리 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-thousandfold-deliverance" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21010076.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21010076.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/eee0d6bed74ff01221f1.webp">
       <span>수많은 인도<small>무기 · 5성 · 대검 · 경연 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-defier-s-thorn" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21020056.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21020056.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/77ef030f173684578ef7.webp">
       <span>숙명에 맞서는 관<small>무기 · 5성 · 직검 · 카르티시아 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-woodland-aria" aria-pressed="false">
@@ -477,7 +488,7 @@
       <span>에너지 절단<small>무기 · 5성 · 대검</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-everbright-polestar" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21020076.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21020076.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d7c636f918cee8523aa9.webp">
       <span>영원한 샛별<small>무기 · 5성 · 직검 · 에이메스 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-feather-edge" aria-pressed="false">
@@ -485,7 +496,7 @@
       <span>예리한 날개깃<small>무기 · 4성 · 직검</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-blooming-jadehaven" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21050116.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21050116.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/de79bac7040623f19e08.webp">
       <span>옥궐에 피는 꽃<small>무기 · 5성 · 증폭기 · 여우의 별자리 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-glint-of-clouds" aria-pressed="false">
@@ -505,7 +516,7 @@
       <span>위상의 파동<small>무기 · 5성 · 권총</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-forged-dwarf-star" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21050076.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21050076.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/81976238a5f57fe2eb79.webp">
       <span>위조된 작은별<small>무기 · 5성 · 증폭기 · 데니아 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-lethean-elegy" aria-pressed="false">
@@ -517,7 +528,7 @@
       <span>장야의 불빛<small>무기 · 4성 · 대검</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-unspoken-rue" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21020107.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21020107.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/619da7fe7d6eb89c3253.webp">
       <span>적막한 어둠<small>무기 · 5성 · 직검 · 쇄명 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-amity-accord" aria-pressed="false">
@@ -541,7 +552,7 @@
       <span>청룡의 천장<small>무기 · 5성 · 대검 · 기염 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-kumokiri" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21010056.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21010056.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/be84577b832821d4bf64.webp">
       <span>쿠모키리(曇斬)<small>무기 · 5성 · 대검 · 치사 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-ages-of-harvest" aria-pressed="false">
@@ -569,7 +580,7 @@
       <span>푸른물결의 빛<small>무기 · 5성 · 대검</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-freeze-frame" aria-pressed="false">
-      <img src="../../site/assets/wuwa/weapons/21050086.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/wuwa/weapons/21050086.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/c24b2e15b97e8f136b36.webp">
       <span>프리즈 프레임<small>무기 · 5성 · 증폭기 · 루실라 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-daybreaker-s-spine" aria-pressed="false">
@@ -1195,7 +1206,10 @@
       </section>
       <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
         <div class="equipment-results-header">
-          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <div class="equipment-current">
+            <img data-equipment-portrait alt="" width="44" height="44" hidden>
+            <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          </div>
           <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
         </div>
         <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>

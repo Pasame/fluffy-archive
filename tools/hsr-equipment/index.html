@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,12 +299,16 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
-    <link rel="stylesheet" href="../../site/equipment.css?v=4498bd4ddf3f">
-    <script src="../../site/equipment.js?v=6cfe291fa1f5" defer></script>
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
+    <link rel="stylesheet" href="../../site/equipment.css?v=143fd1ad6452">
+    <script src="../../site/equipment.js?v=361966ff5734" defer></script>
 
   </head>
   <body>
@@ -311,7 +320,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games">게임</a>
-          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a href="../../tools/index.html?game=hsr" aria-current="page">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -327,7 +336,7 @@
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html">← 스타레일 자료실</a>
       <h1>장비 역검색</h1>
       <p>붕괴: 스타레일 장비를 골라 추천 캐릭터와 육성 세팅을 찾아보세요.</p>
-    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일" aria-current="page"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="">실팰</a></div></header>
+    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일" aria-current="page"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="" srcset="../../site/previews/7d6d90645d28709e9f4c.webp">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="" srcset="../../site/previews/fa83ead98d2cbc8fc448.webp">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="" srcset="../../site/previews/89b1d1a9eff6bada98c1.webp">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="" srcset="../../site/previews/353bc0056d9440757e88.webp">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="" srcset="../../site/previews/90c548a3f37f0e4a517c.webp">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">실팰</a></div></header>
     <div class="equipment-layout">
       <section class="equipment-picker" aria-labelledby="equipment-picker-title">
         <h2 id="equipment-picker-title">장비 선택</h2>
@@ -337,8 +346,10 @@
           <button type="submit">검색</button>
         </form>
         <div class="filter-chips" role="group" aria-label="장비 분류"><button type="button" data-equipment-filter="cone" aria-pressed="false">광추</button><button type="button" data-equipment-filter="cavern" aria-pressed="false">동굴 유물</button><button type="button" data-equipment-filter="planar" aria-pressed="false">차원 장신구</button></div>
-        <label class="gear-recommended"><input type="checkbox" data-equipment-by-character> 추천 캐릭터로 검색</label>
+        <div class="gear-scopes">
+          <label class="gear-recommended"><input type="checkbox" data-equipment-by-character aria-label="추천 캐릭터로 검색"> 캐릭터 검색</label>
 
+        </div>
         <div class="equipment-picker-meta">
           <p role="status" data-equipment-count>장비 196개</p>
           <button type="button" data-equipment-reset hidden>조건 지우기</button>
@@ -346,7 +357,7 @@
         <p class="equipment-empty" data-equipment-empty hidden>장비를 찾지 못했어요. 이름을 짧게 입력하거나 분류를 바꿔 보세요.</p>
         <ul class="equipment-options" data-equipment-options>
     <li><button type="button" data-equipment-item="cone-23065" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23065.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23065.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8d22e0b71698d415b747.webp">
       <span>「아하」가 처음 울리는 순간<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 에이언즈★아하 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-325" aria-pressed="false">
@@ -358,11 +369,11 @@
       <span>가상공간을 누비는 메신저<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23028" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23028.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23028.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/72670b863c4ac6395a6c.webp">
       <span>값을 매길 수 없는 건 희망뿐<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 제이드 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21007" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21007.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21007.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4dfb1f070e2058d28ce8.webp">
       <span>같은 심정<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-123" aria-pressed="false">
@@ -370,15 +381,15 @@
       <span>개선가를 울리는 영웅<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23057" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23057.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23057.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/7ec9a6d485905f3cfc6b.webp">
       <span>갤럭시 시티에 오신 것을 환영합니다<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 은랑 LV.999 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23019" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23019.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23019.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/adfdcc80281947c4eba6.webp">
       <span>거울 속 지난날의 나<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 완·매 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23056" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23056.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23056.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e673e9252d68bf725dc1.webp">
       <span>거짓말의 종막<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 애쉬베일 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-126" aria-pressed="false">
@@ -386,27 +397,27 @@
       <span>거친 파도를 헤치는 선장<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-316" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/316_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/316_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8d4a5c3812e3f59ae1d9.webp">
       <span>겁화 연등의 연마궁<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23007" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23007.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23007.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/a88687f0f8bfdff8345d.webp">
       <span>계속 내리는 비<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 은랑 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-24003" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/24003.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/24003.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/9a91edbb26fa58d583f9.webp">
       <span>고독의 치유<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23016" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23016.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23016.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/6ebaad1beed7ebd34422.webp">
       <span>고민, 그리고 행복<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 토파즈&amp;복순이 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-319" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/319_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/319_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/45f75d1da5608be21ffb.webp">
       <span>고요한 습골지<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23061" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23061.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23061.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/5a423e4b9fe300fcb9b7.webp">
       <span>고요히 빛나는 불티<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 토오사카 린 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-121" aria-pressed="false">
@@ -418,43 +429,43 @@
       <span>곤충 재앙을 잠재우는 철기군<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21025" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21025.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21025.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d2407911cac9cf9645ec.webp">
       <span>과거와 미래<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21058" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21058.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21058.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/9b1a0c174c23eda50d66.webp">
       <span>과거의 핏자국<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23008" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23008.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23008.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/2f010dac36e8d49ba11b.webp">
       <span>관의 울림<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 나찰 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23029" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23029.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23029.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e5a56cbbe47213e056d9.webp">
       <span>그 무수한 봄날<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 초구 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21062" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21062.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21062.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/2b78f30c1c228ba52e2e.webp">
       <span>그 종착지에서 다시 만나자<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23054" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23054.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23054.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f29d536359e7ee6108d6.webp">
       <span>그녀가 보기로 결심했을 때<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 효광 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23011" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23011.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23011.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8c87a94f7e3d2b537d9e.webp">
       <span>그녀는 두 눈을 감았네<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 부현 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23050" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23050.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23050.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/298ec3400464adb704e4.webp">
       <span>그녀의 불꽃을 잊지 말라<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 달리아 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23063" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23063.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23063.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/2c27bf95a70ef39709cf.webp">
       <span>그대는 나아가 노래하리니<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 로빈•서머레토 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21047" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21047.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21047.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/26ab13c4ed8759a50e5d.webp">
       <span>그림자처럼 뒤따르는 밤<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-134" aria-pressed="false">
@@ -466,23 +477,23 @@
       <span>기묘한 나나 낙원<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21004" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21004.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21004.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8cb4575e8a54d2107061.webp">
       <span>기억 속 모습<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-24005" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/24005.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/24005.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/fe15a259bb67d2d9045a.webp">
       <span>기억은 영원히 막을 내리지 않는다<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-24002" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/24002.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/24002.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8a1786c2aa03dcb8a794.webp">
       <span>기억의 소재<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23049" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23049.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23049.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4ad1e7d601a3e8abbc84.webp">
       <span>긴 밤의 별빛에게<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 에버나이트 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23012" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23012.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23012.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/cff2d561d6a724f6c159.webp">
       <span>깊게 든 단잠<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 연경 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-116" aria-pressed="false">
@@ -490,7 +501,7 @@
       <span>깊은 감옥에 수감된 죄수<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21057" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21057.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21057.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/44e14fcaed51aa743f88.webp">
       <span>꽃은 잊지 않는다<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-133" aria-pressed="false">
@@ -498,11 +509,11 @@
       <span>꿈같은 유희 속 별을 밝히는 연극인<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23025" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23025.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23025.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d6bb2db4246693447821.webp">
       <span>꿈은 어디로 돌아가야 하는가<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 반디 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-321" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/321_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/321_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/b09d0d17035f5595a4e6.webp">
       <span>꿈을 엮는 요정의 낙원<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-118" aria-pressed="false">
@@ -514,31 +525,31 @@
       <span>꿈의 땅 페나코니<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23051" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23051.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23051.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1e3116b7ff78b905a6aa.webp">
       <span>끝없는 산과 강을 거치더라도<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 단항•등황 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21044" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21044.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21044.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/535e6f2e10e2d608cb02.webp">
       <span>끝없는 춤<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23055" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23055.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23055.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/84106c5591add8814da1.webp">
       <span>내일에 바치는 색채<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 펄 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-22002" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/22002.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/22002.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8408cad0f3f65b74294b.webp">
       <span>내일을 위한 여정<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21055" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21055.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21055.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/febd3fc3c2691982187d.webp">
       <span>내일의 내일이 올 때까지<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-24006" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/24006.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/24006.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/b9c856af00cd259a478c.webp">
       <span>넘치는 환락의 축복<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21010" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21010.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21010.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/69a119377cf59b770bc4.webp">
       <span>논검<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-109" aria-pressed="false">
@@ -550,51 +561,51 @@
       <span>눈보라에 맞서는 철위대<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23053" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23053.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23053.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/c85d3cfc5d90621ff26b.webp">
       <span>눈부신 파키의 세상<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 스파키 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23018" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23018.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23018.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/c61bc566bc259a5d06d1.webp">
       <span>눈에 담긴 순간<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 아젠티 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21027" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21027.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21027.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/2032c3dd31ce66d41b29.webp">
       <span>느낌 있는 아침 식사 루틴<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23058" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23058.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23058.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e12d34d3560d3dbbac48.webp">
       <span>다음 꽃피는 계절의 만남<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 에바네시아 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23009" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23009.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23009.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/b265b959eee3ea677e56.webp">
       <span>닿을 수 없는 저편<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 블레이드 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-20014" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/20014.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/20014.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/7a5fec0b25f8294d38b4.webp">
       <span>대립<small><span class="character-stars" role="img" aria-label="3성">★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23034" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23034.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23034.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/ac293e4320dd8186054a.webp">
       <span>대지로 돌아온 비행<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 선데이 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23002" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23002.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23002.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/63ad794424428d2c875f.webp">
       <span>대체할 수 없는 것<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 클라라 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21018" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21018.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21018.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/2589d9be0f16a2ef20ea.webp">
       <span>댄스! 댄스! 댄스!<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-307" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/307_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/307_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/bfcee7fd953242191ef5.webp">
       <span>도적국 탈리아<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23010" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23010.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23010.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/5504808e0e566bd0af5f.webp">
       <span>동트기 전<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 경원 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23027" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23027.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23027.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/75ee6ec969b94ff98323.webp">
       <span>두 번째 생명을 향해<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 부트힐 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-102" aria-pressed="false">
@@ -602,23 +613,23 @@
       <span>들이삭과 동행하는 거너<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21021" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21021.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21021.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/26c8caace9ac5f07d66e.webp">
       <span>등가교환<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21015" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21015.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21015.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/31d904aa5afd5dd5057a.webp">
       <span>땀방울처럼 빛나는 결심<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21052" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21052.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21052.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/ed46ebb13afbd63fba9e.webp">
       <span>땀은 많이, 눈물은 적게<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21009" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21009.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21009.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/fe40900effe1d97323e8.webp">
       <span>랜도의 선택<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21042" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21042.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21042.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/79d7d97fb88db74ff23f.webp">
       <span>마음에 새긴 약속<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-124" aria-pressed="false">
@@ -626,67 +637,67 @@
       <span>망국을 애도하는 시인<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-20012" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/20012.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/20012.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1ae1d7299862280d2b9d.webp">
       <span>맞물린 톱니<small><span class="character-stars" role="img" aria-label="3성">★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23035" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23035.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23035.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e96949119455dcda612a.webp">
       <span>먼 길 끝의 귀로<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 망귀인 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-24004" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/24004.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/24004.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1bfbbe8c67a56a8cbd9b.webp">
       <span>멈추지 않는 연산<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21026" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21026.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21026.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/302d5bcbf9835e549831.webp">
       <span>멍! 산책 시간!<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21035" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21035.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21035.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/b00d1f460487f561c76c.webp">
       <span>무엇이 진실인가<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23042" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23042.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23042.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4fa4cfbdb8c423149016.webp">
       <span>무지개가 영원히 하늘에 머물길<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 히아킨 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-309" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/309_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/309_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/40618655c6016a014d7e.webp">
       <span>뭇별 경기장<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-22007" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/22007.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/22007.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f4ff8c30646f4c5fbd0e.webp">
       <span>미래엔 우리가 함께할 거야<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21060" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21060.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21060.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/fa223c7dad705e868395.webp">
       <span>밀 내음이 가득한 꿈<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23047" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23047.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23047.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/136fa6dcc330af3349b6.webp">
       <span>바다는 왜 노래하는가<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 히실렌스 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-317" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/317_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/317_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/aefef72853fa5ddbf8f1.webp">
       <span>바다에 잠긴 루샤카<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-120" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/120_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/120_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/235a4d45262d9f952ed4.webp">
       <span>바람과 구름을 가르는 용맹함<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23043" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23043.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23043.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/003001393a31b0808f41.webp">
       <span>바람에 흩날리는 거짓말<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 사이퍼 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21056" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21056.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21056.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/7f6219ca2794164c4a3f.webp">
       <span>바람을 쫓을 때<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21001" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1a598afa3908b5d3081c.webp">
       <span>밤 인사와 잠든 얼굴<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-110" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/110_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/110_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/5be3449c765481061a1a.webp">
       <span>밤낮의 경계를 나는 매<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-303" aria-pressed="false">
@@ -694,7 +705,7 @@
       <span>범은하 상사<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-24001" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/24001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/24001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/b112ed642b7734b563d3.webp">
       <span>별바다 순항<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-128" aria-pressed="false">
@@ -706,7 +717,7 @@
       <span>별을 갈망하는 항법사 아집<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23060" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23060.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23060.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/797fbae8739fe8be7328.webp">
       <span>별이 밤하늘을 밝힐 때<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 히메코•노바 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-108" aria-pressed="false">
@@ -714,11 +725,11 @@
       <span>별처럼 빛나는 천재<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23045" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23045.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23045.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e7ad045c25cd5bab91e2.webp">
       <span>보답 없는 왕관<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 세이버 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23062" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23062.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23062.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/6d08ebab0323c38f0ca5.webp">
       <span>보이는 것이 곧 나<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 길가메시 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-310" aria-pressed="false">
@@ -726,19 +737,19 @@
       <span>부러진 용골<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-302" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/302_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/302_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d2fa8fb279f1a7b3cdf9.webp">
       <span>불로인의 선주<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21038" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21038.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21038.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/528d385d6f4839b8b78f.webp">
       <span>불의 먼 곳에서<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-20021" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/20021.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/20021.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/85da897b38b5a52cff5f.webp">
       <span>불타는 그림자<small><span class="character-stars" role="img" aria-label="3성">★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21012" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21012.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21012.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/a289229c6a7a81ec0f62.webp">
       <span>비밀 맹세<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-129" aria-pressed="false">
@@ -746,7 +757,7 @@
       <span>빛나는 공훈의 마법 소녀<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21008" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21008.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21008.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/824901cdbd9eef49eb71.webp">
       <span>사냥감의 시선<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-320" aria-pressed="false">
@@ -758,7 +769,7 @@
       <span>사수에 잠수한 선구자<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23041" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23041.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23041.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/15ef81696cdfadf13bd5.webp">
       <span>생명은 불태워야 하는 것<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 아낙사 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-308" aria-pressed="false">
@@ -766,35 +777,35 @@
       <span>생명의 바커 공<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23017" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23017.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23017.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/422951b7a7b85eac7739.webp">
       <span>섬뜩한 밤<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 곽향 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21013" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21013.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21013.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/43b31734633d98594dee.webp">
       <span>세상을 진정시키지 마<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23013" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23013.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23013.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/9bcb3634c94856c181c0.webp">
       <span>세월은 흐를 뿐<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 백로 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23021" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23021.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23021.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d4c7beb9c6a90b828588.webp">
       <span>속세에서의 유희<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 스파클 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21041" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21041.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21041.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/0c178305ee8bc0030109.webp">
       <span>쇼타임<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21000" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21000.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21000.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/ff1acc68ea529cb7a483.webp">
       <span>수술 후의 대화<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23020" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23020.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23020.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f55a315912ff6819dea3.webp">
       <span>순수 사유의 세례<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · Dr. 레이시오 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21064" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21064.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21064.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4040c36d808b81dc9a29.webp">
       <span>슈룸 모험기<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-105" aria-pressed="false">
@@ -802,19 +813,19 @@
       <span>스트리트 격투왕<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23005" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23005.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23005.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/261ed2f1ea89405425eb.webp">
       <span>승리의 순간<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 게파드 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23036" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23036.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23036.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/3bd3f56858ae029af373.webp">
       <span>시간을 황금으로 엮어<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 아글라이아 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23022" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23022.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23022.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/28c39383f96caa6ee589.webp">
       <span>시간의 기억에 대한 재구성<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 블랙 스완 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23038" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23038.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23038.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/2175211fe9ae86cf37bb.webp">
       <span>시간이 한 송이 꽃이라면<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 트리비 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-132" aria-pressed="false">
@@ -830,63 +841,63 @@
       <span>아공간 이상 사물 수용소<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23003" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23003.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23003.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/59180bc8ec26ab9dc3e7.webp">
       <span>아직 전투는 끝나지 않았다<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 브로냐 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21014" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21014.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21014.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/a7ec5c40f1d03dd880d3.webp">
       <span>알맞은 타이밍<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23001" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e23ed93cf74b52f60b6d.webp">
       <span>야경 속에서<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 제레 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-24000" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/24000.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/24000.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4ca82010d45b4ae99257.webp">
       <span>어떤 에이언즈의 몰락<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23023" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23023.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23023.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/47e36e46987d2f5344c4.webp">
       <span>언제나 불공평한 운명<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 어벤츄린 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21053" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21053.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21053.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/82bbdba5ae9dfba97d3a.webp">
       <span>언제나 여정이 평탄하기를<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21002" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21002.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21002.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/3d9004b83d08b6d5828e.webp">
       <span>여생의 첫날<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23059" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23059.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23059.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1afe4b6f2c0046fdbb46.webp">
       <span>연옥을 불사른 새로운 몸<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 천야•블레이드 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-323" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/323_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/323_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e1a87cabdc0c16343224.webp">
       <span>영원의 땅 앰포리어스<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-22005" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/22005.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/22005.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f78c302f19c1ba546e04.webp">
       <span>영원한 미궁의 식사<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-20013" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/20013.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/20013.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1da9adbb313f17b1b7cd.webp">
       <span>영험한 열쇠<small><span class="character-stars" role="img" aria-label="3성">★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21034" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21034.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21034.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/6df8e9a4405f5885d608.webp">
       <span>오늘도 평화로운 하루<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21065" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21065.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21065.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/3ebd13629861b3b7ed9a.webp">
       <span>오늘의 행운<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23032" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23032.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23032.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8fe881a3f684cd041699.webp">
       <span>오직 향만이 변함없이<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 영사 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-22004" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/22004.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/22004.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/6deb82d53147179a6afe.webp">
       <span>우주 대사업<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-301" aria-pressed="false">
@@ -894,15 +905,15 @@
       <span>우주 봉인 정거장<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-328" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/328_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/328_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/50d918a5d855834afd90.webp">
       <span>우주 생명과학연구원<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21016" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21016.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21016.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/a3b4cf454d615f4e2694.webp">
       <span>우주 시장 동향<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21024" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21024.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21024.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/3a1ec684c12de45d912b.webp">
       <span>움트는 봄물<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-111" aria-pressed="false">
@@ -910,47 +921,47 @@
       <span>유성을 쫓는 괴도<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21040" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21040.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21040.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/a0ccdce17064e28f4d25.webp">
       <span>은하 함락의 날<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23000" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23000.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23000.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/a2f9d388512f9fac86b9.webp">
       <span>은하철도의 밤<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 히메코 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23014" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23014.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23014.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/0a91bc7cb5ef84729d2e.webp">
       <span>이 몸이 검이니<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 경류 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23052" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23052.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23052.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/cffa889b65a23cd69e45.webp">
       <span>이 순간처럼 영원한 사랑<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 키레네 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23040" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23040.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23040.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/82bf7ea1b2799d52f6de.webp">
       <span>이별이 더 아름답도록<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 카스토리스 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23046" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23046.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23046.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/10a6d7c27ff2f659f4c6.webp">
       <span>이상이 불타는 지옥<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 아처 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21054" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21054.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21054.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/6b3deb21b5fe6674f63e.webp">
       <span>이야기의 다음 페이지<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23044" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23044.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23044.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8aa8fe5144a90956d303.webp">
       <span>이와 같이 타오르는 여명<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 파이논 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-314" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/314_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/314_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/c0fdb471aad46c5f1d20.webp">
       <span>이즈모 현세와 타카마 신국<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23033" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23033.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23033.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/779e1cebb7dfda5d60fe.webp">
       <span>인법첩•요란 파마<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 라파 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-22003" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/22003.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/22003.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d169ef18ee3a42c94703.webp">
       <span>인사록•음률 사냥<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-113" aria-pressed="false">
@@ -962,7 +973,7 @@
       <span>재와 뼈마저 불사르는 대공<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23031" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23031.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23031.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/e07bc48b5bf6c5436834.webp">
       <span>정복하고 사냥하리<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 비소 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-103" aria-pressed="false">
@@ -970,7 +981,7 @@
       <span>정토 교황의 팔라딘<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21045" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21045.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21045.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/45500e584566cef3ba40.webp">
       <span>조화가 침묵한 후<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-313" aria-pressed="false">
@@ -982,7 +993,7 @@
       <span>즐거움에 취한 바다의 일각<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-20015" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/20015.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/20015.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/376f14522c2f414a2343.webp">
       <span>증식<small><span class="character-stars" role="img" aria-label="3성">★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-122" aria-pressed="false">
@@ -994,15 +1005,15 @@
       <span>질주하는 늑대의 도람 왕조<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21066" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21066.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21066.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/03ea5a639c143b5cd571.webp">
       <span>짧은 휴가<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23026" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23026.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23026.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/51d3e01b0d9ae2799d83.webp">
       <span>찬란하게 빛나는 밤<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 로빈 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21050" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21050.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21050.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/256a98b040b30cddbdef.webp">
       <span>찰나에 결정되는 승리<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-311" aria-pressed="false">
@@ -1010,7 +1021,7 @@
       <span>창공 전선 그라모스<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-326" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/326_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/326_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1b28c5ad4f9234411525.webp">
       <span>천 개의 별이 모인 도시<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-130" aria-pressed="false">
@@ -1018,11 +1029,11 @@
       <span>천명에 응해 먼 길을 떠난 점술가<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21051" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21051.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21051.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8e6f7b1ccec7e410ce62.webp">
       <span>천재들의 안부 인사<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21020" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21020.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21020.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d5e01a374bd16360ff99.webp">
       <span>천재들의 휴식<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-127" aria-pressed="false">
@@ -1030,23 +1041,23 @@
       <span>천지를 재창조한 구세주<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-22000" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/22000.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/22000.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/5f751dcf4f11c0738d57.webp">
       <span>초보자 임무 시작 전<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21037" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21037.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21037.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/20c7cd4b48c19e20fee9.webp">
       <span>최후의 승자<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23037" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23037.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23037.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/ed4323fbb7ceb8ff8bcb.webp">
       <span>추궁할 수 없는 곳을 향해<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 더 헤르타 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-327" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/327_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/327_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/b4bec1d51c10ebc18290.webp">
       <span>추락한 별의 출항지<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-20022" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/20022.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/20022.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/a556fe0e2902f55f7ed3.webp">
       <span>추억 회상<small><span class="character-stars" role="img" aria-label="3성">★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-304" aria-pressed="false">
@@ -1054,7 +1065,7 @@
       <span>축성가의 벨로보그<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21003" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21003.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21003.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/fdbd8710b01bff2d734a.webp">
       <span>침묵만이<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-125" aria-pressed="false">
@@ -1062,7 +1073,7 @@
       <span>태양과 번개의 여전사<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23015" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23015.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23015.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/bc9fe2673eb1038862f6.webp">
       <span>태양보다 밝게 빛나는 것<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 단항·음월 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-324" aria-pressed="false">
@@ -1070,39 +1081,39 @@
       <span>텐고쿠@라이브스트리밍<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23064" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23064.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23064.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d6a7069fad9f701c39dc.webp">
       <span>파도에 내던진 한여름<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 어벤츄린•웨이브 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21022" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21022.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21022.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/0d7b31cc6bbdda0f3b61.webp">
       <span>페르마타<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21019" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21019.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21019.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f67f3b97799f2962ffd7.webp">
       <span>푸른 하늘 아래<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21046" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21046.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21046.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/deef2f8d594a21ada0fa.webp">
       <span>피어나길 기다리는 꽃<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23039" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23039.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23039.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/efac16a18ad7a834fb33.webp">
       <span>피의 불꽃이여, 앞길을 태워라<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 마이데이 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23006" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23006.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23006.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/5637600390edd11d508c.webp">
       <span>필요한 건 기다림뿐<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 카프카 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-22006" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/22006.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/22006.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4ead58babcb27e0e5005.webp">
       <span>핑크빛 내일을 향해<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23030" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23030.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23030.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/3027ecf07fc9950a9e5d.webp">
       <span>해 질 무렵 시작되는 춤<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 운리 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21011" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21011.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21011.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/3f63ec796f0c471d521c.webp">
       <span>행성과의 만남<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-104" aria-pressed="false">
@@ -1110,15 +1121,15 @@
       <span>혹한 밀림의 사냥꾼<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23048" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23048.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23048.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/68d1c8e34ad8f4b5ba84.webp">
       <span>황금 피가 새긴 시대<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 케리드라 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="planar-306" aria-pressed="false">
-      <img src="../../site/assets/hsr/relics/306_0.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/relics/306_0.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/fae242fb437d32d3ab90.webp">
       <span>회전을 멈춘 살소토<small>차원 장신구</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-21061" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/21061.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/21061.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/94c41064c8715cadeeb2.webp">
       <span>휴일의 목욕탕 대모험<small><span class="character-stars" role="img" aria-label="4성">★★★★</span> 광추 · 공용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cavern-101" aria-pressed="false">
@@ -1126,13 +1137,16 @@
       <span>흔적을 남기지 않은 과객<small>동굴 유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="cone-23024" aria-pressed="false">
-      <img src="../../site/assets/hsr/cones/23024.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/hsr/cones/23024.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4210194bb10445206977.webp">
       <span>흘러가는 강가를 따라<small><span class="character-stars" role="img" aria-label="5성">★★★★★</span> 광추 · 아케론 전광</small><small class="owner-tag" hidden>전용</small></span>
     </button></li></ul>
       </section>
       <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
         <div class="equipment-results-header">
-          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <div class="equipment-current">
+            <img data-equipment-portrait alt="" width="44" height="44" hidden>
+            <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          </div>
           <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
         </div>
         <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>

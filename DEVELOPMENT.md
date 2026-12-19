@@ -18,9 +18,27 @@
 - [검색 측정](qa/search-performance.cjs)은 `node qa/search-performance.cjs 805053e5`로 실행합니다. Git 이력과 설치된 Playwright를 사용하며 첫 회는 제외합니다. CI에서는 환경에 따라 변동하는 시간으로 통과 여부를 결정하지 않습니다.
 - 일정·리딤의 완료 기록은 공개 페이지에서 읽거나 쓰지 않습니다. 백업에서만 이전 키를 허용합니다. 회차 공백은 빌드와 로컬 서버, `node qa/time-boundaries.cjs --alerts`에서 확인합니다.
 
+## 작은 이미지와 원본 관리
+
+- [이미지 연결](site/preview-images.cjs)은 원본 `src`를 유지하고 작은 이미지가 있는 카드에 `srcset`을 추가합니다. 검색·일정처럼 동적으로 만든 이미지도 같은 경로표를 씁니다. 선택에 따라 그림이 바뀌면 `src`를 대입하기 전에 `srcset`도 갱신하세요. 미리보기가 없는 항목에는 빈 문자열을 대입합니다.
+- 보통의 빌드와 검증에는 Node만 필요합니다. 이미지 원본을 바꿨다면 아래 순서로 갱신하세요. 두 번째 단계에서만 Playwright와 Chromium을 씁니다. 설치 경로는 브라우저 검수와 같은 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 사용합니다.
+
+```sh
+npm run build
+node qa/preview-assets.cjs --write
+npm run build
+npm test
+```
+
+- [미리보기 생성기](qa/preview-assets.cjs)는 빌드된 페이지가 참조하는 32KiB 이상 원본 중 용량 절감 효과가 큰 파일만 뽑습니다. 긴 변은 최대 192px, WebP 품질은 90입니다. 원본은 손대지 않습니다. `site/preview-index.json`, `site/previews/`, `site/preview-images.generated.js`와 다시 빌드한 페이지를 함께 반영하세요. 미사용 파일 경고가 있으면 목록을 대조한 뒤 정리하세요. `npm test`에서 원본과 미리보기의 해시를 비교합니다.
+
 ## 검색·편성·장비 연결
 
-- 전역 검색에서 `data-search-name`은 원래 이름이나 도구 제목, `data-search-aliases`는 그 대상의 다른 이름입니다. 방부의 추천 동료와 장비 이름은 일반 검색어로 둡니다. 이름을 붙여 쓰거나 초성으로 입력해도 같은 결과로 이동해야 합니다.
+- [홈 검색](site/home-search.js)과 [통합 검색](site/archive-search.js)은 [이름·목적지 판정](site/archive-finder.js)을 공유합니다. [빌드](site/build.cjs)는 실제 도감 목차, 육성 재료 대상, 도구와 장비 ID에서 [검색 목록](site/search-directory.cjs)을 만듭니다. 생성된 `site/search-directory.generated.js`도 커밋에 포함하세요. 홈은 검색창에 초점이 들어올 때 목록을 읽습니다.
+- 검색어로 만든 링크는 등록된 경로와 목차만 사용합니다. `?kind=schedule`에서 [일정 기간 판정](site/calendar-window.js)을 사용해 진행 중이거나 6주 안에 열리는 개별 일정을 정렬합니다. 일정 원본의 확인일을 기준으로 이미 끝난 항목만 빌드에서 제외하고, 화면은 한국 시간으로 종료 시각과 수령 기한을 다시 확인합니다.
+- `node --test site.findability.test.cjs`에서 캐릭터별 목차·재료와 장비 경로를 대조합니다. `node qa/findability.cjs`는 로컬 파일, `node qa/findability.cjs http://127.0.0.1:8767/fluffy-archive/`는 로컬 서버의 배포 하위 경로를 확인합니다. 검색 결과의 시간 전환과 브라우저 뒤로 가기도 포함합니다.
+- `node ui.qa.test.cjs`에서 도감 첫 초상의 자연 로딩을 먼저 확인합니다. 화면 밖 이미지 전수 검사에서는 해당 테스트 안에서만 `loading="eager"`로 바꾼 다음 디코딩하세요. 개별 공략 머리글의 초상과 분류 아이콘은 처음부터 로드합니다. 보스 이미지는 원본 경로와 브라우저가 선택한 미리보기를 각각 비교합니다.
+- 전역 검색에서 `data-search-name`은 원래 이름이나 도구 제목, `data-search-aliases`는 그 대상의 다른 이름입니다. 방부 추천 동료는 `data-search-related`에서 따로 대조합니다. 짧은 초성으로 찾으면 이름 일치가 먼저 나오고, 관련 방부도 종류별로 찾을 수 있습니다. `ㅌㄹㄱ` 검색에서 트리거와 머큐리를 확인하세요.
 - [세 방 편성](site/zzz-room-planner.cjs)은 회차에 기록된 직접 추천과 검증된 3인 교체를 사용합니다. 시련은 세 방의 에이전트와 방부 중복을 확인하고 절망은 독립 편성으로 계산합니다. 고정한 방, 시련과 절망 간 재사용, 회차 만료는 `node --test site.zzz-room-planner.test.cjs`로 검증합니다. 캐릭터에서 보스로 연결할 때는 전투 ID와 실제 팀·교체 ID를 넘깁니다.
 - [에이전트 추가 능력](site/zzz-additional-abilities.json)은 편성 조건과 전투 발동 조건을 구분합니다. 빌드는 이 원본으로 `site/zzz-squad-data.generated.js`를 만들며 편성을 보여 주는 젠레스 페이지에서만 표시 스크립트를 읽습니다. 구조·예외는 `node --test site.zzz-abilities.test.cjs`로 검증합니다.
 - [젠레스 장비 인덱스](site/zzz-equipment.cjs)는 에이전트 도감과 같은 W-엔진·디스크 원본을 읽습니다. `?w-engine=<ID>#w-engines`, `?disc=<세팅 ID>#drive-discs`에서 실제 선택과 복귀를 확인합니다. `node qa/field-guide.cjs [홈 URL]`로 모바일·PC에서 두 게임 도구와 일정→전투 경로를 검증합니다.
@@ -58,7 +76,7 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 - `site/materials.json`의 `characters` 키는 출시 명단과 일치해야 합니다. 각 행은 `[재료명, 첫 돌파량, 다음 돌파량, ...]`입니다. 열 수는 `caps` 원소 수와 같고, 누계 자료는 구간별 차로 바꿉니다. 한 게임에서 재료명이 같은 항목은 합산합니다. `shared`는 레벨을 공유하는 형태에만 씁니다. 근거는 [출처 문서](docs/sources.md)에 추가하세요.
 - `tools/materials/index.html?game=<ID>&member=<ID>`는 해당 인물을 검색한 상태로 엽니다. 목표와 보유량은 선택 후에만 `fluffy-materials-v1:<게임 ID>`에 저장합니다. 원신 특성·무기의 요일 검색은 아시아 05시(KST) 기준이며 저장한 목표를 걸러내지 않습니다.
 - `site/stat-library.cjs`로 육성표에서 비교 조건을 추출합니다. 기준·각주·선택지가 달라진 항목은 새로 입력하기 전까지 부족분을 추정하지 않습니다. 에바네시아의 아하 타임 +0.1은 `site/stat-party-speed.js`에서 기존 엔진으로 재계산합니다.
-- 가챠 입력은 저장 직전 다른 탭의 최신 값에 수정한 필드만 반영합니다. 리딤 사용 여부는 `fluffy-redeem-used-v1:` 접두어로 게임·코드별로 저장하며 복사 동작과 분리합니다.
+- 가챠 입력은 저장 직전 다른 탭의 최신 값에 수정한 필드만 반영합니다. 리딤 복사는 사용 기록을 만들지 않습니다. `fluffy-redeem-used-v1:`는 이전 기기의 백업·복원 호환용으로만 유지합니다.
 - `node --test site.planner-upgrades.test.cjs`와 `node qa/archive-upgrades.cjs`로 저장 동시성·연결 경로·회차·재료 비용을 검사합니다. 공개본은 마지막 인수로 `https://pasame.github.io/fluffy-archive/`를 지정합니다. 다음 출시 때는 미출시 명단, 회차와 확인 시각 고정 예시를 함께 갱신하세요.
 
 ## 작업 시작

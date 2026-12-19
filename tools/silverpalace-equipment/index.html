@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,11 +299,15 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
-    <link rel="stylesheet" href="../../site/equipment.css?v=4498bd4ddf3f">
-    <script src="../../site/equipment.js?v=6cfe291fa1f5" defer></script>
+
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
+    <link rel="stylesheet" href="../../site/equipment.css?v=143fd1ad6452">
+    <script src="../../site/equipment.js?v=361966ff5734" defer></script>
 
   </head>
   <body>
@@ -310,7 +319,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games">게임</a>
-          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a href="../../tools/index.html?game=silverpalace" aria-current="page">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -326,7 +335,7 @@
       <a class="back-link" data-catalog-return href="../../games/silverpalace/index.html">← 실버 팰리스 자료실</a>
       <h1>장비 역검색</h1>
       <p>동기·장비·깨달음·촉매제 → 추천 캐릭터</p>
-    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스" aria-current="page"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="">실팰</a></div></header>
+    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="" srcset="../../site/previews/7d6d90645d28709e9f4c.webp">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="" srcset="../../site/previews/fa83ead98d2cbc8fc448.webp">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="" srcset="../../site/previews/89b1d1a9eff6bada98c1.webp">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="" srcset="../../site/previews/353bc0056d9440757e88.webp">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="" srcset="../../site/previews/90c548a3f37f0e4a517c.webp">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스" aria-current="page"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">실팰</a></div></header>
     <div class="equipment-layout">
       <section class="equipment-picker" aria-labelledby="equipment-picker-title">
         <h2 id="equipment-picker-title">장비 선택</h2>
@@ -336,8 +345,10 @@
           <button type="submit">검색</button>
         </form>
         <div class="filter-chips" role="group" aria-label="장비 분류"><button type="button" data-equipment-filter="weapon" aria-pressed="false">동기</button><button type="button" data-equipment-filter="set" aria-pressed="false">장비</button><button type="button" data-equipment-filter="epiphany" aria-pressed="false">깨달음</button><button type="button" data-equipment-filter="catalyst" aria-pressed="false">촉매제</button></div>
-        <label class="gear-recommended"><input type="checkbox" data-equipment-by-character> 추천 캐릭터로 검색</label>
-        <label class="gear-recommended"><input type="checkbox" data-equipment-recommended> 추천이 있는 장비만</label>
+        <div class="gear-scopes">
+          <label class="gear-recommended"><input type="checkbox" data-equipment-by-character aria-label="추천 캐릭터로 검색"> 캐릭터 검색</label>
+          <label class="gear-recommended"><input type="checkbox" data-equipment-recommended> 출시 캐릭터 추천만</label>
+        </div>
         <div class="equipment-picker-meta">
           <p role="status" data-equipment-count>장비 137개</p>
           <button type="button" data-equipment-reset hidden>조건 지우기</button>
@@ -353,7 +364,7 @@
       <span>거울 속 너와 나의 수수께끼<small>동기 · 5성 · 히어로</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-duplicity" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/items/12046001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/items/12046001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f854d51307ff086b63e7.webp">
       <span>거짓된 진심의 수수께끼<small>동기 · 4성 · 윗니스</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-soft-songs" aria-pressed="false">
@@ -397,7 +408,7 @@
       <span>농후함의 수수께끼<small>동기 · 3성 · 가디언</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-cinderella" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/items/12053001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/items/12053001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/06de23002ca352cd6742.webp">
       <span>돌 속의 흐르는 불 수수께끼<small>동기 · 5성 · 아웃로 · 신데렐라 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-coin" aria-pressed="false">
@@ -465,7 +476,7 @@
       <span>사랑과 죽음 수수께끼<small>동기 · 5성 · 빅팀 · 모르가네 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-office" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/items/12043001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/items/12043001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/0dd524a8f0031a930b25.webp">
       <span>사무실 수수께끼<small>동기 · 4성 · 아웃로</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-adolescence" aria-pressed="false">
@@ -497,7 +508,7 @@
       <span>신생 축제 수수께끼<small>동기 · 4성 · 빅팀</small><small class="effect-tag">효과만 확인</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-heart-rate" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/items/12042001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/items/12042001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1bbb3db9c9cc5490e969.webp">
       <span>심박수의 수수께끼<small>동기 · 4성 · 가디언</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-soulless" aria-pressed="false">
@@ -582,7 +593,7 @@
     </button></li>
     <li><button type="button" data-equipment-item="weapon-blade-wind" aria-pressed="false">
       <img src="../../site/assets/silverpalace/items/12035002.webp" width="44" height="44" alt="" loading="lazy">
-      <span>칼바람의 수수께끼<small>동기 · 3성 · 세이비어</small></span>
+      <span>칼바람의 수수께끼<small>동기 · 3성 · 세이비어</small><small class="effect-tag">미출시 정보만</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-inquiry" aria-pressed="false">
       <img src="../../site/assets/silverpalace/items/12041001.webp" width="44" height="44" alt="" loading="lazy">
@@ -609,15 +620,15 @@
       <span>플래시의 수수께끼<small>동기 · 4성 · 윗니스</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-red-rose" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/items/12055001.png" width="44" height="44" alt="" loading="lazy">
-      <span>피의 세례 수수께끼<small>동기 · 5성 · 세이비어 · 붉은 장미 전용</small><small class="owner-tag" hidden>전용</small></span>
+      <img src="../../site/assets/silverpalace/items/12055001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/ff3bdc8b50bfb5913aea.webp">
+      <span>피의 세례 수수께끼<small>동기 · 5성 · 세이비어 · 붉은 장미 전용</small><small class="owner-tag" hidden>전용</small><small class="effect-tag">미출시 정보만</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-peter-pan" aria-pressed="false">
       <img src="../../site/assets/silverpalace/items/12051003.webp" width="44" height="44" alt="" loading="lazy">
       <span>피터팬 수수께끼<small>동기 · 5성 · 히어로</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-cynthia" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/items/12056001.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/items/12056001.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/734f06e2e464bca1c1c4.webp">
       <span>한낮의 꿈 수수께끼<small>동기 · 5성 · 윗니스 · 신시아 2세 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-formalism" aria-pressed="false">
@@ -629,35 +640,35 @@
       <span>혼란의 수수께끼<small>동기 · 3성 · 윗니스</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-city-grime-alliance" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/16.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/16.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/4c36299307d22f1d3a9a.webp">
       <span>거리의 진흙 연맹<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-flora-and-fate" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/14.webp" width="44" height="44" alt="" loading="lazy">
-      <span>꽃들과 운명<small>장비</small></span>
+      <img src="../../site/assets/silverpalace/gear/14.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/eb076bbf82a8d21299b0.webp">
+      <span>꽃들과 운명<small>장비</small><small class="effect-tag">미출시 정보만</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-cogs-of-the-city" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/6.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/6.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/dc5ad6bf796852d55e1b.webp">
       <span>도시의 나사<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-centuries-of-wisdom" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/9.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/9.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/f97580d3f1dbde28afed.webp">
       <span>백년의 지식<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-to-serve-and-protect" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/2.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/2.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/652dcd119049ade19dd1.webp">
       <span>봉사와 보호<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-embers-and-flame" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/13.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/13.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/843eb57c3dcd0219fdd3.webp">
       <span>불꽃과 재<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-the-hunter-and-the-hunted" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/11.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/11.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/1e0c2921855be5ba34bb.webp">
       <span>사냥과 사냥감<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-illusion-of-life" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/7.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/7.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/fca1a03525a001913979.webp">
       <span>생명 시뮬라크르<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-retainers-code" aria-pressed="false">
@@ -665,27 +676,27 @@
       <span>시종의 규범<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-the-pre-argent-light" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/4.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/4.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/74ca774c05d132301708.webp">
       <span>실버 스트림 이전의 빛<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-hey-jack" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/10.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/10.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/027a286b7a5d930d8788.webp">
       <span>안녕, 다이아 잭<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-elitism" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/8.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/8.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/8251c190d5d80ecc347a.webp">
       <span>엘리트주의<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-seance-whispers" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/12.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/12.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/495c50c0c2ac5111568f.webp">
       <span>영혼의 속삭임<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-queens-divine-right" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/1.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/1.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/d3dc020ba6896310e918.webp">
       <span>왕권신수설<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-hippocratic-oath" aria-pressed="false">
-      <img src="../../site/assets/silverpalace/gear/5.webp" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/silverpalace/gear/5.webp" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/6184ede842eb856c3108.webp">
       <span>의사의 선서<small>장비</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-born-with-a-silver-spoon" aria-pressed="false">
@@ -734,7 +745,7 @@
     </button></li>
     <li><button type="button" data-equipment-item="epiphany-the-red-shoes" aria-pressed="false">
       <img src="../../site/assets/silverpalace/epiphanies/epiphany-25.webp" width="44" height="44" alt="" loading="lazy">
-      <span>빨간 구두<small>깨달음</small></span>
+      <span>빨간 구두<small>깨달음</small><small class="effect-tag">미출시 정보만</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="epiphany-killing-that-which-you-love" aria-pressed="false">
       <img src="../../site/assets/silverpalace/epiphanies/epiphany-23.webp" width="44" height="44" alt="" loading="lazy">
@@ -826,7 +837,7 @@
     </button></li>
     <li><button type="button" data-equipment-item="catalyst-gem-18" aria-pressed="false">
       <img src="../../site/assets/silverpalace/items/icon_gem_004.webp" width="44" height="44" alt="" loading="lazy">
-      <span>로즈 글로우<small>촉매제</small></span>
+      <span>로즈 글로우<small>촉매제</small><small class="effect-tag">미출시 정보만</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="catalyst-gem-07" aria-pressed="false">
       <img src="../../site/assets/silverpalace/items/icon_gem_001.webp" width="44" height="44" alt="" loading="lazy">
@@ -895,7 +906,10 @@
       </section>
       <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
         <div class="equipment-results-header">
-          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <div class="equipment-current">
+            <img data-equipment-portrait alt="" width="44" height="44" hidden>
+            <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          </div>
           <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
         </div>
         <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>

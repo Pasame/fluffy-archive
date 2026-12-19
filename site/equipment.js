@@ -26,6 +26,7 @@
   const buttons = new Map([...root.querySelectorAll('[data-equipment-item]')]
     .map(button => [button.dataset.equipmentItem, button]));
   const title = get('results-title');
+  const portrait = get('portrait');
   const list = get('matches');
   const reset = get('reset');
   const back = get('return');
@@ -58,7 +59,10 @@
   const keywords = values => [...new Set(values.filter(Boolean).map(normalize).flatMap(name => [name, initials(name)]))];
   const people = Object.values(characters);
   const names = new Map(people.map(p => [p.id, keywords([p.name, ...(p.aliases || [])])]));
-  const nameMatches = (id, term) => names.get(id).some(name => name.includes(term));
+  // The same recipient must meet both filters, even on gear shared by a
+  // released character and an upcoming one with a matching name.
+  const recipientMatches = ({ character }, term) => (!recommended?.checked || !characters[character].status)
+    && (!term || names.get(character).some(name => name.includes(term)));
   const searchableItems = items.map(item => ({
     item,
     terms: keywords([item.name, ...(item.aliases || [])]),
@@ -141,6 +145,7 @@
         const row = element('li');
         if (image) {
           const picture = element('img');
+          picture.srcset = globalThis.ArchivePreview?.(image) || '';
           picture.src = image;
           picture.alt = '';
           picture.width = picture.height = 30;
@@ -166,6 +171,7 @@
     guide.href = profile.href + recommendations[0].suffix;
     guide.dataset.equipmentLink = [item.id, character, 'profile'].join(':');
     const portrait = element('img');
+    portrait.srcset = globalThis.ArchivePreview?.(profile.image) || '';
     portrait.src = profile.image;
     portrait.alt = '';
     portrait.width = 52;
@@ -220,6 +226,7 @@
       const entry = (label, arc, reason) => {
         const row = element('div');
         const icon = element('img');
+        icon.srcset = globalThis.ArchivePreview?.(arc.image) || '';
         icon.src = arc.image;
         icon.alt = '';
         icon.width = icon.height = 36;
@@ -251,9 +258,16 @@
     selected = item;
     buttons.get(item?.id)?.setAttribute('aria-pressed', 'true');
     title.textContent = item?.name || resultLabel;
+    if (portrait) {
+      portrait.hidden = !item?.image;
+      if (item?.image) {
+        portrait.srcset = globalThis.ArchivePreview?.(item.image) || '';
+        portrait.src = item.image;
+      }
+    }
     back.hidden = !item;
     const term = byCharacter?.checked && normalize(query.value);
-    const matches = (item?.matches || []).filter(row => !term || nameMatches(row.character, term));
+    const matches = (item?.matches || []).filter(row => recipientMatches(row, term));
     const released = matches.filter(row => !characters[row.character].status);
     const announced = matches.filter(row => characters[row.character].status);
     const count = get('result-count');
@@ -287,7 +301,7 @@
     if (currentGame === 'nte') root.dispatchEvent?.(new CustomEvent('equipment-selected', { detail: item?.id }));
   }
 
-  function filter() {
+  function filter(recipientsChanged = false) {
     const term = normalize(query.value);
     if (byCharacter) {
       query.placeholder = byCharacter.checked ? resultLabel + ' 이름 · 초성' : queryHint;
@@ -297,9 +311,10 @@
     const preferred = [];
     for (const { item, terms, owners, button } of searchableItems) {
       const ownerMatch = !byCharacter?.checked && !!term && owners.some(name => name.includes(term));
-      const matches = (!kind || item.kind === kind) && (!recommended?.checked || item.matches.length > 0)
-        && (byCharacter?.checked ? item.matches.some(row => nameMatches(row.character, term))
-          : ownerMatch || terms.some(name => name.includes(term)));
+      const matches = (!kind || item.kind === kind) && (byCharacter?.checked
+        ? item.matches.some(row => recipientMatches(row, term))
+        : (ownerMatch || terms.some(name => name.includes(term))) &&
+          (!recommended?.checked || item.matches.some(row => recipientMatches(row, ''))));
       button.parentElement.hidden = !matches;
       const tag = button.querySelector?.('.owner-tag');
       if (tag) tag.hidden = !ownerMatch;
@@ -313,7 +328,7 @@
       options.dataset.ownerFirst = preferred.length ? 'true' : '';
     }
     if (selected && buttons.get(selected.id).parentElement.hidden) show();
-    else if (selected && byCharacter?.checked) show(selected);
+    else if (selected && (byCharacter?.checked || recipientsChanged)) show(selected);
     get('count').textContent = `장비 ${visible.length}개`;
     get('empty').hidden = visible.length !== 0;
     options.hidden = visible.length === 0;
@@ -326,10 +341,16 @@
     filter();
   }
 
+  function showResults() {
+    title.focus({ preventScroll: true });
+    const narrow = window.matchMedia?.('(max-width: 760px)').matches;
+    (narrow ? get('results') : title)?.scrollIntoView?.({ block:narrow ? 'start' : 'nearest', behavior:'instant' });
+  }
+
   function select(item, keyboard) {
     show(item);
     saveSelection();
-    if (keyboard || window.matchMedia('(max-width: 760px)').matches) title.focus();
+    if (keyboard || window.matchMedia('(max-width: 760px)').matches) showResults();
   }
 
   for (const { item, button } of searchableItems) {
@@ -346,10 +367,9 @@
     filter();
     saveSelection();
   });
-  recommended?.addEventListener('change', () => { filter(); saveSelection(); });
+  recommended?.addEventListener('change', () => { filter(true); saveSelection(); });
   byCharacter?.addEventListener('change', () => {
-    filter();
-    if (selected && !byCharacter.checked) show(selected);
+    filter(true);
     saveSelection();
     query.focus();
   });
@@ -373,4 +393,13 @@
   updateSwitches();
   // Typing can precede the deferred script. Preserve the in-progress value and caret.
   restoreSelection(Boolean(query.value));
+  // A direct equipment link has a specific destination below the mobile
+  // picker. Let history restoration, fragment links and manual input win.
+  const arrival = window.performance?.getEntriesByType?.('navigation')[0]?.type;
+  if (selected && !query.value && !window.location?.hash && window.matchMedia?.('(max-width: 760px)').matches &&
+      !window.history?.state?.[currentGame + 'Return'] && (!arrival || arrival === 'navigate')) {
+    window.requestAnimationFrame?.(() => {
+      if (selected && !query.value && document.activeElement === document.body && !window.scrollY) showResults();
+    });
+  }
 })();

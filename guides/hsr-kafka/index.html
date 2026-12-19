@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
 <script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
 <script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
 <script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
 <script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=fde309b87445" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,14 +339,14 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-kafka/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1005.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1005.png" alt="" width="256" height="256" srcset="../../site/previews/22d8cc6151705664eccc.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1005">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1005" aria-label="카프카 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="카프카 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>카프카</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-lightning.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>번개</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>공허</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-lightning.png" alt="" width="16" height="16"></span><span class="sr-only">속성 </span><span>번개</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" width="16" height="16" srcset="../../site/previews/b626ad42848044cd2396.webp"></span><span class="sr-only">운명의 길 </span><span>공허</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2023-08-09">2023-08-09</time></p>
       <p class="profile-role">동료의 지속 피해를 기폭합니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1005">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1005" aria-label="카프카 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="카프카 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
       <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
@@ -386,49 +396,49 @@
         </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="22000" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/22000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="22000" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/22000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/5f751dcf4f11c0738d57.webp"><span class="weapon-copy">
     <span class="weapon-name">초보자 임무 시작 전</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23006" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23006.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23006" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23006.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/5637600390edd11d508c.webp"><span class="weapon-copy">
     <span class="weapon-name">필요한 건 기다림뿐</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">카프카 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="21015" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="21015" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/31d904aa5afd5dd5057a.webp"><span class="weapon-copy">
     <span class="weapon-name">땀방울처럼 빛나는 결심</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21001" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21001.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21001" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21001.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/1a598afa3908b5d3081c.webp"><span class="weapon-copy">
     <span class="weapon-name">밤 인사와 잠든 얼굴</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21008" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21008.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21008" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21008.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/824901cdbd9eef49eb71.webp"><span class="weapon-copy">
     <span class="weapon-name">사냥감의 시선</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/22000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/22000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/5f751dcf4f11c0738d57.webp"><span class="weapon-copy">
     <span class="weapon-name">초보자 임무 시작 전</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>효과 명중 +40% · 에너지 회복</p><details><summary>효과 자세히</summary><p>5중첩 · 방어력 감소 적 공격 → 에너지 +8pt. 첫 공격 전 블랙 스완·페라 등 방어력 감소 선적용.</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23006.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23006.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/5637600390edd11d508c.webp"><span class="weapon-copy">
     <span class="weapon-name">필요한 건 기다림뿐</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">카프카 광추</span>
   </span></span></h3><p>공격 시 속도 중첩 · 감전 추가</p><details><summary>효과 자세히</summary><p>1중첩 · 피해 +24%, 공격당 속도 +4.8%(3스택 +14.4% · 기초 100 기준 전투 +14.4). 명중 → 흐름(감전) · 공격력 60% 번개 지속 피해.</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/31d904aa5afd5dd5057a.webp"><span class="weapon-copy">
     <span class="weapon-name">땀방울처럼 빛나는 결심</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>함락 → 적 방어력 −16%</p><details><summary>효과 자세히</summary><p>5중첩 · 함락 없는 적에 기본 확률 100%, 1턴. 저중첩은 확률·감소량 하락. 효과 명중 별도 확보.</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21001.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21001.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/1a598afa3908b5d3081c.webp"><span class="weapon-copy">
     <span class="weapon-name">밤 인사와 잠든 얼굴</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>디버프에 비례해 본인 피해 증가</p><details><summary>효과 자세히</summary><p>5중첩 · 대상 디버프당 본인 피해 +24%(3개 최대 +72%, 지속 피해 포함). 속도·효과 명중·회전 별도.</p></details></div><div class="weapon-panel" id="cone-4" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21008.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21008.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/824901cdbd9eef49eb71.webp"><span class="weapon-copy">
     <span class="weapon-name">사냥감의 시선</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
@@ -437,7 +447,7 @@
         <section class="visual-section" id="relics"><h2>추천 유물</h2><div class="filter-chips build-choices" role="group" aria-label="유물 육성 세팅"><button type="button" data-build-choice="kafka-eagle-tutorial" aria-controls="build-relic-kafka-eagle-tutorial build-target-kafka-eagle-tutorial" aria-pressed="true">매 · 초보자 임무</button><button type="button" data-build-choice="kafka-eagle-signature" aria-controls="build-relic-kafka-eagle-signature build-target-kafka-eagle-signature" aria-pressed="false">매 · 전용 광추</button><button type="button" data-build-choice="kafka-prisoner-dot" aria-controls="build-relic-kafka-prisoner-dot build-target-kafka-prisoner-dot" aria-pressed="false">죄수 · 바다의 일각</button></div><div id="substats" class="profile-substat-anchor"><div id="build-relic-kafka-eagle-tutorial" data-build-panel="kafka-eagle-tutorial"><p class="set-names">밤낮의 경계를 나는 매 4 · 바다에 잠긴 루샤카 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
-    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy" srcset="../../site/previews/5be3449c765481061a1a.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP</strong>
   </li><li class="relic-piece" data-relic-slot="hands">
@@ -452,12 +462,12 @@
     <strong data-relic-main-stat>효과 명중 / 공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="feet">
     <span class="profile-gear-slot-label">다리</span>
-    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy" srcset="../../site/previews/39fe322bdcf329e80c2b.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/317_0.png" alt="바다에 잠긴 루샤카 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/317_0.png" alt="바다에 잠긴 루샤카 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/aefef72853fa5ddbf8f1.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>번개 속성 피해 / 공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -486,7 +496,7 @@
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>매 4세트 · 필살기 후 행동 게이지 +25%. 루샤카 회복효율 +5% · 카프카 2~4번 → 1번 동료 공격력 +12%(히실렌스·블랙 스완 추천).</p></details></div><div id="build-relic-kafka-eagle-signature" data-build-panel="kafka-eagle-signature"><p class="set-names">밤낮의 경계를 나는 매 4 · 바다에 잠긴 루샤카 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
-    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy" srcset="../../site/previews/5be3449c765481061a1a.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP</strong>
   </li><li class="relic-piece" data-relic-slot="hands">
@@ -501,12 +511,12 @@
     <strong data-relic-main-stat>효과 명중 / 공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="feet">
     <span class="profile-gear-slot-label">다리</span>
-    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy" srcset="../../site/previews/39fe322bdcf329e80c2b.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/317_0.png" alt="바다에 잠긴 루샤카 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/317_0.png" alt="바다에 잠긴 루샤카 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/aefef72853fa5ddbf8f1.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>번개 속성 피해 / 공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -602,15 +612,15 @@
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span class="rank-before">다카포</span><span class="rank-after">적이 받는 지속 피해 +30%</span><span class="recommend-tag operation-after">추천</span></summary><p class="rank-before">특성으로 추가 공격 발동 시 100%의 기본 확률로 목표가 받는 지속 피해가 30% 증가한다. 지속 시간: 2턴</p><p class="rank-after">강화 후 모든 공격 → 기본 확률 100%로 2턴 적용. 동료 지속 피해 포함.</p></details><details><summary><span class="eidolon-number">2</span><span class="rank-before">포르티시시모</span><span class="rank-after">모든 아군 지속 피해 +33%</span><span class="recommend-tag operation-after">추천</span></summary><p class="rank-before">카프카가 필드에 있으면 모든 아군이 가하는 지속 피해가 25% 증가한다</p><p class="rank-after">카프카가 필드에 있을 때 적용.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>전투 스킬의 직접 피해·지속 피해 기폭 배율 상승.</p></details><details><summary><span class="eidolon-number">4</span><span class="rank-before">레치타티보</span><span class="rank-after">본인 감전 피해 → 에너지 회복</span></summary><p class="rank-before">적이 카프카가 부여한 감전 상태로 인해 피해를 받으면 카프카는 에너지 2pt를 추가로 회복한다</p><p class="rank-after">카프카가 부여한 감전 피해 발생 시 에너지 +2pt.</p></details><details><summary><span class="eidolon-number">5</span><span>필살기·특성 레벨 +2</span></summary><p>필살기 감전·기폭 배율과 특성 직접 피해 상승.</p></details><details><summary><span class="eidolon-number">6</span><span>감전 피해 배율 +156%p · 지속 +1턴</span></summary><p>필살기·비술·특성 추가 공격으로 부여한 카프카의 감전 강화.</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1005" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
       <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-hysilens-dot/index.html?member=1005" data-party="dot" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-hysilens-dot&quot;,&quot;pinned&quot;:&quot;1005&quot;,&quot;lead&quot;:&quot;1410&quot;,&quot;tag&quot;:&quot;지속 피해&quot;,&quot;members&quot;:[&quot;1410&quot;,&quot;1005&quot;,&quot;1307&quot;,&quot;1217&quot;],&quot;variants&quot;:[[&quot;1410&quot;,&quot;1005&quot;,&quot;1415&quot;,&quot;1217&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1307&quot;,&quot;1414&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1218&quot;,&quot;1217&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1108&quot;,&quot;1217&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1309&quot;,&quot;1217&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1303&quot;,&quot;1217&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1406&quot;,&quot;1217&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1403&quot;,&quot;1217&quot;],[&quot;1410&quot;,&quot;1005&quot;,&quot;1006&quot;,&quot;1217&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1410.png" alt="히실렌스" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="블랙 스완" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1410.png" alt="히실렌스" loading="lazy" width="256" height="256" srcset="../../site/previews/d4d588f9bf757008b8bc.webp"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256" srcset="../../site/previews/22d8cc6151705664eccc.webp"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="블랙 스완" loading="lazy" width="256" height="256" srcset="../../site/previews/bbd58bca1d2213e3643f.webp"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"></div>
       <strong>히실렌스 지속 피해 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">히실렌스 · 카프카 · 블랙 스완 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-kafka-black-swan-dot/index.html?member=1005" data-party="dot" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-kafka-black-swan-dot&quot;,&quot;pinned&quot;:&quot;1005&quot;,&quot;lead&quot;:&quot;1005&quot;,&quot;tag&quot;:&quot;지속 피해&quot;,&quot;members&quot;:[&quot;1005&quot;,&quot;1307&quot;,&quot;1303&quot;,&quot;1217&quot;],&quot;variants&quot;:[[&quot;1005&quot;,&quot;1307&quot;,&quot;1410&quot;,&quot;1217&quot;],[&quot;1005&quot;,&quot;1307&quot;,&quot;1218&quot;,&quot;1217&quot;],[&quot;1005&quot;,&quot;1307&quot;,&quot;1303&quot;,&quot;1301&quot;],[&quot;1005&quot;,&quot;1307&quot;,&quot;1210&quot;,&quot;1217&quot;],[&quot;1005&quot;,&quot;1307&quot;,&quot;1108&quot;,&quot;1217&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="블랙 스완" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256" srcset="../../site/previews/22d8cc6151705664eccc.webp"><img class="member-face" src="../../site/assets/hsr/characters/1307.png" alt="블랙 스완" loading="lazy" width="256" height="256" srcset="../../site/previews/bbd58bca1d2213e3643f.webp"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="완·매" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"></div>
       <strong>카프카·블랙 스완 지속 피해 기폭 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">카프카 · 블랙 스완 · 완·매 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-sampo-team/index.html?member=1005" data-party="dot" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-sampo-team&quot;,&quot;pinned&quot;:&quot;1005&quot;,&quot;lead&quot;:&quot;1108&quot;,&quot;tag&quot;:&quot;지속 피해&quot;,&quot;members&quot;:[&quot;1108&quot;,&quot;1111&quot;,&quot;1005&quot;,&quot;1217&quot;],&quot;variants&quot;:[[&quot;1108&quot;,&quot;1111&quot;,&quot;1005&quot;,&quot;1301&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1108.png" alt="삼포" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1111.png" alt="루카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1108.png" alt="삼포" loading="lazy" width="256" height="256" srcset="../../site/previews/25e16f6db0939b4b8ae0.webp"><img class="member-face" src="../../site/assets/hsr/characters/1111.png" alt="루카" loading="lazy" width="256" height="256" srcset="../../site/previews/cf0752edcba6c229e641.webp"><img class="member-face" src="../../site/assets/hsr/characters/1005.png" alt="카프카" loading="lazy" width="256" height="256" srcset="../../site/previews/22d8cc6151705664eccc.webp"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"></div>
       <strong>삼포·루카 지속 피해 기폭 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">삼포 · 루카 · 카프카 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div>

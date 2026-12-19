@@ -1,20 +1,8 @@
 (function (root) {
   'use strict';
-  const DAY = 86400000;
-  const WEEK = 7 * DAY;
-  const KST_OFFSET = 9 * 3600000;
-  const TYPES = {
-    gacha: '픽업·뽑기',
-    event: '인게임 이벤트',
-    endgame: '엔드 콘텐츠',
-    pass: '패스',
-    web: '웹 이벤트',
-    login: '누적 출석',
-    claim: '접속 보상',
-    broadcast: '공식 방송',
-    update: '버전 업데이트',
-    offline: '국내 공식행사',
-  };
+  const { DAY, WEEK, TYPES, TYPE_PRIORITY, stamp, kstDate, shortDate, windowFor, matchesFilters, visible,
+    needsReview, deadlineTime, linkedEvent, compareRows, dateText, endText, redemptionText, watchTimes } =
+    typeof module === 'object' && module.exports ? require('./calendar-window.js') : root.ArchiveCalendarWindow;
   const DEFAULT_TYPES = new Set(['gacha', 'event', 'broadcast', 'update']);
   const FILTER_STORAGE_KEY = 'fluffy-calendar-filters-v1';
   const guidePaths = { hsr: /^guides\/[a-z0-9-]+\/index\.html$/, zzz: /^games\/zzz\/agents\/\d+\/index\.html$/ };
@@ -22,53 +10,9 @@
     guidePaths[game] = new RegExp('^games/' + game + '/characters/[a-z0-9]+(?:-[a-z0-9]+)*/index\\.html$');
   }
   const battlePath = /^games\/zzz\/bosses\/[a-z0-9-]+\/index\.html#(?:sd|da)-[a-z0-9-]+$/;
-  const TYPE_PRIORITY = { gacha: 0, event: 1, endgame: 1, pass: 1, web: 1, login: 2, claim: 2, broadcast: 3, update: 3, offline: 4 };
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const stamp = value => Date.parse(value.length === 10 ? value + 'T00:00:00+09:00' : value);
-  const kstDate = value => new Date(value + KST_OFFSET);
-  const shortDate = value => {
-    const date = kstDate(value);
-    return (date.getUTCMonth() + 1) + '/' + date.getUTCDate();
-  };
   const pct = (value, window) => (value - window.start) / (window.end - window.start) * 100;
-
-  function windowFor(now = Date.now()) {
-    const today = stamp(kstDate(now).toISOString().slice(0, 10));
-    return { start: today - DAY, today, end: today + 6 * WEEK, now };
-  }
-
-  function matchesFilters(event, selectedGames, selectedTypes) {
-    return selectedTypes.has(event.type) && (event.type === 'offline' || selectedGames.has(event.game));
-  }
-
-  function visible(event, window, selectedGames, selectedTypes) {
-    if (event.cancelled || !matchesFilters(event, selectedGames, selectedTypes)) return false;
-    const start = stamp(event.start);
-    if (start >= window.end) return false;
-    if (event.instant) return start >= (event.start.length === 10 ? window.today : window.now);
-    if (event.end) return stamp(event.end) > window.now;
-    // This round lasts until a named maintenance. Its start is the only
-    // dated milestone until the maintenance time is confirmed.
-    if (event.type === 'endgame' && event.endUnknown && event.endVersion) return true;
-    // A past pickup without a published cutoff belongs in the separately
-    // labelled verification section, never among confirmed active banners.
-    if (needsReview(event, window)) return true;
-    return Boolean(event.endUnknown && (start >= window.today || (event.ongoingAsOf && stamp(event.ongoingAsOf) >= window.today)));
-  }
-
-  function needsReview(event, window) {
-    return Boolean(event.type === 'gacha' && event.endUnknown && !event.end && !event.instant &&
-      stamp(event.start) < window.today && (event.ongoingAsOf || event.checkedAt));
-  }
-
-  const deadlineTime = event => event.instant ? stamp(event.start) :
-    event.end && !event.endUnknown ? stamp(event.end) : Infinity;
-
-  function compareRows(a, b) {
-    return deadlineTime(a) - deadlineTime(b) || TYPE_PRIORITY[a.type] - TYPE_PRIORITY[b.type] ||
-      stamp(a.start) - stamp(b.start) || a.id.localeCompare(b.id);
-  }
 
   // The chart uses Sunday–Saturday weeks in Korea. A Sunday 00:00 exclusive
   // cutoff belongs to the previous Saturday, just like a date-only end.
@@ -243,29 +187,23 @@
     return numeric + '(' + WEEKDAYS[date.getUTCDay()] + ')';
   }
 
-  function dateText(value, exclusive = false) {
-    let time = stamp(value);
-    if (exclusive) time -= value.length === 10 ? DAY : 60000;
-    const date = kstDate(time);
-    const clock = date.toISOString().slice(11, 16);
-    return shortDate(time) + (value.length === 10 ? '' : ' ' + clock);
-  }
-
-  function endText(event) {
-    if (event.endPrecision === 'rotation' && event.end) {
-      return dateText(event.end, true) + '까지 · ' + (event.endDisplay || dateText(event.end) + ' 교체');
-    }
-    const display = event.endDisplay || (event.end ? dateText(event.end, true) : '종료 미공개');
-    return event.endEstimated && !display.includes('예상') ? display + ' (예상)' : display;
-  }
-
   function period(event) {
+    if (event.claimFor) return '보상 수령 · ' + redemptionText(event.redemptionEnd);
     if (event.instant) return dateText(event.start);
     if (event.type === 'gacha' && event.endUnknown && (event.ongoingAsOf || event.checkedAt)) {
       return dateText(event.start) + ' → 종료 미공개 · ' + dateText(event.ongoingAsOf || event.checkedAt) + ' 확인';
     }
     if (event.differentStarts) return endText(event) + (event.endPrecision === 'rotation' ? '' : ' 종료');
     return dateText(event.start) + ' → ' + endText(event);
+  }
+
+  function compactPeriod(event, window) {
+    if (event.claimFor) return period(event);
+    if (event.instant) return dateText(event.start) + (event.type === 'update' ? ' 업데이트' : ' 방송');
+    if (needsReview(event, window)) return '종료 미공개 · ' + dateText(event.ongoingAsOf || event.checkedAt) + ' 확인';
+    if (event.endUnknown) return dateText(event.start) + ' → ' + endText(event);
+    const start = stamp(event.start);
+    return (start >= window.today ? shortDate(start) + ' → ' : '') + endText(event);
   }
 
   function endAction(event) {
@@ -287,13 +225,13 @@
         const { kind, label } = endAction(event);
         add(event, kind, event.end, label, endText(event));
       }
-      if (event.purchaseEnd) {
+      if (event.purchaseEnd && !event.cancelledParts?.includes('purchaseEnd')) {
         add(event, null, event.purchaseEnd, '구매 마감', dateText(event.purchaseEnd, true));
       }
-      if (event.webPurchaseEnd) {
+      if (event.webPurchaseEnd && !event.cancelledParts?.includes('webPurchaseEnd')) {
         add(event, null, event.webPurchaseEnd, '웹 구매 마감', dateText(event.webPurchaseEnd, true));
       }
-      if (event.redemptionEnd) {
+      if (event.redemptionEnd && !event.cancelledParts?.includes('redemptionEnd')) {
         add(event, 'claim', event.redemptionEnd, '코드 입력·보상 수령 마감', redemptionText(event.redemptionEnd));
       }
     }
@@ -301,10 +239,6 @@
       a.display.localeCompare(b.display) || a.event.game.localeCompare(b.event.game) ||
       (a.event.version || '').localeCompare(b.event.version || '') || a.label.localeCompare(b.label) ||
       stamp(a.event.start) - stamp(b.event.start) || a.event.id.localeCompare(b.event.id));
-  }
-
-  function redemptionText(value) {
-    return value.length === 10 ? dateText(value, true) : dateText(value) + ' 전';
   }
 
   function tomorrowChanges(events, now, games, types) {
@@ -328,7 +262,9 @@
       if (event.type === 'endgame' || event.type === 'update') add(event.start, '교체', event.startEstimated);
       if (event.endPrecision === 'rotation') add(event.end, '교체', event.endEstimated);
       else if (!event.instant && !event.endPrecision && !event.endUnknown) add(event.end, '마감', event.endEstimated, true);
-      for (const field of ['redemptionEnd','purchaseEnd','webPurchaseEnd']) add(event[field], '마감', false, true);
+      for (const field of ['redemptionEnd','purchaseEnd','webPurchaseEnd']) {
+        if (!event.cancelledParts?.includes(field)) add(event[field], '마감', false, true);
+      }
     }
     return rows;
   }
@@ -450,17 +386,30 @@
   }
 
   function image(path, size) {
-    return path ? '<img src="' + esc(path) + '" width="' + size + '" height="' + size + '" alt="" loading="lazy">' : '';
+    const small = root.ArchivePreview?.(path);
+    return path ? '<img src="' + esc(path) + '" width="' + size + '" height="' + size + '" alt="" loading="lazy"' +
+      (small ? ' srcset="' + esc(small) + '"' : '') + '>' : '';
   }
 
-  function rewardItems(event, limit) {
+  function rewardItems(event, limit, shared = '') {
     const rewards = event.rewards || [];
-    return rewards.slice(0, limit ?? rewards.length).map(reward => {
+    return rewards.slice(0, limit ?? rewards.length).map((reward, index) => {
       const amount = reward.quantity?.toLocaleString('ko-KR');
       const quantity = amount != null
         ? ' <b>× ' + esc(amount) + '</b>' + (reward.permanent ? ' (상시 ' + esc(reward.permanent) + ' 포함)' : '')
         : isMultiplier(reward) ? '' : ' <span class="calendar-reward-unknown">' + (isLottery(event, reward) ? '추첨' : '수량 미확인') + '</span>';
-      const note = limit == null && reward.note ? '<small>' + esc(reward.note) + '</small>' : '';
+      if (limit != null) {
+        // When the icon stands in for a name, keep the qualification and
+        // amount together. Never present a partial sum as a full payout.
+        const scope = reward.name.match(/ \((확인분|상시)\)$/)?.[0] || '';
+        const title = scope ? reward.name.slice(0, -scope.length) : reward.name;
+        const more = index === 0 && rewards.length > 1 ? ' data-more="+' + (rewards.length - 1) + '종"' : '';
+        const qualifier = amount != null && isLottery(event, reward) ? ' 추첨' : scope;
+        const qualified = qualifier || reward.permanent ? ' data-qualified' : '';
+        return '<span class="calendar-reward"' + more + qualified + '>' + image(reward.image, 32) +
+          '<span><span class="calendar-reward-name">' + esc(title) + '</span>' + esc(qualifier) + quantity + '</span></span>';
+      }
+      const note = reward.note && reward.note !== shared ? '<small>' + esc(reward.note) + '</small>' : '';
       return '<span class="calendar-reward">' + image(reward.image, 32) + '<span>' + esc(reward.name) + quantity + note + '</span></span>';
     }).join('');
   }
@@ -532,7 +481,7 @@
 
   function inlineRewards(event) {
     const extra = (event.rewards?.length || 0) - 3;
-    return rewardItems(event, 3) + (extra > 0 ? '<span class="calendar-reward-extra">+' + extra + '</span>' : '');
+    return rewardItems(event, 3) + (extra > 0 ? '<span class="calendar-reward-extra">+' + extra + '종</span>' : '');
   }
 
   function renderRow(event, window, games) {
@@ -541,12 +490,16 @@
     const rewardCount = event.rewards?.length || 0;
     const types = (event.types || [event.type]).map(type => TYPES[type]).join(' · ');
     const deadline = dDay(event, window);
-    const label = [game.name, types, event.title, event.representativeTitle, period(event), deadline].filter(Boolean).map(esc).join(' · ');
-    const lastCheck = event.ongoingAsOf || event.checkedAt;
-    const brief = event.instant ? dateText(event.start) + (event.type === 'update' ? ' 업데이트' : ' 방송') :
-      event.endUnknown && !event.endDisplay ? '종료 미공개' + (lastCheck ? ' · ' + dateText(lastCheck) + ' 확인' : '') : endText(event);
+    const prize = event.rewards?.[0];
+    const reward = prize && [prize.name, isLottery(event, prize) && '추첨',
+      prize.quantity != null && '× ' + prize.quantity.toLocaleString('ko-KR'),
+      rewardCount > 1 && '외 ' + (rewardCount - 1) + '종'].filter(Boolean).join(' ');
+    const label = [game.name, types, event.title, event.representativeTitle, period(event), deadline, reward].filter(Boolean).map(esc).join(' · ');
+    const brief = compactPeriod(event, window);
     const content = '<span class="calendar-bar-content"><span class="calendar-bar-heading"><span class="calendar-bar-game">' + image(game.image, 22) + '</span>' +
       '<span class="calendar-bar-title">' + esc(event.representativeTitle || event.title) + '</span>' +
+      (event.type === 'gacha' && event.pickups?.length && rewardCount
+        ? '<span class="calendar-perks">특전 ' + rewardCount + '종</span>' : '') +
       (event.members ? '<span class="calendar-group-count">' + esc(event.title) + '</span>' : '') +
       '</span><span class="calendar-bar-meta">' + dDayBadge(event, window) + '<span class="calendar-bar-period">' + esc(period(event)) + '</span>' +
       '<span class="calendar-bar-cutoff">' + esc(brief) + '</span>' +
@@ -563,6 +516,7 @@
   }
 
   function renderDetails(event, games, window) {
+    if (event.claimFor) return renderDetails(event.claimFor, games, window);
     const game = games.find(g => g.id === event.game);
     const headingClass = event.members ? 'calendar-tooltip-heading calendar-tooltip-group-heading' : 'calendar-tooltip-heading';
     const badge = window ? dDayBadge(event, window) : '';
@@ -587,10 +541,17 @@
 
   function locationAndRewards(event, window) {
     const location = event.location ? '<p>' + esc(event.location) + '</p>' : '';
-    const purchase = event.purchaseDisplay ? '<p>구매 마감 ' + esc(event.purchaseDisplay) + '</p>'
-      : event.purchaseEnd ? '<p>구매 마감 ' + esc(dateText(event.purchaseEnd, true)) +
-      (event.webPurchaseEnd ? ' · 웹 구매 ' + esc(dateText(event.webPurchaseEnd, true)) : '') + '</p>' : '';
-    const redemption = event.redemptionEnd ? '<p>코드 입력·보상 수령 마감 ' + esc(redemptionText(event.redemptionEnd)) + '</p>' : '';
+    const orders = [];
+    if (!event.cancelledParts?.includes('purchaseEnd')) {
+      if (event.purchaseDisplay) orders.push('구매 마감 ' + event.purchaseDisplay);
+      else if (event.purchaseEnd) orders.push('구매 마감 ' + dateText(event.purchaseEnd, true));
+    }
+    if (event.webPurchaseEnd && !event.cancelledParts?.includes('webPurchaseEnd')) {
+      orders.push('웹 구매 ' + dateText(event.webPurchaseEnd, true));
+    }
+    const purchase = orders.length ? '<p>' + esc(orders.join(' · ')) + '</p>' : '';
+    const redemption = event.redemptionEnd && !event.cancelledParts?.includes('redemptionEnd')
+      ? '<p>코드 입력·보상 수령 마감 ' + esc(redemptionText(event.redemptionEnd)) + '</p>' : '';
     const battles = event.game === 'zzz' && event.type === 'endgame' ? (event.battles || []).filter(battle => battlePath.test(battle.href)) : [];
     const battleLinks = battles.length ? '<div class="calendar-tooltip-pickups"><strong>이번 회차 보스</strong><div>' +
       battles.map(battle => '<a class="calendar-battle-link" href="' + esc(battle.href) + '">' +
@@ -610,8 +571,11 @@
     const attendanceHint = attendance ? '<p class="calendar-attendance">' + attendance.days + '일 출석 · 첫 로그인 ' +
       esc(dateText(new Date(attendance.cutoff).toISOString(), true)) + '까지' +
       (now >= attendance.cutoff ? ' (시작 기한 지남)' : '') + '</p>' : '';
+    const note = event.rewards?.[0]?.note;
+    const shared = note && event.rewards.length > 1 && event.rewards.every(row => row.note === note) ? note : '';
     return location + purchase + redemption + attendanceHint + battleLinks + guide + preview + (event.rewards?.length
-      ? '<div class="calendar-tooltip-rewards"><strong>보상</strong><div class="calendar-rewards">' + rewardItems(event) + '</div></div>'
+      ? '<div class="calendar-tooltip-rewards"><strong>보상</strong>' + (shared ? ' · ' + esc(shared) : '') +
+        '<div class="calendar-rewards">' + rewardItems(event, undefined, shared) + '</div></div>'
       : event.type === 'endgame' ? '<p class="calendar-tooltip-period">보상 미확인</p>' : '');
   }
 
@@ -659,7 +623,7 @@
     const notice = section.querySelector('[data-calendar-notice]');
     const visibleModes = ['list', 'chart'].map(mode => section.querySelector('[data-calendar-view="' + mode + '"]'));
     const compact = root.matchMedia?.('(max-width: 680px)');
-    let deadlineMarkup, refreshTimer;
+    let deadlineMarkup;
     deadlinePanel?.addEventListener('toggle', () => {
       if (deadlinePanel.open) render();
     });
@@ -696,8 +660,14 @@
     const query = key => new URLSearchParams(root.location?.search || '').get(key);
     const eventById = new Map(data.events.map(event => [event.id, event]));
     const linkedGame = query('schedule');
-    if (validGames.has(linkedGame) && !query('calendarEvent')) applyFilterState(new Set([linkedGame]), restored?.types || DEFAULT_TYPES);
+    const category = query('category');
+    const linkedType = category === 'pickup' ? 'gacha' : category;
     let linkedId = query('calendarEvent');
+    if (!linkedId && (validGames.has(linkedGame) || validTypes.has(linkedType))) {
+      // Search links show the requested scope without changing saved filters.
+      applyFilterState(validGames.has(linkedGame) ? new Set([linkedGame]) : validGames,
+        validTypes.has(linkedType) ? new Set([linkedType]) : restored?.types || DEFAULT_TYPES);
+    }
     let chosenMode, returnTarget, lastViewed, chartLeft = 0;
     const tools = root.ArchiveCalendarTools?.mount(section, data, {
       stamp, period, types: TYPES, matchesFilters, rewardSummary, weekEnd, compareRows,
@@ -722,13 +692,16 @@
     });
     updateView(compact?.matches ? 'list' : 'chart');
 
-    function clearLinkedGame() {
+    function clearLinkedGame(keepFilters = false) {
       linkedId = null;
       returnTarget = undefined;
-      if (!query('schedule') && !query('calendarEvent')) return;
+      if (!query('calendarEvent') && (keepFilters || (!query('schedule') && !query('category')))) return;
       try {
         const url = new URL(root.location.href);
-        url.searchParams.delete('schedule');
+        if (!keepFilters) {
+          url.searchParams.delete('schedule');
+          if (validTypes.has(linkedType)) url.searchParams.delete('category');
+        }
         url.searchParams.delete('calendarEvent');
         root.history.replaceState(root.history.state, '', url);
       } catch { /* file: */ }
@@ -799,7 +772,7 @@
       const id = linkedId;
       hideDetails();
       if (id) {
-        clearLinkedGame();
+        clearLinkedGame(Boolean(source));
         render();
       }
       if (!focus) return;
@@ -1020,12 +993,13 @@
       tools?.update(events, gameFilter, window, typeFilter);
       const target = eventById.get(linkedId);
       const temporary = target && !events.includes(target);
-      if (temporary) events.push(target);
+      const linked = temporary && linkedEvent(target, window.now);
+      if (linked) events.push(linked);
       if (notice) {
         notice.hidden = !linkedId;
         const past = target && deadlineTime(target) <= window.now;
         const message = !target ? '일정을 찾을 수 없습니다.' : target.cancelled ? '취소된 일정' :
-          past ? (target.redemptionEnd && stamp(target.redemptionEnd) > window.now ? '참여 종료 · 수령 가능' : '지난 일정') :
+          past ? (linked?.claimFor ? '참여 종료 · 수령 가능' : '지난 일정') :
           temporary ? '공유 일정만 추가로 표시 중' : '선택한 일정';
         const text = esc(message) + ' <button type="button" data-calendar-return>목록으로</button>';
         if (linkedId && notice.innerHTML !== text) notice.innerHTML = text;
@@ -1056,7 +1030,7 @@
       const grouped = items.filter(item => item.members).length;
       section.querySelector('[data-calendar-count]').textContent = events.length + '개 일정' +
         (grouped ? ' · ' + items.length + '개 막대 (묶음 ' + grouped + '개)' : '');
-      const nextSignature = JSON.stringify([window.start, items.map(item => item.members?.map(member => member.id) || item.id)]);
+      const nextSignature = JSON.stringify([window.start, linked?.claimFor?.id, items.map(item => item.members?.map(member => member.id) || item.id)]);
       if (nextSignature !== signature) {
         const focused = root.document?.activeElement;
         const pinned = tooltip.contains(focused) || sticky;
@@ -1205,21 +1179,13 @@
         } catch { /* file: */ }
       } else if (linkedId && !activeTrigger) openLinked();
     });
-    if (deadlinePanel) {
-      const refreshWhileVisible = () => {
-        root.clearInterval(refreshTimer);
-        if (root.document.visibilityState === 'hidden') return;
-        render();
-        refreshTimer = root.setInterval(render, 60000);
-      };
-      root.document.addEventListener('visibilitychange', refreshWhileVisible);
-      refreshWhileVisible();
-    } else render();
+    if (deadlinePanel) watchTimes(data.events, render, { deadlines:true });
+    else render();
     return { render };
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, rewardSummary, weekEnd, attendanceDeadline, tomorrowChanges, needsReview, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount };
+    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, rewardSummary, weekEnd, attendanceDeadline, tomorrowChanges, needsReview, stamp, windowFor, visible, linkedEvent, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount };
   } else {
     root.ArchiveCalendar = { rewardSummary, weekEnd, stamp };
     const section = document.querySelector('[data-game-calendar]');

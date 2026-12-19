@@ -11,6 +11,7 @@ const catalogAssets = catalogAssetKinds.flatMap(kind => Object.values(catalog[ki
 const assets = [...new Set([...catalogAssets.map(asset => asset.path), ...bangboos.map(item => item.image)])]
 const { teams } = require('../site/zzz-boss-teams.json')
 const { orderedBosses } = require('../site/zzz-boss-atlas.cjs')
+const { previewFor } = require('../site/preview-images.cjs')
 const { bosses, listed, rotations } = require('./field-guide.cjs')
 const publishedMembers = new Map(teams.map(team => [team.id, team.members.map(member => member.agentId)]))
 
@@ -44,11 +45,12 @@ async function verifyZzzLibrary(browser, qaContext, testUrl) {
         await card.waitFor({ state: 'visible' })
         assert.equal(page.url(), testUrl('games', 'zzz', 'bosses', id, 'index.html'))
         assert.ok((await card.innerText()).includes(boss.counter))
-        const src = await card.locator('.zzz-boss-title img').evaluate(async img => {
+        const portrait = await card.locator('.zzz-boss-title img').evaluate(async img => {
           await img.decode()
-          return img.currentSrc
+          return { original: img.src, displayed: img.currentSrc }
         })
-        assert.equal(src, testUrl(boss.image))
+        assert.equal(portrait.original, testUrl(boss.image))
+        assert.equal(portrait.displayed, testUrl(previewFor(boss.image) || boss.image))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
         await Promise.all([page.waitForURL(index), page.goBack()])
       }

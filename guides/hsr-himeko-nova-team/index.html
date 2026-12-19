@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
 
   </head>
   <body>
@@ -309,7 +317,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,54 +336,54 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1510"><div class="roster-member" data-member-preview="1510">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-himeko-nova/index.html" data-party-member="1510:roster:1510"><img class="member-face" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256"><strong>히메코•노바</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>궤도 공격·지원</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-himeko-nova/index.html" data-party-member="1510:roster:1510"><img class="member-face" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/562b88cabe0bbad00ddc.webp"><strong>히메코•노바</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>궤도 공격·지원</span>
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1004"><div class="roster-member" data-member-preview="1004">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-welt/index.html" data-party-member="1004:roster:1004"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256"><strong>웰트</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척 동행·결계</span>
-        <div class="portrait-options" role="group" aria-label="웰트 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="웰트 자리 교체 · 천야•블레이드" aria-label="웰트 자리 교체 · 천야•블레이드" data-party-option="1507" data-slot="1004" aria-pressed="false" data-replacement-badge="1004"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="웰트 자리 교체 · 케리드라" aria-label="웰트 자리 교체 · 케리드라" data-party-option="1412" data-slot="1004" aria-pressed="false" data-replacement-badge="1004"><img class="alternative-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-welt/index.html" data-party-member="1004:roster:1004"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp"><strong>웰트</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척 동행·결계</span>
+        <div class="portrait-options" role="group" aria-label="웰트 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="웰트 자리 교체 · 천야•블레이드" aria-label="웰트 자리 교체 · 천야•블레이드" data-party-option="1507" data-slot="1004" aria-pressed="false" data-replacement-badge="1004"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"></button><button type="button" class="replacement-badge" title="웰트 자리 교체 · 케리드라" aria-label="웰트 자리 교체 · 케리드라" data-party-option="1412" data-slot="1004" aria-pressed="false" data-replacement-badge="1004"><img class="alternative-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/5f26934eaf3e17c2d332.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1507" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1004:roster:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>웰트 대체</span></div><div class="roster-member" data-member-preview="1412" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1004:roster:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>웰트 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1004:roster:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>웰트 대체</span></div><div class="roster-member" data-member-preview="1412" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1004:roster:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/5f26934eaf3e17c2d332.webp"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>웰트 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">웰트 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1004" data-slot="1004" aria-pressed="true">웰트로 복원</button>
           <ul><li data-replaces="1004">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1004:candidate:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1004:candidate:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1507" data-slot="1004" aria-pressed="false" aria-label="웰트 자리 교체 · 천야•블레이드">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>결계와 필살기 피해 지원. 개척 동행 인원 확인.</p></details>
           </li><li data-replaces="1004">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1004:candidate:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1004:candidate:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/5f26934eaf3e17c2d332.webp"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1412" data-slot="1004" aria-pressed="false" aria-label="웰트 자리 교체 · 케리드라">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>아군 스킬 복제로 히메코 지원 공격 기회를 늘리는 편성.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="8008"><div class="roster-member" data-member-preview="8008">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="8008:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척 동행·확정 피해</span>
-        <div class="portrait-options" role="group" aria-label="개척자(기억) 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="개척자(기억) 자리 교체 · 선데이" aria-label="개척자(기억) 자리 교체 · 선데이" data-party-option="1313" data-slot="8008" aria-pressed="false" data-replacement-badge="8008"><img class="alternative-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="개척자(기억) 자리 교체 · 로빈•서머레토" aria-label="개척자(기억) 자리 교체 · 로빈•서머레토" data-party-option="1512" data-slot="8008" aria-pressed="false" data-replacement-badge="8008"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="8008:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척 동행·확정 피해</span>
+        <div class="portrait-options" role="group" aria-label="개척자(기억) 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="개척자(기억) 자리 교체 · 선데이" aria-label="개척자(기억) 자리 교체 · 선데이" data-party-option="1313" data-slot="8008" aria-pressed="false" data-replacement-badge="8008"><img class="alternative-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"></button><button type="button" class="replacement-badge" title="개척자(기억) 자리 교체 · 로빈•서머레토" aria-label="개척자(기억) 자리 교체 · 로빈•서머레토" data-party-option="1512" data-slot="8008" aria-pressed="false" data-replacement-badge="8008"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1313" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="8008:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척자(기억) 대체</span></div><div class="roster-member" data-member-preview="1512" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="8008:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척자(기억) 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="8008:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척자(기억) 대체</span></div><div class="roster-member" data-member-preview="1512" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="8008:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척자(기억) 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">개척자(기억) </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="8008" data-slot="8008" aria-pressed="true">개척자(기억)로 복원</button>
           <ul><li data-replaces="8008">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="8008:candidate:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="8008:candidate:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1313" data-slot="8008" aria-pressed="false" aria-label="개척자(기억) 자리 교체 · 선데이">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>행동 당김과 에너지 회복용 지원.</p></details>
           </li><li data-replaces="8008">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="8008:candidate:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="8008:candidate:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1512" data-slot="8008" aria-pressed="false" aria-label="개척자(기억) 자리 교체 · 로빈•서머레토">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>특별 게스트 행동 당김·에너지와 Fever를 활용.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1414"><div class="roster-member" data-member-preview="1414">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1414:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척 동행·실드</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1414:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척 동행·실드</span>
 
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div></div>
           <p class="party-note" data-base-note>특성 → 필살기 → 전투 스킬 → 일반 공격. 승급 2단계 자기 지원 스킬, 4단계 동행 보너스 턴 우선.</p>
@@ -389,15 +397,15 @@
 
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256"><strong>웰트 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>강화 활성화 상태에서 무중력 적에게 웰트의 스킬과 필살기로 허수 추가 피해를 더합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256"><strong>웰트 2돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>특성 발동으로 웰트 에너지를 더 얻어 무중력 필살기를 돌립니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억) 1돌</strong><small>+0코</small></summary>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp"><strong>웰트 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>강화 활성화 상태에서 무중력 적에게 웰트의 스킬과 필살기로 허수 추가 피해를 더합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp"><strong>웰트 2돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>특성 발동으로 웰트 에너지를 더 얻어 무중력 필살기를 돌립니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억) 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>미미의 응원을 받은 아군의 치명타 확률을 더합니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 5단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256"><strong>히메코•노바 1돌</strong></summary>
-        <div class="cost-reason"><p>판결에 필요한 필살기 수와 섬멸 필요 충전을 낮춰 전투 지원 스킬을 더 쉽게 발동합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256"><strong>히메코•노바 2돌</strong></summary>
-        <div class="cost-reason"><p>지원 스킬 사용 한도를 두 번으로 늘리고 지원·필살기 피해와 수기 신호 회복을 강화합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/cones/23060.png" alt="" loading="lazy" width="256" height="256"><strong>히메코•노바 전광</strong></summary>
-        <div class="cost-reason"><strong>별이 밤하늘을 밝힐 때 · 1재</strong><p>방어력 무시와 전투 지원 스킬의 에너지 회복을 확보하고 지원·필살기 피해를 보강합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황 1돌</strong></summary>
-        <div class="cost-reason"><p>필살기로 포인트를 회복하고 전우로 지정한 동료를 저항 관통으로 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/cones/23051.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황 전광</strong></summary>
+        <details class="cost-more"><summary>이후 투자 5단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/562b88cabe0bbad00ddc.webp"><strong>히메코•노바 1돌</strong></summary>
+        <div class="cost-reason"><p>판결에 필요한 필살기 수와 섬멸 필요 충전을 낮춰 전투 지원 스킬을 더 쉽게 발동합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/562b88cabe0bbad00ddc.webp"><strong>히메코•노바 2돌</strong></summary>
+        <div class="cost-reason"><p>지원 스킬 사용 한도를 두 번으로 늘리고 지원·필살기 피해와 수기 신호 회복을 강화합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/cones/23060.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/797fbae8739fe8be7328.webp"><strong>히메코•노바 전광</strong></summary>
+        <div class="cost-reason"><strong>별이 밤하늘을 밝힐 때 · 1재</strong><p>방어력 무시와 전투 지원 스킬의 에너지 회복을 확보하고 지원·필살기 피해를 보강합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황 1돌</strong></summary>
+        <div class="cost-reason"><p>필살기로 포인트를 회복하고 전우로 지정한 동료를 저항 관통으로 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/cones/23051.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1e3116b7ff78b905a6aa.webp"><strong>단항•등황 전광</strong></summary>
         <div class="cost-reason"><strong>끝없는 산과 강을 거치더라도 · 1재</strong><p>실드의 기반인 공격력을 올리며 필살기로 회복과 팀 피해 증가를 함께 제공합니다.</p></div></details></li></ol></details>
         <p class="cost-note">웰트와 개척자 성혼은 0코스트입니다. 개척 동행 세 명이 이미 있어 히메코 2돌의 이 조합 내 핵심은 지원 스킬 횟수·피해입니다. 웰트는 강화 상태를 기준으로 합니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>

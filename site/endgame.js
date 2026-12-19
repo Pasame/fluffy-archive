@@ -253,6 +253,7 @@
         const face = element('img');
         face.width = face.height = 26;
         face.alt = face.title = person.name;
+        face.srcset = globalThis.ArchivePreview?.(person.img) || '';
         face.src = person.img;
         const item = element(person.href ? 'a' : 'span');
         if (person.href) item.href = person.href;

@@ -198,6 +198,7 @@
     if (!item.portrait) return make('span', item.rank + '★', 'material-star');
     const img = make('img');
     img.alt = '';
+    img.srcset = globalThis.ArchivePreview?.(item.portrait) || '';
     img.src = item.portrait;
     img.width = img.height = size;
     img.loading = 'lazy';
@@ -619,6 +620,7 @@
   }
   function switchGame(id, writeURL=false) {
     game = Object.hasOwn(games,id) ? id : Object.keys(games)[0];
+    window.ArchiveToolGame?.(game);
     data = games[game]; items = recipes(data);
     type = 'character'; day = ''; search.value = ''; short.checked = false;
     storageKey = 'fluffy-materials-v1:'+game;

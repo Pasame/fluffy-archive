@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,65 +299,17 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08"><style>
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+    <link rel="stylesheet" href="../../site/party-browser.css?v=9a1ca12644c2">
 
-[data-squad-explorer] [hidden], [data-squad-explorer][hidden] { display: none !important; }
-.squad-picks, .squad-members, .squad-choices { display: flex; gap: 7px; align-items: center; }
-.squad-picks { padding-block: 8px; border-block: 1px solid var(--line); align-items: flex-start; }
-.squad-picks:not(:has([data-squad-person]:not([hidden]))) { display: none; }
-.squad-members, .squad-choices { flex-wrap: wrap; min-width: 0; }
-.squad-picks button, .squad-choices button, [data-squad-more] { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-height: 44px; padding: 6px 12px; font-weight: 600; font-size: .9rem; color: var(--text); line-height: 1.4; }
-.squad-picks button[aria-pressed=true], .squad-choices button[aria-pressed=true] { background: var(--pink); color: var(--accent); border-color: currentColor; }
-[data-squad-explorer] button:hover { border-color: var(--accent); }
-.squad-members button, .squad-choices button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; }
-.squad-members button[aria-pressed=true]::after { content: '×'; font-size: 1.1rem; }
-.squad-picks [data-squad-more-people] { flex: none; color: var(--accent); }
-.squad-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,355px),1fr)); }
-.squad-family { min-width: 0; border-radius: 20px; border: 1px solid var(--line); padding: 16px; background: var(--surface); }
-.squad-family h3 { margin: 0; font-size: 1rem; line-height: 1.45; }
-.squad-family ol { padding: 0; margin: 12px 0; list-style: none; display: grid; align-items: start; gap: 6px; grid-template-columns: repeat(var(--squad-size), minmax(0, 1fr)); text-align: center; }
-.squad-members button[aria-pressed=true] { order: -1; }
-.squad-family li, .squad-family a { display: grid; justify-items: center; gap: 5px; font-size: .9rem; line-height: 1.4; }
-.squad-family a { padding-block: 3px; width: 100%; border-radius: 12px; }
-.squad-family a:hover { text-decoration: underline; color: var(--accent); }
-[data-squad-explorer] img { aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: center 25%; background: var(--soft); }
-.squad-family li img { height: 54px; }
-.squad-members button img { height: 30px; }
-.squad-choices button img { height: 28px; }
-.squad-fixed img { outline: 2px solid var(--accent); outline-offset: 2px; }
-.squad-family p, .squad-family small { font-size: .875rem; margin: 0; line-height: 1.55; color: var(--muted); }
-.squad-family li small { line-height: 1.35; font-size: .825rem; }
-.squad-choices { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-.squad-choices::before { content: attr(data-variant-count); color: var(--muted); font-size: .875rem; }
-.squad-choices button { gap: 2px; }
-.squad-choices img + img { margin-left: -6px; }
-[data-squad-more] { display: block; margin: 16px auto; }
-.squad-leads { margin: 0 0 10px; padding: 0; border: 0; }
-.squad-leads::before { display: none; }
-.squad-leads button { flex: 1 0 40%; justify-content: center; overflow-wrap: anywhere; }
-.squad-family a.squad-guide { display: flex; justify-content: flex-end; align-items: center; min-height: 44px; color: var(--accent); font-weight: 650; }
-.squad-guide-options { display: flex; align-items: center; gap: 8px; font-size: .875rem; }
-.squad-guide-options select { flex: 1; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--field-border); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 1rem; text-overflow: ellipsis; }
-@media (max-width: 560px) {
-  .squad-members { flex-wrap: nowrap; overflow-x: auto; padding-inline: 1px; scroll-padding: 6px; scrollbar-width: thin; }
-  .squad-members button { flex-shrink: 0; }
-  .squad-members button:focus-visible { outline-offset: -3px; }
-  .squad-picks:has([aria-expanded=true]) { flex-wrap: wrap; }
-  .squad-picks:has([aria-expanded=true]) .squad-members { flex-wrap: wrap; max-height: 245px; overflow-y: auto; }
-  .squad-picks:has([aria-expanded=true]) button { max-width: 100%; }
-  .squad-family { padding: 13px 10px; }
-  .squad-family li { overflow-wrap: anywhere; }
-  .squad-family li small { word-break: keep-all; font-size: .8125rem; }
-  .squad-family li img { width: min(52px,95%); height: auto; aspect-ratio: 1; }
-  .squad-family ol { gap: 4px; }
-}
-</style>
-
-<script src="../../site/party-browser.js?v=5a816bd47483" defer></script>
+<script src="../../site/party-browser.js?v=30d3b19ed7b3" defer></script>
 <script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
-<link rel="stylesheet" href="../../site/verified-guides.css?v=5adef20c2aaf"><link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
+<link rel="stylesheet" href="../../site/verified-guides.css?v=5adef20c2aaf">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
 <script src="../../site/verified-guides.js?v=74dadeeef8cc" defer></script>
   </head>
   <body>
@@ -364,7 +321,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=silverpalace">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -384,7 +341,7 @@
             <a class="back-link" href="../../index.html#games" aria-label="모든 게임">← <span>모든 게임</span></a>
           </div>
           <div class="game-title">
-            <img class="game-symbol" src="../../site/assets/silverpalace/game-icon.png" alt="" width="64" height="64">
+            <img class="game-symbol" src="../../site/assets/silverpalace/game-icon.png" alt="" width="64" height="64" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">
             <div>
               <p class="eyebrow" lang="en">Silver Palace</p>
               <h1>실버 팰리스</h1>
@@ -400,7 +357,7 @@
     <div id="catalog-guide" data-view-panel="guide" class="doc-grid">
       <a class="doc-card" href="../../guides/silverpalace-first-day/index.html">
         <div class="doc-top">
-          <span class="eyebrow">실버 팰리스 · 입문 가이드</span><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy">
+          <span class="eyebrow">실버 팰리스 · 입문 가이드</span><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">
         </div>
         <h3>실버니아 첫날 체크리스트</h3>
         <p>서버 선택부터 우편 보상, 한정 개막, 그로기와 처형까지.</p>
@@ -1047,7 +1004,7 @@
       <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-equipment/index.html" data-hub-tool="silverpalace-equipment" data-hub-label="실팰" data-gear-tool>
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/items/12051001.webp" alt="" width="52" height="52" loading="lazy"></span><span><strong>장비 역검색</strong><small>동기·장비·깨달음·촉매제</small></span>
       <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-parties/index.html" data-hub-tool="silverpalace-parties" data-hub-label="실팰">
-      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>내 파티 찾기</strong><small>보유 캐릭터로 조합 찾기</small></span>
+      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp"></span><span><strong>내 파티 찾기</strong><small>보유 캐릭터로 조합 찾기</small></span>
       <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/materials/index.html?game=silverpalace" data-hub-tool="materials" data-hub-label="실팰">
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/calendar/audit-hz/hsr-travelers-guide.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>육성 재료</strong><small>여러 캐릭터의 돌파 재료 합산</small></span>
       <span aria-hidden="true">→</span></a></div>

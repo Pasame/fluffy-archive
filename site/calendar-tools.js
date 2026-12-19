@@ -198,8 +198,10 @@
     const track = $('.calendar-scroll');
     const strip = make('div','','calendar-strip');
     const tail = btn('›','일정 유형 더 보기',() => {
-      const right = categories.scrollLeft + categories.clientWidth + 1 < categories.scrollWidth;
-      categories.scrollBy({ left: (right ? 1 : -1) * Math.max(140, categories.clientWidth - 60) });
+      const bounds = categories.getBoundingClientRect();
+      const firstHidden = [...categories.children].find(el => el.getBoundingClientRect().right > bounds.right + 1);
+      if (!firstHidden) categories.scrollLeft = 0;
+      else categories.scrollLeft += firstHidden.getBoundingClientRect().left - bounds.left;
     });
     categories.before(strip);
     strip.append(categories,tail);
@@ -241,11 +243,13 @@
       next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
     }
     categories.addEventListener('scroll', measure, {passive:true});
-    categories.addEventListener('focusin', e => {
+    function reveal(button) {
+      if (!button) return;
       const bounds = categories.getBoundingClientRect();
-      const rect = e.target.getBoundingClientRect();
-      categories.scrollLeft += Math.min(0, rect.left - bounds.left - 3) + Math.max(0, rect.right - bounds.right + 3);
-    });
+      const rect = button.getBoundingClientRect();
+      categories.scrollLeft += Math.min(0, rect.left - bounds.left) + Math.max(0, rect.right - bounds.right);
+    }
+    categories.addEventListener('focusin', e => reveal(e.target));
     track.addEventListener('scroll', measure, {passive:true});
     if (global.ResizeObserver) {
       const observer = new ResizeObserver(measure);
@@ -289,6 +293,7 @@
           const span = make('span');
           if (group.image) {
             const img = make('img');
+            img.srcset = globalThis.ArchivePreview?.(group.image) || '';
             img.src = group.image;
             img.alt = '';
             span.append(img);
@@ -437,6 +442,7 @@
     exporter.append(make('summary','달력에 추가'),panel);
     $('[data-calendar-actions]').append(nav,exporter);
     return { measure, update(nextEvents,selected,window,selectedTypes) {
+      const revealType = !filters && selectedTypes.size === 1;
       filters = {selected,window,selectedTypes};
       // The participation window may be over while a separate code or
       // purchase deadline is still live. Export only the outstanding parts.
@@ -456,7 +462,10 @@
       for (const id of ticks) if (!valid.has(id)) ticks.delete(id);
       if (exporter.open) renderList();
       renderWeekly();
-      requestAnimationFrame(measure);
+      requestAnimationFrame(() => {
+        measure();
+        if (revealType) reveal(categories.querySelector('[aria-pressed="true"]'));
+      });
     }};
   }
   const tools = { file, partsFor, remainingDeadline, changesFile, previousCalendar, groupByGame, mount };

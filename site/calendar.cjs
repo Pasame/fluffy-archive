@@ -10,7 +10,7 @@ const docs = require('./content.json');
 const { agents } = require('./zzz-agents.json');
 const { bossAtlasAppearances, bossEncounterPath } = require('./zzz-boss-atlas.cjs');
 const zzzPortraits = new Map(agents.map(agent => [agent.id, agent.portrait]));
-const filterNames = { gacha: '픽업', event: '인게임', endgame: '엔드', web: '웹', login: '출석', claim: '접속', broadcast: '방송', update: '버전', offline: '공식행사' };
+const filterNames = { gacha: '픽업', event: '인게임', endgame: '엔드', web: '웹', login: '출석', claim: '접속', broadcast: '방송', update: '버전', offline: '행사' };
 const EVENT_FIELDS = [
   'id', 'version', 'game', 'type', 'title', 'start', 'end', 'endDisplay', 'endVersion',
   'instant', 'endUnknown', 'ongoingAsOf', 'checkedAt', 'attendance', 'cancelled', 'cancelledParts', 'startEstimated', 'endEstimated', 'location',
@@ -103,14 +103,18 @@ function calendarEvents(events, recommendations, catalogs) {
   return [...entries.values()];
 }
 
-function calendarSection(data, games, escape, scriptVersion, recommendations, catalogs, homeCodes = '') {
+function calendarPayload(data, recommendations, catalogs) {
+  return calendarEvents(data.events, recommendations, catalogs).map(event =>
+    event.type === 'gacha' && event.endUnknown
+      ? { ...event, checkedAt: event.ongoingAsOf || event.checkedAt || data.checkedAt } : event);
+}
+
+function calendarSection(data, games, escape, scriptVersion, recommendations, catalogs, homeCodes = '', events = calendarPayload(data, recommendations, catalogs)) {
   const payload = {
     checkedAt: data.checkedAt,
     versionTimeline: data.versionTimeline,
     games: games.map(({ id, name, image, compact }) => ({ id, name, image, compact })),
-    events: calendarEvents(data.events, recommendations, catalogs).map(event =>
-      event.type === 'gacha' && event.endUnknown
-        ? { ...event, checkedAt: event.ongoingAsOf || event.checkedAt || data.checkedAt } : event),
+    events,
   };
   return `<div data-game-calendar>
     <div class="calendar-overview">
@@ -137,4 +141,4 @@ function calendarSection(data, games, escape, scriptVersion, recommendations, ca
     <script type="application/json" id="game-calendar-data">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script><script src="site/calendar.js?v=${scriptVersion}" defer></script>
   </section></div>`;
 }
-module.exports = { calendarSection, calendarEvents, compactEvent, hsrGuideByImage };
+module.exports = { calendarSection, calendarEvents, calendarPayload, compactEvent, hsrGuideByImage };

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { existsSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
-const { equipmentPage } = require('./site/equipment.cjs');
+const { equipmentPage, renderEquipmentPage } = require('./site/equipment.cjs');
 const { createVisuals } = require('./site/visual.cjs');
 const profiles = require('./site/profiles.json');
 const docs = require('./site/content.json');
@@ -122,6 +122,54 @@ function control(dataset = {}) {
 }
 
 let focused;
+{
+  const sample = {
+    categories: { weapon: '무기' },
+    characters: {
+      live: { id: 'live', name: '출시 인물', image: 'live.webp', href: 'live.html' },
+      future: { id: 'future', name: '예고 인물', image: 'future.webp', href: 'future.html', status: '1.1 미출시' },
+    },
+    items: [['shared', 'live', 'future'], ['preview', 'future'], ['unassigned']].map(([id, ...people]) => ({
+      id, name: id, kind: 'weapon', image: 'weapon.webp',
+      matches: people.map(character => ({ character, recommendations: [{ name: '전용', suffix: '#weapons' }] })),
+    })),
+  };
+  const page = renderEquipmentPage({ data: sample, escape, description: '', gameLabel: '', gameHref: '' });
+  assert.match(page, /data-equipment-recommended> 출시 캐릭터 추천만/);
+  assert.equal((page.match(/class="effect-tag">미출시 정보만/g) || []).length, 1);
+  assert.equal((page.match(/class="effect-tag">효과만 확인/g) || []).length, 1);
+  const ui = Object.fromEntries(['data', 'query', 'query-label', 'recommended', 'by-character', 'results-title',
+    'matches', 'reset', 'return', 'options', 'result-count', 'count', 'empty', 'search', 'upcoming'].map(id => [id, control()]));
+  const upcomingList = control();
+  ui.upcoming.querySelector = selector => selector === 'ul' ? upcomingList : control();
+  ui.data.textContent = dataFromMarkup(page);
+  const options = sample.items.map(item => ({ ...control({ equipmentItem: item.id }), parentElement: control() }));
+  const picker = {
+    querySelector: selector => ui[selector.slice('[data-equipment-'.length, -1)],
+    querySelectorAll: selector => selector === '[data-equipment-item]' ? options : [],
+  };
+  runInNewContext(readFileSync(join(__dirname, 'site/equipment.js'), 'utf8'), {
+    document: { querySelector: () => picker, createElement: () => control() },
+    window: { matchMedia: () => ({ matches: false }) },
+  });
+  const toggle = (key, checked) => { ui[key].checked = checked; ui[key].events.change(); };
+  options[0].events.click({ detail: 0 });
+  assert.equal(upcomingList.children.length, 1);
+  toggle('recommended', true);
+  assert.deepEqual(options.map(o => o.parentElement.hidden), [false, true, true]);
+  assert.equal(ui.matches.children.length, 1);
+  assert.equal(ui.upcoming.hidden, true, 'a selected shared weapon immediately drops the preview row');
+  ui.query.value = '예고';
+  toggle('by-character', true);
+  assert.ok(options.every(o => o.parentElement.hidden), 'one recipient must match the name and the release filter');
+  assert.equal(ui.matches.children.length, 0);
+  toggle('recommended', false);
+  assert.deepEqual(options.map(o => o.parentElement.hidden), [false, false, true]);
+  options[1].events.click({ detail: 0 });
+  assert.equal(ui.upcoming.open, true);
+  assert.equal(upcomingList.children[0].dataset.equipmentCharacter, 'future');
+}
+
 const controls = Object.fromEntries(['data', 'query', 'query-label', 'by-character', 'results-title', 'matches', 'reset', 'return', 'options', 'result-count', 'count', 'empty', 'search']
   .map(id => [id, control()]));
 const buttons = new Map(items.map(item => {

@@ -43,7 +43,7 @@ function zzzIcon(kind, value, { catalogAssets, prefix = '', escape, label = rank
   if (!assetPath && !fallback) return '';
   const accessible = decorative ? 'aria-hidden="true"' : `role="img" aria-label="${escape(label)}" title="${escape(label)}"`;
   return `<span class="zzz-icon zzz-icon--${kind}" data-zzz-icon-value="${escape(value)}" ${accessible}>${assetPath
-    ? `<img src="${prefix}${escape(assetPath)}" alt="" width="20" height="20" decoding="async">`
+    ? `<img src="${prefix}${escape(assetPath)}" alt="" width="20" height="20" decoding="async" loading="lazy">`
     : `<span aria-hidden="true">${escape(value)}</span>`}</span>`;
 }
 

@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
 <script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
 <script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
 <script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
 <script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=fde309b87445" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,14 +339,14 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-boothill/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1315.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1315.png" alt="" width="256" height="256" srcset="../../site/previews/16f6d1ff2352ef9dad6f.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1315">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1315" aria-label="부트힐 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="부트힐 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>부트힐</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-hunt.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>수렵</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" width="16" height="16"></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-hunt.png" alt="" width="16" height="16" srcset="../../site/previews/945c8c72c5adb992e360.webp"></span><span class="sr-only">운명의 길 </span><span>수렵</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2024-05-29">2024-05-29</time></p>
       <p class="profile-role">대치 중 약점 격파·처치로 포켓 어드벤티지를 쌓고 강화 일반 공격으로 격파 피해를 냅니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1315">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1315" aria-label="부트힐 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="부트힐 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
       <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
@@ -364,40 +374,40 @@
         </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23027" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23027.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23027" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23027.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/75ee6ec969b94ff98323.webp"><span class="weapon-copy">
     <span class="weapon-name">두 번째 생명을 향해</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">부트힐 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="21047" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21047.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="21047" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21047.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/26ab13c4ed8759a50e5d.webp"><span class="weapon-copy">
     <span class="weapon-name">그림자처럼 뒤따르는 밤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="20014" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/20014.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="20014" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/20014.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/7a5fec0b25f8294d38b4.webp"><span class="weapon-copy">
     <span class="weapon-name">대립</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="3성">★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21024" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21024.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21024" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21024.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3a1ec684c12de45d912b.webp"><span class="weapon-copy">
     <span class="weapon-name">움트는 봄물</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23027.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23027.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/75ee6ec969b94ff98323.webp"><span class="weapon-copy">
     <span class="weapon-name">두 번째 생명을 향해</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">부트힐 광추</span>
   </span></span></h3><p>격파 특수효과·격파 방어력 무시·조건부 속도</p><details><summary>효과 자세히</summary><p>격파 특수효과가 60% 증가하고, 가하는 격파 피해는 목표의 방어력을 20% 무시한다. 전투 중 격파 특수효과가 150% 이상일 경우 속도가 12% 증가</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21047.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21047.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/26ab13c4ed8759a50e5d.webp"><span class="weapon-copy">
     <span class="weapon-name">그림자처럼 뒤따르는 밤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>격파 특수효과와 전투 진입·격파 후 속도</p><details><summary>효과 자세히</summary><p>격파 특수효과가 56% 증가. 전투 진입 시 또는 격파 피해를 가한 후 속도가 12% 증가, 지속 2턴, 해당 효과는 턴마다 1회만 발동할 수 있다</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/20014.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/20014.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/7a5fec0b25f8294d38b4.webp"><span class="weapon-copy">
     <span class="weapon-name">대립</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="3성">★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>처치 후 속도 보강</p><details><summary>효과 자세히</summary><p>장착한 캐릭터는 적을 처치한 후 속도가 18% 증가. 지속 2턴</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21024.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21024.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3a1ec684c12de45d912b.webp"><span class="weapon-copy">
     <span class="weapon-name">움트는 봄물</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
@@ -426,7 +436,7 @@
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/8d4a5c3812e3f59ae1d9.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP% / 방어력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -475,7 +485,7 @@
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/307_0.png" alt="도적국 탈리아 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/307_0.png" alt="도적국 탈리아 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/bfcee7fd953242191ef5.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP% / 방어력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -521,7 +531,7 @@
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>포켓 어드벤티지 +1 시작·방어력 16% 무시</span><span class="recommend-tag">추천</span></summary><p>전투 시작 시 포켓 어드벤티지를 1스택 획득. 부트힐이 피해를 가할 시 적의 방어력을 16% 무시한다</p></details><details><summary><span class="eidolon-number">2</span><span>대치에서 스택 획득 → 포인트 +1·격파 특수효과 +30%</span><span class="recommend-tag">추천</span></summary><p>목숨 건 대치 상태에서 포켓 어드벤티지 획득 시, 전투 스킬 포인트를 1개 회복하고 격파 특수효과가 30% 증가. 지속 2턴. 해당 효과는 1턴 내에 중복 발동할 수 없으며, 포켓 어드벤티지를 초과해 획득할 때도 발동된다</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">4</span><span>대치 적이 받는 피해 증가·자신이 받는 피해 증가 완화</span></summary><p>목숨 건 대치 상태의 적이 부트힐에게 피격 시 받는 피해가 추가로 12% 증가. 부트힐이 목숨 건 대치 상태의 적에게 피격 시 받는 피해 증가 효과가 12% 감소</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">6</span><span>특성 격파의 주 대상 +40%·인접 대상 +70% 추가 피해</span></summary><p>특성을 발동하여 격파 피해를 가할 시, 목표에게 추가로 기존 피해 배율의 40%만큼 격파 피해를 가하고, 인접한 목표에게 추가로 기존 피해 배율의 70%만큼 격파 피해를 가한다</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1315" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
       <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1315" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-boothill-duel&quot;,&quot;pinned&quot;:&quot;1315&quot;,&quot;lead&quot;:&quot;1315&quot;,&quot;tag&quot;:&quot;격파&quot;,&quot;members&quot;:[&quot;1315&quot;,&quot;1225&quot;,&quot;1313&quot;,&quot;1301&quot;],&quot;variants&quot;:[[&quot;1315&quot;,&quot;1321&quot;,&quot;1313&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1303&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1101&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1313&quot;,&quot;1222&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256" srcset="../../site/previews/16f6d1ff2352ef9dad6f.webp"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></div>
       <strong>부트힐 대치 격파 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">부트힐 · 망귀인 · 선데이 · 갤러거</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div>

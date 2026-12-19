@@ -277,6 +277,7 @@
     if (!tabs.has(game)) game = games[0].dataset.drawGame;
     if (game === currentId) return;
     currentId = game;
+    window.ArchiveToolGame?.(game);
     clearTimeout(clock);
     refreshRewards = null;
     for (const b of games) b.setAttribute('aria-pressed', String(b.dataset.drawGame === game));
@@ -335,7 +336,9 @@
     if (candidate) {
       const { pick, query } = candidate;
       recruit.hidden = false;
-      recruit.querySelector('img').src = pick.portrait;
+      const portrait = recruit.querySelector('img');
+      portrait.srcset = globalThis.ArchivePreview?.(pick.portrait) || '';
+      portrait.src = pick.portrait;
       set('recruit-name',pick.name);
       const back = new URL($('.draw-compare').href);
       back.search = query;

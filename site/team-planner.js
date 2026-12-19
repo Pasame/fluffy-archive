@@ -407,6 +407,7 @@
       image.height = size;
       image.alt = '';
       image.loading = 'lazy';
+      image.srcset = globalThis.ArchivePreview?.(src) || '';
       if (src) image.src = src;
       return image;
     }
@@ -558,7 +559,10 @@
           view.card.toggleAttribute('data-team-conflict', conflict);
           view.conflict.hidden = !conflict;
           view.image.hidden = !member;
-          if (member && view.image.getAttribute('src') !== member.image) view.image.src = member.image;
+          if (member && view.image.getAttribute('src') !== member.image) {
+            view.image.srcset = globalThis.ArchivePreview?.(member.image) || '';
+            view.image.src = member.image;
+          }
           view.name.textContent = member?.name || '캐릭터 선택';
           view.role.textContent = role || '';
           view.role.hidden = !role;

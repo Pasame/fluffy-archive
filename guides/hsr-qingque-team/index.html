@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
 
   </head>
   <body>
@@ -309,7 +317,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,58 +336,58 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1201"><div class="roster-member" data-member-preview="1201">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-qingque/index.html" data-party-member="1201:roster:1201"><img class="member-face" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256"><strong>청작</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>같은 패 4장·강화 평타</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-qingque/index.html" data-party-member="1201:roster:1201"><img class="member-face" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/41103ba1e05a7db3af2a.webp"><strong>청작</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>같은 패 4장·강화 평타</span>
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1306"><div class="roster-member" data-member-preview="1306">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1306:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>SP 최대치·포인트 회복</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1306:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>SP 최대치·포인트 회복</span>
 
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1006"><div class="roster-member" data-member-preview="1006">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1006:roster:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>약점 이식·방깎</span>
-        <div class="portrait-options" role="group" aria-label="은랑 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="은랑 자리 교체 · 페라" aria-label="은랑 자리 교체 · 페라" data-party-option="1106" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="은랑 자리 교체 · 한아" aria-label="은랑 자리 교체 · 한아" data-party-option="1215" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1006:roster:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>약점 이식·방깎</span>
+        <div class="portrait-options" role="group" aria-label="은랑 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="은랑 자리 교체 · 페라" aria-label="은랑 자리 교체 · 페라" data-party-option="1106" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"></button><button type="button" class="replacement-badge" title="은랑 자리 교체 · 한아" aria-label="은랑 자리 교체 · 한아" data-party-option="1215" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1106" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:roster:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><div class="roster-member" data-member-preview="1215" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1006:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:roster:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><div class="roster-member" data-member-preview="1215" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1006:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">은랑 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1006" data-slot="1006" aria-pressed="true">은랑로 복원</button>
           <ul><li data-replaces="1006">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:candidate:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:candidate:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1106" data-slot="1006" aria-pressed="false" aria-label="은랑 자리 교체 · 페라">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>약점이 이미 양자면 페라 광역 방깎.</p></details>
           </li><li data-replaces="1006">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1006:candidate:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1006:candidate:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1215" data-slot="1006" aria-pressed="false" aria-label="은랑 자리 교체 · 한아">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>은랑 대신 한아로 포인트 지원과 단일 속도 증가.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1203"><div class="roster-member" data-member-preview="1203">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1203:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>자동 치유·평타 수급</span>
-        <div class="portrait-options" role="group" aria-label="나찰 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="나찰 자리 교체 · 부현" aria-label="나찰 자리 교체 · 부현" data-party-option="1208" data-slot="1203" aria-pressed="false" data-replacement-badge="1203"><img class="alternative-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="나찰 자리 교체 · 링스" aria-label="나찰 자리 교체 · 링스" data-party-option="1110" data-slot="1203" aria-pressed="false" data-replacement-badge="1203"><img class="alternative-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="나찰 자리 교체 · 갤러거" aria-label="나찰 자리 교체 · 갤러거" data-party-option="1301" data-slot="1203" aria-pressed="false" data-replacement-badge="1203"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1203:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>자동 치유·평타 수급</span>
+        <div class="portrait-options" role="group" aria-label="나찰 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="나찰 자리 교체 · 부현" aria-label="나찰 자리 교체 · 부현" data-party-option="1208" data-slot="1203" aria-pressed="false" data-replacement-badge="1203"><img class="alternative-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/607d3bdf32d3b0ec1c39.webp"></button><button type="button" class="replacement-badge" title="나찰 자리 교체 · 링스" aria-label="나찰 자리 교체 · 링스" data-party-option="1110" data-slot="1203" aria-pressed="false" data-replacement-badge="1203"><img class="alternative-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"></button><button type="button" class="replacement-badge" title="나찰 자리 교체 · 갤러거" aria-label="나찰 자리 교체 · 갤러거" data-party-option="1301" data-slot="1203" aria-pressed="false" data-replacement-badge="1203"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1208" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-fu-xuan/index.html" data-party-member="1203:roster:1208"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256"><strong>부현</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나찰 대체</span></div><div class="roster-member" data-member-preview="1110" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1203:roster:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나찰 대체</span></div><div class="roster-member" data-member-preview="1301" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1203:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나찰 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-fu-xuan/index.html" data-party-member="1203:roster:1208"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/607d3bdf32d3b0ec1c39.webp"><strong>부현</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나찰 대체</span></div><div class="roster-member" data-member-preview="1110" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1203:roster:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나찰 대체</span></div><div class="roster-member" data-member-preview="1301" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1203:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>나찰 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">나찰 </span>대체 후보 3명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1203" data-slot="1203" aria-pressed="true">나찰로 복원</button>
           <ul><li data-replaces="1203">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-fu-xuan/index.html" data-party-member="1203:candidate:1208"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256"><strong>부현</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-fu-xuan/index.html" data-party-member="1203:candidate:1208"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/607d3bdf32d3b0ec1c39.webp"><strong>부현</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1208" data-slot="1203" aria-pressed="false" aria-label="나찰 자리 교체 · 부현">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>나찰 대신 양자 치확·피해 분담. 궁관진 갱신용 SP 확보.</p></details>
           </li><li data-replaces="1203">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1203:candidate:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1203:candidate:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1110" data-slot="1203" aria-pressed="false" aria-label="나찰 자리 교체 · 링스">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>링스 필살기의 팀 치유·정화로 SP 유지.</p></details>
           </li><li data-replaces="1203">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1203:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1203:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1301" data-slot="1203" aria-pressed="false" aria-label="나찰 자리 교체 · 갤러거">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>갤러거 만취와 평타 SP 수급.</p></details>
@@ -396,12 +404,12 @@
 
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256"><strong>청작 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>청작의 필살기 피해를 높입니다. 다음 돌파의 패 뽑기 에너지 효과를 여는 선행 단계입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256"><strong>청작 2돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>패를 뽑을 때마다 청작이 에너지를 받아 필살기로 패를 확보하는 회전을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256"><strong>청작 4돌</strong><small>+0코</small></summary>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/41103ba1e05a7db3af2a.webp"><strong>청작 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>청작의 필살기 피해를 높입니다. 다음 돌파의 패 뽑기 에너지 효과를 여는 선행 단계입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/41103ba1e05a7db3af2a.webp"><strong>청작 2돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>패를 뽑을 때마다 청작이 에너지를 받아 필살기로 패를 확보하는 회전을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1201.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/41103ba1e05a7db3af2a.webp"><strong>청작 4돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>스킬마다 고정 확률 24%로 불구인을 얻습니다. 그 턴 일반·강화 일반 공격 뒤 같은 대상에게 추가 공격합니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 2단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클 1돌</strong></summary>
-        <div class="cost-reason"><p>정련된 새 빛 기준 수수께끼를 받은 청작의 공격력을 높이고 스파클의 속도를 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클 2돌</strong></summary>
+        <details class="cost-more"><summary>이후 투자 2단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클 1돌</strong></summary>
+        <div class="cost-reason"><p>정련된 새 빛 기준 수수께끼를 받은 청작의 공격력을 높이고 스파클의 속도를 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클 2돌</strong></summary>
         <div class="cost-reason"><p>정련된 새 빛의 방어력 감소가 적에게 적용돼 청작의 강화 일반 공격과 다른 아군의 피해를 함께 지원합니다.</p></div></details></li></ol></details>
         <p class="cost-note">청작의 연속 패 뽑기에 포인트를 남기는 것이 먼저입니다. 나찰은 자동 치유와 평타 수급, 은랑은 약점 이식으로 명함에서 역할을 합니다. 스파클 전투 속도가 바뀌면 행동 순서를 다시 맞추세요.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>

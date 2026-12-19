@@ -12,6 +12,7 @@
 }
 .calendar-strip { display: flex; gap: 5px; align-items: center; margin-bottom: 10px; }
 .calendar-strip .calendar-categories { flex: 1; min-width: 0; margin: 0; }
+.calendar-strip .calendar-categories button:focus-visible { outline-offset: -3px; }
 .calendar-strip > button, .calendar-nav button, .calendar-export-actions button {
   min-width: 44px; min-height: 44px; border: 1px solid var(--line); padding: 6px 10px;
   border-radius: 12px; color: var(--accent); background: var(--surface); font-weight: 600;
@@ -84,11 +85,14 @@
 .calendar-tooltip-heading { padding-inline-end: 48px; }
 .calendar-tooltip-entry[data-highlighted] { outline: 2px solid var(--accent); outline-offset: 1px; }
 .calendar-tooltip-entry { overflow-wrap: anywhere; }
+.calendar-tooltip > article:focus-visible { outline: none; }
+.calendar-tooltip:has(> article:focus-visible) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 8px 32px #2d20272b; }
 .calendar-attendance { font-weight: 600; }
 .calendar-recheck > strong { display: block; position: sticky; left: 0; font-size: .875rem; padding: 10px; background: var(--soft); }
 .calendar-recheck .calendar-duration { visibility: hidden; }
 .calendar-bar-cutoff { display: none; color: var(--muted); font-size: .875rem; white-space: normal; }
-.game-calendar { --calendar-label-tail: 12rem; }
+/* Reserve room for both dates and a reward even at the last day of the chart. */
+.game-calendar { --calendar-label-tail: 16rem; }
 @container calendar-label (max-width: 18rem) {
   .calendar-bar-period { display: none; }
   .calendar-bar-cutoff { display: block; flex-shrink: 0; max-width: 100%; }
@@ -125,7 +129,6 @@
   width: calc(var(--chart-view) - var(--calendar-gutter) * 2 - var(--room));
 }
 @media (max-width: 380px) {
-  .calendar-scroll:is([data-mode=list],[data-pan]) .calendar-bar-meta > :is(.calendar-rewards,.calendar-banner) { display: none; }
   .calendar-scroll[data-pan] .calendar-dday { display: none; }
 }
 .calendar-nav button:disabled { opacity: .5; cursor: default; }
@@ -142,6 +145,21 @@
 .calendar-export-list small { display: block; color: var(--muted); }
 @media (max-width: 480px) {
   .home-game-links .game-card::after { top: -3px; right: -2px; }
-  .calendar-strip .calendar-categories { gap: 5px; }
-  .calendar-strip .calendar-categories button { min-width: 44px; font-size: .875rem; padding: 6px 9px; }
+}
+@media (max-width: 600px) {
+  .calendar-strip .calendar-categories {
+    --visible-types: 5;
+    gap: 5px; padding-inline: 0; scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .calendar-strip .calendar-categories button {
+    flex-basis: calc((100% + 5px) / var(--visible-types) - 5px);
+    min-width: 44px; font-size: .875rem; padding: 6px 2px;
+    scroll-snap-align: start;
+  }
+}
+@media (min-width: 481px) and (max-width: 600px) {
+  .calendar-strip .calendar-categories { --visible-types: 7; }
+}
+@media (max-width: 378px) {
+  .calendar-strip .calendar-categories { --visible-types: 4; }
 }

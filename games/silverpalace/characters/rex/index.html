@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,15 +299,20 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=256356204c77">
+
 
 <script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../../../site/app.js?v=4979e39db1ca" defer></script>
-<link rel="stylesheet" href="../../../../site/verified-guides.css?v=5adef20c2aaf"><link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
+
+<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../../../site/app.js?v=4445de3fb611" defer></script>
+<link rel="stylesheet" href="../../../../site/verified-guides.css?v=5adef20c2aaf">
+    <link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
 <script src="../../../../site/verified-guides.js?v=74dadeeef8cc" defer></script>
 <script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../../../site/guide-parties.js?v=fde309b87445" defer></script>
+<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -313,7 +323,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../tools/index.html">도구</a>
+          <a href="../../../../tools/index.html?game=silverpalace">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -326,14 +336,14 @@
     </header>
     <main id="main" tabindex="-1"><div class="character-guide registered-character-guide" data-guide-game="silverpalace">
       <a class="back-link" data-catalog-return href="../../../../games/silverpalace/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/silverpalace/portraits/rex.png" alt="" width="100" height="100" loading="lazy" decoding="async">
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/silverpalace/portraits/rex.png" alt="" width="100" height="100" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=silverpalace&amp;member=rex">육성 재료 →</a><button type="button" hidden data-owner-game="silverpalace" data-owner-id="rex" aria-label="렉스 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="렉스 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>렉스</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/electricity.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>전격</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/class-hero.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">클래스 </span><span>히어로</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/electricity.png" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">속성 </span><span>전격</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/silverpalace/facets/class-hero.webp" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">클래스 </span><span>히어로</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2026-12-14">2026-12-14</time></p>
       <p class="profile-role">공명 딜러</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=silverpalace&amp;member=rex">육성 재료 →</a><button type="button" hidden data-owner-game="silverpalace" data-owner-id="rex" aria-label="렉스 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="렉스 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
 
@@ -392,13 +402,13 @@
       <p>공명 치명타 배율 +28.8% · <mark class="verified-trigger"><span class="sr-only">장비 발동 조건 </span>공명 치명타 확률 50% 이상</mark>이면 +28.8% 추가 · 획득 불량아들의 소동</p>
       <ul class="profile-gear-slots" style="--gear-columns:4" role="list" aria-label="추천 장비 5성 Lv.70 · 강화 전"><li data-registered-slot="head">
     <span class="profile-gear-slot-label">머리</span>
-    <img src="../../../../site/assets/silverpalace/gear/2.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">정의의 수호자</small>
+    <img src="../../../../site/assets/silverpalace/gear/2.webp" alt="" width="80" height="80" loading="lazy" decoding="async" srcset="../../../../site/previews/652dcd119049ade19dd1.webp"><small class="registered-slot-name">정의의 수호자</small>
     <span class="profile-gear-stat-label">5성 Lv.70 · 강화 전</span>
     <strong>HP 1,764
 공격력 162</strong>
   </li><li data-registered-slot="neck">
     <span class="profile-gear-slot-label">목걸이</span>
-    <img src="../../../../site/assets/silverpalace/gear/71201022.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">질서의 파수꾼</small>
+    <img src="../../../../site/assets/silverpalace/gear/71201022.webp" alt="" width="80" height="80" loading="lazy" decoding="async" srcset="../../../../site/previews/5eb3a032df958c02c2cc.webp"><small class="registered-slot-name">질서의 파수꾼</small>
     <span class="profile-gear-stat-label">5성 Lv.70 · 강화 전</span>
     <strong>공격력 325
 공격력 15%</strong>
@@ -410,7 +420,7 @@
 전격 피해 보너스 15%</strong>
   </li><li data-registered-slot="accessory">
     <span class="profile-gear-slot-label">장신구</span>
-    <img src="../../../../site/assets/silverpalace/gear/71201024.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">불법 근절자</small>
+    <img src="../../../../site/assets/silverpalace/gear/71201024.webp" alt="" width="80" height="80" loading="lazy" decoding="async" srcset="../../../../site/previews/34df57c328b3799a0c7d.webp"><small class="registered-slot-name">불법 근절자</small>
     <span class="profile-gear-stat-label">5성 Lv.70 · 강화 전</span>
     <strong>방어력 248
 공명 치명타 확률 12%</strong>
@@ -446,25 +456,25 @@
       <p>피해를 줄 때마다 공명 치명타 배율 +13.5%씩 3중첩 (16초) · 획득 볼더의 맹공</p>
       <ul class="profile-gear-slots" style="--gear-columns:4" role="list" aria-label="추천 장비 5성 Lv.70 · 강화 전"><li data-registered-slot="head">
     <span class="profile-gear-slot-label">머리</span>
-    <img src="../../../../site/assets/silverpalace/gear/7.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">사고의 소용돌이</small>
+    <img src="../../../../site/assets/silverpalace/gear/7.webp" alt="" width="80" height="80" loading="lazy" decoding="async" srcset="../../../../site/previews/fca1a03525a001913979.webp"><small class="registered-slot-name">사고의 소용돌이</small>
     <span class="profile-gear-stat-label">5성 Lv.70 · 강화 전</span>
     <strong>HP 1,764
 공격력 162</strong>
   </li><li data-registered-slot="neck">
     <span class="profile-gear-slot-label">목걸이</span>
-    <img src="../../../../site/assets/silverpalace/gear/71201072.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">실버 스트림의 순례</small>
+    <img src="../../../../site/assets/silverpalace/gear/71201072.webp" alt="" width="80" height="80" loading="lazy" decoding="async" srcset="../../../../site/previews/77e98ce44bfaf14e0343.webp"><small class="registered-slot-name">실버 스트림의 순례</small>
     <span class="profile-gear-stat-label">5성 Lv.70 · 강화 전</span>
     <strong>공격력 325
 공격력 15%</strong>
   </li><li data-registered-slot="secondary">
     <span class="profile-gear-slot-label">보조 무기</span>
-    <img src="../../../../site/assets/silverpalace/gear/71201073.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">되돌아오는 시간의 순환</small>
+    <img src="../../../../site/assets/silverpalace/gear/71201073.webp" alt="" width="80" height="80" loading="lazy" decoding="async" srcset="../../../../site/previews/346a3b94bc3dbf9585c3.webp"><small class="registered-slot-name">되돌아오는 시간의 순환</small>
     <span class="profile-gear-stat-label">5성 Lv.70 · 강화 전</span>
     <strong>HP 1,764
 공격력 15%</strong>
   </li><li data-registered-slot="accessory">
     <span class="profile-gear-slot-label">장신구</span>
-    <img src="../../../../site/assets/silverpalace/gear/71201074.webp" alt="" width="80" height="80" loading="lazy" decoding="async"><small class="registered-slot-name">의식의 바다에 울리는 메아리</small>
+    <img src="../../../../site/assets/silverpalace/gear/71201074.webp" alt="" width="80" height="80" loading="lazy" decoding="async" srcset="../../../../site/previews/e983bc4b4575ff964ce4.webp"><small class="registered-slot-name">의식의 바다에 울리는 메아리</small>
     <span class="profile-gear-stat-label">5성 Lv.70 · 강화 전</span>
     <strong>방어력 248
 공명 치명타 배율 24%</strong>

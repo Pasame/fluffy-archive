@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,14 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=256356204c77">
 
 
-<script src="../../../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../../../site/app.js?v=4979e39db1ca" defer></script>
+
+<script src="../../../../site/calendar-window.js?v=2ca5436bca94" defer></script>
+
+<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../../../site/app.js?v=4445de3fb611" defer></script>
 <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
   </head>
   <body>
@@ -309,7 +318,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../tools/index.html">도구</a>
+          <a href="../../../../tools/index.html?game=nte">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -322,21 +331,21 @@
     </header>
     <main id="main" tabindex="-1"><div class="character-guide registered-character-guide" data-guide-game="nte">
       <a class="back-link" data-catalog-return href="../../../../games/nte/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/calendar/dec10-nte/nte-ellie.jpg" alt="" width="100" height="100" loading="lazy" decoding="async">
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/calendar/dec10-nte/nte-ellie.jpg" alt="" width="100" height="100" decoding="async" srcset="../../../../site/previews/486761d823295053d7e9.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><span>캐릭터 육성</span><button type="button" hidden data-favorite-guide aria-label="앨리 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>앨리</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/incantation.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">속성 </span><span>주</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/combination.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">아크 유형 </span><span>결합</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/incantation.webp" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">속성 </span><span>주</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/nte/facets/combination.webp" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">아크 유형 </span><span>결합</span></span></span></span>
       <small class="character-release">1.6 미출시</small>
       <p class="profile-release-date">출시 예정 <time datetime="2027-01-13">2027-01-13</time></p>
       <p class="profile-role">생존형 · 쾌속 사이클</p>
+      <p class="eyebrow profile-owner"><span>캐릭터 육성</span><button type="button" hidden data-favorite-guide aria-label="앨리 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
 
       <article class="visual-article character-guide-sections">
 
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.youtube.com/watch?v=NVOMzgo9Bl4" target="_blank" rel="noopener noreferrer">이환 공식 1.6 프리뷰 특별 방송 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://static.inven.co.kr/column/2026/12/09/news/i1346044778.jpg" target="_blank" rel="noopener noreferrer">한국 공식 방송의 전후반 한정 보드 일정표 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://pf.kakao.com/_uSxfcG/115233665" target="_blank" rel="noopener noreferrer">이환 한국 공식 앨리 소개 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://k.kakaocdn.net/dn/EwRXx/dJMcabfaj8R/BiMFFyovwOIsDzB80GTMiK/img.jpg" target="_blank" rel="noopener noreferrer">한국 공식 앨리 이미지 원본 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://www.inven.co.kr/webzine/news/?news=324385" target="_blank" rel="noopener noreferrer">인벤 공식 방송 상세 정리 ↗</a><small>프로필</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"nte","path":"games/nte/characters/ellie/index.html","events":[]}</script></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.youtube.com/watch?v=NVOMzgo9Bl4" target="_blank" rel="noopener noreferrer">이환 공식 1.6 프리뷰 특별 방송 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://static.inven.co.kr/column/2026/12/09/news/i1346044778.jpg" target="_blank" rel="noopener noreferrer">한국 공식 방송의 전후반 한정 보드 일정표 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://pf.kakao.com/_uSxfcG/115233665" target="_blank" rel="noopener noreferrer">이환 한국 공식 앨리 소개 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://k.kakaocdn.net/dn/EwRXx/dJMcabfaj8R/BiMFFyovwOIsDzB80GTMiK/img.jpg" target="_blank" rel="noopener noreferrer">한국 공식 앨리 이미지 원본 ↗</a><small>프로필</small></li><li id="profile-source-5"><a href="https://www.inven.co.kr/webzine/news/?news=324385" target="_blank" rel="noopener noreferrer">인벤 공식 방송 상세 정리 ↗</a><small>프로필</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"nte","path":"games/nte/characters/ellie/index.html","events":[],"pickups":[{"id":"nte-16-ellie","game":"nte","type":"gacha","title":"「인형에 관한 역설」 한정 보드 · 앨리","version":"1.6","start":"2027-01-13","end":"2027-02-03T07:00:00+09:00","pickups":[{"name":"앨리","image":"site/assets/calendar/dec10-nte/nte-ellie.jpg"}]}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

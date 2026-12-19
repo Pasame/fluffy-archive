@@ -369,7 +369,9 @@
         const faces=getEl('div',null,'mp-faces');
         for (const id of picked.members) {
           const person=people[id], face=getEl('span'), img=getEl('img');
-          img.loading='lazy'; img.src=person.img;img.width=img.height=42;img.alt='';
+          img.loading='lazy';
+          img.srcset=globalThis.ArchivePreview?.(person.img)||'';
+          img.src=person.img;img.width=img.height=42;img.alt='';
           const name=getEl(person.href ? 'a' : 'span',person.name);
           if (person.href) name.href=person.href;
           face.append(img,name);

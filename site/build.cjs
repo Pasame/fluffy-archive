@@ -9,6 +9,8 @@ const { limitedDrawsPage, drawBackupRules } = require('./limited-draws.cjs');
 const limitedDraws = require('./silver-palace.json');
 const drawRules = require('./draw-rules.json');
 const { profileNavigation } = require('./character-guide.cjs');
+const { guideLinks, gearDictionary, searchDirectory, searchEvents } = require('./search-directory.cjs');
+const { withPreviews, previewScript } = require('./preview-images.cjs');
 const hsrSkillBook = require('./skill-guides/hsr.json');
 const zzzSkillBook = require('./skill-guides/zzz.json');
 const zzzPotential = require('./zzz-potential.json');
@@ -23,7 +25,7 @@ const { bangbooEntries, bangbooSearchTerms, bangbooCatalogPath, bangbooPath, ren
 const { loadAgentProfiles, agentProfilePage, agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { loadCatalogAssets, catalogAssetPath } = require('./zzz-catalog-icons.cjs');
 const { loadRegisteredCatalogs } = require('./registered-catalog.cjs');
-const { calendarSection, calendarEvents } = require('./calendar.cjs');
+const { calendarSection, calendarPayload } = require('./calendar.cjs');
 const { backupPanel } = require('./archive-backup.cjs');
 const { guideTargets } = require('./stat-library.cjs');
 const { endgameEntry, endgamePage } = require('./endgame.cjs');
@@ -110,7 +112,14 @@ const escape = value => String(value).replace(/[&<>"']/g, character => ({
 
 function buildArchive(root, art) {
   const calendar = JSON.parse(fs.readFileSync(path.join(root, 'site/calendar.json'), 'utf8'));
-  const assetVersion = file => createHash('sha256').update(fs.readFileSync(path.join(root, 'site', file))).digest('hex').slice(0, 12);
+  const assetHashes = new Map();
+  const assetVersion = file => {
+    if (!assetHashes.has(file)) {
+      const bytes = fs.readFileSync(path.join(root, 'site', file));
+      assetHashes.set(file, createHash('sha256').update(bytes).digest('hex').slice(0, 12));
+    }
+    return assetHashes.get(file);
+  };
   const calendarVersion = assetVersion('calendar.js');
   const styleVersion = assetVersion('styles.css');
   const scriptVersion = assetVersion('app.js');
@@ -119,21 +128,35 @@ function buildArchive(root, art) {
   const zzzAssets = loadCatalogAssets(root);
   const agentProfiles = loadAgentProfiles({ root, docs, roster: zzzRoster, catalogAssets: zzzAssets });
   const zzzSchedules = calendar.events.filter(event => event.game === 'zzz' && event.type === 'endgame');
-  const styles = (...files) => files.map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n');
-  const zzzPartyStyles = styles('zzz-recommendations.css', 'zzz-lineup-choices.css');
-  const zzzRoomStyles = styles('zzz-room-planner.css', 'zzz-room-planner-extra.css');
-  const zzzCatalogStyles = fs.readFileSync(path.join(root, 'site/zzz-agents.css'), 'utf8');
-  const zzzBangbooStyles = fs.readFileSync(path.join(root, 'site/zzz-bangboo.css'), 'utf8');
-  const zzzBossStyles = fs.readFileSync(path.join(root, 'site/zzz-boss-atlas.css'), 'utf8');
-  const zzzProfileStyles = ['zzz-agent-profile.css', 'zzz-mindscape.css']
-    .map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n');
+  const zzzPartyStyles = ['zzz-agents.css', 'zzz-recommendations.css', 'zzz-lineup-choices.css'];
+  const styleLinks = (prefix, files) => files.map(file =>
+    `<link rel="stylesheet" href="${prefix}site/${file}?v=${assetVersion(file)}">`).join('\n    ');
+  // Record the departure even if a visitor leaves before external scripts arrive.
   const catalogNavigationScript = fs.readFileSync(path.join(root, 'site/catalog-navigation.js'), 'utf8').trimEnd();
+  const searchKinds = { ...kinds, character: '캐릭터' };
+  const searchScript = 'search-directory.generated.js';
+  const previewsScript = 'preview-images.generated.js';
+  write('site/' + previewsScript, previewScript());
   const zzzProfileVersion = assetVersion('zzz-agent-profile.js');
   const zzzSquadDataScript = 'zzz-squad-data.generated.js';
   const zzzSquadData = JSON.parse(fs.readFileSync(path.join(root, 'site/zzz-additional-abilities.json'), 'utf8'));
   write('site/' + zzzSquadDataScript, '// Generated from zzz-additional-abilities.json by build.js.\nwindow.zzzSquadAbilityData = ' + JSON.stringify(zzzSquadData) + ';\n');
   const fieldScript = (prefix, name) => `\n<script src="${prefix}site/${name}?v=${assetVersion(name)}" defer></script>`;
   const catalogs = loadRegisteredCatalogs(root, games);
+  const schedules = calendarPayload(calendar, recommendations, catalogs);
+  const currentEvents = searchEvents(schedules, calendar.checkedAt);
+  const pickupsByGuide = new Map();
+  for (const event of schedules) {
+    if (event.type !== 'gacha' || event.cancelled || event.startEstimated || event.endEstimated) continue;
+    for (const pickup of event.pickups || []) {
+      if (pickup.kind !== 'character' || !pickup.guideHref) continue;
+      const entry = currentEvents.find(row => row.id === event.id);
+      if (!entry) continue;
+      const rows = pickupsByGuide.get(pickup.guideHref) || [];
+      if (!rows.includes(entry)) rows.push(entry);
+      pickupsByGuide.set(pickup.guideHref, rows);
+    }
+  }
   const profiles = JSON.parse(fs.readFileSync(path.join(root, 'site/profiles.json'), 'utf8'));
   const hsrRoster = JSON.parse(fs.readFileSync(path.join(root, 'site/hsr-roster.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(root, 'site/assets-manifest.json'), 'utf8'));
@@ -296,10 +319,12 @@ function buildArchive(root, art) {
 
   // Keep exact equipment searches on the same routes used by the reverse lookup tools.
   const gearByGuide = new Map();
+  const gearTokens = gearDictionary();
   const searchGear = [];
   const searchWeapons = (game, data) => {
     for (const item of data.items) {
-      searchGear.push([game, item.name, item.id, item.image, data.categories[item.kind], item.matches.length]);
+      const released = item.matches.filter(row => !data.characters[row.character].status).length;
+      searchGear.push([game, item.name, item.id, item.image, data.categories[item.kind], released, item.matches.length - released]);
     }
     return data;
   };
@@ -320,10 +345,12 @@ function buildArchive(root, art) {
     }
   }
 
+  const nameFor = doc => doc.kind === 'character'
+    ? profiles.find(row => row.id === doc.id)?.name || doc.upcoming?.name || doc.title : doc.title;
   const card = (doc, prefix, searchable = false) => {
     const game = doc.game === 'all' ? { name: '모든 게임' } : games.find(item => item.id === doc.game);
     const profile = profiles.find(item => item.id === doc.id);
-    const characterName = doc.kind === 'character' ? (profile?.name || doc.upcoming?.name || doc.title)
+    const characterName = doc.kind === 'character' ? nameFor(doc)
       : doc.kind === 'boss' || doc.kind === 'bangboo' ? doc.title : '';
     const equipmentNames = profile ? [
       ...profile.cones.map(cone => cone.name),
@@ -355,17 +382,16 @@ function buildArchive(root, art) {
       ...equipmentDetails,
     ]);
     const gear = searchable ? doc.equipmentLinks || gearByGuide.get(doc.id) : null;
-    // JSON uses many double quotes. Keep them literal in a single-quoted
-    // attribute while escaping apostrophes, markup and original ampersands.
-    const gearAttribute = gear?.length ? ` data-search-gear='${escape(JSON.stringify(gear)).replaceAll('&quot;', '"')}'` : '';
+    const gearAttribute = gear?.length ? ` data-search-gear="${JSON.stringify(gearTokens.pack(gear))}"` : '';
+    const relatedAttribute = doc.kind === 'bangboo' ? ` data-search-related="${escape(doc.tags.join('|'))}"` : '';
     const searchAttributes = searchable
-      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName || doc.title)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"${gearAttribute}`
+      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName || doc.title)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"${gearAttribute}${relatedAttribute}`
       : '';
     const actionLabel = doc.kind === 'tool' ? '도구 열기' : '읽어보기';
     const html = `
       <a class="doc-card" href="${prefix}${hrefFor(doc)}"${searchAttributes}>
         <div class="doc-top">
-          <span class="eyebrow">${searchable && game.image ? `<img class="search-game-icon" src="${prefix}${escape(game.image)}" width="22" height="22" alt="" loading="lazy">` : ''}${escape(game.name)} · ${kinds[doc.kind]}</span>${imageFor(doc, prefix)}
+          <span class="eyebrow">${searchable && game.image ? `<img class="search-game-icon" src="${prefix}${escape(game.image)}" width="22" height="22" alt="" loading="lazy">` : ''}${escape(game.name)} · ${(searchable ? searchKinds : kinds)[doc.kind]}</span>${imageFor(doc, prefix)}
         </div>
         <h3>${escape((searchable && characterName) || doc.title)}</h3>
         <p>${escape(doc.summary)}</p>
@@ -374,7 +400,7 @@ function buildArchive(root, art) {
     return searchable ? html.trim().replace(/>\n +</g, '><') : html;
   };
 
-  function layout({ title, description, prefix = '', body, pageStyles = '', active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website', catalogGame }) {
+  function layout({ title, description, prefix = '', body, pageStyles = [], active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website', catalogGame }) {
     const legacyScript = legacy
       ? `
         <script>
@@ -396,20 +422,24 @@ function buildArchive(root, art) {
     const game = games.find(row => row.id === catalogGame);
     const isCharacter = body.includes('class="profile-heading-copy"');
     const isGameHome = game && canonicalPath === 'games/' + game.id + '/index.html';
+    const pickups = isCharacter ? pickupsByGuide.get(canonicalPath) : undefined;
     if (isCharacter || isGameHome) {
-      const events = isGameHome ? calendar.events.filter(item => item.game === catalogGame &&
+      const events = isGameHome ? schedules.filter(item => item.game === catalogGame && !item.cancelled && !item.startEstimated && !item.endEstimated &&
         !item.endPrecision && !item.endUnknown && !item.instant && item.end && !['offline', 'version', 'update', 'pass'].includes(item.type))
         .map(item => {
           const time = value => Date.parse(value.length === 10 ? value + 'T00:00:00+09:00' : value);
           return { id:item.id, start: time(item.start), end: time(item.end), title: item.title, mode: item.type === 'endgame' };
         }).filter(item => Number.isFinite(item.start) && Number.isFinite(item.end)).sort((a,b) => a.end - b.end) : [];
-      body += `<script type="application/json" data-catalog-context>${JSON.stringify({ game: catalogGame, path: isCharacter ? canonicalPath : '', events }).replace(/</g, '\\u003c')}</script>`;
+      body += `<script type="application/json" data-catalog-context>${JSON.stringify({ game: catalogGame, path: isCharacter ? canonicalPath : '', events, pickups }).replace(/</g, '\\u003c')}</script>`;
     }
     const contextualTitle = isCharacter && game && !title.includes(game.name) ? title + ' · ' + game.name : title;
     const pageTitle = `${contextualTitle} · Fluffy Archive`;
     const shareUrl = new URL(canonicalPath, SITE_ORIGIN).href;
     const shareImage = new URL(ogImage, SITE_ORIGIN).href;
     const toolModule = archiveTools.find(tool => tool.href === canonicalPath)?.module;
+    const dynamicImages = legacy || canonicalPath === 'search/index.html' || canonicalPath.endsWith('/endgame/index.html')
+      || (catalogGame === 'hsr' && (isGameHome || body.includes('data-guide-rows')))
+      || ['equipment', 'materials', 'my-parties', 'team-planner', 'limited-draws'].includes(toolModule);
     const toolAssets = toolModule
       ? `    <link rel="stylesheet" href="${prefix}site/${toolModule}.css?v=${assetVersion(toolModule + '.css')}">\n    <script src="${prefix}site/${toolModule}.js?v=${assetVersion(toolModule + '.js')}" defer></script>\n`
       : '';
@@ -485,12 +515,16 @@ function buildArchive(root, art) {
     <script data-archive-base="${prefix}" data-catalog-game="${catalogGame}">
 ${catalogNavigationScript}
     </script>` : ''}
-    <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">${pageStyles ? `<style>
-${pageStyles}</style>` : ''}${squadStyles}${legacyScript}${catalogGame === 'hsr' ? `
+    <link rel="stylesheet" href="${prefix}site/styles.css?v=${styleVersion}">
+    ${styleLinks(prefix, pageStyles)}${squadStyles}${legacyScript}${catalogGame === 'hsr' ? `
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>` : ''}
-    ${body.includes('data-squad-explorer=') ? fieldScript(prefix, 'party-browser.js') : ''}${ownershipScript}${plannerAssets}
-    ${isGameHome || isCharacter ? fieldScript(prefix, 'catalog-personal.js') : ''}${canonicalPath === 'search/index.html' ? fieldScript(prefix, 'archive-search.js') : ''}<script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>${statScripts}
-${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}site/${file}?v=${assetVersion(file)}">`).join('')}${extraScripts.map(file => fieldScript(prefix, file)).join('')}
+    ${dynamicImages ? fieldScript(prefix, previewsScript) : ''}${body.includes('data-squad-explorer=') ? fieldScript(prefix, 'party-browser.js') : ''}${ownershipScript}${plannerAssets}
+    ${legacy || pickups || canonicalPath === 'search/index.html' ? fieldScript(prefix, 'calendar-window.js') : ''}
+    ${isGameHome || isCharacter ? fieldScript(prefix, 'catalog-personal.js') : ''}${canonicalPath === 'search/index.html'
+      ? [searchScript, 'archive-finder.js', 'archive-search.js'].map(file => fieldScript(prefix, file)).join('')
+      : legacy ? fieldScript(prefix, 'archive-finder.js') + fieldScript(prefix, 'home-search.js') : ''}
+    <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>${statScripts}
+${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldScript(prefix, file)).join('')}
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -501,7 +535,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         </a>
         <nav aria-label="주 메뉴">
           <a href="${prefix}index.html#games"${gamesCurrent}>게임</a>
-          <a href="${prefix}tools/index.html"${active === 'tools' ? ' aria-current="page"' : ''}>도구</a>
+          <a href="${prefix}tools/index.html${game ? '?game=' + game.id : ''}"${active === 'tools' ? ' aria-current="page"' : ''}>도구</a>
           <a class="nav-search" aria-label="검색" href="${prefix}search/index.html"${searchCurrent}>
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -523,7 +557,10 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
   }
 
   const guideGoals = new Map();
+  const guides = new Map();
   function write(relative, html) {
+    if (relative.endsWith('.html')) html = withPreviews(html);
+    if (relative.endsWith('/index.html') && html.includes('class="profile-nav')) guides.set(relative, guideLinks(html));
     if (html.includes('data-stat-page=')) guideGoals.set(relative, guideTargets(html));
     const destination = path.join(root, relative);
     // Tests rebuild immediately after the CLI. Avoid reopening unchanged pages for writing on Windows.
@@ -603,31 +640,33 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         </details>
         <script defer src="site/redeem-codes.js?v=${assetVersion('redeem-codes.js')}"></script>`;
 
-  write('index.html', layout({
+  const writeHome = () => write('index.html', layout({
     title: '복슬복슬호 자료실',
     description: '여섯 게임의 캐릭터와 장비, 추천 편성, 픽업 일정과 게임 도구를 한곳에서 확인하세요.',
     canonicalPath: '',
     ogImage: 'site/raccoon.png',
     legacy: true,
-    pageStyles: ['calendar-deadlines.css', 'redeem-codes.css'].map(file => fs.readFileSync(path.join(root, 'site', file), 'utf8')).join('\n'),
+    pageStyles: ['calendar-deadlines.css', 'redeem-codes.css'],
     body: `
       <section id="games" class="home-section home-game-links" aria-labelledby="library-title">
         <div class="library-head">
           <h1 id="library-title">게임 자료실</h1>
-          <form class="search-box" action="search/index.html" role="search">
+          <form class="search-box" action="search/index.html" role="search" data-directory="site/${searchScript}?v=${assetVersion(searchScript)}">
             <label class="sr-only" for="home-search">가이드와 도구 검색</label>
-            <input id="home-search" type="search" name="q" placeholder="캐릭터·장비·파티·도구" maxlength="120">
+            <input id="home-search" type="search" name="q" placeholder="캐릭터·장비·일정·도구" maxlength="120" autocomplete="off" enterkeyhint="search">
             <button type="submit" aria-label="검색">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="10" cy="10" r="6"></circle>
                 <path d="m15 15 5 5"></path>
               </svg>
             </button>
+            <div class="quick-results" id="home-results" role="listbox" aria-label="바로 가기" hidden></div>
+            <span class="sr-only" data-find-status role="status"></span>
           </form>
         </div>
         <div class="game-grid">${gameCards}</div>
       </section>
-      ${calendarSection(calendar, games, escape, calendarVersion, recommendations, catalogs, homeCodes)}`,
+      ${calendarSection(calendar, games, escape, calendarVersion, recommendations, catalogs, homeCodes, schedules)}`,
   }));
 
   const statPages = Object.fromEntries([
@@ -650,7 +689,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
             ...(zzzRoster.announced || []).map(row => agentProfilePath(row.id))],
           draw: drawBackupRules({ games, assets, catalogs, hsrRoster, zzzRoster }),
           materials: require('./materials.json'), materialBackupRules,
-          events: calendarEvents(calendar.events, recommendations, catalogs),
+          events: schedules,
           ahaVersion: [assetVersion('../engine.js'),assetVersion('../state.js')],
           plannerVersion: assetVersion('team-planner.js') })}
       </section>`,
@@ -692,7 +731,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
     write(endgame.href, layout({
       title: endgame.title, description: endgame.summary, prefix: '../../../',
       canonicalPath: endgame.href, ogImage: game.image, active: 'games', catalogGame: game.id,
-      pageStyles: styles('endgame.css'), body: endgamePage({ game, catalog: registered, calendar, finder: finder?.partyData,
+      pageStyles: ['endgame.css'], body: endgamePage({ game, catalog: registered, calendar, finder: finder?.partyData,
         profiles, assets, recommendations, zzzRoster, zzzAssets, escape }) + fieldScript('../../../', 'endgame.js'),
     }));
 
@@ -702,7 +741,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
       description: hasAgents ? '젠레스 존 제로 에이전트 육성, 추천 파티, 도구와 보스·방부 도감' : isStarRail
         ? '붕괴: 스타레일 캐릭터 육성, 추천 편성, 아하 속도 계산기' : registered && !registered.previewsOnly
           ? `${game.name} 캐릭터 도감, 추천 파티와 도구, 입문 가이드` : `${game.name} 출시 예정 캐릭터와 입문 가이드`,
-      pageStyles: [hasAgents ? zzzCatalogStyles : '', hasCatalog ? styles('party-browser.css') : ''].join('\n'),
+      pageStyles: [hasAgents && 'zzz-agents.css', hasCatalog && 'party-browser.css'].filter(Boolean),
       catalogGame: game.id,
       canonicalPath: `games/${game.id}/index.html`,
       ogImage: game.image,
@@ -752,7 +791,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
   }
 
   const bossPageOptions = { recommendations, agents: zzzRoster.agents, schedules: zzzSchedules, catalogAssets: zzzAssets, escape };
-  const bossStyles = [zzzCatalogStyles, zzzPartyStyles, zzzBossStyles, zzzBangbooStyles].join('\n');
+  const bossStyles = [...zzzPartyStyles, 'zzz-boss-atlas.css', 'zzz-bangboo.css'];
   const bossPortrait = boss => catalogAssetPath(zzzAssets, 'bosses', boss.id) || boss.image;
   write(bossAtlasPath, layout({
     title: '젠레스 존 제로 보스 도감',
@@ -761,7 +800,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
     active: 'games',
     canonicalPath: bossAtlasPath,
     ogImage: gameImage('zzz'),
-    pageStyles: bossStyles + '\n' + zzzRoomStyles,
+    pageStyles: [...bossStyles, 'zzz-room-planner.css', 'zzz-room-planner-extra.css'],
     catalogGame: 'zzz',
     body: bossAtlasPage({ ...bossPageOptions, prefix: '../../../' }) + fieldScript('../../../', 'zzz-bosses.js')
       + fieldScript('../../../', 'zzz-encounter-links.js') + fieldScript('../../../', 'zzz-room-planner.js'),
@@ -778,7 +817,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         + fieldScript(prefix, 'zzz-encounter-links.js'),
     }));
   }
-  const bangbooStyles = [zzzCatalogStyles, zzzBangbooStyles].join('\n');
+  const bangbooStyles = ['zzz-agents.css', 'zzz-bangboo.css'];
   write(bangbooCatalogPath, layout({
     title: '젠레스 존 제로 방부 도감', description: '방부 등급, 추가 능력 발동 조건과 편성별 추천',
     canonicalPath: bangbooCatalogPath, prefix: '../../../', active: 'games', catalogGame: 'zzz', ogImage: gameImage('zzz'),
@@ -802,7 +841,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
       title: `${agent.name} ${agent.releaseStatus === 'upcoming' ? '출시 예고' : '육성'}`, description: agent.releaseStatus === 'upcoming'
         ? [agent.releaseVersion, `${agent.name} 공식 출시 예고`].filter(Boolean).join(' · ') : `${agent.name}의 세팅과 추천 편성`,
       prefix, active: 'games', canonicalPath: destination, ogImage: agent.portrait, ogType: 'article',
-      pageStyles: [zzzCatalogStyles, zzzPartyStyles, zzzProfileStyles, zzzBangbooStyles].join('\n'),
+      pageStyles: [...zzzPartyStyles, 'zzz-agent-profile.css', 'zzz-mindscape.css', 'zzz-bangboo.css'],
       catalogGame: 'zzz',
       body: agentProfilePage({ agent, profile: agentProfiles.get(agent.id), teamHtml, docs, hrefFor, skillBook: zzzSkillBook, potential: zzzPotential[agent.id],
         prefix, escape, catalogAssets: zzzAssets, scriptVersion: zzzProfileVersion })
@@ -956,7 +995,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
 
   const gameOptions = games.map(game => `
     <option value="${game.id}">${game.name}</option>`).join('');
-  const kindOptions = Object.entries(kinds).map(([key, value]) => `
+  const kindOptions = Object.entries(searchKinds).map(([key, value]) => `
     <option value="${key}">${value}</option>`).join('');
   const agentEntries = catalogAgents.map(agent => {
     const profile = agentProfiles.get(agent.id);
@@ -997,10 +1036,14 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
       title: game.name + ' 파티', summary: teams.length + '개 파티', portrait: game.image });
   }
   const searchEntries = [...entries, roomTool, ...partyPages, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries, ...endgameEntries];
+  const directoryData = searchDirectory({ games, kinds: searchKinds, entries: searchEntries, hrefFor, nameFor, guides,
+    imageFor: representativeImage, gear: searchGear, modes: require('./endgame.json') });
+  write('site/' + searchScript, '// Generated by site/build.cjs.\nwindow.ArchiveDirectory = ' + JSON.stringify(directoryData) + ';\n');
+  writeHome();
 
   write('search/index.html', layout({
     title: '자료 검색',
-    description: '게임, 캐릭터, 파티와 도구를 검색하세요.',
+    description: '캐릭터와 장비, 파티, 진행 중인 일정과 앞으로 6주간의 일정, 게임 도구를 검색하세요.',
     canonicalPath: 'search/index.html',
     catalogGame: 'search',
     ogImage: 'site/raccoon.png',
@@ -1014,7 +1057,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         <h2 class="sr-only">검색 결과</h2>
         <form class="search-box" role="search" data-search-form>
           <label class="sr-only" for="archive-query">자료 검색</label>
-          <input id="archive-query" name="q" type="search" placeholder="캐릭터, 장비, 파티, 도구 검색" maxlength="120" data-query>
+          <input id="archive-query" name="q" type="search" placeholder="캐릭터·장비·일정·도구" maxlength="120" data-query>
           <button type="submit">검색</button>
         </form>
         <div class="search-filters">
@@ -1022,13 +1065,10 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
               <option value="">모든 게임</option>${gameOptions}
             </select></label>
           <label>종류<select data-type-filter>
-              <option value="">모든 자료</option>${kindOptions}<option value="equipment">장비</option>
+              <option value="">모든 자료</option>${kindOptions}<option value="equipment">장비</option><option value="schedule">일정 · 6주</option>
             </select></label>
         </div>
-        <script type="application/json" data-search-index>${JSON.stringify({
-          games: games.map(({id, name, compact, image, searchNames}) => ({ id, name, label: compact || name, image, searchNames })),
-          gear: searchGear,
-        }).replace(/</g, '\\u003c')}</script>
+        <script type="application/json" data-search-events>${JSON.stringify(currentEvents).replace(/</g, '\\u003c')}</script>
         <div data-search-start hidden>
           <div class="search-recent" data-search-recent></div>
           <nav class="draw-switch game-picker" aria-label="게임 자료실">${games.map(g =>
@@ -1039,6 +1079,7 @@ ${toolAssets}${extraStyles.map(file => `<link rel="stylesheet" href="${prefix}si
         <script type="application/json" data-search-parties>${JSON.stringify(partySearch).replace(/</g, '\\u003c')}</script>
         <div class="doc-grid">${searchEntries.slice(0,20).map(doc => card(doc, '../', true)).join('')}</div>
         <template data-next-entries>${searchEntries.slice(20).map(doc => card(doc, '../', true)).join('')}</template>
+        <script type="application/json" data-search-gear-tokens>${JSON.stringify(gearTokens.values).replace(/</g, '\\u003c')}</script>
         <button class="small-action search-more" data-search-more type="button" hidden>더 보기</button>
         <div class="empty-state" data-empty hidden>
           <img class="empty-raccoon" src="../site/raccoon.png" alt="" width="62" height="81" loading="lazy">

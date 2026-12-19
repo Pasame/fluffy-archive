@@ -4,7 +4,11 @@ function squadRows({ tag, variants }, people, section) {
   const escape = value => String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[ch]);
-  const portrait = (m, size) => `<img src="${escape(m.portrait)}" alt="" loading="lazy" width="${size}" height="${size}">`;
+  const portrait = (m, size) => {
+    const small = globalThis.ArchivePreview?.(m.portrait);
+    const preview = small ? ` srcset="${escape(small)}"` : '';
+    return `<img src="${escape(m.portrait)}"${preview} alt="" loading="lazy" width="${size}" height="${size}">`;
+  };
   const shared = variants[0].members.filter((id, index) => variants.every(t => t.members[index] === id));
   const controls = variants.length === 1 ? '' : `<div class="squad-choices" role="group" aria-label="${escape(tag)} 조합 선택">
     ${variants.map((team, i) => {
@@ -91,6 +95,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
           const img = document.createElement('img');
           img.alt = '';
           img.loading = 'lazy';
+          img.srcset = globalThis.ArchivePreview?.(profiles[id].portrait) || '';
           img.src = profiles[id].portrait;
           img.width = img.height = 28;
           button.append(img, profiles[id].name);

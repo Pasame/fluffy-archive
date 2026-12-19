@@ -24,15 +24,18 @@ function partyFinderLink(prefix, game, member) {
 
 function profileHeading({ owner, prefix, name, portrait, classification, status = '', facts = '', role, extraClass = '', roleClass = '', preview = false }, escape) {
   const tag = preview ? 'div' : 'header';
+  // The catalogue and the heading share icon renderers. Only the first
+  // screen of an individual guide needs the full identity immediately.
+  const immediate = (html = '') => html.replaceAll(' loading="lazy"', '');
   const favorite = `<button type="button" hidden data-favorite-guide aria-label="${escape(name)} 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small>`;
-  return `<${tag} class="profile-header${extraClass ? ` ${extraClass}` : ''}">${portrait}
+  return `<${tag} class="profile-header${extraClass ? ` ${extraClass}` : ''}">${immediate(portrait)}
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner">${owner ? `<a class="text-link" data-material-link href="${prefix}tools/materials/index.html?game=${owner.game}&amp;member=${encodeURIComponent(owner.id)}">육성 재료 →</a><button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small>` : '<span>캐릭터 육성</span>'}${favorite}</p>
       <h1>${escape(name)}</h1>
-      ${classification}
+      ${immediate(classification)}
       ${status}
       ${facts}
       ${role ? `<p class="profile-role${roleClass ? ` ${roleClass}` : ''}">${escape(role)}</p>` : ''}
+      <p class="eyebrow profile-owner">${owner ? `<a class="text-link" data-material-link href="${prefix}tools/materials/index.html?game=${owner.game}&amp;member=${encodeURIComponent(owner.id)}">육성 재료 →</a><button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small>` : '<span>캐릭터 육성</span>'}${favorite}</p>
     </div>
   </${tag}>`.replace(/^[ \t]+$/gm, '');
 }

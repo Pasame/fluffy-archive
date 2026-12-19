@@ -775,6 +775,42 @@ assert.ok(pButtons.every(b => b.getAttribute('aria-pressed') === 'true'), 'reset
 assert.equal(pReset.hidden, true, 'reset hides after restoring defaults');
 assert.equal(pDoc.activeElement, pButtons[0], 'keyboard reset moves focus to the first game filter');
 assert.equal(persistedStore.getItem(FILTER_STORAGE_KEY), null, 'reset clears persisted storage');
+{
+  const oldLocation = globalThis.location, oldHistory = globalThis.history;
+  const prefs = JSON.stringify({ games: [], types: ['offline'] });
+  const storage = memoryStorage({ [FILTER_STORAGE_KEY]: prefs });
+  const events = [...testEvents, { ...unknown, id: 'genshin-pickup', type: 'gacha', game: 'genshin', start: today }];
+  function searchRows(search) {
+    globalThis.location = new URL('https://example.test/archive/' + search + '#calendar-title');
+    mount({
+      querySelectorAll(s) { return s === '[data-calendar-game]' ? pButtons : pTypeButtons; },
+      querySelector(s) { return pNodes[s]; },
+    }, { checkedAt: today, games, events, versionTimeline: activeTimeline }, { storage });
+    assert.equal(storage.getItem(FILTER_STORAGE_KEY), prefs, 'search does not replace stored preferences');
+    return [...pNodes['[data-calendar-rows]'].innerHTML.matchAll(/data-calendar-row="([^"]+)"/g)].map(m => m[1]).sort();
+  }
+  try {
+    globalThis.history = { replaceState(_state, _title, url) { globalThis.location = url; } };
+    assert.deepEqual(searchRows('?schedule=genshin&category=pickup'), ['genshin-pickup']);
+    assert.deepEqual(searchRows('?category=pickup'), ['gacha-row', 'genshin-pickup']);
+    assert.deepEqual(searchRows('?schedule=genshin&category=offline'), ['offline-row']);
+    assert.deepEqual(searchRows('?category=unknown'), ['offline-row']);
+    assert.deepEqual(searchRows('?schedule=hsr'), ['offline-row'], 'game-only links retain saved types');
+    assert.deepEqual(searchRows('?category=pickup&calendarEvent=ongoing'), ['offline-row', 'ongoing']);
+    assert.deepEqual(searchRows(''), ['offline-row']);
+    for (const type of allTypes) {
+      assert.deepEqual(searchRows('?schedule=hsr&category=' + type), [type === 'event' ? 'ongoing' : type + '-row']);
+    }
+    searchRows('?schedule=genshin&category=pickup&keep=1');
+    pTypeButtons.find(b => b.dataset.calendarType === 'event').events.click();
+    assert.equal(globalThis.location.search, '?keep=1');
+    assert.equal(globalThis.location.hash, '#calendar-title');
+    assert.deepEqual([...readFilters(storage, validGamesSet, allTypes).types], ['gacha', 'event']);
+  } finally {
+    if (oldLocation) globalThis.location = oldLocation; else delete globalThis.location;
+    if (oldHistory) globalThis.history = oldHistory; else delete globalThis.history;
+  }
+}
 globalThis.addEventListener = oldFocus;
 delete globalThis.document;
 
@@ -788,6 +824,40 @@ delete globalThis.document;
   const gamesSet = new Set(games.map(game => game.id));
   const source = JSON.parse(calendarSection(data, games, String, 'test').match(/id="game-calendar-data">(.*?)<\/script>/s)[1]).events;
   const byId = id => source.find(row => row.id === id);
+  const compactLabel = row => renderRow(row,w,games).match(/class="calendar-bar-cutoff">([^<]*)</)[1];
+  assert.equal(compactLabel(byId('hsr-48-ellen')), '12/23 → 종료 미공개');
+  assert.equal(compactLabel(byId('wuwa-endstate-matrix-nightmares-end-1')), '12/29 05:00 → 4.1 점검 전');
+  assert.equal(compactLabel(byId('zzz-34-kafka')), '1/1 → 1/21 15:59');
+  assert.equal(compactLabel(byId('hsr-fate-ubw-collaboration-warps')), '종료 미공개 · 12/12 확인');
+  const discount = byId('wuwa-38-hiyuki-lune-noire-discount');
+  const maintenance = stamp(byId('wuwa-40-embers-of-the-everbright').start);
+  assert.equal(stamp(discount.end), maintenance);
+  assert.equal(visible(discount,windowFor(maintenance - 1),gamesSet,DEFAULT_TYPES),true);
+  assert.equal(visible(discount,windowFor(maintenance),gamesSet,DEFAULT_TYPES),false);
+  assert.equal(deadlinesWithin72h([discount],now,gamesSet,DEFAULT_TYPES)[0].display,'12/22 04:59');
+  assert.deepEqual(rewardSummary([discount],{now}).limited, [], 'a paid outfit is not a free draw reward');
+  const stygian = byId('genshin-73-stygian-onslaught');
+  assert.equal(period(stygian), '12/23 11:00 → 1/26 04:59');
+  assert.equal(visible(stygian,windowFor(stamp('2027-01-26T05:00:00+09:00')),gamesSet,allTypes),false);
+  assert.match(renderDetails(stygian,games,w), /혼란 폭주 1\/2 04:59까지/);
+  assert.equal(period(byId('genshin-73-winds-refrain')), '12/31 11:00 → 1/18 04:59');
+  const honor = byId('hsr-48-nameless-honor');
+  const honorNow = stamp('2027-01-30');
+  assert.deepEqual(deadlinesWithin72h([honor],honorNow,selected,allTypes).map(row => [row.label,row.display]),
+    [['웹 구매 마감','1/31 04:59'],['구매 마감','2/1 03:59'],['참여 마감','2/1 04:59']]);
+  assert.deepEqual(rewardSummary([honor],{now:honorNow}).limited, [], 'paid pass rewards stay out of free draw totals');
+  const { linkedEvent } = require('./site/calendar.js');
+  const quest = byId('hsr-47-discord-quest');
+  const marker = linkedEvent(quest,now);
+  assert.equal(visible(quest,w,gamesSet,allTypes),false, 'participation is over');
+  assert.equal(position(marker,w).point,true);
+  assert.ok(position(marker,w).left > 0);
+  assert.equal(compactLabel(marker),'보상 수령 · 12/21 12:00 전');
+  assert.ok(compareRows(marker,discount) < 0 && compareRows(marker,{...discount,end:'2026-12-21'}) > 0);
+  assert.match(renderDetails(marker,games,w),/11\/11 → 12\/1.*코드 입력·보상 수령 마감 12\/21 12:00 전/);
+  assert.equal(linkedEvent(quest, stamp(quest.end)-1),quest);
+  assert.equal(linkedEvent(quest, stamp(quest.redemptionEnd)),quest);
+  assert.equal(linkedEvent({...quest, cancelledParts:['redemptionEnd']},now).claimFor, undefined);
   const order = types => groupEvents(source.filter(item => visible(item,w,gamesSet,types)),w.today).sort(compareRows);
   const defaultRows = order(DEFAULT_TYPES);
   const findRow = (rows, id) => rows.findIndex(row => (row.members || [row]).some(item => item.id === id));

@@ -25,7 +25,14 @@ async function verifyZzzAgents(page, width, home) {
   const cards = page.locator('[data-agent]');
   const visible = page.locator('[data-agent]:visible');
   const visibleNames = () => visible.locator('.character-name').allTextContents();
+  await page.waitForFunction(() => {
+    const first = document.querySelector('[data-agent]:not([hidden]) img.character-portrait');
+    return first?.complete && first.naturalWidth > 0;
+  }, null, {timeout:8000});
   const photos = await cards.locator('img.character-portrait').evaluateAll(async images => Promise.all(images.map(async image => {
+    // decode() alone never requests portraits far below the viewport.
+    // Only the audit loads the entire collection at once.
+    image.loading = 'eager';
     await image.decode();
     return image.naturalWidth > 0 && image.naturalHeight > 0;
   })));

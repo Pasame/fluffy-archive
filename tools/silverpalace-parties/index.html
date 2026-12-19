@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,12 +299,16 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
 
+
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
 <script src="../../site/party-collection.js?v=3097952effbb" defer></script>
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
     <link rel="stylesheet" href="../../site/my-parties.css?v=7d531d6ce19d">
-    <script src="../../site/my-parties.js?v=ccc182e492be" defer></script>
+    <script src="../../site/my-parties.js?v=5f1253bc43da" defer></script>
 <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
   </head>
   <body>
@@ -311,7 +320,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games">게임</a>
-          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a href="../../tools/index.html?game=silverpalace" aria-current="page">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,12 +337,12 @@
       <a class="text-link" data-catalog-return href="../../games/silverpalace/index.html">← 실팰 자료실</a>
     </header>
     <nav class="finder-games" aria-label="파티 찾기 게임 선택"><a href="../../tools/hsr-parties/index.html" aria-label="붕괴: 스타레일">
-        <img src="../../site/assets/games/hsr.jpg" alt="" width="30" height="30">붕스</a><a href="../../tools/zzz-parties/index.html" aria-label="젠레스 존 제로">
-        <img src="../../site/assets/games/zzz.jpg" alt="" width="30" height="30">젠존제</a><a href="../../tools/genshin-parties/index.html" aria-label="원신">
-        <img src="../../site/assets/games/genshin.jpg" alt="" width="30" height="30">원신</a><a href="../../tools/nte-parties/index.html" aria-label="이환">
-        <img src="../../site/assets/games/nte.jpg" alt="" width="30" height="30">이환</a><a href="../../tools/wuwa-parties/index.html" aria-label="명조">
-        <img src="../../site/assets/games/wuwa.jpg" alt="" width="30" height="30">명조</a><a href="../../tools/silverpalace-parties/index.html" aria-current="page" aria-label="실버 팰리스">
-        <img src="../../site/assets/silverpalace/game-icon.png" alt="" width="30" height="30">실팰</a></nav>
+        <img src="../../site/assets/games/hsr.jpg" alt="" width="30" height="30" srcset="../../site/previews/7d6d90645d28709e9f4c.webp">붕스</a><a href="../../tools/zzz-parties/index.html" aria-label="젠레스 존 제로">
+        <img src="../../site/assets/games/zzz.jpg" alt="" width="30" height="30" srcset="../../site/previews/fa83ead98d2cbc8fc448.webp">젠존제</a><a href="../../tools/genshin-parties/index.html" aria-label="원신">
+        <img src="../../site/assets/games/genshin.jpg" alt="" width="30" height="30" srcset="../../site/previews/89b1d1a9eff6bada98c1.webp">원신</a><a href="../../tools/nte-parties/index.html" aria-label="이환">
+        <img src="../../site/assets/games/nte.jpg" alt="" width="30" height="30" srcset="../../site/previews/353bc0056d9440757e88.webp">이환</a><a href="../../tools/wuwa-parties/index.html" aria-label="명조">
+        <img src="../../site/assets/games/wuwa.jpg" alt="" width="30" height="30" srcset="../../site/previews/90c548a3f37f0e4a517c.webp">명조</a><a href="../../tools/silverpalace-parties/index.html" aria-current="page" aria-label="실버 팰리스">
+        <img src="../../site/assets/silverpalace/game-icon.png" alt="" width="30" height="30" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">실팰</a></nav>
     <noscript>파티를 찾으려면 자바스크립트를 켜 주세요.</noscript>
     <div class="finder-columns">
       <details class="finder-pick" data-owned-picker open>

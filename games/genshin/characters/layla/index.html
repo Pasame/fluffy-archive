@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,17 +299,21 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=256356204c77">
+
 
 <script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../../../site/app.js?v=4979e39db1ca" defer></script>
+
+<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../../../site/app.js?v=4445de3fb611" defer></script>
 <script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
 <script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
 <script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
 <script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../../../site/guide-parties.js?v=fde309b87445" defer></script>
+<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -315,7 +324,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../tools/index.html">도구</a>
+          <a href="../../../../tools/index.html?game=genshin">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,14 +337,14 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="games/genshin/characters/layla/index.html"><div class="character-guide registered-character-guide" data-guide-game="genshin">
       <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/layla.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/layla.webp" alt="" width="100" height="100" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=genshin&amp;member=layla">육성 재료 →</a><button type="button" hidden data-owner-game="genshin" data-owner-id="layla" aria-label="레일라 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="레일라 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>레일라</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/cryo.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/sword.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>한손검</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="4성">★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/cryo.webp" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">원소 </span><span>얼음</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/sword.png" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">무기 종류 </span><span>한손검</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2022-11-18">2022-11-18</time></p>
       <p class="profile-role">보호막을 유지하며 별을 모아 주변의 적에게 얼음 투사체를 발사합니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=genshin&amp;member=layla">육성 재료 →</a><button type="button" hidden data-owner-game="genshin" data-owner-id="layla" aria-label="레일라 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="레일라 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
 

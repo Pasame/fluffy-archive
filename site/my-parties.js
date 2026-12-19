@@ -166,6 +166,7 @@
   function portrait(id, team) {
     const { name, path, detail } = people.get(id);
     const img = document.createElement('img');
+    img.srcset = globalThis.ArchivePreview?.(path) || '';
     img.src = path;
     img.alt = '';
     img.width = img.height = 48;

@@ -84,13 +84,18 @@ function equipmentPage({ profiles, assets, docs, escape, prefix }) {
 function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, resultLabel = '추천 캐릭터' }) {
   const { categories } = data;
   const hasOwner = data.items.some(item => item.owner);
+  const notices = new Map(data.items
+    .filter(item => !item.matches.some(row => !data.characters[row.character].status))
+    .map(item => [item.id, item.matches.length ? '미출시 정보만' : '효과만 확인']));
+  const recommendationLabel = Object.values(data.characters).some(person => person.status)
+    ? `출시 ${resultLabel.replace(/^추천 /, '')} 추천만` : '추천이 있는 장비만';
   const placeholder = ['장비명', data.items.some(item => item.aliases?.length) && '별칭', hasOwner && '주인'].filter(Boolean).join(' · ');
   const filterButtons = Object.entries(categories).map(([kind, label]) =>
     `<button type="button" data-equipment-filter="${escape(kind)}" aria-pressed="false">${escape(label)}</button>`).join('');
   const options = data.items.map(item => `
     <li><button type="button" data-equipment-item="${escape(item.id)}" aria-pressed="false">
       <img src="${escape(item.image)}" width="44" height="44" alt="" loading="lazy">
-      <span>${escape(item.name)}<small>${item.rarity ? characterRarityStars(item.rarity) + ' ' : ''}${escape([categories[item.kind], item.detail].filter(Boolean).join(' · '))}</small>${item.owner ? '<small class="owner-tag" hidden>전용</small>' : ''}${item.matches.length ? '' : '<small class="effect-tag">효과만 확인</small>'}</span>
+      <span>${escape(item.name)}<small>${item.rarity ? characterRarityStars(item.rarity) + ' ' : ''}${escape([categories[item.kind], item.detail].filter(Boolean).join(' · '))}</small>${item.owner ? '<small class="owner-tag" hidden>전용</small>' : ''}${notices.has(item.id) ? `<small class="effect-tag">${notices.get(item.id)}</small>` : ''}</span>
     </button></li>`).join('');
 
   return `<div class="equipment-page" data-equipment-tool>
@@ -108,8 +113,10 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
           <button type="submit">검색</button>
         </form>
         <div class="filter-chips" role="group" aria-label="장비 분류">${filterButtons}</div>
-        <label class="gear-recommended"><input type="checkbox" data-equipment-by-character> ${escape(resultLabel)}로 검색</label>
-        ${data.items.some(item => !item.matches.length) ? '<label class="gear-recommended"><input type="checkbox" data-equipment-recommended> 추천이 있는 장비만</label>' : ''}
+        <div class="gear-scopes">
+          <label class="gear-recommended"><input type="checkbox" data-equipment-by-character aria-label="${escape(resultLabel)}로 검색"> ${escape(resultLabel.replace(/^추천 /, ''))} 검색</label>
+          ${notices.size ? `<label class="gear-recommended"><input type="checkbox" data-equipment-recommended> ${escape(recommendationLabel)}</label>` : ''}
+        </div>
         <div class="equipment-picker-meta">
           <p role="status" data-equipment-count>장비 ${data.items.length}개</p>
           <button type="button" data-equipment-reset hidden>조건 지우기</button>
@@ -119,7 +126,10 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
       </section>
       <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
         <div class="equipment-results-header">
-          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>${escape(resultLabel)}</h2>
+          <div class="equipment-current">
+            <img data-equipment-portrait alt="" width="44" height="44" hidden>
+            <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>${escape(resultLabel)}</h2>
+          </div>
           <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
         </div>
         <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>

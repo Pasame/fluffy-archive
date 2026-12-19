@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,11 +299,15 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
     <link rel="stylesheet" href="../../site/limited-draws.css?v=4f4d14a05a7d">
-    <script src="../../site/limited-draws.js?v=ad510e449ffb" defer></script>
+    <script src="../../site/limited-draws.js?v=a7aca3f39a55" defer></script>
 
   </head>
   <body>
@@ -324,7 +333,7 @@
     <main id="main" tabindex="-1"><div class="draw-tool">
     <a class="back-link" data-catalog-return href="../../tools/index.html">← 게임 도구</a>
     <h1>통합 가챠 계산기</h1>
-    <div class="draw-switch" role="group" aria-label="게임 선택"><button type="button" data-draw-game="hsr" aria-label="붕괴: 스타레일" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/hsr.jpg" alt="">붕스</button><button type="button" data-draw-game="zzz" aria-label="젠레스 존 제로" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/zzz.jpg" alt="">젠존제</button><button type="button" data-draw-game="genshin" aria-label="원신" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/genshin.jpg" alt="">원신</button><button type="button" data-draw-game="nte" aria-label="이환" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/nte.jpg" alt="">이환</button><button type="button" data-draw-game="wuwa" aria-label="명조" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/wuwa.jpg" alt="">명조</button><button type="button" data-draw-game="silverpalace" aria-label="실버 팰리스" aria-pressed="false"><img width="30" height="30" src="../../site/assets/silverpalace/game-icon.png" alt="">실팰</button></div>
+    <div class="draw-switch" role="group" aria-label="게임 선택"><button type="button" data-draw-game="hsr" aria-label="붕괴: 스타레일" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/hsr.jpg" alt="" srcset="../../site/previews/7d6d90645d28709e9f4c.webp">붕스</button><button type="button" data-draw-game="zzz" aria-label="젠레스 존 제로" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/zzz.jpg" alt="" srcset="../../site/previews/fa83ead98d2cbc8fc448.webp">젠존제</button><button type="button" data-draw-game="genshin" aria-label="원신" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/genshin.jpg" alt="" srcset="../../site/previews/89b1d1a9eff6bada98c1.webp">원신</button><button type="button" data-draw-game="nte" aria-label="이환" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/nte.jpg" alt="" srcset="../../site/previews/353bc0056d9440757e88.webp">이환</button><button type="button" data-draw-game="wuwa" aria-label="명조" aria-pressed="false"><img width="30" height="30" src="../../site/assets/games/wuwa.jpg" alt="" srcset="../../site/previews/90c548a3f37f0e4a517c.webp">명조</button><button type="button" data-draw-game="silverpalace" aria-label="실버 팰리스" aria-pressed="false"><img width="30" height="30" src="../../site/assets/silverpalace/game-icon.png" alt="" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">실팰</button></div>
     <div data-draw-mount></div>
     <template data-game-template="hsr" data-rules="{&quot;currency&quot;:&quot;성옥&quot;,&quot;paid&quot;:&quot;오래된 꿈&quot;,&quot;icon&quot;:&quot;site/assets/calendar/hsr-item-1.png&quot;,&quot;price&quot;:160,&quot;ticket&quot;:&quot;별의 궤도 전용티켓&quot;,&quot;weapon&quot;:&quot;광추&quot;,&quot;charLimit&quot;:90,&quot;weaponLimit&quot;:80,&quot;charType&quot;:&quot;split&quot;,&quot;weaponType&quot;:&quot;split&quot;,&quot;lowRank&quot;:&quot;4성&quot;,&quot;exclude&quot;:[&quot;1224&quot;],&quot;ticketIcon&quot;:&quot;site/assets/calendar/hsr-item-102.png&quot;,&quot;refund&quot;:{&quot;name&quot;:&quot;꺼지지 않는 스타라이트&quot;,&quot;unit&quot;:20,&quot;low&quot;:[0,8,20],&quot;high&quot;:[0,40,100],&quot;lowerWeapon&quot;:8,&quot;higherWeapon&quot;:40,&quot;pool&quot;:[&quot;1003&quot;,&quot;1004&quot;,&quot;1101&quot;,&quot;1104&quot;,&quot;1107&quot;,&quot;1209&quot;,&quot;1211&quot;],&quot;extra&quot;:[&quot;1102&quot;,&quot;1205&quot;,&quot;1208&quot;,&quot;1006&quot;,&quot;1221&quot;,&quot;1302&quot;]},&quot;lowNote&quot;:&quot;Mar. 7th는 보존만 포함&quot;,&quot;checked&quot;:&quot;2026-12-12&quot;,&quot;shop&quot;:{&quot;name&quot;:&quot;꺼지지 않은 잔화&quot;,&quot;unit&quot;:90,&quot;character&quot;:5,&quot;weapon&quot;:0,&quot;period&quot;:&quot;이번 달&quot;},&quot;id&quot;:&quot;hsr&quot;,&quot;lowAll&quot;:22,&quot;lowSize&quot;:22}">
       <form data-draw-planner autocomplete="off" novalidate>
@@ -568,55 +577,55 @@
           <div class="rank-presets"><button type="button" data-rank-preset="-1">모두 미보유</button><button type="button" data-rank-preset="0">모두 명함</button><button type="button" data-rank-preset="6">모두 풀돌</button></div>
           <div class="draw-pool">
       <div class="draw-person"><input type="checkbox" name="pool-1003" id="pool-1003" aria-label="히메코 후보 포함" checked>
-        <label for="pool-1003"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1003.png" alt="">히메코</label>
+        <label for="pool-1003"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1003.png" alt="" srcset="../../site/previews/57f9e10c0d85ff1cdfb1.webp">히메코</label>
         <select id="rank-1003" name="rank-1003" aria-label="히메코 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1004" id="pool-1004" aria-label="웰트 후보 포함" checked>
-        <label for="pool-1004"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1004.png" alt="">웰트</label>
+        <label for="pool-1004"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1004.png" alt="" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp">웰트</label>
         <select id="rank-1004" name="rank-1004" aria-label="웰트 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1101" id="pool-1101" aria-label="브로냐 후보 포함" checked>
-        <label for="pool-1101"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1101.png" alt="">브로냐</label>
+        <label for="pool-1101"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1101.png" alt="" srcset="../../site/previews/54dd7e36c0c15600b372.webp">브로냐</label>
         <select id="rank-1101" name="rank-1101" aria-label="브로냐 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1104" id="pool-1104" aria-label="게파드 후보 포함" checked>
-        <label for="pool-1104"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1104.png" alt="">게파드</label>
+        <label for="pool-1104"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1104.png" alt="" srcset="../../site/previews/27c4e3b594bbf06772c4.webp">게파드</label>
         <select id="rank-1104" name="rank-1104" aria-label="게파드 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1107" id="pool-1107" aria-label="클라라 후보 포함" checked>
-        <label for="pool-1107"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1107.png" alt="">클라라</label>
+        <label for="pool-1107"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1107.png" alt="" srcset="../../site/previews/f1f64a9d26cbe18b1367.webp">클라라</label>
         <select id="rank-1107" name="rank-1107" aria-label="클라라 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1209" id="pool-1209" aria-label="연경 후보 포함" checked>
-        <label for="pool-1209"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1209.png" alt="">연경</label>
+        <label for="pool-1209"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1209.png" alt="" srcset="../../site/previews/ec469ecc2b305a673124.webp">연경</label>
         <select id="rank-1209" name="rank-1209" aria-label="연경 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1211" id="pool-1211" aria-label="백로 후보 포함" checked>
-        <label for="pool-1211"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1211.png" alt="">백로</label>
+        <label for="pool-1211"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1211.png" alt="" srcset="../../site/previews/d4b49f7acda2e50ae9d8.webp">백로</label>
         <select id="rank-1211" name="rank-1211" aria-label="백로 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1102" id="pool-1102" aria-label="제레 후보 포함">
-        <label for="pool-1102"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1102.png" alt="">제레</label>
+        <label for="pool-1102"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1102.png" alt="" srcset="../../site/previews/99b82fe18fee2d85e67e.webp">제레</label>
         <select id="rank-1102" name="rank-1102" aria-label="제레 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1205" id="pool-1205" aria-label="블레이드 후보 포함">
-        <label for="pool-1205"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1205.png" alt="">블레이드</label>
+        <label for="pool-1205"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1205.png" alt="" srcset="../../site/previews/ec8c78358e5b39c67766.webp">블레이드</label>
         <select id="rank-1205" name="rank-1205" aria-label="블레이드 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1208" id="pool-1208" aria-label="부현 후보 포함">
-        <label for="pool-1208"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1208.png" alt="">부현</label>
+        <label for="pool-1208"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1208.png" alt="" srcset="../../site/previews/607d3bdf32d3b0ec1c39.webp">부현</label>
         <select id="rank-1208" name="rank-1208" aria-label="부현 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1006" id="pool-1006" aria-label="은랑 후보 포함">
-        <label for="pool-1006"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1006.png" alt="">은랑</label>
+        <label for="pool-1006"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1006.png" alt="" srcset="../../site/previews/0ad18bd7eac32da3a681.webp">은랑</label>
         <select id="rank-1006" name="rank-1006" aria-label="은랑 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1221" id="pool-1221" aria-label="운리 후보 포함">
-        <label for="pool-1221"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1221.png" alt="">운리</label>
+        <label for="pool-1221"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1221.png" alt="" srcset="../../site/previews/35df3e0d68edd2691970.webp">운리</label>
         <select id="rank-1221" name="rank-1221" aria-label="운리 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person"><input type="checkbox" name="pool-1302" id="pool-1302" aria-label="아젠티 후보 포함">
-        <label for="pool-1302"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1302.png" alt="">아젠티</label>
+        <label for="pool-1302"><img width="32" height="32" loading="lazy" src="../../site/assets/hsr/characters/1302.png" alt="" srcset="../../site/previews/37606e053576ea55c630.webp">아젠티</label>
         <select id="rank-1302" name="rank-1302" aria-label="아젠티 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div></div>
         </details>
@@ -1513,7 +1522,7 @@
           <span>무무 기획 · 정비<small>~12/17 04:59</small></span>
         </label>
         <div class="reward-amount">
-          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리">
+          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리" srcset="../../site/previews/b2155d6755b107953e7b.webp">
           <input type="number" inputmode="numeric" min="0" max="400" value="400" step="1"
             aria-label="무무 기획 · 정비 남은 별의 소리" disabled>
         </div>
@@ -1523,7 +1532,7 @@
           <span>꿈의 들판, 기이함을 찾아서<small>~12/21 04:59</small></span>
         </label>
         <div class="reward-amount">
-          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리">
+          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리" srcset="../../site/previews/b2155d6755b107953e7b.webp">
           <input type="number" inputmode="numeric" min="0" max="300" value="300" step="1"
             aria-label="꿈의 들판, 기이함을 찾아서 남은 별의 소리" disabled>
         </div>
@@ -1543,7 +1552,7 @@
           <span>바람이 향하는 곳 · 출석<small>~12/21 04:59</small></span>
         </label>
         <div class="reward-amount">
-          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리">
+          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리" srcset="../../site/previews/b2155d6755b107953e7b.webp">
           <input type="number" inputmode="numeric" min="0" max="300" value="300" step="1"
             aria-label="바람이 향하는 곳 · 출석 남은 별의 소리" disabled>
         </div>
@@ -1553,7 +1562,7 @@
           <span>죽음의 노래와 바닷속 폐허<small>~12/21 04:59</small></span>
         </label>
         <div class="reward-amount">
-          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리">
+          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리" srcset="../../site/previews/b2155d6755b107953e7b.webp">
           <input type="number" inputmode="numeric" min="0" max="800" value="800" step="1"
             aria-label="죽음의 노래와 바닷속 폐허 남은 별의 소리" disabled>
         </div>
@@ -1563,7 +1572,7 @@
           <span>세컨드 솔라리스: 이름 없는 꿈<small>~12/21 12:59</small></span>
         </label>
         <div class="reward-amount">
-          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리">
+          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리" srcset="../../site/previews/b2155d6755b107953e7b.webp">
           <input type="number" inputmode="numeric" min="0" max="1200" value="1200" step="1"
             aria-label="세컨드 솔라리스: 이름 없는 꿈 남은 별의 소리" disabled>
         </div>
@@ -1573,7 +1582,7 @@
           <span>종말 매트릭스 · 위험한 경지의 강습<small>~12/22 04:59</small></span>
         </label>
         <div class="reward-amount">
-          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리">
+          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리" srcset="../../site/previews/b2155d6755b107953e7b.webp">
           <input type="number" inputmode="numeric" min="0" max="400" value="400" step="1"
             aria-label="종말 매트릭스 · 위험한 경지의 강습 남은 별의 소리" disabled>
         </div>
@@ -1583,7 +1592,7 @@
           <span>글로벌 다운로드 1.2억 기념 감사 선물<small>~1/1 00:59</small></span>
         </label>
         <div class="reward-amount">
-          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리">
+          <img src="../../site/assets/calendar/wuwa-astrite.png" width="23" height="23" alt="별의 소리" srcset="../../site/previews/b2155d6755b107953e7b.webp">
           <input type="number" inputmode="numeric" min="0" max="800" value="800" step="1"
             aria-label="글로벌 다운로드 1.2억 기념 감사 선물 남은 별의 소리" disabled>
         </div>
@@ -1591,7 +1600,7 @@
       </div></div>
   </details>
         <section class="draw-wallet" aria-label="보유 재화">
-          <label class="draw-entry"><span><img src="../../site/assets/calendar/wuwa-astrite.png" alt="" width="25" height="25">별의 소리</span>
+          <label class="draw-entry"><span><img src="../../site/assets/calendar/wuwa-astrite.png" alt="" width="25" height="25" srcset="../../site/previews/b2155d6755b107953e7b.webp">별의 소리</span>
       <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
         aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
       <small id="draw-error-crystals" hidden></small></label>
@@ -1706,23 +1715,23 @@
           <div class="rank-presets"><button type="button" data-rank-preset="-1">모두 미보유</button><button type="button" data-rank-preset="0">모두 명함</button><button type="button" data-rank-preset="6">모두 풀돌</button></div>
           <div class="draw-pool">
       <div class="draw-person">
-        <label for="rank-calcharo"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/calcharo.webp" alt="">카카루</label>
+        <label for="rank-calcharo"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/calcharo.webp" alt="" srcset="../../site/previews/926e95c001104d6cb253.webp">카카루</label>
         <select id="rank-calcharo" name="rank-calcharo" aria-label="카카루 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person">
-        <label for="rank-encore"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/encore.webp" alt="">앙코</label>
+        <label for="rank-encore"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/encore.webp" alt="" srcset="../../site/previews/b920738aea44c2b44509.webp">앙코</label>
         <select id="rank-encore" name="rank-encore" aria-label="앙코 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person">
-        <label for="rank-verina"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/verina.webp" alt="">벨리나</label>
+        <label for="rank-verina"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/verina.webp" alt="" srcset="../../site/previews/a1b1837909e20bc5cb60.webp">벨리나</label>
         <select id="rank-verina" name="rank-verina" aria-label="벨리나 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person">
-        <label for="rank-lingyang"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/lingyang.webp" alt="">능양</label>
+        <label for="rank-lingyang"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/lingyang.webp" alt="" srcset="../../site/previews/e8aacc110051ead4f15a.webp">능양</label>
         <select id="rank-lingyang" name="rank-lingyang" aria-label="능양 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div>
       <div class="draw-person">
-        <label for="rank-jianxin"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/jianxin.webp" alt="">감심</label>
+        <label for="rank-jianxin"><img width="32" height="32" loading="lazy" src="../../site/assets/wuwa/characters/jianxin.webp" alt="" srcset="../../site/previews/dac260a4d93f824d2580.webp">감심</label>
         <select id="rank-jianxin" name="rank-jianxin" aria-label="감심 현재 돌파"><option value="-1">미보유</option><option value="0">명함</option><option value="1">1돌</option><option value="2">2돌</option><option value="3">3돌</option><option value="4">4돌</option><option value="5">5돌</option><option value="6">6돌</option></select>
       </div></div>
         </details>
@@ -1823,7 +1832,7 @@
       </div></div>
   </details>
         <section class="draw-wallet" aria-label="보유 재화">
-          <label class="draw-entry"><span><img src="../../site/assets/silverpalace/items/770002.png" alt="" width="25" height="25">리액터 결정</span>
+          <label class="draw-entry"><span><img src="../../site/assets/silverpalace/items/770002.png" alt="" width="25" height="25" srcset="../../site/previews/d932fe7f853fc78dc8e5.webp">리액터 결정</span>
       <span class="draw-input"><input id="draw-crystals" name="crystals" value="0" inputmode="numeric" type="text" autocomplete="off"
         aria-describedby="draw-error-crystals" data-limit="1000000000"><span>개</span></span>
       <small id="draw-error-crystals" hidden></small></label>

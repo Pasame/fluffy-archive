@@ -7,6 +7,14 @@
     if (text) el.textContent = text;
     return el;
   };
+  function thumbnail(src, preview = window.ArchivePreview?.(src)) {
+    const img = make('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    if (preview) img.srcset = preview;
+    img.src = src;
+    return img;
+  }
   function materials(card, members) {
     if (!window.ArchivePartyCollection || !members.length) return;
     const host = card.querySelector('[data-guide-materials]') || make('div');
@@ -31,11 +39,7 @@
     mark.setAttribute('aria-hidden','true');
     mark.title = role;
     if (roleIcon) {
-      const img = make('img');
-      img.loading = 'lazy';
-      img.src = roleIcon;
-      img.alt = '';
-      mark.append(img);
+      mark.append(thumbnail(roleIcon));
     } else {
       // Small role marks accompany the exact role written by the guide.
       const glyph = /힐|회복|치유/.test(role) ? 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z'
@@ -65,11 +69,7 @@
     for (const item of items) {
       const button = make('button');
       button.type = 'button';
-      const image = make('img');
-      image.alt = '';
-      image.src = item.src;
-      image.loading = 'lazy';
-      button.append(image, item.name);
+      button.append(thumbnail(item.src, item.preview), item.name);
       if (item.note) button.append(make('small', '', item.note));
       button.addEventListener('click', () => {
         close();
@@ -125,11 +125,7 @@
       if (leads.has(row.lead.id)) continue;
       const button = make('button');
       button.type = 'button';
-      const face = make('img');
-      face.src = row.lead.src;
-      face.alt = '';
-      face.loading = 'lazy';
-      button.append(face, row.lead.name);
+      button.append(thumbnail(row.lead.src, row.lead.preview), row.lead.name);
       button.addEventListener('click', () => {
         if (button.getAttribute('aria-pressed') === 'true') return;
         choose(rows.find(item => item.tag === strategy.value && item.lead.id === row.lead.id));
@@ -208,11 +204,7 @@
         const fixed = id === data.pinned;
         const face = make(!fixed && member.guide ? 'a' : 'span');
         const frame = make('span','formation-portrait');
-        const portrait = make('img');
-        portrait.loading = 'lazy';
-        portrait.src = member.src;
-        portrait.alt = '';
-        frame.append(portrait);
+        frame.append(thumbnail(member.src));
         face.append(frame, make('strong', '', member.name));
         if (fixed) {
           slot.dataset.formationCurrent = '';
@@ -252,6 +244,7 @@
   const teams = [...document.querySelectorAll('[data-registered-team]')].map(card => ({
     card, members: [...card.querySelectorAll('[data-registered-member]')].map(slot => ({
       slot, id: slot.dataset.registeredMember, src: slot.querySelector('img').src,
+      preview: slot.querySelector('img').srcset,
       name: slot.querySelector('strong').textContent,
     })),
   }));

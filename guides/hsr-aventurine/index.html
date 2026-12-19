@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
 <script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=081066ba899b" defer></script><script src="../../site/app.js?v=4979e39db1ca" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
 <script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
 <script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b"><link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
 <script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=fde309b87445" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,14 +339,14 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-aventurine/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1304.png" alt="" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1304">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1304" aria-label="어벤츄린 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="어벤츄린 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>어벤츄린</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-imaginary.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>허수</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-preservation.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>보존</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-imaginary.png" alt="" width="16" height="16"></span><span class="sr-only">속성 </span><span>허수</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-preservation.png" alt="" width="16" height="16" srcset="../../site/previews/9bb15750310dcb158609.webp"></span><span class="sr-only">운명의 길 </span><span>보존</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2024-04-17">2024-04-17</time></p>
       <p class="profile-role">견고한 칩을 중첩하고 피격과 동료 추가 공격에 반응합니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1304">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1304" aria-label="어벤츄린 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="어벤츄린 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
       <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
@@ -370,49 +380,49 @@
         </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23023" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23023.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23023" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23023.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/47e36e46987d2f5344c4.webp"><span class="weapon-copy">
     <span class="weapon-name">언제나 불공평한 운명</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">어벤츄린 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="21053" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21053.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="21053" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21053.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/82bbdba5ae9dfba97d3a.webp"><span class="weapon-copy">
     <span class="weapon-name">언제나 여정이 평탄하기를</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23005" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23005.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23005" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23005.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/261ed2f1ea89405425eb.webp"><span class="weapon-copy">
     <span class="weapon-name">승리의 순간</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">게파드 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21002" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21002.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21002" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21002.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3d9004b83d08b6d5828e.webp"><span class="weapon-copy">
     <span class="weapon-name">여생의 첫날</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21016" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21016.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21016" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21016.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/a3b4cf454d615f4e2694.webp"><span class="weapon-copy">
     <span class="weapon-name">우주 시장 동향</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23023.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23023.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/47e36e46987d2f5344c4.webp"><span class="weapon-copy">
     <span class="weapon-name">언제나 불공평한 운명</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">어벤츄린 광추</span>
   </span></span></h3><p>방어력·치명타 피해·추가 공격 취약</p><details><summary>효과 자세히</summary><p>방어력 +40%. 실드 부여 → 치명타 피해 +40%(2턴), 추가 공격 명중 → 기본 확률 100%로 적 피해 취약 +10%(2턴).</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21053.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21053.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/82bbdba5ae9dfba97d3a.webp"><span class="weapon-copy">
     <span class="weapon-name">언제나 여정이 평탄하기를</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>방어력·실드 보강</p><details><summary>효과 자세히</summary><p>제공하는 실드량이 24% 증가. 아군이 실드를 보유할 시 가하는 피해가 20% 증가</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23005.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23005.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/261ed2f1ea89405425eb.webp"><span class="weapon-copy">
     <span class="weapon-name">승리의 순간</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">게파드 광추</span>
   </span></span></h3><p>방어력과 피격 확률</p><details><summary>효과 자세히</summary><p>방어력이 24% 증가하고, 효과 명중이 24% 증가하며, 자신이 피격될 확률이 증가. 장착한 캐릭터는 피격 후 자신의 턴이 끝날 때까지 방어력이 추가로 24% 증가</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21002.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21002.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3d9004b83d08b6d5828e.webp"><span class="weapon-copy">
     <span class="weapon-name">여생의 첫날</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>방어력과 아군의 모든 속성 피해 저항</p><details><summary>효과 자세히</summary><p>방어력이 24% 증가. 전투 진입 후 모든 아군의 모든 속성 저항이 12% 증가. 같은 유형의 스킬 효과는 중복 적용되지 않는다</p></details></div><div class="weapon-panel" id="cone-4" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21016.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21016.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/a3b4cf454d615f4e2694.webp"><span class="weapon-copy">
     <span class="weapon-name">우주 시장 동향</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
@@ -536,7 +546,7 @@
     <strong data-relic-main-stat>속도 / 방어력%</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/317_0.png" alt="바다에 잠긴 루샤카 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/317_0.png" alt="바다에 잠긴 루샤카 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/aefef72853fa5ddbf8f1.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>방어력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -582,35 +592,35 @@
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>실드 대상 치명타 피해 +20%·필살기로 실드</span><span class="recommend-tag">추천</span></summary><p>견고한 칩을 보유한 아군의 치명타 피해가 20% 증가. 필살기 발동 후 모든 아군에게 실드 견고한 칩을 제공한다. 실드량은 전투 스킬이 제공하는 실드량의 100%다. 지속 3턴</p></details><details><summary><span class="eidolon-number">2</span><span>일반 공격 → 모든 속성 저항 −12%(3턴)</span><span class="recommend-tag">추천</span></summary><p>일반 공격 발동 시 목표의 모든 속성 저항이 12% 감소. 지속 3턴</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">4</span><span>추가 공격 전 방어력 +40%·공격 +3단</span></summary><p>특성의 추가 공격 발동 시, 우선 어벤츄린의 방어력이 40% 증가, 지속 2턴. 또한, 특성 추가 공격의 공격 단수가 추가로 3단 증가</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">6</span><span>실드 동료당 피해 +50%, 최대 +150%</span></summary><p>실드를 보유한 동료 1명마다 어벤츄린이 가하는 피해가 50% 증가하며, 최대 150%를 초과하지 않는다</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1304" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
       <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-feixiao-follow-up/index.html?member=1304" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-feixiao-follow-up&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1220&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1220&quot;,&quot;1504&quot;,&quot;1309&quot;,&quot;1304&quot;],&quot;variants&quot;:[[&quot;1220&quot;,&quot;1504&quot;,&quot;1507&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1504&quot;,&quot;1406&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1504&quot;,&quot;1403&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1504&quot;,&quot;1004&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1504&quot;,&quot;1006&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1504&quot;,&quot;1313&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1112&quot;,&quot;1309&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1223&quot;,&quot;1309&quot;,&quot;1304&quot;],[&quot;1220&quot;,&quot;1224&quot;,&quot;1309&quot;,&quot;1304&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1220.png" alt="비소" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="애쉬베일" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1220.png" alt="비소" loading="lazy" width="256" height="256" srcset="../../site/previews/05b2ef19b17a680fa57d.webp"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="애쉬베일" loading="lazy" width="256" height="256" srcset="../../site/previews/fa3fb25c4dbbcdc0fa2c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>비소 비황 추가 공격 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">비소 · 애쉬베일 · 로빈 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-topaz-team/index.html?member=1304" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-topaz-team&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1220&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1112&quot;,&quot;1220&quot;,&quot;1309&quot;,&quot;1304&quot;],&quot;variants&quot;:[]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1112.png" alt="토파즈&amp;복순이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1220.png" alt="비소" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1112.png" alt="토파즈&amp;복순이" loading="lazy" width="256" height="256" srcset="../../site/previews/8794a2f10a11523500a0.webp"><img class="member-face" src="../../site/assets/hsr/characters/1220.png" alt="비소" loading="lazy" width="256" height="256" srcset="../../site/previews/05b2ef19b17a680fa57d.webp"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>토파즈·비소 집중 추가 공격 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">토파즈&amp;복순이 · 비소 · 로빈 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-jade-pure-fiction/index.html?member=1304&amp;slot=1222" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-jade-pure-fiction&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1314&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1314&quot;,&quot;1013&quot;,&quot;1403&quot;,&quot;1304&quot;],&quot;variants&quot;:[]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1314.png" alt="제이드" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1314.png" alt="제이드" loading="lazy" width="256" height="256" srcset="../../site/previews/16375c455307dc0eac33.webp"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256" srcset="../../site/previews/4372650c4c90c634263c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>제이드 수금업자 광역 공격 파티</strong><span>영사 대체</span>
       <span class="pinned-party-roster">제이드 · 헤르타 · 트리비 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-acheron-hypercarry/index.html?member=1304&amp;slot=1409" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-acheron-hypercarry&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1308&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1308&quot;,&quot;1507&quot;,&quot;1504&quot;,&quot;1304&quot;],&quot;variants&quot;:[]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1308.png" alt="아케론" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="천야•블레이드" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="애쉬베일" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1308.png" alt="아케론" loading="lazy" width="256" height="256" srcset="../../site/previews/77de709d6903c5a9a9bb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="천야•블레이드" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="애쉬베일" loading="lazy" width="256" height="256" srcset="../../site/previews/fa3fb25c4dbbcdc0fa2c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>아케론 기연 성혼·디버프 파티</strong><span>히아킨 대체</span>
       <span class="pinned-party-roster">아케론 · 천야•블레이드 · 애쉬베일 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-dr-ratio-debuff/index.html?member=1304" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-dr-ratio-debuff&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1305&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1305&quot;,&quot;1218&quot;,&quot;1309&quot;,&quot;1304&quot;],&quot;variants&quot;:[[&quot;1305&quot;,&quot;1218&quot;,&quot;1406&quot;,&quot;1304&quot;],[&quot;1305&quot;,&quot;1223&quot;,&quot;1309&quot;,&quot;1304&quot;],[&quot;1305&quot;,&quot;1112&quot;,&quot;1309&quot;,&quot;1304&quot;],[&quot;1305&quot;,&quot;1006&quot;,&quot;1309&quot;,&quot;1304&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1305.png" alt="Dr. 레이시오" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1218.png" alt="초구" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1305.png" alt="Dr. 레이시오" loading="lazy" width="256" height="256" srcset="../../site/previews/7e8271576d84afe9dbae.webp"><img class="member-face" src="../../site/assets/hsr/characters/1218.png" alt="초구" loading="lazy" width="256" height="256" srcset="../../site/previews/1f45a01122c309249b01.webp"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>Dr. 레이시오 디버프 추가 공격 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">Dr. 레이시오 · 초구 · 로빈 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-arlan-team/index.html?member=1304&amp;slot=1104" data-party="hp" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-arlan-team&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1008&quot;,&quot;tag&quot;:&quot;HP 소모&quot;,&quot;members&quot;:[&quot;1008&quot;,&quot;1304&quot;,&quot;1202&quot;,&quot;1009&quot;],&quot;variants&quot;:[]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1008.png" alt="아를란" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="정운" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="아스타" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1008.png" alt="아를란" loading="lazy" width="256" height="256" srcset="../../site/previews/70e86b1ce01a070fddf2.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="정운" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="아스타" loading="lazy" width="256" height="256" srcset="../../site/previews/b2cd367ba0c2426fe5f1.webp"></div>
       <strong>아를란 저HP·실드 파티</strong><span>게파드 대체</span>
       <span class="pinned-party-roster">아를란 · 어벤츄린 · 정운 · 아스타</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-yanqing-shield/index.html?member=1304" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-yanqing-shield&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1209&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1209&quot;,&quot;1313&quot;,&quot;1106&quot;,&quot;1304&quot;],&quot;variants&quot;:[[&quot;1209&quot;,&quot;1313&quot;,&quot;1309&quot;,&quot;1304&quot;],[&quot;1209&quot;,&quot;1101&quot;,&quot;1106&quot;,&quot;1304&quot;],[&quot;1209&quot;,&quot;1306&quot;,&quot;1106&quot;,&quot;1304&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1209.png" alt="연경" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="페라" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1209.png" alt="연경" loading="lazy" width="256" height="256" srcset="../../site/previews/ec469ecc2b305a673124.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="페라" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>연경 실드 유지 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">연경 · 선데이 · 페라 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a><a class="party-tile" href="../../guides/hsr-welt-team/index.html?member=1304" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-welt-team&quot;,&quot;pinned&quot;:&quot;1304&quot;,&quot;lead&quot;:&quot;1004&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1004&quot;,&quot;1313&quot;,&quot;1106&quot;,&quot;1304&quot;],&quot;variants&quot;:[[&quot;1004&quot;,&quot;1313&quot;,&quot;1507&quot;,&quot;1304&quot;],[&quot;1004&quot;,&quot;1313&quot;,&quot;1207&quot;,&quot;1304&quot;],[&quot;1004&quot;,&quot;1313&quot;,&quot;1202&quot;,&quot;1304&quot;]]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="웰트" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="페라" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256"></div>
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="웰트" loading="lazy" width="256" height="256" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="페라" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>웰트 무중력·허수 딜러 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">웰트 · 선데이 · 페라 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
     </a></div>

@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -212,6 +213,7 @@
       : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,11 +299,15 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=ab2a4a6a9e08">
+    <link rel="stylesheet" href="../../site/styles.css?v=256356204c77">
 
-    <script src="../../site/app.js?v=4979e39db1ca" defer></script>
-    <link rel="stylesheet" href="../../site/equipment.css?v=4498bd4ddf3f">
-    <script src="../../site/equipment.js?v=6cfe291fa1f5" defer></script>
+
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+
+
+    <script src="../../site/app.js?v=4445de3fb611" defer></script>
+    <link rel="stylesheet" href="../../site/equipment.css?v=143fd1ad6452">
+    <script src="../../site/equipment.js?v=361966ff5734" defer></script>
 
   </head>
   <body>
@@ -310,7 +319,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games">게임</a>
-          <a href="../../tools/index.html" aria-current="page">도구</a>
+          <a href="../../tools/index.html?game=genshin" aria-current="page">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -326,7 +335,7 @@
       <a class="back-link" data-catalog-return href="../../games/genshin/index.html">← 원신 자료실</a>
       <h1>장비 역검색</h1>
       <p>무기·성유물 → 추천 캐릭터</p>
-    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신" aria-current="page"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="">실팰</a></div></header>
+    <div class="draw-switch game-picker" style="--games:6" role="group" aria-label="게임 선택"><a href="../../tools/hsr-equipment/index.html" data-equipment-game="hsr" aria-label="붕괴: 스타레일"><img src="../../site/assets/games/hsr.jpg" width="32" height="32" alt="" srcset="../../site/previews/7d6d90645d28709e9f4c.webp">붕스</a><a href="../../tools/zzz-equipment/index.html" data-equipment-game="zzz" aria-label="젠레스 존 제로"><img src="../../site/assets/games/zzz.jpg" width="32" height="32" alt="" srcset="../../site/previews/fa83ead98d2cbc8fc448.webp">젠존제</a><a href="../../tools/genshin-equipment/index.html" data-equipment-game="genshin" aria-label="원신" aria-current="page"><img src="../../site/assets/games/genshin.jpg" width="32" height="32" alt="" srcset="../../site/previews/89b1d1a9eff6bada98c1.webp">원신</a><a href="../../tools/nte-equipment/index.html" data-equipment-game="nte" aria-label="이환"><img src="../../site/assets/games/nte.jpg" width="32" height="32" alt="" srcset="../../site/previews/353bc0056d9440757e88.webp">이환</a><a href="../../tools/wuwa-equipment/index.html" data-equipment-game="wuwa" aria-label="명조"><img src="../../site/assets/games/wuwa.jpg" width="32" height="32" alt="" srcset="../../site/previews/90c548a3f37f0e4a517c.webp">명조</a><a href="../../tools/silverpalace-equipment/index.html" data-equipment-game="silverpalace" aria-label="실버 팰리스"><img src="../../site/assets/silverpalace/game-icon.png" width="32" height="32" alt="" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">실팰</a></div></header>
     <div class="equipment-layout">
       <section class="equipment-picker" aria-labelledby="equipment-picker-title">
         <h2 id="equipment-picker-title">장비 선택</h2>
@@ -336,8 +345,10 @@
           <button type="submit">검색</button>
         </form>
         <div class="filter-chips" role="group" aria-label="장비 분류"><button type="button" data-equipment-filter="weapon" aria-pressed="false">무기</button><button type="button" data-equipment-filter="set" aria-pressed="false">성유물</button></div>
-        <label class="gear-recommended"><input type="checkbox" data-equipment-by-character> 추천 캐릭터로 검색</label>
+        <div class="gear-scopes">
+          <label class="gear-recommended"><input type="checkbox" data-equipment-by-character aria-label="추천 캐릭터로 검색"> 캐릭터 검색</label>
 
+        </div>
         <div class="equipment-picker-meta">
           <p role="status" data-equipment-count>장비 157개</p>
           <button type="button" data-equipment-reset hidden>조건 지우기</button>
@@ -473,7 +484,7 @@
       <span>별지기의 시선<small>무기 · 5성 · 법구 · 시틀라리 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-springtide" aria-pressed="false">
-      <img src="../../site/assets/genshin/weapons/12517.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/genshin/weapons/12517.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/97209dc68a95570ca72d.webp">
       <span>봄의 파도<small>무기 · 5성 · 양손검 · 다니카 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-festeringdesire" aria-pressed="false">
@@ -609,7 +620,7 @@
       <span>원목 검<small>무기 · 4성 · 한손검</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-silverdawn" aria-pressed="false">
-      <img src="../../site/assets/genshin/weapons/15517.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/genshin/weapons/15517.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/15e52a940b5631d7bcf7.webp">
       <span>은빛 백야<small>무기 · 5성 · 활 · 아나스타샤 전용</small><small class="owner-tag" hidden>전용</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="weapon-thewidsith" aria-pressed="false">
@@ -933,7 +944,7 @@
       <span>창백의 화염<small>성유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-15049" aria-pressed="false">
-      <img src="../../site/assets/genshin/artifacts/15049-flower.png" width="44" height="44" alt="" loading="lazy">
+      <img src="../../site/assets/genshin/artifacts/15049-flower.png" width="44" height="44" alt="" loading="lazy" srcset="../../site/previews/b34a969f63b4589cb61d.webp">
       <span>창세의 유물<small>성유물</small></span>
     </button></li>
     <li><button type="button" data-equipment-item="set-15002" aria-pressed="false">
@@ -975,7 +986,10 @@
       </section>
       <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
         <div class="equipment-results-header">
-          <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          <div class="equipment-current">
+            <img data-equipment-portrait alt="" width="44" height="44" hidden>
+            <h2 id="equipment-results-title" tabindex="-1" data-equipment-results-title>추천 캐릭터</h2>
+          </div>
           <button type="button" data-equipment-return hidden>선택한 장비로 돌아가기</button>
         </div>
         <p role="status" data-equipment-result-count>장비를 선택해 주세요.</p>
