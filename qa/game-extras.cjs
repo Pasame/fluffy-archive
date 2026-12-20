@@ -20,10 +20,13 @@ async function checkFit(page) {
 async function checkDraws(page, base, tap) {
   await page.goto(new URL('index.html', base).href);
   await page.locator('header a[href="tools/index.html"]').first().click();
+  // Before the deferred game picker initializes, the no-JS version shows all six panels.
+  await page.locator('[data-tool-browser][data-ready]').waitFor();
   const shared = page.locator('[data-directory-tool="gacha"]:visible');
   assert.equal(await shared.count(), 1);
   assert.match(await shared.getAttribute('href'), /^\.\.\/tools\/gacha\/index\.html\?game=[a-z]+$/);
   await shared.click();
+  await page.locator('[data-draw-game][aria-pressed="true"]').waitFor();
   const form = page.locator('[data-draw-planner]');
   const tab = game => page.locator('[data-draw-game="' + game + '"]');
   const input = name => form.locator('[name="' + name + '"]');

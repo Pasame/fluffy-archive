@@ -164,6 +164,12 @@ async function visitStats({ page, visit, activate }) {
   const open = page.locator('.stat-compare:visible summary').first();
   const controls = page.locator('.stat-actions:visible').first();
   const save = controls.getByText('저장', { exact: true });
+  async function saveCurrent() {
+    await activate(save);
+    // A calculated difference is visible even before the save tap takes effect.
+    await page.locator('.stat-compare:visible .stat-save-status').first().filter({ hasText: '이 기기에 저장됨' }).waitFor();
+    assert.ok(await save.isDisabled(), page.url());
+  }
   const input = page.locator('.stat-personal input:visible').first();
   const output = page.locator('.stat-personal output:visible').first();
   const entry = 'guides/hsr-pearl/index.html?build=eagle-rotation#targets';
@@ -179,8 +185,7 @@ async function visitStats({ page, visit, activate }) {
   await input.fill('-');
   assert.ok(await save.isDisabled());
   await input.fill('155');
-  await activate(save);
-  assert.ok(await save.isDisabled());
+  await saveCurrent();
   assert.equal(await output.innerText(), '7 낮음');
   await checkFit(page);
   for (const [url, value, expected] of [
@@ -193,14 +198,14 @@ async function visitStats({ page, visit, activate }) {
     await activate(open);
     assert.equal(await input.inputValue(), '');
     await input.fill(value);
-    await activate(save);
+    await saveCurrent();
     assert.equal(await output.innerText(), expected);
     await checkFit(page);
     if (url.includes('/zzz/')) {
       await activate(controls.getByText('종결', { exact: true }));
       assert.equal(await input.inputValue(), '');
       await input.fill('2900');
-      await activate(save);
+      await saveCurrent();
       await activate(page.locator('[data-profile-stat-option=burn]:visible').first());
       await activate(open);
       assert.equal(await input.inputValue(), '');

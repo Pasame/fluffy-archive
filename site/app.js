@@ -714,9 +714,10 @@
         toggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-label', title + ' 필터 ' + (open ? '접기' : '펼치기'));
         row.classList.toggle('show-options', open);
+        // The overflow button changes both the available width and the chip widths.
+        measure();
         if (open) row.scrollLeft = 0;
         else revealFilter(row, row.querySelector('[aria-pressed=true]'));
-        measure();
       }
       expand(history.state?.catalogFilters?.[key] === true);
       toggle.addEventListener('click', () => {
