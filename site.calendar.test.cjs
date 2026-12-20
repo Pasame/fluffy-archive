@@ -524,6 +524,18 @@ try {
   assert.equal(typeof closeCallback, 'function', 'moving away into empty space closes normal hover');
   closeCallback();
   assert.equal(tooltip.hidden, true);
+
+  documentStub.events.pointerdown({ target: trigger, pointerType: 'touch' });
+  rowEvents.focusin({ target: trigger, sourceCapabilities: { firesTouchEvents: true } });
+  assert.equal(tooltip.hidden, true, '터치 도중 초점만으로 팝업이 터치 대상을 덮지 않는다');
+  rowEvents.click({ target: trigger, detail: 1 });
+  assert.equal(tooltip.hidden, false);
+  documentStub.events.keydown({ key: 'Escape' });
+  rowEvents.pointerover(point(neighbor, 710, 380, tooltip));
+  assert.equal(tooltip.hidden, true, '터치로 연 상세를 닫으면 아래쪽 일정이 저절로 열리지 않는다');
+  documentStub.events.pointermove({ ...point(neighbor, 720, 383), type: 'pointermove' });
+  assert.equal(neighbor.getAttribute('aria-expanded'), 'true', '마우스를 움직이면 다시 상세를 열 수 있다');
+  documentStub.events.keydown({ key: 'Escape' });
 } finally {
   globalThis.setTimeout = oldTimeout;
   globalThis.clearTimeout = oldClear;

@@ -793,6 +793,8 @@
     // pointer never moved. Do not reopen either popup after an Escape press.
     function stillUnderPopup(event) {
       if (!dismissedAt) return false;
+      // After a tap, the browser can synthesize a hover at a different position.
+      if (dismissedAt.touch && event.type !== 'pointermove') return true;
       if (Math.abs(event.clientX-dismissedAt.x)<1 && Math.abs(event.clientY-dismissedAt.y)<1) return true;
       dismissedAt = null;
       return false;
@@ -924,6 +926,8 @@
       if (trigger && trigger === activeTrigger && !trigger.contains(event.relatedTarget)) travelTo(event, tooltip);
     });
     rows.addEventListener('focusin', event => {
+      // Opening on touch focus can cover the tap target before its click arrives.
+      if (event.sourceCapabilities?.firesTouchEvents) return;
       const trigger = event.target.closest('[data-calendar-event]');
       if (trigger && (!sticky || trigger !== activeTrigger)) {
         if (trigger.matches?.(':focus-visible')) revealFocused(trigger);
@@ -955,6 +959,7 @@
       if (!tooltip.contains(event.relatedTarget)) hideDetails();
     });
     root.document?.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') lastPointer = { touch: true };
       if (activeTrigger && !activeTrigger.contains(event.target) && !tooltip.contains(event.target)) hideDetails();
       if (!axis.contains(event.target)) dismissWeeks();
     });
