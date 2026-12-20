@@ -1543,6 +1543,7 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
 .calendar-bar-meta .calendar-rewards {
   flex: 1 1 0; container: calendar-prizes / inline-size; flex-wrap: nowrap; overflow: hidden;
 }
+.calendar-bar-meta .calendar-reward:first-child { flex-shrink: 0; max-width: 100%; }
 .calendar-bar-meta .calendar-reward > span { display: flex; gap: 4px; min-width: 0; }
 .calendar-reward-name { overflow: hidden; text-overflow: ellipsis; }
 .calendar-reward b { white-space: nowrap; font-weight: 650; }
@@ -1554,12 +1555,16 @@ main:has(.upgrade-switch input:not(:checked)) :is(.rank-before, .operation-befor
   .calendar-reward ~ *, .calendar-reward-extra { display: none; }
   .calendar-reward[data-more]::after { content: attr(data-more); margin-left: 4px; }
 }
-@container calendar-prizes (max-width: 10rem) {
+@container calendar-prizes (max-width: 14rem) {
   .calendar-reward:has(img) .calendar-reward-name { display: none; }
   .calendar-reward[data-qualified]::after { display: none; }
 }
-@container calendar-prizes (max-width: 8rem) {
+@container calendar-prizes (max-width: 10.5rem) {
   .calendar-reward[data-more]::after { display: none; }
+  .calendar-reward, .calendar-bar-meta .calendar-reward > span { gap: 2px; font-size: .8125rem; }
+  .calendar-reward img { width: 18px; height: 18px; }
+}
+@container calendar-prizes (max-width: 8rem) {
   .calendar-reward[data-qualified], .calendar-reward:has(.calendar-reward-unknown) { display: none; }
 }
 @container calendar-prizes (max-width: 5.5rem) {

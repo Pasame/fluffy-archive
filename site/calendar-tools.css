@@ -84,6 +84,10 @@
 .calendar-bar-cutoff { display: none; color: var(--muted); font-size: .875rem; white-space: normal; }
 /* Reserve room for both dates and a reward even at the last day of the chart. */
 .game-calendar { --calendar-label-tail: 16rem; }
+@container calendar-label (max-width: 20rem) {
+  .calendar-bar-meta { gap: 4px; }
+  .calendar-bar-cutoff { font-size: .8125rem; }
+}
 @container calendar-label (max-width: 18rem) {
   .calendar-bar-period { display: none; }
   .calendar-bar-cutoff { display: block; flex-shrink: 0; max-width: 100%; }
@@ -120,6 +124,7 @@
   width: calc(var(--chart-view) - var(--calendar-gutter) * 2 - var(--room));
 }
 @media (max-width: 380px) {
+  .calendar-scroll[data-mode=list] .calendar-row { padding-inline: 7px; }
   .calendar-scroll[data-pan] .calendar-dday { display: none; }
 }
 .calendar-nav button:disabled { opacity: .5; cursor: default; }
