@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const { DAY, WEEK, TYPES, TYPE_PRIORITY, stamp, kstDate, shortDate, windowFor, matchesFilters, visible,
+  const { DAY, WEEK, TYPES, stamp, kstDate, shortDate, windowFor, matchesFilters, visible,
     needsReview, deadlineTime, linkedEvent, compareRows, dateText, endText, redemptionText, watchTimes } =
     typeof module === 'object' && module.exports ? require('./calendar-window.js') : root.ArchiveCalendarWindow;
   const DEFAULT_TYPES = new Set(['gacha', 'event', 'broadcast', 'update']);
@@ -204,142 +204,6 @@
     if (event.endUnknown) return dateText(event.start) + ' → ' + endText(event);
     const start = stamp(event.start);
     return (start >= window.today ? shortDate(start) + ' → ' : '') + endText(event);
-  }
-
-  function endAction(event) {
-    if (event.type === 'update') return { kind: null, label: '버전 종료' };
-    if (event.type === 'claim') return { kind: 'claim', label: '보상 수령 마감' };
-    return { kind: 'participate', label: '참여 마감' };
-  }
-
-  function deadlinesWithin72h(events, now, games, types) {
-    const deadlines = [];
-    function add(event, kind, value, label, display) {
-      const time = stamp(value);
-      if (time > now && time <= now + 3 * DAY) deadlines.push({ event, kind, time, label, display });
-    }
-    for (const event of events) {
-      if (event.cancelled || !matchesFilters(event, games, types)) continue;
-      // A server clock with no published UTC offset is a day marker, not a KST alarm.
-      if (event.end && !event.instant && !event.endUnknown && !event.endPrecision && !event.endEstimated) {
-        const { kind, label } = endAction(event);
-        add(event, kind, event.end, label, endText(event));
-      }
-      if (event.purchaseEnd && !event.cancelledParts?.includes('purchaseEnd')) {
-        add(event, null, event.purchaseEnd, '구매 마감', dateText(event.purchaseEnd, true));
-      }
-      if (event.webPurchaseEnd && !event.cancelledParts?.includes('webPurchaseEnd')) {
-        add(event, null, event.webPurchaseEnd, '웹 구매 마감', dateText(event.webPurchaseEnd, true));
-      }
-      if (event.redemptionEnd && !event.cancelledParts?.includes('redemptionEnd')) {
-        add(event, 'claim', event.redemptionEnd, '코드 입력·보상 수령 마감', redemptionText(event.redemptionEnd));
-      }
-    }
-    return deadlines.sort((a, b) => a.time - b.time || TYPE_PRIORITY[a.event.type] - TYPE_PRIORITY[b.event.type] ||
-      a.display.localeCompare(b.display) || a.event.game.localeCompare(b.event.game) ||
-      (a.event.version || '').localeCompare(b.event.version || '') || a.label.localeCompare(b.label) ||
-      stamp(a.event.start) - stamp(b.event.start) || a.event.id.localeCompare(b.event.id));
-  }
-
-  function tomorrowChanges(events, now, games, types) {
-    const tomorrow = windowFor(now).today + DAY;
-    const rows = new Map();
-    const seen = new Set();
-    for (const event of events) {
-      if (event.cancelled || !matchesFilters(event, games, types)) continue;
-      function add(value, action, estimate, exclusive = false) {
-        if (!value) return;
-        const at = stamp(value) - Number(exclusive);
-        if (at < tomorrow || at >= tomorrow + DAY || !Number.isFinite(at)) return;
-        const key = [event.game, event.id, action].join('/');
-        if (seen.has(key)) return;
-        seen.add(key);
-        if (!rows.has(event.game)) rows.set(event.game, { confirmed: {}, estimated: {} });
-        const counts = rows.get(event.game)[estimate ? 'estimated' : 'confirmed'];
-        counts[action] = (counts[action] || 0) + 1;
-      }
-      if (event.type === 'gacha') add(event.start, '새 픽업', event.startEstimated);
-      if (event.type === 'endgame' || event.type === 'update') add(event.start, '교체', event.startEstimated);
-      if (event.endPrecision === 'rotation') add(event.end, '교체', event.endEstimated);
-      else if (!event.instant && !event.endPrecision && !event.endUnknown) add(event.end, '마감', event.endEstimated, true);
-      for (const field of ['redemptionEnd','purchaseEnd','webPurchaseEnd']) {
-        if (!event.cancelledParts?.includes(field)) add(event[field], '마감', false, true);
-      }
-    }
-    return rows;
-  }
-
-  function renderTomorrow(changes, games) {
-    if (!changes?.size) return '';
-    const label = counts => Object.entries(counts).map(([key, count]) => key + ' ' + count).join(' · ');
-    return '<div class="calendar-tomorrow"><strong>내일 바뀌는 일정</strong>' +
-      games.filter(game => changes.has(game.id)).map(game => {
-        const { confirmed, estimated } = changes.get(game.id);
-        const forecast = label(estimated);
-        return '<div>' + image(game.image, 22) + '<b>' + esc(game.compact || game.name) + '</b><span>' +
-          [label(confirmed), forecast && '(예상) ' + forecast].filter(Boolean).join(' · ') + '</span></div>';
-      }).join('') + '</div>';
-  }
-
-  function deadlineBundles(entries, today) {
-    const byAction = new Map();
-    for (const entry of entries) {
-      // A purchase or redemption cutoff must not inherit a different play period.
-      if (!entry.event.end || entry.time !== stamp(entry.event.end) || entry.kind !== endAction(entry.event).kind) continue;
-      const key = JSON.stringify([entry.label, entry.kind]);
-      if (!byAction.has(key)) byAction.set(key, []);
-      byAction.get(key).push(entry);
-    }
-    const byEntry = new Map();
-    for (const set of byAction.values()) {
-      const source = new Map(set.map(entry => [entry.event, entry]));
-      for (const item of groupEvents([...source.keys()], today)) {
-        if (!item.members) continue;
-        const group = item.members.map(event => source.get(event));
-        group.forEach((entry, i) => byEntry.set(entry, i ? null : group));
-      }
-    }
-    return entries.map(entry => byEntry.has(entry) ? byEntry.get(entry) : [entry]).filter(Boolean);
-  }
-
-  function renderDeadlines(entries, games, today = windowFor().today, changes) {
-    const tomorrow = renderTomorrow(changes, games);
-    if (!entries.length) return tomorrow + '<p>72시간 내 마감 일정이 없습니다.</p>';
-    const days = ['오늘','내일','이후'].map(name => ({ name, count: 0, groups: [] }));
-    for (const entry of entries) {
-      const day = days[Math.min(2, Math.max(0, Math.floor((entry.time - 1 - today) / DAY)))];
-      day.count++;
-      let group = day.groups.find(group => group.time === entry.time && group.display === entry.display);
-      if (!group) day.groups.push(group = { time:entry.time, display:entry.display, entries:[] });
-      group.entries.push(entry);
-    }
-    function single({ event, kind, label }) {
-      const game = games.find(game => game.id === event.game);
-      let type = label;
-      if (kind === 'claim') type = label.replace(/ 마감$/, '');
-      if (kind === 'participate') type = event.type === 'pass' ? '패스 참여 마감' :
-        event.redemptionEnd ? '참여 마감' : TYPES[event.type];
-      return '<li class="calendar-deadline-item">' + image(game.image, 26) + '<div>' +
-        '<button type="button" data-calendar-jump="' + esc(event.id) + '"><strong>' + esc(event.title) +
-        '</strong><small>' + esc(game.name) + ' · ' + esc(type) + '</small></button></div></li>';
-    }
-    function heading({ display, entries }) {
-      return '<section class="calendar-deadline-group"><h3>' + esc(display) + '</h3><ul role="list">' +
-        deadlineBundles(entries, today).map(bundle => {
-          if (bundle.length === 1) return single(bundle[0]);
-          const { event } = bundle[0];
-          const game = games.find(game => game.id === event.game);
-          const name = event.type === 'gacha' ? '픽업' : TYPES[event.type];
-          const id = JSON.stringify([event.game,event.version,event.type,stamp(event.start) < today ? 'ongoing' : event.start,bundle[0].kind,bundle[0].time]);
-          return '<li><details data-deadline-bundle="' + esc(id) + '"><summary>' + image(game.image, 26) +
-            '<span>' + esc(game.compact || game.name) + ' · ' + esc(name) + ' ' + bundle.length + '건</span></summary><ul role="list">' +
-            bundle.map(single).join('') + '</ul></details></li>';
-        }).join('') + '</ul></section>';
-    }
-    return days.filter(day => day.count).map(day =>
-      '<details class="calendar-deadline-day" data-deadline-day="' + day.name + '"><summary>' + day.name +
-      ' · ' + day.count + '건 <small>' + esc(day.groups[0].display) + '부터</small></summary>' +
-      day.groups.map(heading).join('') + '</details>').join('') + tomorrow;
   }
 
   function todayLine(header = false) {
@@ -617,16 +481,9 @@
     const scroll = section.querySelector('.calendar-scroll');
     const tooltip = section.querySelector('[data-calendar-tooltip]');
     const storage = 'storage' in options ? options.storage : (() => { try { return root.localStorage; } catch { return null; } })();
-    const deadlinePanel = section.querySelector('[data-calendar-deadlines]');
-    const deadlineList = section.querySelector('[data-calendar-deadline-list]');
-    const deadlineCount = section.querySelector('[data-calendar-deadline-count]');
     const notice = section.querySelector('[data-calendar-notice]');
     const visibleModes = ['list', 'chart'].map(mode => section.querySelector('[data-calendar-view="' + mode + '"]'));
     const compact = root.matchMedia?.('(max-width: 680px)');
-    let deadlineMarkup;
-    deadlinePanel?.addEventListener('toggle', () => {
-      if (deadlinePanel.open) render();
-    });
     const validGames = new Set(games.map(button => button.dataset.calendarGame));
     const validTypes = new Set(types.map(button => button.dataset.calendarType));
     const selected = (buttons, key) => new Set(buttons.filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.dataset[key]));
@@ -668,7 +525,7 @@
       applyFilterState(validGames.has(linkedGame) ? new Set([linkedGame]) : validGames,
         validTypes.has(linkedType) ? new Set([linkedType]) : restored?.types || DEFAULT_TYPES);
     }
-    let chosenMode, returnTarget, lastViewed, chartLeft = 0;
+    let chosenMode, lastViewed, chartLeft = 0;
     const tools = root.ArchiveCalendarTools?.mount(section, data, {
       stamp, period, types: TYPES, matchesFilters, rewardSummary, weekEnd, compareRows,
     });
@@ -692,16 +549,13 @@
     });
     updateView(compact?.matches ? 'list' : 'chart');
 
-    function clearLinkedGame(keepFilters = false) {
+    function clearLinkedGame() {
       linkedId = null;
-      returnTarget = undefined;
-      if (!query('calendarEvent') && (keepFilters || (!query('schedule') && !query('category')))) return;
+      if (!query('calendarEvent') && !query('schedule') && !query('category')) return;
       try {
         const url = new URL(root.location.href);
-        if (!keepFilters) {
-          url.searchParams.delete('schedule');
-          if (validTypes.has(linkedType)) url.searchParams.delete('category');
-        }
+        url.searchParams.delete('schedule');
+        if (validTypes.has(linkedType)) url.searchParams.delete('category');
         url.searchParams.delete('calendarEvent');
         root.history.replaceState(root.history.state, '', url);
       } catch { /* file: */ }
@@ -767,28 +621,19 @@
       }
     }
     function returnFromLink(focus = true) {
-      const source = returnTarget;
       const anchor = activeTrigger;
       const id = linkedId;
       hideDetails();
       if (id) {
-        clearLinkedGame(Boolean(source));
+        clearLinkedGame();
         render();
       }
       if (!focus) return;
-      const target = source?.isConnected ? source : anchor?.isConnected ? anchor : scroll;
+      const target = anchor?.isConnected ? anchor : scroll;
       dismissedTrigger = target;
       target.focus?.({preventScroll:true});
       target.scrollIntoView?.({block:'nearest', inline:'nearest', behavior:'instant'});
     }
-    deadlineList?.addEventListener('click', event => {
-      const button = event.target.closest('[data-calendar-jump]');
-      if (!button) return;
-      returnTarget = button;
-      linkedId = button.dataset.calendarJump;
-      render();
-      openLinked();
-    });
     notice?.addEventListener('click', event => {
       if (event.target.closest('[data-calendar-return]')) returnFromLink();
     });
@@ -968,26 +813,6 @@
       currentWindow = window;
       const gameFilter = selected(games, 'calendarGame');
       const typeFilter = selected(types, 'calendarType');
-      const entries = deadlinePanel ? deadlinesWithin72h(data.events, window.now, gameFilter, typeFilter) : [];
-      if (deadlineCount) {
-        const count = entries.length + '건' + (entries.length ? ' · ' + entries[0].display + '부터' : '');
-        if (deadlineCount.textContent !== count) deadlineCount.textContent = count;
-      }
-      if (deadlinePanel?.open) {
-        const markup = renderDeadlines(entries, data.games, window.today, tomorrowChanges(data.events, window.now, gameFilter, typeFilter));
-        if (markup !== deadlineMarkup) {
-          const focused = root.document.activeElement;
-          const keys = node => node.dataset.deadlineDay || node.dataset.deadlineBundle;
-          const opened = new Set([...deadlineList.querySelectorAll('details[open]')].map(keys));
-          deadlineList.innerHTML = markup;
-          for (const el of deadlineList.querySelectorAll('details')) el.open = opened.has(keys(el));
-          if (focused?.dataset.calendarJump && !focused.isConnected) {
-            const replacement = [...deadlineList.querySelectorAll('[data-calendar-jump]')].find(el => el.dataset.calendarJump === focused.dataset.calendarJump);
-            (replacement || deadlinePanel.querySelector('summary')).focus({preventScroll:true});
-          }
-          deadlineMarkup = markup;
-        }
-      }
       if (resetButton) resetButton.hidden = isDefaultFilters(gameFilter, typeFilter);
       const events = data.events.filter(event => visible(event, window, gameFilter, typeFilter));
       tools?.update(events, gameFilter, window, typeFilter);
@@ -1179,13 +1004,12 @@
         } catch { /* file: */ }
       } else if (linkedId && !activeTrigger) openLinked();
     });
-    if (deadlinePanel) watchTimes(data.events, render, { deadlines:true });
-    else render();
+    watchTimes(data.events, render);
     return { render };
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, rewardSummary, weekEnd, attendanceDeadline, tomorrowChanges, needsReview, stamp, windowFor, visible, linkedEvent, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount };
+    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, rewardSummary, weekEnd, attendanceDeadline, needsReview, stamp, windowFor, visible, linkedEvent, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount };
   } else {
     root.ArchiveCalendar = { rewardSummary, weekEnd, stamp };
     const section = document.querySelector('[data-game-calendar]');

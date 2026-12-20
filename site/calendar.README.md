@@ -2,7 +2,7 @@
 
 좁은 일정 행은 날짜를 먼저 확보하고 남는 폭에 맞춰 보상을 표시합니다. `× 300`은 수량, `+7종`은 접힌 보상 종류 수입니다. 합계의 `확인분`·`상시` 및 추첨 조건은 수량과 함께 읽혀야 합니다. 특전이 있는 픽업은 작은 화면에서 특전 종류 수와 초상을 보여 주고 상세에서 획득 조건을 확인합니다.
 
-[공통 시간 판정](calendar-window.js)을 홈, 검색, 캐릭터 상세에 함께 적용합니다. 일정표는 한국 시간 자정, 시작·종료, 구매·웹 구매·수령 마감과 각 마감 72시간 전에 갱신합니다. 창을 숨기면 갱신을 멈추고 다시 보일 때 지난 시각을 확인합니다. `cancelledParts`로 취소한 개별 기한은 내일 변경, 72시간 목록, 상세, 달력 내보내기에서 제외합니다. 출처가 없는 후속 회차는 추가하지 않습니다.
+[공통 시간 판정](calendar-window.js)을 홈, 검색, 캐릭터 상세에 함께 적용합니다. 일정표는 한국 시간 자정, 시작·종료, 구매·웹 구매·수령 마감에 갱신합니다. 창을 숨기면 갱신을 멈추고 다시 보일 때 지난 시각을 확인합니다. `cancelledParts`로 취소한 개별 기한은 일정 상세와 달력 내보내기에서 제외합니다. 출처가 없는 후속 회차는 추가하지 않습니다.
 
 [달력 도구](calendar-tools.js)는 한 화면에서 마감 목록과 6주 막대를 전환합니다. 첫 화면은 680px 이하에서 목록, 넓은 화면에서 막대입니다. `?calendarEvent=<id>#calendar-title`은 지정한 한 건만 임시로 추가하거나 묶음 안의 해당 행으로 이동합니다. 기존 게임·분류 선택과 이전 완료 기록은 그대로 둡니다.
 
@@ -22,7 +22,7 @@ Run `node qa/time-boundaries.cjs` for six weeks of version, redeem and endgame b
 
 - `checkedAt`: the actual verification date, not the build date. Dates do not refresh automatically.
 - `start` / `end`: Korean dates (`YYYY-MM-DD`) or offset timestamps. End is exclusive. An announcement ending at 15:59 has an end of 16:00. Use `endDisplay` when the original deadline has special wording.
-- For a server-clock deadline with no published UTC offset, set `endPrecision` to `server` and add `endDisplay` with the source clock. For a date-only rotation, use `rotation` with its display text. Use the exclusive day boundary for chart layout. Both markers suppress D-day and 72-hour alarms. Use `purchaseDisplay` when no verified purchase timestamp exists.
+- For a server-clock deadline with no published UTC offset, set `endPrecision` to `server` and add `endDisplay` with the source clock. For a date-only rotation, use `rotation` with its display text. Use the exclusive day boundary for chart layout. Both markers suppress D-day. Use `purchaseDisplay` when no verified purchase timestamp exists.
 - `instant`: a confirmed broadcast/update start without an invented duration. Date-only starts stay on their calendar day; timed starts disappear after their time.
 - `endVersion`은 종료 기준이 버전 점검으로만 공지된 엔드 콘텐츠에 사용합니다. `endUnknown: true`, `endDisplay`와 함께 지정하고 `end`는 비워 둡니다. 4.1 점검 전처럼 버전만 보일 때는 시작 시각 하나만 내보냅니다. 점검 시각이 공지되면 세 필드를 제거하고 확정 `end`와 `drawPreview` 적용 여부를 검토하세요. `endgame.json`의 `breaks`는 이전 회차 종료와 다음 회차 개방의 근거가 모두 있을 때만 작성합니다. 해당 구간은 회차 누락 집계에서 제외합니다.
 - `endUnknown`: show a start marker for confirmed starts. Keep past pickups in a distinct recheck section with their last verified date. Do not fabricate an ongoing duration or a deadline.
@@ -31,7 +31,7 @@ Run `node qa/time-boundaries.cjs` for six weeks of version, redeem and endgame b
 - Saved filters record whether all games were selected. A new game joins that selection. Legacy selections of the five original games migrate as all games. Preserve custom subsets and empty selections.
 - Window: today in Korea plus 41 following days, with yesterday at the left edge for context. The vertical line marks today. Each week runs Sunday through Saturday. Rows sort by exclusive end, category priority and original start. Instant notices sort by their start. Unconfirmed endpoints have no deadline. The details show the original dates of clipped intervals.
 - Hover, focus or tap a week to see its dates and the versions of the selected games. A version change within a week displays both versions. After the transition week, only an estimated start carries an `예상` label. An estimated end is labeled at the end boundary.
-- Group 72-hour deadlines by KST display day (today, tomorrow, later). Distinct purchase, web purchase and redemption cutoffs can outlive the main event. Keep individual IDs for links. Exclude uncertain server or rotation markers from automatic alarms. The tomorrow summary separates estimates and uses the same selected games and types.
+- Keep purchase, web purchase and redemption cutoffs separate in the details and calendar export. A shared link can still show a valid claim after participation closes. Keep individual IDs for links.
 - The public schedule never reads, overwrites or removes older completion keys. Game and type filters remain editable.
 - After filtering, entries share a bar when their game, known version, category and exclusive end time match and either both started before today in Korea or their start times match exactly. Compare timestamps before clipping to the chart. When starts differ, show the shared deadline on the bar and each original period in the details.
 - Keep official source URLs and research notes in the dataset so maintainers can verify dates and rewards. Put eligibility details needed to understand a listed reward in the reward's `note`.

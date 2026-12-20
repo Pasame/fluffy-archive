@@ -147,8 +147,7 @@ test('서버 시각·교체일만 알려진 일정은 임의의 한국 시각으
   const other = { ...event, id: 'next', endPrecision: 'rotation', endDisplay: '1/4 교체' };
   const confirmed = { ...event, id: 'kst', endPrecision: undefined, endDisplay: undefined };
   const events = [event, other, confirmed];
-  const alerts = calendar.deadlinesWithin72h(events, now, new Set(['silverpalace']), new Set(['gacha']));
-  assert.deepEqual(alerts.map(alert => alert.event.id), ['kst']);
+  assert.deepEqual(events.filter(e => calendar.dDay(e,calendar.windowFor(now))).map(e => e.id), ['kst']);
   assert.equal(calendar.groupEvents(events, calendar.windowFor(now).today).length, 3);
   assert.equal(calendar.groupEvents([event, { ...event, id: 'motive' }], calendar.windowFor(now).today).length, 1);
   assert.match(calendar.period(event), /1\/4 11:59 \(서버 시간\)$/);

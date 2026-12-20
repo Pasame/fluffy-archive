@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mergeDrawRecord } = require('./site/limited-draws.js');
-const { groupEvents, renderDeadlines, stamp } = require('./site/calendar.js');
+const { groupEvents, renderDetails, stamp } = require('./site/calendar.js');
 const calendar = require('./site/calendar.json');
 
 test('두 탭에서 각각 바꾼 재화·티켓과 다른 목표를 모두 보존한다', () => {
@@ -57,17 +57,16 @@ test('묶음은 개별 본문을 보존하고 전체 공지의 한정·상시 �
   assert.equal(calendar.events.find(e => e.id === 'hsr-47-fluffy-kitchen').rewards.find(r => r.name === '성옥').permanent, 200);
 });
 
-test('같은 마감이어도 유형·미래 시작·마감 동작이 다르면 분리하고 각 일정으로 이동한다', () => {
+test('같은 마감이어도 유형·미래 시작이 다르면 분리하고 개별 공유를 유지한다', () => {
   const now = stamp('2026-12-14');
-  const row = (id, start, type = 'gacha') => ({ event: { game:'zzz', id, type, title:id, version:'3.4', start, end:'2026-12-16' },
-    kind:'participate', time:stamp('2026-12-16'), display:'12/15', label:'참여 마감' });
+  const row = (id, start, type = 'gacha') => ({ game:'zzz', id, type, title:id, version:'3.4', start, end:'2026-12-16' });
   const entries = [row('a','2026-12-01'),row('b','2026-12-02'),row('c','2026-12-15'),row('d','2026-12-01','event')];
-  const out = renderDeadlines(entries,[{id:'zzz',name:'젠레스 존 제로'}],now);
-  assert.equal(out.match(/data-deadline-bundle=/g)?.length, 1);
-  assert.deepEqual([...out.matchAll(/data-calendar-jump="([^"]+)"/g)].map(m=>m[1]).sort(), ['a','b','c','d']);
+  const groups = groupEvents(entries, now);
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups[0].members.map(item => item.id), ['a','b']);
+  const out = groups.map(event => renderDetails(event,[{id:'zzz',name:'젠레스 존 제로'}])).join('');
+  assert.deepEqual([...out.matchAll(/data-calendar-share="([^"]+)"/g)].map(m=>m[1]).sort(), ['a','b','c','d']);
   assert.doesNotMatch(out,/data-check-event|type="checkbox"|참여 완료|수령 완료/);
-  assert.match(out, /픽업[^<]*2건/);
-  assert.doesNotMatch(renderDeadlines([entries[0],{...entries[1],kind:'claim'}],[{id:'zzz',name:'젠레스'}],now),/data-deadline-bundle/);
 });
 const fs = require('node:fs');
 const { lastSlot, matchTeams } = require('./site/party-collection.js');

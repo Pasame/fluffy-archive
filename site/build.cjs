@@ -646,7 +646,7 @@ ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldS
     canonicalPath: '',
     ogImage: 'site/raccoon.png',
     legacy: true,
-    pageStyles: ['calendar-deadlines.css', 'redeem-codes.css'],
+    pageStyles: ['redeem-codes.css'],
     body: `
       <section id="games" class="home-section home-game-links" aria-labelledby="library-title">
         <div class="library-head">

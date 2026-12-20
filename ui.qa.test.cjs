@@ -30,22 +30,13 @@ async function qaContext(browser, options) {
 
 async function verifyCalendarHover(page, home) {
   await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+09:00'));
-  await page.goto(home);
-  const deadlines = page.locator('[data-calendar-deadlines]');
-  const summary = deadlines.locator(':scope > summary');
-  await summary.click();
-  const jump = deadlines.locator('[data-calendar-jump="nte-15-elyms"]');
-  const tomorrow = deadlines.locator('[data-deadline-day="내일"]');
-  await tomorrow.locator(':scope > summary').press('Enter');
-  const sharedCutoff = tomorrow.locator('.calendar-deadline-group').filter({has: page.locator('[data-calendar-jump="nte-15-elyms"]')});
-  assert.match(await sharedCutoff.locator('h3').innerText(), /12\/2 06:59/);
-  assert.equal(await sharedCutoff.locator('button[data-calendar-jump^="nte-"]').count(), 4);
-  const group = sharedCutoff.locator('[data-deadline-bundle]').filter({has: page.locator('[data-calendar-jump="nte-15-elyms"]')});
-  assert.match(await group.locator('summary').innerText(), /이환 · 픽업 4건/);
-  assert.equal(await jump.isVisible(),false);
-  await group.locator('summary').press('Enter');
-  assert.equal(await group.locator('input').count(),0);
-  await jump.press('Enter');
+  const shared = new URL(home);
+  shared.searchParams.set('calendarEvent','nte-15-elyms');
+  shared.hash = 'calendar-title';
+  await page.goto(shared.href);
+  assert.equal(await page.locator('[data-calendar-deadlines], .calendar-overview').count(),0);
+  const row = page.locator('[data-calendar-row][data-game="nte"] [data-calendar-event]').filter({hasText:'엘림'}).first();
+  assert.match(await row.getAttribute('aria-label'), /12\/2 06:59.*D-1/);
   const highlighted = page.locator('[data-calendar-member="nte-15-elyms"][data-highlighted]');
   await highlighted.waitFor();
   assert.ok(await highlighted.evaluate(el=>el===document.activeElement));
@@ -59,10 +50,8 @@ async function verifyCalendarHover(page, home) {
   assert.equal(copied.hash,'#calendar-title');
   await page.evaluate(()=>{ delete navigator.clipboard; delete window.copiedSchedule; });
   await page.keyboard.press('Escape');
-  assert.ok(await jump.evaluate(el=>el===document.activeElement));
-  await summary.click();
-
-  const row = page.locator('[data-calendar-row][data-game="nte"] [data-calendar-event]').filter({hasText: '엘림'}).first();
+  assert.ok(await row.evaluate(el=>el===document.activeElement));
+  assert.ok(!new URL(page.url()).searchParams.has('calendarEvent'));
   await page.mouse.move(1, 1);
   await row.evaluate(el => {
     el.scrollIntoView({block: 'center', inline: 'start', behavior: 'instant'});
@@ -91,9 +80,7 @@ async function verifyCalendarHover(page, home) {
   assert.ok(await details.isVisible());
   await page.keyboard.press('Escape');
   await details.waitFor({state: 'hidden'});
-  await summary.click();
-  assert.ok(await jump.isVisible());
-  await summary.click();
+  assert.ok(await page.locator('.home-codes > summary').isVisible());
 }
 
 async function verifyDraftRecovery(page, peer) {
@@ -430,33 +417,30 @@ async function verifyDecemberCalendar(page, home) {
   assert.match(await login.locator('.calendar-attendance').innerText(),/7일 출석 · 첫 로그인 1\/6 04:59까지/);
   await page.keyboard.press('Escape');
 
-  const deadlines = page.locator('[data-calendar-deadlines]');
-  async function checkRows(time, title, expected) {
-    await visit(time);
-    await deadlines.locator(':scope > summary').press('Enter');
-    const list = deadlines.locator('[data-calendar-deadline-list]');
-    await list.locator('li, p').first().waitFor({state:'attached'});
-    const match = page.locator('[data-calendar-jump]').filter({has: page.getByText(title,{exact:true})});
-    const days = list.locator('[data-deadline-day]').filter({has:match});
-    for (const day of await days.all()) await day.locator(':scope > summary').press('Enter');
-    const rows = list.locator('[data-calendar-jump]').filter({has: page.getByText(title,{exact:true})});
-    assert.deepEqual((await rows.locator('small').allInnerTexts()).map(text => text.split(' · ').pop()), expected);
-    return rows;
+  // With no overview, the schedule must still update at an exact cutoff
+  // without reloading, switching filters or resetting the selected view.
+  await visit('2027-01-11T03:59:59');
+  const fundRow = page.locator('[data-calendar-row][data-game=zzz][data-kind=pass] button[data-calendar-event]')
+    .filter({hasText:'리두 펀드'});
+  assert.equal(await fundRow.count(),1);
+  assert.match(await fundRow.getAttribute('aria-label'),/1\/11 04:59.*D-Day/);
+  await fundRow.press('Enter');
+  assert.match(await tip.innerText(),/구매 마감 1\/11 03:59/);
+  await page.keyboard.press('Escape');
+  const view = page.locator('[data-calendar-view][aria-pressed=true]');
+  const mode = await view.getAttribute('data-calendar-view');
+  for (const [time, expected] of [['04:00:00',1],['05:00:00',0]]) {
+    await page.clock.setFixedTime(new Date('2027-01-11T' + time + '+09:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal(await fundRow.count(),expected,time);
+    assert.equal(await view.getAttribute('data-calendar-view'),mode);
   }
-  const fundTitle = '3.4 리두 펀드';
-  await checkRows('2027-01-08T03:59:59', fundTitle, []);
-  await checkRows('2027-01-08T04:00:00', fundTitle, ['구매 마감']);
-  await checkRows('2027-01-08T04:30:00', fundTitle, ['구매 마감']);
-  const both = await checkRows('2027-01-08T05:00:00', fundTitle, ['구매 마감','패스 참여 마감']);
-  assert.deepEqual(await both.evaluateAll(rows=>rows.map(row=>row.dataset.calendarJump)),[
-    'zzz-34-new-eridu-city-fund','zzz-34-new-eridu-city-fund']);
-  assert.equal(await deadlines.locator('input[type=checkbox]').count(),0);
-  await checkRows('2027-01-11T04:00:01', fundTitle, ['패스 참여 마감']);
-  await checkRows('2027-01-11T05:00:01', fundTitle, []);
-  const honor = '4.7 무명의 공훈';
-  await checkRows('2026-12-17T05:00:00', honor, ['웹 구매 마감']);
-  await checkRows('2026-12-18T05:00:00', honor, ['웹 구매 마감','구매 마감','패스 참여 마감']);
-  await checkRows('2026-12-20T05:00:01', honor, ['구매 마감','패스 참여 마감']);
+  await visit('2026-12-18T05:00:00');
+  const honor = page.locator('[data-calendar-row][data-game=hsr][data-kind=pass] button[data-calendar-event]').filter({hasText:'4.7 무명의 공훈'});
+  await honor.press('Enter');
+  assert.match(await tip.innerText(),/구매 마감 12\/21 03:59 · 웹 구매 12\/20 04:59/);
+  assert.equal(await tip.locator('input[type=checkbox]').count(),0);
+  await page.keyboard.press('Escape');
 }
 
 async function verifyArchiveTools(browser) {

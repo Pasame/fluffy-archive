@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const finderFor = require('./site/archive-finder.js');
 const calendar = require('./site/calendar-window.js');
-const { renderDetails, renderRow, deadlinesWithin72h, tomorrowChanges } = require('./site/calendar.js');
+const { renderDetails, renderRow } = require('./site/calendar.js');
 const { guideLinks, gearDictionary, searchEvents } = require('./site/search-directory.cjs');
 const { previewFor, withPreviews } = require('./site/preview-images.cjs');
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
@@ -161,7 +161,7 @@ test('작은 이미지가 원본과 같은 카드를 가리키며 하위·오프
   }
 });
 
-test('열어 둔 일정은 72시간 진입·구매 기한·자정에 갱신하고 숨겨진 탭에서는 대기한다', () => {
+test('열어 둔 일정은 구매 기한·자정에 갱신하고 숨겨진 탭에서는 대기한다', () => {
   let time = calendar.stamp('2026-12-19T12:00:00+09:00'), task;
   const calls = [], handlers = {};
   const listen = (key, fn) => { handlers[key] = fn; };
@@ -174,10 +174,10 @@ test('열어 둔 일정은 72시간 진입·구매 기한·자정에 갱신하�
   vm.runInNewContext(read('site/calendar-window.js'), env);
   const event = { start:'2026-12-01', end:'2026-12-22T12:01:00+09:00',
     webPurchaseEnd:'2026-12-19T12:02:00+09:00', purchaseEnd:'2026-12-19T12:03:00+09:00' };
-  env.window.ArchiveCalendarWindow.watchTimes([event], range => calls.push(range.now), { deadlines:true });
+  env.window.ArchiveCalendarWindow.watchTimes([event], range => calls.push(range.now));
   handlers.pageshow();
   assert.equal(calls.length, 1);
-  for (const value of ['2026-12-19T12:01:00+09:00', event.webPurchaseEnd, event.purchaseEnd, '2026-12-20']) {
+  for (const value of [event.webPurchaseEnd, event.purchaseEnd, '2026-12-20']) {
     time = task.at;
     assert.ok(time >= calendar.stamp(value) && time < calendar.stamp(value) + 100, value);
     task.fn();
@@ -197,12 +197,12 @@ test('취소된 구매·수령만 제외하고 참여 기간과 다른 마감은
     end:'2026-12-22T05:00:00+09:00', purchaseEnd:'2026-12-22T04:00:00+09:00',
     webPurchaseEnd:'2026-12-21T05:00:00+09:00', redemptionEnd:'2026-12-22T13:00:00+09:00',
     cancelledParts:['webPurchaseEnd','redemptionEnd'] };
-  const games = new Set(['hsr']), types = new Set(['pass']);
   const details = renderDetails(row, schedule.games, calendar.windowFor(now));
   assert.match(details, /구매 마감 12\/22 03:59/);
   assert.doesNotMatch(details, /웹 구매|수령 마감/);
-  assert.deepEqual(deadlinesWithin72h([row], now, games, types).map(item => item.time), [row.purchaseEnd,row.end].map(calendar.stamp));
-  assert.deepEqual(tomorrowChanges([row], now, games, types), tomorrowChanges([], now, games, types));
+  const { partsFor } = require('./site/calendar-tools.js');
+  assert.deepEqual(partsFor(row,now).map(p => p.id), ['start','end','purchaseEnd']);
+  assert.equal(calendar.linkedEvent(row,calendar.stamp(row.end)), row);
 });
 
 test('홈과 통합 검색은 동일한 회차와 시각을 사용하고 종료·취소·검증 대기 픽업은 추천하지 않는다', () => {

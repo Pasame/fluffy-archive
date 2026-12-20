@@ -59,22 +59,15 @@ async function checkDraw(p, go) {
 }
 
 async function checkSchedule(p, go) {
-  await go('index.html');
-  const panel = p.locator('[data-calendar-deadlines]');
-  await panel.locator('summary').first().click();
-  const tomorrow = panel.locator('[data-deadline-day="내일"]');
-  await tomorrow.locator('summary').first().click();
-  const bundle = tomorrow.locator('[data-deadline-bundle]').filter({hasText:'자백 픽업'}).first();
-  await bundle.locator('summary').click();
-  assert.equal(await bundle.locator('[data-calendar-jump]').count(),6);
-  assert.equal(await panel.locator('input').count(),0);
-  const jump = bundle.locator('[data-calendar-jump="genshin-72-p2-linnea"]');
-  await jump.press('Enter');
+  await go('index.html?calendarEvent=genshin-72-p2-linnea#calendar-title');
+  assert.equal(await p.locator('[data-calendar-deadlines]').count(),0);
+  const bundle = p.locator('[data-calendar-row][data-game=genshin][data-kind=gacha] button[data-calendar-event]').filter({hasText:'D-1'}).first();
   const tip = p.locator('[data-calendar-tooltip]');
   await tip.locator('[data-calendar-member="genshin-72-p2-linnea"][data-highlighted]').waitFor();
   assert.equal(await tip.locator('[data-calendar-share]').count(),6);
   await p.keyboard.press('Escape');
-  assert.ok(await jump.evaluate(button=>button === document.activeElement));
+  assert.ok(await bundle.evaluate(button=>button === document.activeElement));
+  assert.ok(!new URL(p.url()).searchParams.has('calendarEvent'));
   const row = p.locator('.calendar-bar').filter({hasText:'7.2 제2회 솜씨 시험'}).first();
   // On compact rows the reward text is in the popup, leaving the cutoff visible.
   assert.match(await row.textContent(),/원석 × 720/);

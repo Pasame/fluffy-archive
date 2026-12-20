@@ -112,7 +112,7 @@ test('회차가 끝나기 72시간 전과 교체 순간에 예정·휴식·공�
 });
 
 test('버전 점검 전 종료인 명조 제3주기는 휴식기와 구분하고 확정 시각만 내보낸다', () => {
-  const { windowFor, visible, period, rewardSummary, deadlinesWithin72h } = require('./site/calendar.js');
+  const { windowFor, visible, period, rewardSummary, dDay } = require('./site/calendar.js');
   const { partsFor } = require('./site/calendar-tools.js');
   const { audit } = require('./qa/time-boundaries.cjs');
   const { remaining } = require('./site/endgame.js');
@@ -137,7 +137,7 @@ test('버전 점검 전 종료인 명조 제3주기는 휴식기와 구분하고
       '버전 점검 시각 확정 시 회차 종료도 같은 시각으로 등록');
     assert.equal(period(event),'12/29 05:00 → 4.1 점검 전');
     assert.deepEqual(partsFor(event,pause).map(p=>[p.id,p.start]),[['start',start]]);
-    assert.deepEqual(deadlinesWithin72h([event],start,games,types),[]);
+    assert.equal(dDay(event, windowFor(start)), '');
     assert.deepEqual(rewardSummary([event],{now:start}),rewardSummary([],{now:start}));
     assert.equal(remaining(Infinity,start),'');
   }

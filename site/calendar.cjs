@@ -117,10 +117,7 @@ function calendarSection(data, games, escape, scriptVersion, recommendations, ca
     events,
   };
   return `<div data-game-calendar>
-    <div class="calendar-overview">
-      <details class="calendar-deadlines" data-calendar-deadlines><summary>72시간 내 마감 <span data-calendar-deadline-count></span></summary><div data-calendar-deadline-list role="region" aria-label="한국 시간 기준 마감 목록" tabindex="0"></div></details>
-      ${homeCodes}
-    </div>
+    ${homeCodes}
     <section class="home-section game-calendar" aria-labelledby="calendar-title">
     <div class="section-heading horizontal"><h2 id="calendar-title">지금부터 6주</h2><span class="calendar-range" data-calendar-range></span></div>
     <div class="calendar-controls"><div class="calendar-games" role="group" aria-label="게임 일정 표시">${games.map(game => `<button type="button" data-calendar-game="${game.id}" aria-pressed="true" aria-label="${escape(game.name)}"><img src="${escape(game.image)}" width="28" height="28" alt=""><span class="game-full">${escape(game.name)}</span>${game.compact ? `<span class="game-abbr" aria-hidden="true">${escape(game.compact)}</span>` : ''}</button>`).join('')}</div><button type="button" class="calendar-reset" data-calendar-reset hidden>기본 필터</button></div>

@@ -26,7 +26,10 @@ async function publicPages(page,width,height,theme) {
   await find('[data-calendar-game]').first().waitFor();
   await fit('메인');
   const summary = await page.evaluate(()=>{
-    const box=document.querySelector('.calendar-deadlines > summary');
+    const box=document.querySelector('.home-codes > summary');
+    const library=document.querySelector('#games').getBoundingClientRect();
+    const codes=box.parentElement.getBoundingClientRect();
+    const schedule=document.querySelector('.game-calendar').getBoundingClientRect();
     const labels=[...document.querySelectorAll('.game-grid a strong,.calendar-games button')].map(el=>{
       const text=document.createRange();
       const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
@@ -38,10 +41,12 @@ async function publicPages(page,width,height,theme) {
       }
       return {label:el.innerText,lines:lines.size};
     });
-    return {height:box.offsetHeight,labels};
+    return {height:box.offsetHeight,labels,
+      ordered:library.bottom<=codes.top && codes.bottom<=schedule.top,
+      fullWidth:Math.abs(codes.width-schedule.width)<2};
   });
-  assert.ok(summary.height<61,'마감 한 줄 '+JSON.stringify(summary));
   assert.ok(summary.labels.length===12 && summary.labels.every(l=>l.lines===1),'게임 약칭 '+JSON.stringify(summary.labels));
+  assert.ok(summary.ordered && summary.fullWidth && summary.height<61,'자료실 → 리딤 한 줄 → 일정 '+JSON.stringify(summary));
   const toolbar = await find('.calendar-toolbar > *').evaluateAll(items => items.map(item => {
     const rect = item.getBoundingClientRect();
     return { center: rect.top + rect.height / 2, left: rect.left, right: rect.right, height: rect.height };
@@ -54,14 +59,12 @@ async function publicPages(page,width,height,theme) {
   }
   assert.equal(await find('[data-calendar-view][aria-pressed=true]').getAttribute('data-calendar-view'),width<=390?'list':'chart');
   await shot('home');
-  await find('[data-calendar-deadlines] > summary').press('Enter');
-  await find('[data-deadline-day] > summary').first().press('Enter');
-  const nested=find('[data-deadline-bundle]:visible > summary').first();
-  if (await nested.isVisible()) await nested.press('Enter');
-  const jumps=find('[data-calendar-jump]:visible');
-  assert.ok(await jumps.count()>0);
-  await find('[data-calendar-deadlines] > summary').press('Enter');
+  assert.equal(await find('[data-calendar-deadlines],.calendar-overview').count(),0);
+  assert.equal(await find('[data-calendar-view]').count(),2);
+  assert.ok(await find('.calendar-dday').count()>0);
+  assert.equal(await find('.home-codes[open]').count(),0);
   await find('.home-codes > summary').press('Enter');
+  assert.ok(await find('.code-game-filters').isVisible());
   assert.equal(await find('.home-codes [type=checkbox]').count(),0);
   await fit('리딤');
   for(const game of games) {

@@ -58,7 +58,7 @@
   const deadlineTime = event => event.instant ? stamp(event.start) :
     event.end && !event.endUnknown ? stamp(event.end) : Infinity;
 
-  // A shared or 72-hour link may outlive participation. Place only the
+  // A shared link may outlive participation. Place only the
   // remaining claim on the axis and retain the original schedule for details.
   function linkedEvent(event, now) {
     if (!event.redemptionEnd || event.cancelled || event.cancelledParts?.includes('redemptionEnd') ||
@@ -111,7 +111,7 @@
 
   // Character pickups, autocomplete and filtered results cross the same
   // boundaries. Leave an idle tab alone until the clock can change a result.
-  function watchTimes(rows, refresh, { deadlines = false } = {}) {
+  function watchTimes(rows, refresh) {
     const changes = new Set();
     for (const row of rows) {
       if (row.cancelled) continue;
@@ -121,9 +121,7 @@
       if (row.instant && row.start.length > 10) changes.add(start + 1);
       for (const field of ['end', 'redemptionEnd', 'purchaseEnd', 'webPurchaseEnd']) {
         if (!row[field] || row.cancelledParts?.includes(field)) continue;
-        const at = stamp(row[field]);
-        changes.add(at);
-        if (deadlines) changes.add(at - 3 * DAY);
+        changes.add(stamp(row[field]));
       }
     }
     const times = [...changes].sort((a,b) => a - b);
@@ -138,6 +136,7 @@
         refresh(range);
       }
       timer = setTimeout(check, Math.max(20, next - Date.now() + 20));
+      timer?.unref?.(); // A timer should not keep an offline Node check running.
     }
     root.addEventListener('pageshow', check);
     root.document.addEventListener('visibilitychange', check);
