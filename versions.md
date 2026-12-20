@@ -2,7 +2,7 @@
 
 `main`에 반영된 변경을 최근 시기부터 정리했습니다. 날짜는 한국 시간(KST)의 머지일입니다. 제목에는 당시 게임 버전과 주요 기능을 사용했습니다. 같은 표 안에서는 적용된 순서로 읽으시면 됩니다.
 
-## 작업 중 · 콘텐츠 갱신과 저장소 정리 [#86](https://github.com/Pasame/fluffy-archive/pull/86)
+## 2026년 12월 21일 · 콘텐츠 갱신과 저장소 정리 [#86](https://github.com/Pasame/fluffy-archive/pull/86)
 
 - [갱신 지침](docs/content-updates.md)에 일정·리딤의 마감 차이, 게임별 예고와 출시 전환, 검증 순서를 정리했습니다. `npm run check:content`는 원본을 먼저 검사합니다. 완료 전에는 빌드와 전체 테스트를 유지합니다.
 - 자동 테스트는 [tests/](tests), 과거 계산기 검증 문서는 [docs/history/](docs/history)에 있습니다. `npm test`와 `node ui.qa.test.cjs`는 루트에서 그대로 실행합니다. 기존 픽업에서 제외된 미사용 그림만 정리했습니다.
