@@ -16,4 +16,4 @@
 
 결과는 `metCount`, `verifiedCount`, `occupiedCount`와 슬롯 순서의 `members`를 포함합니다. 상태값은 `met | unmet | unknown`이며, 유효한 동료가 조건을 충족하면 `matchedMembers`에 ID와 이름이 들어갑니다. `eligible`은 **편성 조건** 충족 여부이고 전투 상태는 반환하지 않습니다. 미출시나 출처 없는 멤버를 근거로 충족을 표시하지 않습니다.
 
-개별 검증은 `node --test site.zzz-abilities.test.cjs`로 실행합니다.
+개별 검증은 `node --test tests/site.zzz-abilities.test.cjs`로 실행합니다.
