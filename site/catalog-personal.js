@@ -2,7 +2,7 @@
 (() => {
   const host = document.querySelector('[data-catalog-context]');
   if (!host) return;
-  const { game, path, events } = JSON.parse(host.textContent);
+  const { game, path, events, pickups } = JSON.parse(host.textContent);
   const historyKey = 'fluffy-recent-guides-v1';
   const favoriteKey = 'fluffy-favorite-guides-v1:' + game;
   function read(key, fallback = []) {
@@ -18,6 +18,20 @@
 
   if (path) {
     save(historyKey, [path, ...read(historyKey).filter(old => old !== path)].slice(0, 48));
+    const calendar = window.ArchiveCalendarWindow;
+    if (pickups?.length && calendar) {
+      const link = document.createElement('a');
+      link.className = 'profile-pickup text-link';
+      document.querySelector('.profile-owner').before(link);
+      calendar.watchTimes(pickups, range => {
+        const row = calendar.activeSchedules(pickups, range)[0];
+        link.hidden = !row;
+        if (row) {
+          link.href = '../'.repeat(path.split('/').length - 1) + 'index.html?calendarEvent=' + encodeURIComponent(row.id) + '#calendar-title';
+          link.textContent = '픽업 ' + calendar.scheduleLabel(row, range) + ' →';
+        }
+      });
+    }
     const toggle = document.querySelector('[data-favorite-guide]');
     if (!toggle) return;
     let list = read(favoriteKey);
@@ -41,6 +55,36 @@
   }
 
   const board = document.querySelector('[data-game-recent]');
+  const changes = document.getElementById('guide-updates');
+  if (changes) {
+    const checkbox = changes.querySelector('input');
+    const filter = () => {
+      const favorites = new Set(read(favoriteKey));
+      let visible = 0;
+      for (const group of changes.querySelectorAll('section')) {
+        let count=0;
+        for (const row of group.querySelectorAll('[data-changed-guide]')) {
+          row.hidden = checkbox.checked && !favorites.has(row.dataset.changedGuide);
+          if (!row.hidden) count++;
+        }
+        group.hidden = count===0;
+        visible += count;
+      }
+      changes.querySelector('p').hidden = visible>0;
+    };
+    checkbox.closest('label').hidden=false;
+    checkbox.addEventListener('change',filter);
+    changes.addEventListener('toggle',filter);
+    window.addEventListener('pageshow',filter);
+    window.addEventListener('storage',e=>{if(!e.key || e.key===favoriteKey)filter();});
+    const openUpdates = () => {
+      changes.open = true;
+      changes.querySelector('summary').focus({preventScroll:true});
+      changes.scrollIntoView({block:'start'});
+    };
+    document.querySelector('a.catalog-changes')?.addEventListener('click',openUpdates);
+    if (location.hash==='#guide-updates') changes.open=true;
+  }
   const cards = new Map([...document.querySelectorAll('a[data-character]')].map(card =>
     [card.getAttribute('href').replace(/^(\.\.\/)+/, ''), card]));
   const recent = () => {
@@ -78,6 +122,7 @@
     const first = active.find(row => !row.mode);
     closing.hidden = !first;
     if (first) {
+      if (first.id) closing.href = '../../index.html?calendarEvent=' + encodeURIComponent(first.id) + '#calendar-title';
       const end = new Date(first.end - 1 + 9 * 3600000);
       closing.textContent = (end.getUTCMonth() + 1) + '/' + end.getUTCDate() + ' 마감 · ' + first.title;
     }

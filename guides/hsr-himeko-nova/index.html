@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,64 +339,84 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-himeko-nova/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1510.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1510.png" alt="" width="256" height="256" srcset="../../site/previews/562b88cabe0bbad00ddc.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1510">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1510" aria-label="히메코•노바 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="히메코•노바 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>히메코•노바</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>지식</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" width="16" height="16" srcset="../../site/previews/71a798a1fddb1ed292e0.webp"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" width="16" height="16" srcset="../../site/previews/0065d9efda178191c783.webp"></span><span class="sr-only">운명의 길 </span><span>지식</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2026-07-15">2026-07-15</time></p>
       <p class="profile-role">동행 프로토콜 지원 스킬 · 코어 동력으로 궤도 섬멸 펄스</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1510">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1510" aria-label="히메코•노바 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="히메코•노바 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="verdict" aria-controls="build-relic-verdict build-target-verdict" aria-pressed="true">판결 딜러</button><button type="button" data-build-choice="eradication" aria-controls="build-relic-eradication build-target-eradication" aria-pressed="false">섬멸 딜러</button></div><div id="build-target-verdict" data-build-panel="verdict"><ul class="build-conditions" aria-label="세팅 조건"><li>선데이·등황 편성</li></ul>
+      <p class="build-summary">선데이·등황과 함께 판결 지원을 활용합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">히메코•노바 판결 딜러 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
+    <tbody><tr id="build-verdict-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-verdict-stat-row-1-label">공격력</th><td id="build-verdict-stat-row-1-value" data-stat-value="3500" data-tier="권장">3,500</td><td id="build-verdict-stat-row-1-final" data-stat-value="4400" data-tier="종결"><span class="stat-annotated">4,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-verdict-stat-ref-1" href="#build-verdict-stat-note-1" aria-label="공격력 · 종결 각주 1" aria-describedby="build-verdict-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-verdict-stat-tooltip-1" role="tooltip">공격력 구체 기준.</span></span></span></td></tr><tr id="build-verdict-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-verdict-stat-row-2-label"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-verdict-stat-ref-2" href="#build-verdict-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-verdict-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-verdict-stat-tooltip-2" role="tooltip">선데이 전투 스킬의 치명타 확률 +20%p를 고려하세요.</span></span></span></th><td id="build-verdict-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-verdict-stat-row-2-final" data-stat-value="100%" data-tier="종결">100%</td></tr><tr id="build-verdict-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-verdict-stat-row-3-label">치명타 피해</th><td id="build-verdict-stat-row-3-value" data-stat-value="110%+" data-tier="권장"><span class="stat-annotated">110%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-verdict-stat-ref-3" href="#build-verdict-stat-note-3" aria-label="치명타 피해 · 권장 각주 3" aria-describedby="build-verdict-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-verdict-stat-tooltip-3" role="tooltip">공격력 구체와 매듭을 쓰고 속도에 투자하지 않는 구성입니다. · 전용 광추 · 공격력 신발</span></span></span></td><td id="build-verdict-stat-row-3-final" data-stat-value="160%" data-tier="종결">160%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
+    <ol><li id="build-verdict-stat-note-1" tabindex="-1"><strong>공격력 · 종결</strong> 공격력 구체 기준. <a href="#build-verdict-stat-ref-1" aria-label="공격력 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-verdict-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 선데이 전투 스킬의 치명타 확률 +20%p를 고려하세요. <a href="#build-verdict-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="build-verdict-stat-note-3" tabindex="-1"><strong>치명타 피해 · 권장</strong> 공격력 구체와 매듭을 쓰고 속도에 투자하지 않는 구성입니다. · 전용 광추 · 공격력 신발 <a href="#build-verdict-stat-ref-3" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-eradication" data-build-panel="eradication"><ul class="build-conditions" aria-label="세팅 조건"><li>웰트·Mar. 7th 등 편성</li></ul>
+      <p class="build-summary">웰트·Mar. 7th 등 공격 빈도가 높은 열차 동료와 편성합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">히메코•노바 섬멸 딜러 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-eradication-stat-ref-1" href="#build-eradication-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-eradication-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-eradication-stat-tooltip-1" role="tooltip">스파클 없이 속도 신발과 공격력 구체·매듭을 장착합니다.</span></span></span><small class="stat-value-context">명함 · 대체 광추</small></th></tr></thead>
+    <tbody><tr id="build-eradication-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-eradication-stat-row-1-label">공격력</th><td id="build-eradication-stat-row-1-value" data-stat-value="3300" data-tier="권장">3,300</td><td id="build-eradication-stat-row-1-final" data-stat-value="3500+" data-tier="종결">3,500+</td></tr><tr id="build-eradication-stat-row-2"><th scope="row" data-stat-name="속도" id="build-eradication-stat-row-2-label">속도</th><td id="build-eradication-stat-row-2-value" data-stat-value="134+" data-tier="권장">134+</td><td id="build-eradication-stat-row-2-final" data-stat-value="134+" data-tier="종결">134+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-eradication-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 스파클 없이 속도 신발과 공격력 구체·매듭을 장착합니다. <a href="#build-eradication-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23060" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23060.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23060" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23060.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/797fbae8739fe8be7328.webp"><span class="weapon-copy">
     <span class="weapon-name">별이 밤하늘을 밝힐 때</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">히메코•노바 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23037" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23037.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23037" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23037.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/ed4323fbb7ceb8ff8bcb.webp"><span class="weapon-copy">
     <span class="weapon-name">추궁할 수 없는 곳을 향해</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">더 헤르타 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23000" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23000" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/a2f9d388512f9fac86b9.webp"><span class="weapon-copy">
     <span class="weapon-name">은하철도의 밤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">히메코 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21027" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21027.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21027" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21027.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/2032c3dd31ce66d41b29.webp"><span class="weapon-copy">
     <span class="weapon-name">느낌 있는 아침 식사 루틴</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21020" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21020.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21020" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21020.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/d5e01a374bd16360ff99.webp"><span class="weapon-copy">
     <span class="weapon-name">천재들의 휴식</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23060.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23060.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/797fbae8739fe8be7328.webp"><span class="weapon-copy">
     <span class="weapon-name">별이 밤하늘을 밝힐 때</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">히메코•노바 광추</span>
   </span></span></h3><p>전투 지원·필살기 화력</p><details><summary>효과 자세히</summary><p>코어 동력과 필살기를 중심으로 운용.</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23037.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23037.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/ed4323fbb7ceb8ff8bcb.webp"><span class="weapon-copy">
     <span class="weapon-name">추궁할 수 없는 곳을 향해</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">더 헤르타 광추</span>
   </span></span></h3><p>치확과 필살기 보강</p><details><summary>효과 자세히</summary><p>필살기 중심 딜러의 대안.</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/a2f9d388512f9fac86b9.webp"><span class="weapon-copy">
     <span class="weapon-name">은하철도의 밤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">히메코 광추</span>
   </span></span></h3><p>다수 적 공격력과 격파 후 피해</p><details><summary>효과 자세히</summary><p>적이 여러 명인 콘텐츠에서 효과가 커진다.</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21027.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21027.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/2032c3dd31ce66d41b29.webp"><span class="weapon-copy">
     <span class="weapon-name">느낌 있는 아침 식사 루틴</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>망각의 정원 · 피해·공격력</p><details><summary>효과 자세히</summary><p>적 처치로 공격력 중첩.</p></details></div><div class="weapon-panel" id="cone-4" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21020.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21020.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/d5e01a374bd16360ff99.webp"><span class="weapon-copy">
     <span class="weapon-name">천재들의 휴식</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
@@ -415,7 +445,7 @@
     <strong data-relic-main-stat>공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/327_0.png" alt="추락한 별의 출항지 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/327_0.png" alt="추락한 별의 출항지 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/b4bec1d51c10ebc18290.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -461,7 +491,7 @@
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/327_0.png" alt="추락한 별의 출항지 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/327_0.png" alt="추락한 별의 출항지 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/b4bec1d51c10ebc18290.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>공격력% / 화염 피해</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -488,26 +518,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>등황 없이 운용할 때는 출항지를 씁니다. 로빈•서머레토와 함께라면 화염 피해 구체와 에너지 회복효율 매듭도 고려합니다.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="verdict" aria-controls="build-relic-verdict build-target-verdict" aria-pressed="true">판결 딜러</button><button type="button" data-build-choice="eradication" aria-controls="build-relic-eradication build-target-eradication" aria-pressed="false">섬멸 딜러</button></div><div id="build-target-verdict" data-build-panel="verdict"><ul class="build-conditions" aria-label="세팅 조건"><li>선데이·등황 편성</li></ul>
-      <p class="build-summary">선데이·등황과 함께 판결 지원을 활용합니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">히메코•노바 판결 딜러 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-verdict-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-verdict-stat-row-1-label">공격력</th><td id="build-verdict-stat-row-1-value" data-stat-value="3500" data-tier="권장">3,500</td><td id="build-verdict-stat-row-1-final" data-stat-value="4400" data-tier="종결"><span class="stat-annotated">4,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-verdict-stat-ref-1" href="#build-verdict-stat-note-1" aria-label="공격력 · 종결 각주 1" aria-describedby="build-verdict-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-verdict-stat-tooltip-1" role="tooltip">공격력 구체 기준.</span></span></span></td></tr><tr id="build-verdict-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-verdict-stat-row-2-label"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-verdict-stat-ref-2" href="#build-verdict-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="build-verdict-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-verdict-stat-tooltip-2" role="tooltip">선데이 전투 스킬의 치명타 확률 +20%p를 고려하세요.</span></span></span></th><td id="build-verdict-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-verdict-stat-row-2-final" data-stat-value="100%" data-tier="종결">100%</td></tr><tr id="build-verdict-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-verdict-stat-row-3-label">치명타 피해</th><td id="build-verdict-stat-row-3-value" data-stat-value="110%+" data-tier="권장"><span class="stat-annotated">110%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-verdict-stat-ref-3" href="#build-verdict-stat-note-3" aria-label="치명타 피해 · 권장 각주 3" aria-describedby="build-verdict-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-verdict-stat-tooltip-3" role="tooltip">공격력 구체와 매듭을 쓰고 속도에 투자하지 않는 구성입니다. · 전용 광추 · 공격력 신발</span></span></span></td><td id="build-verdict-stat-row-3-final" data-stat-value="160%" data-tier="종결">160%</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
-    <ol><li id="build-verdict-stat-note-1" tabindex="-1"><strong>공격력 · 종결</strong> 공격력 구체 기준. <a href="#build-verdict-stat-ref-1" aria-label="공격력 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-verdict-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 선데이 전투 스킬의 치명타 확률 +20%p를 고려하세요. <a href="#build-verdict-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="build-verdict-stat-note-3" tabindex="-1"><strong>치명타 피해 · 권장</strong> 공격력 구체와 매듭을 쓰고 속도에 투자하지 않는 구성입니다. · 전용 광추 · 공격력 신발 <a href="#build-verdict-stat-ref-3" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div><div id="build-target-eradication" data-build-panel="eradication"><ul class="build-conditions" aria-label="세팅 조건"><li>웰트·Mar. 7th 등 편성</li></ul>
-      <p class="build-summary">웰트·Mar. 7th 등 공격 빈도가 높은 열차 동료와 편성합니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">히메코•노바 섬멸 딜러 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-eradication-stat-ref-1" href="#build-eradication-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-eradication-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-eradication-stat-tooltip-1" role="tooltip">스파클 없이 속도 신발과 공격력 구체·매듭을 장착합니다.</span></span></span><small class="stat-value-context">명함 · 대체 광추</small></th></tr></thead>
-    <tbody><tr id="build-eradication-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-eradication-stat-row-1-label">공격력</th><td id="build-eradication-stat-row-1-value" data-stat-value="3300" data-tier="권장">3,300</td><td id="build-eradication-stat-row-1-final" data-stat-value="3500+" data-tier="종결">3,500+</td></tr><tr id="build-eradication-stat-row-2"><th scope="row" data-stat-name="속도" id="build-eradication-stat-row-2-label">속도</th><td id="build-eradication-stat-row-2-value" data-stat-value="134+" data-tier="권장">134+</td><td id="build-eradication-stat-row-2-final" data-stat-value="134+" data-tier="종결">134+</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-eradication-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 스파클 없이 속도 신발과 공격력 구체·매듭을 장착합니다. <a href="#build-eradication-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -525,11 +535,14 @@
           <p class="investment-note">지원 스킬 요건을 낮추려면 1돌, 횟수·피해와 동행 제약 완화는 2돌.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>전투 지원 스킬 촉발 +1회</span><span class="recommend-tag">추천</span></summary><p>판결 필요 필살기 −1회, 섬멸 필요 충전 −3pt. 추가 타격 +1.</p></details><details><summary><span class="eidolon-number">2</span><span>전투 지원 스킬 최대 2회</span><span class="recommend-tag">추천</span></summary><p>지원·필살기 피해 기존의 130%. 수기 신호 턴마다 +1회, 동행 외 대상도 보너스 턴.</p></details><details><summary><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></summary><p>해당 스킬과 대응 강화 스킬의 레벨을 올린다.</p></details><details><summary><span class="eidolon-number">4</span><span>지원 스킬 저항 관통 팀 적용</span></summary><p>히메코 자신은 추가 +10%p.</p></details><details><summary><span class="eidolon-number">5</span><span>전투 스킬·특성 +2</span></summary><p>해당 스킬과 대응 강화 스킬의 레벨을 올린다.</p></details><details><summary><span class="eidolon-number">6</span><span>코어 최대 6 · 화염 저항 관통 +20%</span></summary><p>지원 피해 +75%. 지원·광선에서 코어를 더 얻고 6pt 펄스 추가 광역 160%.</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1510" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">히메코•노바</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-himeko-nova-team/index.html?member=1510" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-himeko-nova-team&quot;,&quot;pinned&quot;:&quot;1510&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1510&quot;,&quot;name&quot;:&quot;히메코•노바&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1510.png&quot;,&quot;guide&quot;:&quot;hsr-himeko-nova&quot;},{&quot;id&quot;:&quot;1004&quot;,&quot;name&quot;:&quot;웰트&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1004.png&quot;,&quot;guide&quot;:&quot;hsr-welt&quot;},{&quot;id&quot;:&quot;8008&quot;,&quot;name&quot;:&quot;개척자(기억)&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/8008.png&quot;,&quot;guide&quot;:&quot;hsr-trailblazer-remembrance&quot;},{&quot;id&quot;:&quot;1414&quot;,&quot;name&quot;:&quot;단항•등황&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1414.png&quot;,&quot;guide&quot;:&quot;hsr-dan-heng-permansor-terrae&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1507&quot;,&quot;name&quot;:&quot;천야•블레이드&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1507.png&quot;,&quot;guide&quot;:&quot;hsr-blade-mortenax&quot;,&quot;replaces&quot;:&quot;1004&quot;},{&quot;id&quot;:&quot;1412&quot;,&quot;name&quot;:&quot;케리드라&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1412.png&quot;,&quot;guide&quot;:&quot;hsr-cerydra&quot;,&quot;replaces&quot;:&quot;1004&quot;},{&quot;id&quot;:&quot;1313&quot;,&quot;name&quot;:&quot;선데이&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1313.png&quot;,&quot;guide&quot;:&quot;hsr-sunday&quot;,&quot;replaces&quot;:&quot;8008&quot;},{&quot;id&quot;:&quot;1512&quot;,&quot;name&quot;:&quot;로빈•서머레토&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1512.png&quot;,&quot;guide&quot;:&quot;hsr-robin-summeretto&quot;,&quot;replaces&quot;:&quot;8008&quot;}]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1510.png" alt="히메코•노바" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="웰트" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="개척자(기억)" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256"></div>
-      <strong>판결 동행</strong><span>기본 멤버 · 대체 후보 4명</span>
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1510" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-himeko-nova-team/index.html?member=1510" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-himeko-nova-team&quot;,&quot;pinned&quot;:&quot;1510&quot;,&quot;lead&quot;:&quot;1510&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1510&quot;,&quot;1004&quot;,&quot;8008&quot;,&quot;1414&quot;],&quot;variants&quot;:[[&quot;1510&quot;,&quot;1004&quot;,&quot;1512&quot;,&quot;1414&quot;],[&quot;1510&quot;,&quot;1507&quot;,&quot;8008&quot;,&quot;1414&quot;],[&quot;1510&quot;,&quot;1412&quot;,&quot;8008&quot;,&quot;1414&quot;],[&quot;1510&quot;,&quot;1004&quot;,&quot;1313&quot;,&quot;1414&quot;]]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1510.png" alt="히메코•노바" loading="lazy" width="256" height="256" srcset="../../site/previews/562b88cabe0bbad00ddc.webp"><img class="member-face" src="../../site/assets/hsr/characters/1004.png" alt="웰트" loading="lazy" width="256" height="256" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="개척자(기억)" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"></div>
+      <strong>히메코•노바 판결 동행 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">히메코•노바 · 웰트 · 개척자(기억) · 단항•등황</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1004":{"name":"웰트","face":"site/assets/hsr/characters/1004.png","guide":"hsr-welt","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"1313":{"name":"선데이","face":"site/assets/hsr/characters/1313.png","guide":"hsr-sunday","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1412":{"name":"케리드라","face":"site/assets/hsr/characters/1412.png","guide":"hsr-cerydra","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1414":{"name":"단항•등황","face":"site/assets/hsr/characters/1414.png","guide":"hsr-dan-heng-permansor-terrae","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"},"1507":{"name":"천야•블레이드","face":"site/assets/hsr/characters/1507.png","guide":"hsr-blade-mortenax","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"1510":{"name":"히메코•노바","face":"site/assets/hsr/characters/1510.png","guide":"hsr-himeko-nova","role":"지식","icon":"site/assets/hsr/filters/path-erudition.png"},"1512":{"name":"로빈•서머레토","face":"site/assets/hsr/characters/1512.png","guide":"hsr-robin-summeretto","role":"기억","icon":"site/assets/hsr/filters/path-remembrance.png"},"8008":{"name":"개척자(기억)","face":"site/assets/hsr/characters/8008.png","guide":"hsr-trailblazer-remembrance","role":"기억","icon":"site/assets/hsr/filters/path-remembrance.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1510">히메코•노바 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 게임 데이터 · Prydwen 개별 빌드</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/himeko-nova" target="_blank" rel="noopener noreferrer">Prydwen · 히메코•노바 빌드와 파티 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 스킬과 승격 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 승급 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 게임 내 성혼 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A290:P293" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A127:F130" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://riragamehub.com/gallery/hsr/character/himeko_nova/guide" target="_blank" rel="noopener noreferrer">RIRA · 히메코•노바 종결 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://hsr-navigator.github.io/star-rail-builds/en/himeko-nova/" target="_blank" rel="noopener noreferrer">Star Rail Builds · 히메코•노바 권장 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-9"><a href="https://www.ejk.gg/hsr/characters/himeko-nova" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-himeko-nova/index.html","events":[]}</script></main>

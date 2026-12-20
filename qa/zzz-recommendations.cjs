@@ -185,12 +185,19 @@ async function verifyRotationBoundary(browser, pages) {
     const start = new Date('2026-12-11T05:00:00+09:00');
     await page.clock.fastForward(start.getTime() - before.getTime() - 500);
     assert.deepEqual(await ids(), ['sd-20261211-5-1', 'da-20261202-trial-1', 'da-20261202-trial-3', 'da-20261202-despair-1']);
-    assert.ok(await future.isHidden());
+    const nextAssault = ['da-20261218-trial-1', 'da-20261218-despair-1'];
+    assert.deepEqual(await future.locator('[data-agent-boss]').evaluateAll(links =>
+      links.map(link => link.dataset.agentBoss)), nextAssault);
     const assaultEnd = new Date('2026-12-18T05:00:00+09:00');
     await page.clock.fastForward(assaultEnd.getTime() - start.getTime());
-    assert.deepEqual(await ids(), ['sd-20261211-5-1']);
+    assert.deepEqual(await ids(), ['sd-20261211-5-1', ...nextAssault]);
+    assert.ok(await future.isHidden());
+    assert.equal(await history.locator('[data-agent-boss^="da-20261202-"]').count(), 3);
     const end = new Date('2026-12-25T05:00:00+09:00');
     await page.clock.fastForward(end.getTime() - assaultEnd.getTime());
+    assert.deepEqual(await ids(), nextAssault);
+    assert.ok(await noCurrent.isHidden());
+    await page.clock.fastForward(new Date('2027-01-01T05:00:00+09:00').getTime() - end.getTime());
     assert.ok(await current.isHidden());
     assert.ok(await noCurrent.isVisible());
     assert.ok(await history.isVisible());

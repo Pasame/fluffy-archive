@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mergeDrawRecord } = require('./site/limited-draws.js');
-const { groupEvents, renderDeadlines, stamp } = require('./site/calendar.js');
+const { groupEvents, renderDetails, stamp } = require('./site/calendar.js');
 const calendar = require('./site/calendar.json');
 
 test('두 탭에서 각각 바꾼 재화·티켓과 다른 목표를 모두 보존한다', () => {
@@ -35,34 +35,38 @@ test('이환 마음의 고리는 한국 시간 06시에 교체되고 보상 수�
 });
 
 
-test('확인된 묶음 보상만 합산하고 상시 수량과 수령 완료를 분리한다', () => {
+test('묶음은 개별 본문을 보존하고 전체 공지의 한정·상시 보상을 구분한다', () => {
   const rewards = name => ({ name, quantity: 40, drawPreview: true });
   const base = { game: 'genshin', type: 'event', title: '첫 일정', version: '7.2', start: '2026-12-01', end: '2026-12-16', rewards: [rewards('원석')] };
   const events = [40,560,60,60].map((quantity, id) => ({ ...base, id: 'g'+id, rewards: [{ ...rewards('원석'), quantity }] }));
-  const group = (rows, paid) => groupEvents(rows, stamp('2026-12-14'), paid)[0];
+  const group = rows => groupEvents(rows, stamp('2026-12-14'))[0];
   assert.equal(group(events).rewards[0].quantity, 720);
-  assert.equal(group(events, id => id === 'g1').rewards[0].quantity, 160);
-  assert.equal(group(events, () => true).rewards.length, 0);
+  assert.deepEqual(group(events).members.map(row => row.id), ['g0','g1','g2','g3']);
+  assert.equal(group(events.slice(1)).rewards[0].quantity, 680);
+  assert.equal(group(events).rewards[0].quantity, 720);
   assert.equal(group(events).members[0].rewards[0].quantity, 40);
   const mixed = [{ ...events[0], rewards: [{ ...rewards('성옥'), quantity: 1200, permanent: 200 }] },
     { ...events[1], rewards: [{ ...rewards('성옥'), quantity: 500 }] }];
   assert.deepEqual(group(mixed).rewards.map(r => r.quantity), [1500, 200]);
+  assert.deepEqual(group(mixed).rewards.map(r => r.name), ['성옥','성옥 (상시)']);
+  assert.ok(group(mixed).rewards.every(r=>!r.permanent),'묶음에서 상시분을 다시 표시하지 않음');
+  assert.equal(group(mixed).members[0].rewards[0].permanent,200);
   const unverified = group([events[0], { ...events[1], rewards: [{ name: '원석', quantity: 70 }, { name: '원석' }] }]);
   assert.equal(unverified.rewards[0].quantity, 40);
   assert.ok(unverified.rewards.every(r => r.quantity !== 110));
   assert.equal(calendar.events.find(e => e.id === 'hsr-47-fluffy-kitchen').rewards.find(r => r.name === '성옥').permanent, 200);
 });
 
-test('같은 마감이어도 유형·미래 시작·마감 동작이 다르면 합치지 않고 체크는 개별 유지한다', () => {
+test('같은 마감이어도 유형·미래 시작이 다르면 분리하고 개별 공유를 유지한다', () => {
   const now = stamp('2026-12-14');
-  const row = (id, start, type = 'gacha') => ({ event: { game:'zzz', id, type, title:id, version:'3.4', start, end:'2026-12-16' },
-    kind:'participate', time:stamp('2026-12-16'), display:'12/15', label:'참여 마감' });
+  const row = (id, start, type = 'gacha') => ({ game:'zzz', id, type, title:id, version:'3.4', start, end:'2026-12-16' });
   const entries = [row('a','2026-12-01'),row('b','2026-12-02'),row('c','2026-12-15'),row('d','2026-12-01','event')];
-  const out = renderDeadlines(entries,[{id:'zzz',name:'젠레스 존 제로'}],now);
-  assert.equal(out.match(/data-deadline-bundle=/g)?.length, 1);
-  assert.equal(out.match(/data-check-event=/g).length, 4);
-  assert.match(out, /픽업[^<]*2건/);
-  assert.doesNotMatch(renderDeadlines([entries[0],{...entries[1],kind:'claim'}],[{id:'zzz',name:'젠레스'}],now),/data-deadline-bundle/);
+  const groups = groupEvents(entries, now);
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups[0].members.map(item => item.id), ['a','b']);
+  const out = groups.map(event => renderDetails(event,[{id:'zzz',name:'젠레스 존 제로'}])).join('');
+  assert.deepEqual([...out.matchAll(/data-calendar-share="([^"]+)"/g)].map(m=>m[1]).sort(), ['a','b','c','d']);
+  assert.doesNotMatch(out,/data-check-event|type="checkbox"|참여 완료|수령 완료/);
 });
 const fs = require('node:fs');
 const { lastSlot, matchTeams } = require('./site/party-collection.js');

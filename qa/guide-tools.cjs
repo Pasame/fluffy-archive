@@ -22,7 +22,13 @@ async function verifyGuideTools(browser, { base = root, screenshots } = {}) {
     async function check(name) {
       const overflow = await page.evaluate(() => {
         const errors = [];
-        if (document.documentElement.scrollWidth > innerWidth) errors.push('page');
+        if (document.documentElement.scrollWidth > innerWidth) {
+          const outside = [...document.querySelectorAll('main *')].filter(n => {
+            const box = n.getBoundingClientRect();
+            return box.width && box.right > innerWidth + 1 && !n.closest('.scroll,.table-scroll,.target-scroll');
+          });
+          errors.push(['page',document.documentElement.scrollWidth,outside.slice(0,8).map(e=>[e.tagName,e.className,e.clientWidth,Math.round(e.getBoundingClientRect().right)])]);
+        }
         const q = '.stat-actions button, .stat-personal label, .stat-personal output, .draw-controls button, .lane-result, .draw-needed, .registered-catalog .catalog-nav';
         for (const node of document.querySelectorAll(q)) {
           const rect = node.getBoundingClientRect();

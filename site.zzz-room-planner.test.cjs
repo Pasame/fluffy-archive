@@ -143,14 +143,32 @@ test('KST 개방을 포함하고 종료를 제외하며 최신 시유·시련을
   assert.ok(picks.every(pick => pick.team.direct && pick.team.evidence === '실전 기록'));
   assert.equal(activeRotation(data.rotations, 'shiyu', next.end - 1), next);
   assert.equal(activeRotation(data.rotations, 'shiyu', next.end), undefined);
-  assert.equal(activeRotation(data.rotations, 'trial', trial.end), undefined);
+  const following = activeRotation(data.rotations, 'trial', trial.end);
+  assert.equal(following.id, 'zzz-34-deadly-assault-20261218');
+  const withoutNextTrial = data.rotations.filter(r => r.mode !== 'trial' || r.start < trial.end);
+  assert.equal(activeRotation(withoutNextTrial, 'trial', trial.end), undefined);
   assert.equal(nextBoundary(data.rotations, now), shiyu.end);
   assert.equal(nextBoundary(data.rotations, shiyu.end), trial.end);
   assert.equal(nextBoundary(data.rotations, trial.end), next.end);
-  assert.equal(nextBoundary(data.rotations, next.end), Infinity);
+  assert.equal(nextBoundary(data.rotations, next.end), following.end);
+  assert.equal(nextBoundary(withoutNextTrial, next.end), Infinity);
   const collision = { ...trial, id: 'newer', start: trial.start + 1, end: trial.end - 1 };
   assert.equal(activeRotation([...data.rotations, collision], 'trial', now).id, 'newer');
   assert.equal(activeRotation([...data.rotations, collision], 'trial', collision.end).id, trial.id);
+});
+
+test('강습 3.4 제2기 시련은 세 파티를 함께 편성하고 절망은 변종 전용 추천만 쓴다', () => {
+  const round = activeRotation(data.rotations, 'trial', Date.parse('2026-12-20T12:00:00+09:00'));
+  assert.deepEqual(round.rooms.map(room => room.id), ['da-20261218-trial-1', 'da-20261218-trial-2', 'da-20261218-trial-3']);
+  const { picks, failure } = solveRotation(round);
+  assert.equal(failure, '');
+  assert.ok(picks.every(pick => pick.team.direct));
+  assert.equal(new Set(picks.flatMap(pick => pick.team.members)).size, 9);
+  assert.equal(new Set(picks.map(pick => pick.bangboo.id)).size, 3);
+  assert.equal(round.despair.href, '../../../games/zzz/bosses/enemy-40014/index.html#da-20261218-despair-1');
+  assert.deepEqual(round.despair.fixed.weaknesses, []);
+  assert.deepEqual(round.despair.affinity.weaknesses, ['불', '전기']);
+  assert.ok(round.despair.teams.length && round.despair.teams.every(team => team.direct && team.sources.length));
 });
 
 test('보스 목록의 현재 줄과 출현 기록 사이에만 조합판과 유효한 회차 링크를 넣는다', () => {
@@ -356,6 +374,15 @@ test('현재 모드, 고정·해제, 초점, 시련과 절망의 독립 및 열�
   assert.equal(ui.timer.delay, trial.end - shiyu.end);
   controls('pin-despair').focus();
   ui.markTime(trial.end);
+  const nextTrial = activeRotation(data.rotations, 'trial', trial.end);
+  assert.equal(root.dataset.zzzRoomResult, 'ready');
+  assert.match(period.textContent, /3\.4 · 제2기 · 2026-12-18 05:00 ~ 2027-01-01 05:00 KST/);
+  assert.equal(rooms.children.length, 3);
+  assert.equal(roomTeam(3), 'phoenix-triple', '제1기의 고정은 새 회차에 적용하지 않는다');
+  assert.equal(controls('boss-despair').href, nextTrial.despair.href);
+  assert.ok(!despair.hidden);
+  assert.equal(ui.focused, controls('pin-despair'));
+  ui.markTime(nextTrial.end);
   assert.equal(root.dataset.zzzRoomResult, 'no-round');
   assert.match(live.textContent, /현재 위험한 강습전에 등록된 회차가 없습니다/);
   assert.equal(rooms.children.length, 0);

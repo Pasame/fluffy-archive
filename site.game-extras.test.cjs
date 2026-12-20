@@ -169,7 +169,12 @@ test('엔드 콘텐츠 여섯 게임의 화면·검색·회차·보상·참조·
         assert.ok(event, c.event);
         assert.ok(c.sources.length && c.sources.every(s => new URL(s).protocol === 'https:'));
         assert.ok(page.includes(period(event)));
-        assert.ok(page.includes(`data-event="${c.event}" data-start="${stamp(event.start)}" data-end="${stamp(event.end)}"`));
+        if (event.endVersion) {
+          assert.ok(event.endUnknown && !event.end && event.endDisplay.includes(event.endVersion));
+          assert.ok(page.includes(`data-event="${c.event}" data-start="${stamp(event.start)}" data-until-version="${event.endVersion}"`));
+        } else {
+          assert.ok(page.includes(`data-event="${c.event}" data-start="${stamp(event.start)}" data-end="${stamp(event.end)}"`));
+        }
         for (const item of event.rewards.filter(i => i.quantity)) {
           assert.ok(page.includes(item.name + ' ×' + item.quantity.toLocaleString('ko-KR')));
         }
@@ -199,8 +204,19 @@ test('엔드 콘텐츠 여섯 게임의 화면·검색·회차·보상·참조·
     assert.equal(crypto.createHash('sha256').update(fs.readFileSync(item.path)).digest('hex'), item.sha256);
   }
   const zzz = read('games/zzz/endgame/index.html');
-  for (const label of ['시유 · 1', '강습 · 1', '절망']) assert.ok(zzz.includes(label));
-  assert.ok(zzz.includes('?mode=trial#zzz-room-planner') && zzz.includes('?mode=shiyu#zzz-room-planner'));
+  for (const label of ['시유 · 1', '시유 · 2', '시유 · 3', '강습 · 시련 1', '강습 · 시련 2', '강습 · 시련 3', '강습 · 절망']) {
+    assert.ok(zzz.includes(label), label + ' 방과 난이도 표시');
+  }
+  for (const [mode, encounter] of [['trial','da'],['shiyu','sd']]) {
+    const links = [...zzz.matchAll(/href="([^"]+\/bosses\/index\.html\?[^"]+#zzz-room-planner)"/g)]
+      .map(m=>new URL(m[1].replaceAll('&amp;','&'),'https://example.test/')).filter(u=>u.searchParams.get('mode')===mode);
+    assert.ok(links.length > 0, mode+' 회차별 추천 편성 링크');
+    for (const {searchParams} of links) {
+      const room = searchParams.get('battle');
+      assert.ok(room?.startsWith(encounter+'-') && zzz.includes('index.html#'+room+'"'));
+      assert.ok(searchParams.get('round')?.includes(room.split('-')[1]));
+    }
+  }
   assert.ok(zzz.includes('index.html#sd-') && zzz.includes('index.html#da-'));
 });
 

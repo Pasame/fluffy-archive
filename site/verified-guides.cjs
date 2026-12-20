@@ -1,6 +1,6 @@
 const { equipment, catalysts } = require('./verified-silver.json');
 const rotations = require('./verified-rotations.json');
-const { statValues } = require('./verified-guides.js');
+const { statValues, triggerState } = require('./verified-guides.js');
 
 function verifiedSetReason(game, build, escape) {
   const condition = game === 'silverpalace' && equipment.sets[build.id]?.condition;
@@ -10,6 +10,37 @@ function verifiedSetReason(game, build, escape) {
   return escape(build.reason.slice(0, at))
     + `<mark class="verified-trigger"><span class="sr-only">장비 발동 조건 </span>${escape(condition)}</mark>`
     + escape(build.reason.slice(at + condition.length));
+}
+
+function verifiedTriggerComparison(game, builds, escape) {
+  if (game !== 'silverpalace') return '';
+  const choices = builds.flatMap(build => {
+    const set = equipment.sets[build.id];
+    if (!set?.condition) return [];
+    if (!set.conditionalEffect || !set.source || !build.reason.includes(set.condition)) {
+      throw new Error(`세트 발동 효과 재검증 필요: ${build.id}`);
+    }
+    const { stat, unit } = triggerState(set.condition, '');
+    return [{ name: build.name, condition: set.condition, effect: set.conditionalEffect, stat, unit }];
+  });
+  if (!choices.length) return '';
+  const options = choices.map((choice, index) =>
+    `<option value="${index}" data-condition="${escape(choice.condition)}" data-effect="${escape(choice.effect)}">${escape(choice.name)}</option>`).join('');
+  return `<details class="vg-trigger-comparison" data-vg-condition>
+    <summary>세트 발동 조건 · 교체 전후</summary>
+    <div class="vg-trigger-cards">${['교체 전', '교체 후'].map(label => `
+      <fieldset><legend>${label}</legend>
+        <select aria-label="${label} 세트" ${choices.length === 1 ? 'hidden' : ''}>${options}</select>
+        ${choices.length === 1 ? `<strong>${escape(choices[0].name)}</strong>` : ''}
+        <label><span>${escape(choices[0].stat)} (${escape(choices[0].unit)})</span>
+          <input type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="장착 후 총합">
+        </label>
+        <small data-vg-need>${escape(choices[0].condition)}</small>
+        <p data-vg-effect>${escape(choices[0].effect)}</p>
+      </fieldset>`).join('')}
+    </div>
+    <p role="status"></p>
+  </details>`;
 }
 
 // The slot, main stat and unenhanced extra line must match the actual piece.
@@ -70,8 +101,8 @@ function verifiedPartyData(game, teams, prefix) {
     });
   }
   if (!Object.keys(lineups).length) return '';
-  const { costs, sameHolder, inParty } = catalysts;
-  const payload = { lineups, people, items, costs, sameHolder, inParty };
+  const { costs, sameHolder, inParty, combined } = catalysts;
+  const payload = { lineups, people, items, costs, sameHolder, inParty, combined };
   return `<script type="application/json" data-verified-catalysts>${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>`;
 }
 
@@ -91,4 +122,4 @@ function verifiedFlows(game, character, icons, teams = []) {
   });
 }
 
-module.exports = { verifiedSetReason, verifiedEquipment, verifiedPartyData, verifiedFlows };
+module.exports = { verifiedSetReason, verifiedEquipment, verifiedTriggerComparison, verifiedPartyData, verifiedFlows };

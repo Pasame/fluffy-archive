@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { remaining, partitionRounds, plannerAction, companionDiff } = require('./site/endgame.js');
+const { remaining, partitionRounds, plannerAction, companionDiff, targetRound } = require('./site/endgame.js');
+const { possessionSummary, dealerRooms, solveRotation } = require('./site/zzz-room-planner.js');
 const { endgamePage } = require('./site/endgame.cjs');
 const { bossAtlasPage, bossDetailPage } = require('./site/zzz-boss-atlas.cjs');
 const { buildRoomPlannerData } = require('./site/zzz-room-planner.cjs');
@@ -12,6 +13,51 @@ const recommendations = loadRecommendations();
 const { agents } = require('./site/zzz-agents.json');
 const options = { recommendations, agents, escape: String, prefix:'../../../' };
 const data = buildRoomPlannerData(options);
+test('지난 회차를 직접 지정하면 이번 기수 및 가장 최근에 끝난 기수보다 먼저 연결한다',()=>{
+  const rows = [{ id:'old', start:5,end:10,battles:true },{ id:'recent',start:10,end:15,battles:true },
+    {id:'now',start:15,end:21,battles:true},{id:'next',start:21,end:25,battles:false}];
+  assert.equal(targetRound(rows,16,'old').id,'old');
+  assert.equal(targetRound(rows,16,null).id,'now');
+  assert.equal(targetRound(rows,21,null).id,'now');
+  assert.equal(targetRound(rows,21,'next').battles,false);
+});
+
+test('시유 9인 보유와 방부 미입력·미보유를 구분하고 보유만·팀 고정에서 방부 중복을 검사한다',()=>{
+  const members = ['a','b','c','d','e','f','g','h','i'];
+  const agents = new Set(members);
+  const round = { rooms:[1,2,3].map((number,i)=>({number, id:'room'+number,
+    teams:[{id:'t'+number,direct:true,members:members.slice(i*3,i*3+3),
+      bangboos:[{id:'b'+number,name:'방부'+number},{id:'common',name:'공통'}]}]})) };
+  const full = solveRotation(round,{},{agents,only:true});
+  assert.equal(possessionSummary(full.picks,{agents}),'캐릭터 9/9 · 방부 미입력');
+  const boos = new Set(['b1','b2']);
+  assert.equal(possessionSummary(full.picks,{agents,boos}),'캐릭터 9/9 · 방부 2/3');
+  const strict = solveRotation(round,{},{agents,boos,only:true});
+  assert.equal(strict.picks,null);
+  assert.equal(strict.short[0].buddy,'방부3');
+  const pinned = solveRotation(round,{1:'t1'},{agents,pinnedBoos:{1:'common'}});
+  assert.equal(pinned.picks[0].bangboo.id,'common');
+  assert.equal(new Set(pinned.picks.map(r=>r.bangboo.id)).size,3);
+  agents.delete('d');
+  const unavailable = solveRotation(round,{2:'t2'},{agents,only:true});
+  assert.deepEqual(unavailable.short[0].missing,['d']);
+  assert.equal(unavailable.locked[1].id,'t2');
+  assert.equal(unavailable.picks,null);
+});
+
+test('딜러 방 찾기는 시유·시련·절망의 회차 상성과 직접 편성만 읽고 과거·파생 조합을 제외한다',()=>{
+  const people = { a:{element:'전기'} };
+  const room = (number, affinity, direct=true) => ({ number, affinity,
+    fixed:{weaknesses:['전기']},teams:[{direct,members:['a','b','c']}] });
+  const rotations=[{id:'A',mode:'shiyu',start:0,end:10,rooms:[room(1,null),room(2,null,false)]},
+    {id:'B',mode:'trial',start:2,end:10,rooms:[room(3,{weaknesses:['전기'],resistances:[]})],
+      despair:room(1,{weaknesses:[],resistances:['전기']})}];
+  const rows = dealerRooms(rotations,5,'a',people);
+  assert.deepEqual(rows.map(r=>r.affinity),['상성 미확인','약점','저항']);
+  assert.deepEqual(rows.map(r=>r.title),['시유 · 1번 방','강습 · 시련 3','강습 · 절망']);
+  assert.equal(dealerRooms(rotations,10,'a',people).length,0);
+  assert.equal(dealerRooms(rotations,5,'a',people,{agents:new Set(['a']),only:true}).length,0);
+});
 const edge = stamp('2026-12-18T05:00:00+09:00');
 
 test('종료한 강습은 지난 편성으로, 진행 중인 시유는 시유로 연결한다', () => {
@@ -126,4 +172,5 @@ test('관리용 시간 감사는 영구·기한 미공개·한국 날짜·시각
   const current = report.checks.find(c => c.mode === 'assault' && c.at === report.at);
   assert.ok(current.before.some(row => row.id === 'zzz-34-deadly-assault-20261202'));
   assert.ok(current.exact.every(row => row.id !== 'zzz-34-deadly-assault-20261202'));
+  assert.deepEqual(current.exact.map(row => row.id), ['zzz-34-deadly-assault-20261218']);
 });

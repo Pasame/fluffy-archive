@@ -1,15 +1,15 @@
 (() => {
   'use strict';
   if (!window.ArchiveStatDifference) return;
-  const { targets, compare } = window.ArchiveStatDifference;
+  const { comparisons:targets, compare, relativeGoal, parse } = window.ArchiveStatDifference;
   const format = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 15 });
-  const tiers = ['권장', '종결'];
   const archive = window.ArchiveStatSaves;
   const page = document.querySelector('[data-stat-page]')?.dataset.statPage;
   const params = new URLSearchParams(location.search);
   function describe(target, { state, delta }) {
     if (state === 'empty') return '';
     if (state === 'invalid') return '숫자 확인';
+    if (target.reference) return '참고 ' + [target.low,target.high].filter((v,i,a)=>v != null && a.indexOf(v)===i).map(n=>format.format(n)).join('~') + (target.unit === '%p' ? '%' : '');
     if (state === 'equal') return '같음';
     if (state === 'within') return target.kind.startsWith('range') ? '범위 안' : '조건 충족';
     if (delta === 0) return target.kind === 'lt' ? '더 낮게' : '더 높게';
@@ -39,6 +39,16 @@
     result.setAttribute('aria-live', 'polite');
     label.append(input);
     const unit = options[0].target.unit;
+    const relative = options[0].target.relative;
+    let ally;
+    if (relative) {
+      ally = input.cloneNode(false);
+      ally.id += '-ally';
+      ally.setAttribute('aria-label',relative + ' 속도');
+      ally.placeholder = relative;
+      ally.dataset.ally = '';
+      input.placeholder = '내 속도';
+    }
     if (unit) label.append(unit === '%p' ? '%' : '초당');
     const select = options.length > 1 ? document.createElement('select') : null;
     if (select) {
@@ -49,18 +59,27 @@
       box.append(select);
     }
     function refresh() {
-      const target = options[select ? select.value : 0]?.target;
-      input.disabled = label.hidden = !target;
-      if (!target) { result.textContent = ''; return; }
+      const chosen = options[select ? select.value : 0]?.target;
+      const target = relativeGoal(chosen,ally?.value);
+      input.disabled = label.hidden = !chosen;
+      if (ally) ally.setAttribute('aria-invalid', String(!target && !!(input.value || ally.value)));
+      if (!target) {
+        input.setAttribute('aria-invalid',String(!!input.value && !!ally));
+        result.textContent = ally ? relative + ' 속도 입력' : '';
+        delete result.dataset.state;
+        return;
+      }
       const value = compare(target, input.value);
       input.setAttribute('aria-invalid', String(value.state === 'invalid'));
-      result.textContent = describe(target, value);
-      result.dataset.state = value.state;
+      result.textContent = describe(target, ally && value.state === 'empty' ? {state:'within'} : value);
+      result.dataset.state = target.reference && value.state !== 'invalid' ? 'reference' : value.state;
     }
     select?.addEventListener('change', refresh);
     input.addEventListener('input', refresh);
+    ally?.addEventListener('input',refresh);
     refresh();
     box.append(label, result);
+    if (ally) box.prepend(ally);
     return box;
   }
 
@@ -68,7 +87,8 @@
   // to a combat target or a different equipment preset.
   function enable(table) {
     const rows = [...table.tBodies[0].rows].filter(row => row.querySelector('[data-tier]'));
-    const columns = tiers.map((title, index) => {
+    if (!rows.length) return;
+    const columns = [...rows[0].querySelectorAll('[data-tier]')].map(({dataset:{tier:title}}, index) => {
       const header = table.tHead.rows[0].cells[index + 1];
       const values = rows.map(row => {
         const cell = row.cells[index + 1];
@@ -81,7 +101,7 @@
     const build = table.closest('[data-build-panel]')?.dataset.buildPanel ||
       table.closest('[data-profile-stat-panel]')?.dataset.profileStatPanel || '';
     const character = document.querySelector('main h1').textContent.trim();
-    const caption = table.caption.textContent.replace(/ 권장·종결 비교$/, '').trim();
+    const caption = table.caption.textContent.replace(/ (권장·종결|권장|종결) 비교$/, '').trim();
     const label = (caption.startsWith(character + ' ') ? caption.slice(character.length + 1) : caption)
       .replace(/^목표 스탯$/, '').trim();
     const requested = params.get('compare');
@@ -105,6 +125,10 @@
     const status = toolbar.querySelector('[role=status]');
     const save = document.createElement('button');
     const reset = document.createElement('button');
+    const remove = document.createElement('button');
+    const restoreSaved = document.createElement('button');
+    const gaps = document.createElement('div');
+    gaps.className = 'stat-gaps';
     const labelSaved = document.createElement('small');
     toolbar.querySelector('summary').append(labelSaved);
     const personal = document.createElement('th');
@@ -116,11 +140,13 @@
       const field = makeField(item.cell, item.row.cells[0].dataset.statName, item.options);
       const row = col.record?.rows.find(row => row.id === item.cell.id);
       if (!row) return field;
-      const target = item.options[row.index]?.target;
+      const target = relativeGoal(item.options[row.index]?.target,row.ally);
       if (!target || row.basis !== item.basis || compare(target, row.value).state === 'invalid') return field;
       const select = field.querySelector('select');
       if (select) select.value = String(row.index);
-      const input = field.querySelector('input');
+      const input = field.querySelector('label input');
+      const ally = field.querySelector('[data-ally]');
+      if (ally) ally.value = row.ally;
       input.value = row.value;
       input.dispatchEvent(new Event('input'));
       return field;
@@ -129,11 +155,12 @@
       const rows = [];
       let invalid = false;
       for (const { cell, field, basis } of current.values) {
-        const input = field?.querySelector('input');
+        const input = field?.querySelector('label input');
         if (!input || input.disabled || !input.value.trim()) continue;
         if (input.getAttribute('aria-invalid') === 'true') invalid = true;
         const index = Number(field.querySelector('select')?.value ?? 0);
-        rows.push({ id: cell.id, basis, value: input.value.trim(), index });
+        const ally = field.querySelector('[data-ally]')?.value.trim();
+        rows.push({ id: cell.id, basis, value: input.value.trim(), index, ...(ally && {ally}) });
       }
       return { rows, invalid };
     }
@@ -142,11 +169,66 @@
       labelSaved.textContent = available.some(col => col.dirty) ? ' · 미저장'
         : stored.length > 1 ? ' · 권장·종결 저장' : stored.length ? ' · ' + stored[0].title + ' 저장' : '';
     }
+    function missingByBasis() {
+      const groups = new Map();
+      const add = (basis,kind,text) => {
+        const key = basis + ' · ' + kind;
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(text);
+      };
+      for (const item of current.values) {
+        const input = item.field?.querySelector('label input');
+        if (!input || input.disabled || !input.value.trim()) continue;
+        const label = item.row.cells[0].dataset.statName;
+        const index = Number(item.field.querySelector('select')?.value ?? 0);
+        const goal = item.options[index]?.target;
+        if (!goal || goal.reference || goal.relative) continue;
+        const basis = text=>text?.match(/^(마을|비전투|전투)\s/)?.[1] || '표 기준';
+        const point = item.row.cells[0].dataset.statPoint;
+        const basisName = basis(item.cell.dataset.statValue);
+        const trigger = parse(point);
+        const misses = t => {
+          const result = compare(t,input.value);
+          return result.state === 'below' || (result.state === 'above' && ['lt','max'].includes(t.kind))
+            ? describe(t,result) : '';
+        };
+        if (trigger && trigger.unit === goal.unit && basisName === basis(point) && misses(trigger)) {
+          add(basisName,'발동 조건',label + ' ' + misses(trigger));
+          continue;
+        }
+        // Only compare the same row under the same stated conditions. Never
+        // copy a draft across tiers, or choose one of several goals for them.
+        const notes = el => [...el.querySelectorAll('.stat-tooltip,.stat-value-context')].map(n => n.textContent).join('|');
+        for (const tier of available) {
+          const other = tier.values.find(v => v.row === item.row);
+          if (!other) continue;
+          if (tier !== current && (other.options.length !== 1 || basis(other.cell.dataset.statValue) !== basisName ||
+              notes(tier.header) !== notes(current.header) || notes(other.cell) !== notes(item.cell))) continue;
+          const target = tier === current ? goal : other.options[0].target;
+          if (target.reference || target.relative || target.unit !== goal.unit) continue;
+          const gap = misses(target);
+          if (!gap) continue;
+          add(basisName,tier.title,label + ' ' + gap);
+          break;
+        }
+      }
+      gaps.replaceChildren();
+      const priority = key => key.endsWith('발동 조건') ? 0 : key.endsWith('권장') ? 1 : 2;
+      for (const [name,list] of [...groups].sort(([a],[b])=>priority(a)-priority(b))) {
+        const line = document.createElement('p');
+        const title = document.createElement('strong');
+        title.textContent = name.replace(/^표 기준 · /,'')+'　';
+        line.append(title,list.join(' · '));
+        gaps.append(line);
+      }
+    }
     function reflect(message = '') {
       const { rows, invalid } = snapshot();
       const identical = !invalid && current.record && JSON.stringify(rows) === JSON.stringify(current.record.rows);
       save.disabled = invalid || !rows.length || !!identical;
-      reset.setAttribute('aria-label', current.record ? '이 기준의 입력과 저장값 지우기' : '선택한 기준의 입력 지우기');
+      remove.hidden = !current.record;
+      restoreSaved.hidden = !current.record || !!identical;
+      missingByBasis();
       current.dirty = !identical && (invalid || rows.length > 0 || !!current.record);
       markSaved();
       if (!current.dirty) current.conflict = false;
@@ -197,18 +279,40 @@
     reset.textContent = '입력 지우기';
     reset.setAttribute('aria-label', '선택한 기준의 입력 지우기');
     reset.addEventListener('click', () => {
-      if (current.record && !archive.write(current.info, [])) {
-        reflect('저장값을 지울 수 없습니다.');
-        return;
-      }
-      current.record = null;
       for (const select of table.querySelectorAll('.stat-personal select')) select.value = '';
       for (const input of table.querySelectorAll('.stat-personal input')) {
         input.value = '';
         input.dispatchEvent(new Event('input'));
       }
+      reflect(current.record ? '입력만 지웠습니다. 저장값은 유지됩니다.' : '');
     });
-    controls.append(reset);
+    remove.type = restoreSaved.type = 'button';
+    restoreSaved.textContent = '저장값 불러오기';
+    restoreSaved.addEventListener('click', () => {
+      current.record = archive.read(current.info);
+      for (const item of current.values) {
+        item.field?.remove();
+        item.field = restore(item,current);
+      }
+      update();
+      reset.focus();
+    });
+    remove.textContent = '저장값 삭제';
+    remove.addEventListener('click', () => {
+      if (!current.record || !confirm([character,label,current.title].filter(Boolean).join(' · ') + ' 저장값을 삭제할까요?')) return;
+      if (JSON.stringify(archive.read(current.info)?.rows) !== JSON.stringify(current.record.rows)) {
+        syncSaved();
+        reflect('저장값이 바뀌었습니다. 다시 확인해 주세요.');
+        return;
+      }
+      if (!archive.write(current.info,[])) return reflect('저장값을 지울 수 없습니다.');
+      current.record = null;
+      current.conflict = false;
+      reflect('저장값 삭제 · 현재 입력 유지');
+      reset.focus();
+    });
+    controls.append(reset,restoreSaved,remove);
+    toolbar.append(gaps);
     table.addEventListener('input', () => reflect());
     table.addEventListener('change', () => reflect());
     // Reload a changed tier without dropping edits in a second tab.
@@ -249,7 +353,7 @@
         let complete = true;
         const valid = rows.filter(row => {
           const item = next.values.find(v => v.cell.id === row.id && v.basis === row.basis);
-          const target = item?.options[row.index]?.target;
+          const target = relativeGoal(item?.options[row.index]?.target,row.ally);
           return target && compare(target, row.value).state !== 'invalid';
         });
         if (valid.length !== rows.length) complete = false;

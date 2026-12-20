@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,64 +339,100 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-clara/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1107.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1107.png" alt="" width="256" height="256" srcset="../../site/previews/f1f64a9d26cbe18b1367.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1107">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1107" aria-label="클라라 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="클라라 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>클라라</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>파멸</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" width="16" height="16"></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" width="16" height="16" srcset="../../site/previews/b72cdf6cc5d8725232fd.webp"></span><span class="sr-only">운명의 길 </span><span>파멸</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2023-04-26">2023-04-26</time></p>
       <p class="profile-role">피격될 때 반격 · 필살기로 동료 피격도 반격</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1107">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1107" aria-label="클라라 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="클라라 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="clara-poet" aria-controls="build-relic-clara-poet build-target-clara-poet" aria-pressed="true">시인 · 저속 반격</button><button type="button" data-build-choice="clara-boxing" aria-controls="build-relic-clara-boxing build-target-clara-boxing" aria-pressed="false">격투왕 · 반격</button><button type="button" data-build-choice="clara-duke" aria-controls="build-relic-clara-duke build-target-clara-duke" aria-pressed="false">대공 · 반격</button><button type="button" data-build-choice="clara-e1-skill" aria-controls="build-relic-clara-e1-skill build-target-clara-e1-skill" aria-pressed="false">1돌 · 전투 스킬 중심</button></div><div id="build-target-clara-poet" data-build-panel="clara-poet"><ul class="build-conditions" aria-label="세팅 조건"><li>속도 전투 전</li></ul>
+      <p class="build-summary">전투 전 낮은 속도를 유지해 시인 치명타를 확보합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">클라라 시인 · 저속 반격 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-1" href="#build-clara-poet-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-clara-poet-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-1" role="tooltip">공격력 신발을 쓰고 속도 부옵션은 피합니다.</span></span></span><small class="stat-value-context">시인 · 도람</small></th></tr></thead>
+    <tbody><tr id="build-clara-poet-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-clara-poet-stat-row-1-label">공격력</th><td id="build-clara-poet-stat-row-1-value" data-stat-value="3400" data-tier="권장"><span class="stat-annotated">3,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-2" href="#build-clara-poet-stat-note-2" aria-label="공격력 · 권장 각주 2" aria-describedby="build-clara-poet-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-2" role="tooltip">물리 피해 구체.</span></span></span></td><td id="build-clara-poet-stat-row-1-final" data-stat-value="3200~3600+" data-tier="종결">3,200 ~ 3,600+</td></tr><tr id="build-clara-poet-stat-row-2"><th scope="row" data-stat-name="속도" id="build-clara-poet-stat-row-2-label">속도</th><td id="build-clara-poet-stat-row-2-value" data-stat-value="95 미만" data-tier="권장">95 <span class="stat-annotated">미만<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-3" href="#build-clara-poet-stat-note-3" aria-label="속도 · 권장 각주 3" aria-describedby="build-clara-poet-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-3" role="tooltip">시인 전투 전 조건.</span></span></span></td><td id="build-clara-poet-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-clara-poet-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="build-clara-poet-stat-row-3-label">치명타 확률</th><td id="build-clara-poet-stat-row-3-value" data-stat-value="68%" data-tier="권장"><span class="stat-annotated">68%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-4" href="#build-clara-poet-stat-note-4" aria-label="치명타 확률 · 권장 각주 4" aria-describedby="build-clara-poet-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-4" role="tooltip">시인 4세트의 치명타 확률 +32%p를 받으면 100%가 됩니다.</span></span></span></td><td id="build-clara-poet-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-clara-poet-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="build-clara-poet-stat-row-4-label">치명타 피해</th><td id="build-clara-poet-stat-row-4-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-clara-poet-stat-row-4-final" data-stat-value="120~140%+" data-tier="종결">120 ~ 140%+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 4</summary>
+    <ol><li id="build-clara-poet-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 공격력 신발을 쓰고 속도 부옵션은 피합니다. <a href="#build-clara-poet-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li><li id="build-clara-poet-stat-note-2" tabindex="-1"><strong>공격력 · 권장</strong> 물리 피해 구체. <a href="#build-clara-poet-stat-ref-2" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-clara-poet-stat-note-3" tabindex="-1"><strong>속도 · 권장</strong> 시인 전투 전 조건. <a href="#build-clara-poet-stat-ref-3" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-clara-poet-stat-note-4" tabindex="-1"><strong>치명타 확률 · 권장</strong> 시인 4세트의 치명타 확률 +32%p를 받으면 100%가 됩니다. <a href="#build-clara-poet-stat-ref-4" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-clara-boxing" data-build-panel="clara-boxing">
+      <p class="build-summary">공격과 피격으로 격투왕 공격력 효과를 쌓습니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">클라라 격투왕 · 반격 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-clara-boxing-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-clara-boxing-stat-row-1-label">공격력</th><td id="build-clara-boxing-stat-row-1-value" data-stat-value="3400" data-tier="권장"><span class="stat-annotated">3,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-boxing-stat-ref-1" href="#build-clara-boxing-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-clara-boxing-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-boxing-stat-tooltip-1" role="tooltip">물리 피해 구체.</span></span></span></td><td id="build-clara-boxing-stat-row-1-final" data-stat-value="3200~3600+" data-tier="종결">3,200 ~ 3,600+</td></tr><tr id="build-clara-boxing-stat-row-2"><th scope="row" data-stat-name="속도" id="build-clara-boxing-stat-row-2-label">속도</th><td id="build-clara-boxing-stat-row-2-value" data-stat-value="90 또는 100" data-tier="권장">90 또는 <span class="stat-annotated">100<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-boxing-stat-ref-2" href="#build-clara-boxing-stat-note-2" aria-label="속도 · 권장 각주 2" aria-describedby="build-clara-boxing-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-clara-boxing-stat-tooltip-2" role="tooltip">Prydwen은 기본 90, 길어지는 전투 100을 제시.</span></span></span></td><td id="build-clara-boxing-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-clara-boxing-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="build-clara-boxing-stat-row-3-label">치명타 확률</th><td id="build-clara-boxing-stat-row-3-value" data-stat-value="80%" data-tier="권장">80%</td><td id="build-clara-boxing-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-clara-boxing-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="build-clara-boxing-stat-row-4-label">치명타 피해</th><td id="build-clara-boxing-stat-row-4-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-clara-boxing-stat-row-4-final" data-stat-value="120~140%+" data-tier="종결">120 ~ 140%+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-clara-boxing-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 물리 피해 구체. <a href="#build-clara-boxing-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-clara-boxing-stat-note-2" tabindex="-1"><strong>속도 · 권장</strong> Prydwen은 기본 90, 길어지는 전투 100을 제시. <a href="#build-clara-boxing-stat-ref-2" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-clara-duke" data-build-panel="clara-duke">
+      <p class="build-summary">반격을 자주 발동해 추가 공격 피해를 얻습니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">클라라 대공 · 반격 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-clara-duke-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-clara-duke-stat-row-1-label">공격력</th><td id="build-clara-duke-stat-row-1-value" data-stat-value="3400" data-tier="권장"><span class="stat-annotated">3,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-duke-stat-ref-1" href="#build-clara-duke-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-clara-duke-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-duke-stat-tooltip-1" role="tooltip">물리 피해 구체.</span></span></span></td><td id="build-clara-duke-stat-row-1-final" data-stat-value="3200~3600+" data-tier="종결">3,200 ~ 3,600+</td></tr><tr id="build-clara-duke-stat-row-2"><th scope="row" data-stat-name="속도" id="build-clara-duke-stat-row-2-label">속도</th><td id="build-clara-duke-stat-row-2-value" data-stat-value="90 또는 100" data-tier="권장">90 또는 100</td><td id="build-clara-duke-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-clara-duke-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="build-clara-duke-stat-row-3-label">치명타 확률</th><td id="build-clara-duke-stat-row-3-value" data-stat-value="80%" data-tier="권장">80%</td><td id="build-clara-duke-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-clara-duke-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="build-clara-duke-stat-row-4-label">치명타 피해</th><td id="build-clara-duke-stat-row-4-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-clara-duke-stat-row-4-final" data-stat-value="120~140%+" data-tier="종결">120 ~ 140%+</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-clara-duke-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 물리 피해 구체. <a href="#build-clara-duke-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-clara-e1-skill" data-build-panel="clara-e1-skill"><ul class="build-conditions" aria-label="세팅 조건"><li>1돌</li><li>혼돈 첫 라운드 2행동</li></ul>
+      <p class="build-summary">1돌에서 반격 표식이 남아 전투 스킬을 더 자주 사용합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">클라라 1돌 · 전투 스킬 중심 권장 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th></tr></thead>
+    <tbody><tr id="build-clara-e1-skill-stat-row-1"><th scope="row" data-stat-name="속도" id="build-clara-e1-skill-stat-row-1-label" data-stat-trigger="133.4+ · 자체 계산 · 속도 변화·행동 당김 없이 혼돈의 기억 첫 라운드(150 행동값) 안에 2회 행동. 2 × 10000 ÷ 150보다 높아야 합니다." data-stat-point="133.4+"><span class="stat-annotated">속도<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-e1-skill-stat-ref-1" href="#build-clara-e1-skill-stat-note-1" aria-label="속도 각주 1" aria-describedby="build-clara-e1-skill-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-e1-skill-stat-tooltip-1" role="tooltip">133.4+ 기준 · 자체 계산 · 속도 변화·행동 당김 없이 혼돈의 기억 첫 라운드(150 행동값) 안에 2회 행동. 2 × 10000 ÷ 150보다 높아야 합니다.</span></span></span></th><td id="build-clara-e1-skill-stat-row-1-value" data-stat-value="속도 신발" data-tier="권장">속도 신발</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-clara-e1-skill-stat-note-1" tabindex="-1"><strong>속도</strong> 133.4+ 기준 · 자체 계산 · 속도 변화·행동 당김 없이 혼돈의 기억 첫 라운드(150 행동값) 안에 2회 행동. 2 × 10000 ÷ 150보다 높아야 합니다. <a href="#build-clara-e1-skill-stat-ref-1" aria-label="속도 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23030" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23030" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3027ecf07fc9950a9e5d.webp"><span class="weapon-copy">
     <span class="weapon-name">해 질 무렵 시작되는 춤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">운리 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23044" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23044" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/8aa8fe5144a90956d303.webp"><span class="weapon-copy">
     <span class="weapon-name">이와 같이 타오르는 여명</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">파이논 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23002" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23002.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23002" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23002.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/63ad794424428d2c875f.webp"><span class="weapon-copy">
     <span class="weapon-name">대체할 수 없는 것</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">클라라 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="24000" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="24000" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/4ca82010d45b4ae99257.webp"><span class="weapon-copy">
     <span class="weapon-name">어떤 에이언즈의 몰락</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="23009" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="23009" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/b265b959eee3ea677e56.webp"><span class="weapon-copy">
     <span class="weapon-name">닿을 수 없는 저편</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">블레이드 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3027ecf07fc9950a9e5d.webp"><span class="weapon-copy">
     <span class="weapon-name">해 질 무렵 시작되는 춤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">운리 광추</span>
   </span></span></h3><p>피격 확률 대폭 증가 · 치피 +36%</p><details><summary>효과 자세히</summary><p>필살기 → 추가 공격 피해 +36% 2턴, 최대 2스택.</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/8aa8fe5144a90956d303.webp"><span class="weapon-copy">
     <span class="weapon-name">이와 같이 타오르는 여명</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">파이논 광추</span>
   </span></span></h3><p>기초 속도 +12 · 방어력 무시 18%</p><details><summary>효과 자세히</summary><p>필살기 사용 후 자신의 다음 턴 시작 전까지 피해 +60%.</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23002.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23002.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/63ad794424428d2c875f.webp"><span class="weapon-copy">
     <span class="weapon-name">대체할 수 없는 것</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">클라라 광추</span>
   </span></span></h3><p>공격력 +24% · 피격·처치 시 회복</p><details><summary>효과 자세히</summary><p>피격·처치 → 공격력 8%만큼 HP 회복 및 피해 +24%. 다음 턴 종료까지.</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/4ca82010d45b4ae99257.webp"><span class="weapon-copy">
     <span class="weapon-name">어떤 에이언즈의 몰락</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>공격마다 공격력 +16%</p><details><summary>효과 자세히</summary><p>4스택 최대 +64%. 자신이 약점 격파 시 피해 +24% 2턴.</p></details></div><div class="weapon-panel" id="cone-4" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/b265b959eee3ea677e56.webp"><span class="weapon-copy">
     <span class="weapon-name">닿을 수 없는 저편</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">블레이드 광추</span>
@@ -464,7 +510,7 @@
     <strong data-relic-main-stat>공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/306_0.png" alt="회전을 멈춘 살소토 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/306_0.png" alt="회전을 멈춘 살소토 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/fae242fb437d32d3ab90.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>물리 속성 피해 / 공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -562,7 +608,7 @@
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/306_0.png" alt="회전을 멈춘 살소토 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/306_0.png" alt="회전을 멈춘 살소토 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/fae242fb437d32d3ab90.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>물리 속성 피해 / 공격력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -589,42 +635,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>1돌로 전투 스킬 사용 후에도 반격 표식이 제거되지 않습니다. 적의 반격 표식을 유지하며 능동적으로 행동하는 구성입니다.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="clara-poet" aria-controls="build-relic-clara-poet build-target-clara-poet" aria-pressed="true">시인 · 저속 반격</button><button type="button" data-build-choice="clara-boxing" aria-controls="build-relic-clara-boxing build-target-clara-boxing" aria-pressed="false">격투왕 · 반격</button><button type="button" data-build-choice="clara-duke" aria-controls="build-relic-clara-duke build-target-clara-duke" aria-pressed="false">대공 · 반격</button><button type="button" data-build-choice="clara-e1-skill" aria-controls="build-relic-clara-e1-skill build-target-clara-e1-skill" aria-pressed="false">1돌 · 전투 스킬 중심</button></div><div id="build-target-clara-poet" data-build-panel="clara-poet"><ul class="build-conditions" aria-label="세팅 조건"><li>속도 전투 전</li></ul>
-      <p class="build-summary">전투 전 낮은 속도를 유지해 시인 치명타를 확보합니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">클라라 시인 · 저속 반격 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-1" href="#build-clara-poet-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-clara-poet-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-1" role="tooltip">공격력 신발을 쓰고 속도 부옵션은 피합니다.</span></span></span><small class="stat-value-context">시인 · 도람</small></th></tr></thead>
-    <tbody><tr id="build-clara-poet-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-clara-poet-stat-row-1-label">공격력</th><td id="build-clara-poet-stat-row-1-value" data-stat-value="3400" data-tier="권장"><span class="stat-annotated">3,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-2" href="#build-clara-poet-stat-note-2" aria-label="공격력 · 권장 각주 2" aria-describedby="build-clara-poet-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-2" role="tooltip">물리 피해 구체.</span></span></span></td><td id="build-clara-poet-stat-row-1-final" data-stat-value="3200~3600+" data-tier="종결">3,200 ~ 3,600+</td></tr><tr id="build-clara-poet-stat-row-2"><th scope="row" data-stat-name="속도" id="build-clara-poet-stat-row-2-label">속도</th><td id="build-clara-poet-stat-row-2-value" data-stat-value="95 미만" data-tier="권장">95 <span class="stat-annotated">미만<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-3" href="#build-clara-poet-stat-note-3" aria-label="속도 · 권장 각주 3" aria-describedby="build-clara-poet-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-3" role="tooltip">시인 전투 전 조건.</span></span></span></td><td id="build-clara-poet-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-clara-poet-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="build-clara-poet-stat-row-3-label">치명타 확률</th><td id="build-clara-poet-stat-row-3-value" data-stat-value="68%" data-tier="권장"><span class="stat-annotated">68%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-poet-stat-ref-4" href="#build-clara-poet-stat-note-4" aria-label="치명타 확률 · 권장 각주 4" aria-describedby="build-clara-poet-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-clara-poet-stat-tooltip-4" role="tooltip">시인 4세트의 치명타 확률 +32%p를 받으면 100%가 됩니다.</span></span></span></td><td id="build-clara-poet-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-clara-poet-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="build-clara-poet-stat-row-4-label">치명타 피해</th><td id="build-clara-poet-stat-row-4-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-clara-poet-stat-row-4-final" data-stat-value="120~140%+" data-tier="종결">120 ~ 140%+</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 4</summary>
-    <ol><li id="build-clara-poet-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 공격력 신발을 쓰고 속도 부옵션은 피합니다. <a href="#build-clara-poet-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li><li id="build-clara-poet-stat-note-2" tabindex="-1"><strong>공격력 · 권장</strong> 물리 피해 구체. <a href="#build-clara-poet-stat-ref-2" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-clara-poet-stat-note-3" tabindex="-1"><strong>속도 · 권장</strong> 시인 전투 전 조건. <a href="#build-clara-poet-stat-ref-3" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-clara-poet-stat-note-4" tabindex="-1"><strong>치명타 확률 · 권장</strong> 시인 4세트의 치명타 확률 +32%p를 받으면 100%가 됩니다. <a href="#build-clara-poet-stat-ref-4" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div><div id="build-target-clara-boxing" data-build-panel="clara-boxing">
-      <p class="build-summary">공격과 피격으로 격투왕 공격력 효과를 쌓습니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">클라라 격투왕 · 반격 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-clara-boxing-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-clara-boxing-stat-row-1-label">공격력</th><td id="build-clara-boxing-stat-row-1-value" data-stat-value="3400" data-tier="권장"><span class="stat-annotated">3,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-boxing-stat-ref-1" href="#build-clara-boxing-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-clara-boxing-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-boxing-stat-tooltip-1" role="tooltip">물리 피해 구체.</span></span></span></td><td id="build-clara-boxing-stat-row-1-final" data-stat-value="3200~3600+" data-tier="종결">3,200 ~ 3,600+</td></tr><tr id="build-clara-boxing-stat-row-2"><th scope="row" data-stat-name="속도" id="build-clara-boxing-stat-row-2-label">속도</th><td id="build-clara-boxing-stat-row-2-value" data-stat-value="90 또는 100" data-tier="권장">90 또는 <span class="stat-annotated">100<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-boxing-stat-ref-2" href="#build-clara-boxing-stat-note-2" aria-label="속도 · 권장 각주 2" aria-describedby="build-clara-boxing-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-clara-boxing-stat-tooltip-2" role="tooltip">Prydwen은 기본 90, 길어지는 전투 100을 제시.</span></span></span></td><td id="build-clara-boxing-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-clara-boxing-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="build-clara-boxing-stat-row-3-label">치명타 확률</th><td id="build-clara-boxing-stat-row-3-value" data-stat-value="80%" data-tier="권장">80%</td><td id="build-clara-boxing-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-clara-boxing-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="build-clara-boxing-stat-row-4-label">치명타 피해</th><td id="build-clara-boxing-stat-row-4-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-clara-boxing-stat-row-4-final" data-stat-value="120~140%+" data-tier="종결">120 ~ 140%+</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
-    <ol><li id="build-clara-boxing-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 물리 피해 구체. <a href="#build-clara-boxing-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-clara-boxing-stat-note-2" tabindex="-1"><strong>속도 · 권장</strong> Prydwen은 기본 90, 길어지는 전투 100을 제시. <a href="#build-clara-boxing-stat-ref-2" aria-label="속도 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div><div id="build-target-clara-duke" data-build-panel="clara-duke">
-      <p class="build-summary">반격을 자주 발동해 추가 공격 피해를 얻습니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">클라라 대공 · 반격 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-clara-duke-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-clara-duke-stat-row-1-label">공격력</th><td id="build-clara-duke-stat-row-1-value" data-stat-value="3400" data-tier="권장"><span class="stat-annotated">3,400<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-duke-stat-ref-1" href="#build-clara-duke-stat-note-1" aria-label="공격력 · 권장 각주 1" aria-describedby="build-clara-duke-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-duke-stat-tooltip-1" role="tooltip">물리 피해 구체.</span></span></span></td><td id="build-clara-duke-stat-row-1-final" data-stat-value="3200~3600+" data-tier="종결">3,200 ~ 3,600+</td></tr><tr id="build-clara-duke-stat-row-2"><th scope="row" data-stat-name="속도" id="build-clara-duke-stat-row-2-label">속도</th><td id="build-clara-duke-stat-row-2-value" data-stat-value="90 또는 100" data-tier="권장">90 또는 100</td><td id="build-clara-duke-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr><tr id="build-clara-duke-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="build-clara-duke-stat-row-3-label">치명타 확률</th><td id="build-clara-duke-stat-row-3-value" data-stat-value="80%" data-tier="권장">80%</td><td id="build-clara-duke-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-clara-duke-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="build-clara-duke-stat-row-4-label">치명타 피해</th><td id="build-clara-duke-stat-row-4-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-clara-duke-stat-row-4-final" data-stat-value="120~140%+" data-tier="종결">120 ~ 140%+</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-clara-duke-stat-note-1" tabindex="-1"><strong>공격력 · 권장</strong> 물리 피해 구체. <a href="#build-clara-duke-stat-ref-1" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div><div id="build-target-clara-e1-skill" data-build-panel="clara-e1-skill"><ul class="build-conditions" aria-label="세팅 조건"><li>1돌</li><li>혼돈 첫 라운드 2행동</li></ul>
-      <p class="build-summary">1돌에서 반격 표식이 남아 전투 스킬을 더 자주 사용합니다.</p>
-      <p class="stat-coverage">권장만 확인 · — 미확인</p><table class="stat-tier-table">
-    <caption class="sr-only">클라라 1돌 · 전투 스킬 중심 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-clara-e1-skill-stat-row-1"><th scope="row" data-stat-name="속도" id="build-clara-e1-skill-stat-row-1-label" data-stat-trigger="133.4+ · 자체 계산 · 속도 변화·행동 당김 없이 혼돈의 기억 첫 라운드(150 행동값) 안에 2회 행동. 2 × 10000 ÷ 150보다 높아야 합니다."><span class="stat-annotated">속도<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-clara-e1-skill-stat-ref-1" href="#build-clara-e1-skill-stat-note-1" aria-label="속도 각주 1" aria-describedby="build-clara-e1-skill-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-clara-e1-skill-stat-tooltip-1" role="tooltip">133.4+ 기준 · 자체 계산 · 속도 변화·행동 당김 없이 혼돈의 기억 첫 라운드(150 행동값) 안에 2회 행동. 2 × 10000 ÷ 150보다 높아야 합니다.</span></span></span></th><td id="build-clara-e1-skill-stat-row-1-value" data-stat-value="속도 신발" data-tier="권장">속도 신발</td><td id="build-clara-e1-skill-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-clara-e1-skill-stat-note-1" tabindex="-1"><strong>속도</strong> 133.4+ 기준 · 자체 계산 · 속도 변화·행동 당김 없이 혼돈의 기억 첫 라운드(150 행동값) 안에 2회 행동. 2 × 10000 ÷ 150보다 높아야 합니다. <a href="#build-clara-e1-skill-stat-ref-1" aria-label="속도 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -642,11 +652,14 @@
           <p class="investment-note">1돌 반격 표식 유지 · 6돌 동료 피격 반격과 강화 반격 횟수 증가.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>전투 스킬 후 반격 표식 유지</span><span class="recommend-tag">추천</span></summary><p>같은 표식 적에게 강화 배율의 전투 스킬을 반복할 수 있음.</p></details><details><summary><span class="eidolon-number">2</span><span>필살기 → 공격력 +30%</span></summary><p>2턴.</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>스킬·일반 공격 레벨 상한 각각 15·10.</p></details><details><summary><span class="eidolon-number">4</span><span>피격 후 받는 피해 −30%</span></summary><p>클라라의 다음 턴까지.</p></details><details><summary><span class="eidolon-number">5</span><span>필살기·특성 +2</span></summary><p>필살기·특성 레벨 상한 각각 15.</p></details><details><summary><span class="eidolon-number">6</span><span>동료 피격에 반격 · 강화 반격 +1회</span><span class="recommend-tag">추천</span></summary><p>동료 피격 때 고정 확률 50%로 반격·표식. 필살기 강화 반격 횟수 증가.</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1107" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">클라라</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-clara-team/index.html?member=1107" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-clara-team&quot;,&quot;pinned&quot;:&quot;1107&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1107&quot;,&quot;name&quot;:&quot;클라라&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1107.png&quot;,&quot;guide&quot;:&quot;hsr-clara&quot;},{&quot;id&quot;:&quot;1110&quot;,&quot;name&quot;:&quot;링스&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1110.png&quot;,&quot;guide&quot;:&quot;hsr-lynx&quot;},{&quot;id&quot;:&quot;1309&quot;,&quot;name&quot;:&quot;로빈&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1309.png&quot;,&quot;guide&quot;:&quot;hsr-robin&quot;},{&quot;id&quot;:&quot;1112&quot;,&quot;name&quot;:&quot;토파즈&amp;복순이&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1112.png&quot;,&quot;guide&quot;:&quot;hsr-topaz&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1202&quot;,&quot;name&quot;:&quot;정운&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1202.png&quot;,&quot;guide&quot;:&quot;hsr-tingyun&quot;,&quot;replaces&quot;:&quot;1112&quot;},{&quot;id&quot;:&quot;1306&quot;,&quot;name&quot;:&quot;스파클&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1306.png&quot;,&quot;guide&quot;:&quot;hsr-sparkle&quot;,&quot;replaces&quot;:&quot;1112&quot;},{&quot;id&quot;:&quot;1217&quot;,&quot;name&quot;:&quot;곽향&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1217.png&quot;,&quot;guide&quot;:&quot;hsr-huohuo&quot;,&quot;replaces&quot;:&quot;1110&quot;},{&quot;id&quot;:&quot;1414&quot;,&quot;name&quot;:&quot;단항•등황&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1414.png&quot;,&quot;guide&quot;:&quot;hsr-dan-heng-permansor-terrae&quot;,&quot;replaces&quot;:&quot;1110&quot;},{&quot;id&quot;:&quot;1001&quot;,&quot;name&quot;:&quot;Mar. 7th&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1001.png&quot;,&quot;guide&quot;:&quot;hsr-march-7th&quot;,&quot;replaces&quot;:&quot;1110&quot;}]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1107.png" alt="클라라" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="링스" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1112.png" alt="토파즈&amp;복순이" loading="lazy" width="256" height="256"></div>
-      <strong>링스 반격</strong><span>기본 멤버 · 대체 후보 5명</span>
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1107" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-clara-team/index.html?member=1107" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-clara-team&quot;,&quot;pinned&quot;:&quot;1107&quot;,&quot;lead&quot;:&quot;1107&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1107&quot;,&quot;1110&quot;,&quot;1309&quot;,&quot;1112&quot;],&quot;variants&quot;:[[&quot;1107&quot;,&quot;1414&quot;,&quot;1309&quot;,&quot;1112&quot;],[&quot;1107&quot;,&quot;1110&quot;,&quot;1309&quot;,&quot;1202&quot;],[&quot;1107&quot;,&quot;1110&quot;,&quot;1309&quot;,&quot;1306&quot;],[&quot;1107&quot;,&quot;1217&quot;,&quot;1309&quot;,&quot;1112&quot;],[&quot;1107&quot;,&quot;1001&quot;,&quot;1309&quot;,&quot;1112&quot;]]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1107.png" alt="클라라" loading="lazy" width="256" height="256" srcset="../../site/previews/f1f64a9d26cbe18b1367.webp"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="링스" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1112.png" alt="토파즈&amp;복순이" loading="lazy" width="256" height="256" srcset="../../site/previews/8794a2f10a11523500a0.webp"></div>
+      <strong>클라라·링스 반격 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">클라라 · 링스 · 로빈 · 토파즈&amp;복순이</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1001":{"name":"Mar. 7th","face":"site/assets/hsr/characters/1001.png","guide":"hsr-march-7th","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"},"1107":{"name":"클라라","face":"site/assets/hsr/characters/1107.png","guide":"hsr-clara","role":"파멸","icon":"site/assets/hsr/filters/path-destruction.png"},"1110":{"name":"링스","face":"site/assets/hsr/characters/1110.png","guide":"hsr-lynx","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1112":{"name":"토파즈&복순이","face":"site/assets/hsr/characters/1112.png","guide":"hsr-topaz","role":"수렵","icon":"site/assets/hsr/filters/path-hunt.png"},"1202":{"name":"정운","face":"site/assets/hsr/characters/1202.png","guide":"hsr-tingyun","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1217":{"name":"곽향","face":"site/assets/hsr/characters/1217.png","guide":"hsr-huohuo","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1306":{"name":"스파클","face":"site/assets/hsr/characters/1306.png","guide":"hsr-sparkle","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1309":{"name":"로빈","face":"site/assets/hsr/characters/1309.png","guide":"hsr-robin","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1414":{"name":"단항•등황","face":"site/assets/hsr/characters/1414.png","guide":"hsr-dan-heng-permansor-terrae","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1107">클라라 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 데이터 · Prydwen 장비 참고 · 자료실 편성 예시</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/clara" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬과 추가 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 추가 행적 효과 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A186:P189" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-5"><a href="https://www.hoyolab.com/article/18062744" target="_blank" rel="noopener noreferrer">HoYoLAB · 클라라 1돌 및 속도 신발 공략 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 성혼 효과 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/clara" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-clara/index.html","events":[]}</script></main>

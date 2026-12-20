@@ -8,8 +8,8 @@ function directoryModel(games, tools, roomTool) {
     const own = [...tools, roomTool].filter(tool => tool.game === game.id);
     const equipment = own.find(tool => tool.module === 'equipment');
     const finder = own.find(tool => tool.module === 'my-parties');
-    const common = [shared('gacha', game), equipment, finder, shared('materials', game)].filter(Boolean);
-    return { game, common, extras: own.filter(tool => tool !== equipment && tool !== finder) };
+    const slots = [shared('gacha', game), equipment, finder, shared('materials', game)];
+    return { game, common: slots.filter(Boolean), slots, extras: own.filter(tool => tool !== equipment && tool !== finder) };
   });
 }
 
@@ -36,7 +36,7 @@ function gamePicker(model, prefix, escape, equipmentGame = '') {
 }
 
 function directoryContent(model, prefix, escape) {
-  const panels = model.map(({ game, common, extras }) => {
+  const panels = model.map(({ game, common, slots = common, extras }) => {
     const card = (tool, extra = false) =>
       `<a href="${escape(prefix + tool.href)}" data-directory-tool="${tool.id}" aria-label="${escape(game.name + ' ' + label(tool))}">
         <span class="tool-label">${escape(label(tool))}</span>${extra ? '' : `<span class="tool-short">${short[tool.module]}</span>`}
@@ -44,7 +44,8 @@ function directoryContent(model, prefix, escape) {
         <small>${escape(hint(game, tool))}</small></a>`;
     return `<section id="tools-${game.id}" class="tool-panel" data-directory-panel="${game.id}" aria-label="${escape(game.name)} 도구">
       <h2><img src="${escape(prefix + game.image)}" alt="" width="28" height="28"><span>${escape(game.compact || game.name)}</span></h2>
-      ${common.map(tool => card(tool)).join('')}
+      ${slots.map((tool,i) => tool ? card(tool) :
+        `<span class="tool-unavailable"><span class="sr-only">${['가챠','장비','파티','재료'][i]} 미지원</span>—</span>`).join('')}
       ${extras.length ? `<div class="game-exclusives">${extras.map(tool => card(tool, true)).join('')}</div>` : ''}
     </section>`;
   });

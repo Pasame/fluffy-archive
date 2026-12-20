@@ -93,28 +93,40 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     const href = await link.evaluate(node => node.href);
     await Promise.all([page.waitForURL(href), activate(link)]);
   };
+  const selectEvanescia = async () => {
+    const controls = page.locator('#parties .guide-selector');
+    const strategy = controls.locator('select').first();
+    if (await strategy.isVisible()) await strategy.selectOption('환락');
+    const dealer = controls.locator('.guide-leads button:visible').filter({hasText:'에바네시아'});
+    if (await dealer.count()) await activate(dealer);
+    return page.locator('#parties .guide-party-card');
+  };
   if (roundtrip) {
     await page.goto(address('guides/hsr-huohuo/index.html#parties'));
-    const byLead = page.locator('#parties .profile-party-by-lead');
-    const evanescia = byLead.locator('details').filter({ has: page.locator('summary', { hasText: /^에바네시아/ }) });
-    await activate(evanescia.locator('summary'));
+    const evanescia = await selectEvanescia();
     const option = evanescia.locator('a[href*="party=hsr-evanescia-elation"][href*="slot=1503"]');
-    assert.match(await option.innerText(), /펄 대체[\s\S]*?곽향/);
+    assert.match(await evanescia.locator('[data-formation-current]').innerText(), /곽향/);
+    assert.match(await page.locator('#parties .guide-selector select').last().locator('option:checked').textContent(), /펄 대체/);
     await openLink(option);
     assert.equal(new URL(page.url()).searchParams.get('member'), '1217');
 
     await page.goto(address('games/hsr/index.html?view=party&category=elation&pq=%EA%B3%BD%ED%96%A5'));
-    const result = page.locator('#catalog-party a[data-party-open]:visible').filter({ hasText: '환락 하이퍼캐리' });
-    assert.equal(await result.locator('[data-party-match]').innerText(), '펄 대체 · 곽향');
-    await openLink(result);
+    const result = page.locator('#catalog-party [data-squad-id]:visible').filter({ hasText: '환락 하이퍼캐리' });
+    assert.equal(await result.locator('option:checked').textContent(), '펄 대체 · 곽향');
+    await openLink(result.locator('[data-party-open]'));
     assert.equal(new URL(page.url()).searchParams.get('member'), '1217');
     assert.equal(new URL(page.url()).searchParams.get('slot'), '1503');
     assert.equal(await page.locator('[data-member-id="1503"]:visible [data-member-preview]:visible').getAttribute('data-member-preview'), '1217');
   }
   await page.goto(address('guides/hsr-trailblazer-elation/index.html#parties'));
-  const routes = page.locator('#parties a[href*="party=hsr-evanescia-elation"]');
-  assert.equal(await routes.count(), 2, '환락 개척자는 효광과 아하 각각의 자리에 들어갈 수 있다');
-  await activate(routes.and(page.locator('[href*="slot=1511"]')));
+  const rail = await selectEvanescia();
+  const routes = page.locator('#parties .guide-selector select').last();
+  const lineups = await routes.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
+  assert.ok(lineups.includes('1505-8010-1511-1503') && lineups.includes('1505-1502-8010-1503'),
+    '환락 개척자는 효광과 아하 각각의 자리에 들어갈 수 있다');
+  await routes.selectOption('1505-1502-8010-1503');
+  assert.equal(await rail.locator('[data-formation-current] .seat-open').count(),0);
+  await openLink(rail.locator('[data-party-open][href*="slot=1511"]'));
   const team = page.locator('[data-party-preview="hsr-evanescia-elation"]');
   const locked = team.locator('[data-member-id="1511"]');
   assert.equal(await locked.locator('[data-member-preview]:visible').getAttribute('data-member-preview'), '8010');
@@ -172,6 +184,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
   }
   assert.deepEqual(await members(current), ['1611', '1621', '1661']);
   assert.notEqual(await current.locator(':scope > .zzz-team-reason').innerText(), firstReason);
+  assert.match(await current.locator('[data-slot-changes]').textContent(),/몽유부 1★ 해제/);
   const stun = current.locator('[data-zzz-formation-seat="1621"] [data-zzz-formation-open="stun"]');
   await activate(stun);
   const panel = current.locator('[data-zzz-formation-slot-panel="1621"]');
@@ -183,6 +196,11 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     await page.keyboard.press('ArrowRight');
     await checkFocus('[data-formation-focus="' + await candidates.nth(1).getAttribute('data-formation-focus') + '"]');
   }
+  const onPhone = await page.evaluate(()=>matchMedia('(max-width:640px)').matches);
+  if (onPhone) {
+    await activate(current.locator('dialog[open] .seat-dismiss'));
+    assert.equal(await stun.getAttribute('aria-expanded'),'false');
+  }
   assert.equal(await current.locator('[data-zzz-team-primary="1661"] a[href]').count(), 0);
   const sharedZzz = page.url();
   assert.equal(new URL(sharedZzz).searchParams.get('team'), 'claret-roxy-robin');
@@ -193,7 +211,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
   assert.equal(await choices.locator('[data-zzz-team]:visible').count(), 1);
   await activate(choices.locator('[data-formation-focus="group:lead-shatter"]'));
   assert.deepEqual(await members(current), ['1611', '1621', '1661'], '같은 방문에서 방금 선택한 주력을 유지한다');
-  if ((await stun.getAttribute('aria-expanded')) !== 'true') await activate(stun);
+  if (!onPhone && (await stun.getAttribute('aria-expanded')) !== 'true') await activate(stun);
   if (roundtrip) {
     const selector = '[data-zzz-formation-active] [data-party-member="roster:2:1621"]';
     const companion = page.locator(selector);
@@ -208,7 +226,7 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     await checkFocus(selector);
     assert.ok(Math.abs((await companion.boundingBox()).y - originalTop) <= 8);
     assert.deepEqual(await members(current), ['1611', '1621', '1661']);
-    assert.equal(await stun.getAttribute('aria-expanded'), 'true');
+    assert.equal(await stun.getAttribute('aria-expanded'), String(!onPhone));
     const isolated = await page.context().newPage();
     try {
       await isolated.goto(sharedHsr);

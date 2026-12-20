@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, deadlinesWithin72h, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, renderDeadlines, mount } = require('./site/calendar.js');
+const { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, stamp, windowFor, visible, linkedEvent, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount } = require('./site/calendar.js');
 const { calendarSection, calendarEvents, compactEvent } = require('./site/calendar.cjs');
 const data = require('./site/calendar.json');
 const pickups = require('./site/calendar-pickups.json');
@@ -95,7 +95,7 @@ tiedRows.push({ ...ongoing, id: 'earlier-end', type: 'offline', end: '2026-11-30
 tiedRows.push({ ...ongoing, id: 'later-start', type: 'gacha', start: '2026-11-30', end: '2026-12-01' });
 tiedRows.sort((a, b) => compareRows(a, b, window));
 assert.deepEqual(tiedRows.map(event => event.id === ongoing.id ? event.type : event.id),
-  ['earlier-end', 'gacha', 'web', 'event', 'claim', 'login', 'update', 'broadcast', 'offline', 'later-start']);
+  ['earlier-end', 'later-start', 'gacha', 'web', 'event', 'claim', 'login', 'update', 'broadcast', 'offline']);
 const games = ['hsr', 'zzz', 'genshin', 'nte', 'wuwa', 'silverpalace'].map(id => ({ id, name: id, image: `site/assets/games/${id}.jpg` }));
 const calendarHTML = calendarSection({ events: [], coverage: [{ note: '검증 설명' }] }, games, String, 'test');
 const typeControls = [...calendarHTML.matchAll(/data-calendar-type="([^"]+)" data-kind="[^"]+" aria-pressed="(true|false)"/g)];
@@ -103,8 +103,11 @@ assert.deepEqual(typeControls.map(match => match[1]), [...allTypes]);
 assert.deepEqual(typeControls.filter(match => match[2] === 'true').map(match => match[1]), [...DEFAULT_TYPES]);
 assert.doesNotMatch(calendarHTML, /calendar-sources/);
 assert.match(calendarHTML, /id="calendar-tooltip"[^>]*tabindex="-1"/);
-assert.match(calendarHTML, /data-calendar-deadline-count/);
-assert.match(calendarHTML, /data-calendar-deadline-list role="region"[^>]*tabindex="0"/);
+assert.doesNotMatch(calendarHTML, /data-calendar-deadline|calendar-overview|72시간 내 마감/);
+assert.match(calendarHTML, /data-calendar-view="list"[^>]*>마감 목록<[\s\S]*data-calendar-view="chart"[^>]*>6주 막대</);
+const homeHTML = fs.readFileSync('index.html','utf8');
+assert.doesNotMatch(homeHTML, /calendar-deadlines|data-calendar-deadline|72시간 내 마감/);
+assert.match(homeHTML, /id="library-title"[\s\S]*id="redeem-codes"[\s\S]*id="calendar-title"/);
 const fixture = { ...ongoing, sourceUrl: 'https://example.org/?a=1&b=2', sourceLabel: '공식 공지 상세', notes: '장황한 일정 설명', title: '<img onerror=x>', rewards: [{ name: '성옥', quantity: null }], pickups: [{ name: '아하', image: 'site/assets/test.png' }] };
 const row = renderRow(fixture, window, games);
 assert.ok(!row.includes('<img onerror'));
@@ -182,8 +185,8 @@ assert.equal([...groupedRow.matchAll(/src="site\/assets\/test\.png"/g)].length, 
 assert.equal([...groupedRow.matchAll(/src="site\/assets\/sparxie\.png"/g)].length, 1);
 const groupedDetails = renderDetails(grouped, games);
 assert.match(groupedDetails, /11\/30 12:00 → 12\/2/);
-assert.equal([...groupedDetails.matchAll(/calendar-tooltip-period/g)].length, 1);
-assert.equal([...groupedDetails.matchAll(/>아하<\/span>/g)].length, 1);
+assert.equal([...groupedDetails.matchAll(/calendar-tooltip-period/g)].length, 3, 'one shared and two individual periods');
+assert.equal([...groupedDetails.matchAll(/>아하<\/span>/g)].length, 2, 'show the target within each participating banner');
 assert.match(groupedDetails, /공용 이미지의 다른 픽업 대상/);
 assert.match(groupedDetails, /스파키 복각/);
 assert.doesNotMatch(groupedDetails, /href=|장황한 일정 설명/);
@@ -194,7 +197,8 @@ const titleOnlyMembers = [
 ];
 const titleOnlyDetails = renderDetails(groupEvents(titleOnlyMembers, window.today)[0], games);
 assert.match(titleOnlyDetails, /스파키 복각/, 'a member without pickup data keeps its original title');
-assert.match(titleOnlyDetails, /data-check-event="warp-aha"/, 'even a pictured pickup has its own participation check');
+assert.match(titleOnlyDetails, /data-calendar-share="warp-aha"/);
+assert.doesNotMatch(titleOnlyDetails, /data-check-event|참여 완료|수령 완료/);
 const clippedTogether = [
   { ...versionedPickup, start: '2026-11-02' },
   { ...samePeriodPickup, start: '2026-11-03' },
@@ -246,7 +250,7 @@ const decemberProgram = data.events.find(event => event.id === 'genshin-73-speci
 assert.equal(decemberProgram.type, 'broadcast');
 assert.equal(stamp(decemberProgram.start), Date.parse('2026-12-04T12:00:00Z'));
 assert.equal(decemberProgram.instant, true);
-// The stream disappears at its start, but each game's claim deadline stays in the 72-hour list.
+// A broadcast link can still show a claim until the announced redemption deadline.
 const redemptionCodes = require('./site/redeem-codes.json').codes;
 const previewCutoff = stamp('2026-12-14T01:00:00+09:00');
 for (const [id, codes] of [
@@ -263,8 +267,9 @@ for (const [id, codes] of [
   assert.equal(preview.rewards[0].quantity, 300);
   assert.equal(rewards.reduce((sum, code) => sum + code.rewards.find(r => r.name === preview.rewards[0].name).quantity, 0), 300);
   assert.equal(visible(preview, windowFor(previewCutoff - 1), game, broadcasts), false);
-  assert.deepEqual(deadlinesWithin72h([preview], previewCutoff - 1, game, broadcasts).map(row => row.kind), ['claim']);
-  assert.equal(deadlinesWithin72h([preview], previewCutoff, game, broadcasts).length, 0);
+  assert.equal(linkedEvent(preview, previewCutoff - 1).claimFor, preview);
+  assert.equal(linkedEvent(preview, previewCutoff), preview);
+  assert.equal(visible(linkedEvent(preview, previewCutoff), windowFor(previewCutoff), game, broadcasts), false);
 }
 const cloudRing = data.events.find(event => event.id === 'nte-15-cloud-ring');
 assert.equal(stamp(cloudRing.start), Date.parse('2026-12-02T21:00:00Z'));
@@ -279,36 +284,30 @@ assert.deepEqual(tuningRow.pickups.map(p => p.name).sort(),
 assert.ok(tuningRow.pickups.every(pickup => pickup.image && fs.existsSync(pickup.image)));
 assert.equal(stamp(tuningRow.end), Date.parse('2026-12-21T04:00:00Z'));
 assert.deepEqual(new Set(data.events.filter(e => e.type === 'pass').map(e => e.game)), new Set(games.map(g => g.id)));
-// Use exclusive KST boundaries for membership, and preserve announced precision for display.
+// The six-week schedule keeps expiry order and per-event D-Day badges.
 const deadlineNow = stamp('2026-12-01T12:00:00+09:00');
-const at = { ...ongoing, id: 'boundary', end: '2026-12-04T03:00:00Z' };
-const offlineDeadline = { ...ongoing, id: 'local-event', game: 'zzz', type: 'offline', end: '2026-12-03' };
-const claim = { ...ongoing, id: 'claim', type: 'claim', end: '2026-12-03T01:00:00+09:00' };
-const candidates = [at, claim, offlineDeadline,
-  { ...at, id: 'outside', end: '2026-12-04T03:00:00.001Z' },
-  { ...at, id: 'expired', end: '2026-12-01T03:00:00Z' },
-  { ...at, id: 'unknown', end: null, endUnknown: true }];
-const near = deadlinesWithin72h(candidates, deadlineNow, selected, allTypes);
-assert.deepEqual(near.map(item => item.event.id), ['local-event', 'claim', 'boundary']);
-assert.equal(near[0].display, '12/2');
-assert.equal(near[1].kind, 'claim');
-assert.equal(near[2].kind, 'participate');
-assert.deepEqual(deadlinesWithin72h(candidates, deadlineNow, new Set(), allTypes).map(item => item.event.id), ['local-event']);
-assert.equal(deadlinesWithin72h(candidates, deadlineNow, new Set(), onlineTypes).length, 0);
+const deadlineWindow = windowFor(deadlineNow);
+const candidates = [
+  { ...ongoing, id:'later', end:'2026-12-04T03:00:00Z' },
+  { ...ongoing, id:'claim', type:'claim', end:'2026-12-03T01:00:00+09:00' },
+  { ...ongoing, id:'local-event', game:'zzz', type:'offline', end:'2026-12-03' },
+  { ...ongoing, id:'expired', end:'2026-12-01T03:00:00Z' },
+];
+const displayed = (games,types) => candidates.filter(e => visible(e,deadlineWindow,games,types)).sort(compareRows);
+const near = displayed(selected,allTypes);
+assert.deepEqual(near.map(e => e.id), ['local-event','claim','later']);
+assert.deepEqual(near.map(e => dDay(e,deadlineWindow)), ['D-1','D-2','D-3']);
+assert.deepEqual(displayed(new Set(),allTypes).map(e => e.id), ['local-event']);
+assert.equal(displayed(new Set(),onlineTypes).length,0);
 const fund = compactEvent(data.events.find(event => event.id === 'zzz-34-new-eridu-city-fund'));
 const purchaseTime = stamp(fund.purchaseEnd);
-const hour = 3600000;
-const fundDeadlines = now => deadlinesWithin72h([fund], now, new Set(['zzz']), new Set(['pass']));
-assert.deepEqual(fundDeadlines(purchaseTime - 72 * hour - 1), []);
-for (const hoursLeft of [72, 71.5]) {
-  assert.deepEqual(fundDeadlines(purchaseTime - hoursLeft * hour).map(entry => [entry.label, entry.display, entry.kind]),
-    [['구매 마감', '1/11 03:59', null]]);
-}
-assert.match(renderDeadlines(fundDeadlines(purchaseTime - 71.5 * hour), games), /구매 마감<\/small>/);
-assert.deepEqual(fundDeadlines(purchaseTime).map(entry => entry.label), ['참여 마감']);
-const webPass = data.events.find(event => event.webPurchaseEnd);
-assert.ok(deadlinesWithin72h([webPass], stamp(webPass.webPurchaseEnd) - hour,
-  new Set([webPass.game]), allTypes).some(entry => entry.label === '웹 구매 마감'));
+const { partsFor } = require('./site/calendar-tools.js');
+const fundParts = now => partsFor(fund, now).map(part => part.id);
+assert.match(renderDetails(fund, games), /1\/11 04:59.*구매 마감 1\/11 03:59/);
+assert.ok(fundParts(purchaseTime - 1).includes('purchaseEnd'));
+assert.ok(!fundParts(purchaseTime).includes('purchaseEnd'));
+assert.ok(fundParts(purchaseTime).includes('end'));
+assert.deepEqual(fundParts(stamp(fund.end)), []);
 const premiere = compactEvent(data.events.find(event => event.id === 'zzz-34-premiere'));
 assert.match(renderDetails(premiere, games), /S급 W-엔진 선택 보상.*7,000.*S급 에이전트 선택 보상.*10,000.*잠들지 않는 낮.*15,000/);
 const premiereRewards = renderDetails(premiere, games);
@@ -321,34 +320,24 @@ assert.deepEqual(polychromes.map(reward => reward.quantity), [680, 208]);
 assert.match(polychromes[0].note, /성장 플랜 해제 즉시/);
 assert.match(polychromes[1].note, /프리미엄 플랜 해제 즉시 추가/);
 const zzz33 = compactEvent(data.events.find(event => event.id === 'zzz-version-33'));
-const [versionEnd] = deadlinesWithin72h([zzz33], deadlineNow, new Set(['zzz']), allTypes);
-assert.deepEqual([versionEnd.label, versionEnd.display, versionEnd.kind], ['버전 종료', '12/2 06:59', null]);
+assert.match(period(zzz33), /12\/2 06:59$/);
+assert.equal(dDay(zzz33, deadlineWindow), 'D-1');
 assert.doesNotMatch(renderDetails(zzz33, games), /data-check-event/);
 const versionWithRewards = compactEvent(data.events.find(event => event.type === 'update' && event.rewards.length));
 assert.doesNotMatch(renderDetails(versionWithRewards, games), /data-check-event/);
 const discordQuest = compactEvent(data.events.find(event => event.id === 'hsr-47-discord-quest'));
 const codeEnd = stamp(discordQuest.redemptionEnd);
-const questDeadlines = time => deadlinesWithin72h([discordQuest], time, selected, allTypes);
-assert.deepEqual(questDeadlines(deadlineNow).map(entry => [entry.kind, entry.display]), [['participate', '12/1']]);
-assert.equal(questDeadlines(codeEnd - 72 * 3600000 - 1).length, 0);
-assert.deepEqual(questDeadlines(codeEnd - 72 * 3600000).map(entry => [entry.kind, entry.display]), [['claim', '12/21 12:00 전']]);
-assert.equal(questDeadlines(codeEnd).length, 0);
-const overlapping = deadlinesWithin72h([{ ...discordQuest, redemptionEnd: '2026-12-03' }], deadlineNow, selected, allTypes);
-assert.deepEqual(overlapping.map(entry => [entry.kind, entry.display]), [['participate', '12/1'], ['claim', '12/2']]);
-const compactDeadlines = deadlinesWithin72h(data.events, deadlineNow, new Set(games.map(game => game.id)), allTypes);
-const deadlineHTML = renderDeadlines(compactDeadlines, games);
-const sameLabel = compactDeadlines[0];
-const differentCutoffs = [{ ...sameLabel, display: '점검 전' }, { ...sameLabel, display: '점검 전', time: sameLabel.time + 60000 }];
-assert.equal(renderDeadlines(differentCutoffs, games).split('<h3>점검 전</h3>').length - 1, 2);
-assert.equal([...deadlineHTML.matchAll(/class="calendar-deadline-item"/g)].length, compactDeadlines.length);
-assert.deepEqual([...deadlineHTML.matchAll(/data-check-event="([^"]+)" data-check-kind="([^"]+)"/g)].map(([, id, kind]) => [id, kind]),
-  compactDeadlines.filter(entry => entry.kind).map(entry => [entry.event.id, entry.kind]));
-const dec2Early = deadlineHTML.split('<section').find(group => group.includes('<h3>12/2 06:59</h3>'));
-assert.equal([...deadlineHTML.matchAll(/<h3>12\/2 06:59<\/h3>/g)].length, 1, 'same KST cutoff has one heading');
-for (const id of ['nte-15-elyms', 'nte-15-echo-arc', 'nte-15-shinku', 'nte-15-resolve-arc']) assert.ok(dec2Early.includes(`data-check-event="${id}"`));
-assert.match(dec2Early, /3\.3 버전.*?버전 종료<\/small><\/div><\/li>/, 'version row is compact and has no checkbox');
-assert.match(renderDeadlines(overlapping, games), /코드 입력·보상 수령<\/small>/);
-assert.match(deadlineHTML, /aria-label="[^"]+ 참여 완료"><\/label>/, 'compact checks keep a complete accessible name');
+assert.equal(linkedEvent(discordQuest, deadlineNow), discordQuest);
+assert.equal(linkedEvent(discordQuest, codeEnd - 1).claimFor, discordQuest);
+assert.equal(linkedEvent(discordQuest, codeEnd), discordQuest);
+assert.match(renderDetails(discordQuest,games), /12\/1<.*코드 입력·보상 수령 마감 12\/21 12:00 전/);
+const simultaneous = groupEvents(data.events.filter(e => e.game === 'nte' && e.type === 'gacha' &&
+  e.end && stamp(e.end) === stamp(zzz33.end)),deadlineWindow.today);
+assert.equal(simultaneous.length, 1);
+const groupHTML = renderDetails(simultaneous[0],games,deadlineWindow);
+assert.deepEqual([...groupHTML.matchAll(/data-calendar-share="([^"]+)"/g)].map(m=>m[1]).sort(),
+  ['nte-15-elyms','nte-15-echo-arc','nte-15-shinku','nte-15-resolve-arc'].sort());
+assert.doesNotMatch(groupHTML + calendarHTML, /data-check-event|data-hide-completed|완료 숨기기/);
 const zzzUpdate = data.events.find(e => e.id === 'zzz-version-34-launch');
 assert.ok(position(zzzUpdate, window).width > 0);
 assert.equal(period(zzzUpdate), '12/2 → 1/13 06:59');
@@ -510,6 +499,8 @@ try {
 
   // A deliberate route away from the corridor hands off immediately to a neighboring bar.
   documentStub.events.keydown({ key: 'Escape' });
+  rowEvents.pointerover(point(neighbor, 754, 384, tooltip));
+  assert.equal(tooltip.hidden, true, 'Escape를 눌렀을 때 포인터 아래 다른 일정이 있어도 다시 열지 않는다');
   rowEvents.pointerover(point(trigger, 740, 411));
   rowEvents.pointerout(point(trigger, 740, 399, neighbor));
   rowEvents.pointerover(point(neighbor, 741, 398, trigger));
@@ -533,6 +524,18 @@ try {
   assert.equal(typeof closeCallback, 'function', 'moving away into empty space closes normal hover');
   closeCallback();
   assert.equal(tooltip.hidden, true);
+
+  documentStub.events.pointerdown({ target: trigger, pointerType: 'touch' });
+  rowEvents.focusin({ target: trigger, sourceCapabilities: { firesTouchEvents: true } });
+  assert.equal(tooltip.hidden, true, '터치 도중 초점만으로 팝업이 터치 대상을 덮지 않는다');
+  rowEvents.click({ target: trigger, detail: 1 });
+  assert.equal(tooltip.hidden, false);
+  documentStub.events.keydown({ key: 'Escape' });
+  rowEvents.pointerover(point(neighbor, 710, 380, tooltip));
+  assert.equal(tooltip.hidden, true, '터치로 연 상세를 닫으면 아래쪽 일정이 저절로 열리지 않는다');
+  documentStub.events.pointermove({ ...point(neighbor, 720, 383), type: 'pointermove' });
+  assert.equal(neighbor.getAttribute('aria-expanded'), 'true', '마우스를 움직이면 다시 상세를 열 수 있다');
+  documentStub.events.keydown({ key: 'Escape' });
 } finally {
   globalThis.setTimeout = oldTimeout;
   globalThis.clearTimeout = oldClear;
@@ -771,7 +774,193 @@ assert.ok(pButtons.every(b => b.getAttribute('aria-pressed') === 'true'), 'reset
 assert.equal(pReset.hidden, true, 'reset hides after restoring defaults');
 assert.equal(pDoc.activeElement, pButtons[0], 'keyboard reset moves focus to the first game filter');
 assert.equal(persistedStore.getItem(FILTER_STORAGE_KEY), null, 'reset clears persisted storage');
+{
+  const oldLocation = globalThis.location, oldHistory = globalThis.history;
+  const prefs = JSON.stringify({ games: [], types: ['offline'] });
+  const storage = memoryStorage({ [FILTER_STORAGE_KEY]: prefs });
+  const events = [...testEvents, { ...unknown, id: 'genshin-pickup', type: 'gacha', game: 'genshin', start: today }];
+  function searchRows(search) {
+    globalThis.location = new URL('https://example.test/archive/' + search + '#calendar-title');
+    mount({
+      querySelectorAll(s) { return s === '[data-calendar-game]' ? pButtons : pTypeButtons; },
+      querySelector(s) { return pNodes[s]; },
+    }, { checkedAt: today, games, events, versionTimeline: activeTimeline }, { storage });
+    assert.equal(storage.getItem(FILTER_STORAGE_KEY), prefs, 'search does not replace stored preferences');
+    return [...pNodes['[data-calendar-rows]'].innerHTML.matchAll(/data-calendar-row="([^"]+)"/g)].map(m => m[1]).sort();
+  }
+  try {
+    globalThis.history = { replaceState(_state, _title, url) { globalThis.location = url; } };
+    assert.deepEqual(searchRows('?schedule=genshin&category=pickup'), ['genshin-pickup']);
+    assert.deepEqual(searchRows('?category=pickup'), ['gacha-row', 'genshin-pickup']);
+    assert.deepEqual(searchRows('?schedule=genshin&category=offline'), ['offline-row']);
+    assert.deepEqual(searchRows('?category=unknown'), ['offline-row']);
+    assert.deepEqual(searchRows('?schedule=hsr'), ['offline-row'], 'game-only links retain saved types');
+    assert.deepEqual(searchRows('?category=pickup&calendarEvent=ongoing'), ['offline-row', 'ongoing']);
+    assert.deepEqual(searchRows(''), ['offline-row']);
+    for (const type of allTypes) {
+      assert.deepEqual(searchRows('?schedule=hsr&category=' + type), [type === 'event' ? 'ongoing' : type + '-row']);
+    }
+    searchRows('?schedule=genshin&category=pickup&keep=1');
+    pTypeButtons.find(b => b.dataset.calendarType === 'event').events.click();
+    assert.equal(globalThis.location.search, '?keep=1');
+    assert.equal(globalThis.location.hash, '#calendar-title');
+    assert.deepEqual([...readFilters(storage, validGamesSet, allTypes).types], ['gacha', 'event']);
+  } finally {
+    if (oldLocation) globalThis.location = oldLocation; else delete globalThis.location;
+    if (oldHistory) globalThis.history = oldHistory; else delete globalThis.history;
+  }
+}
 globalThis.addEventListener = oldFocus;
 delete globalThis.document;
+
+
+// Public calendar. Use the compact source directly to keep these checks
+// independent of build time, browser time zone and the date of the next run.
+{
+  const { rewardSummary, weekEnd, attendanceDeadline, needsReview } = require('./site/calendar.js');
+  const { file, changesFile, previousCalendar, groupByGame, remainingDeadline } = require('./site/calendar-tools.js');
+  const now = stamp('2026-12-20T01:40:00+09:00'), w = windowFor(now);
+  const gamesSet = new Set(games.map(game => game.id));
+  const source = JSON.parse(calendarSection(data, games, String, 'test').match(/id="game-calendar-data">(.*?)<\/script>/s)[1]).events;
+  const byId = id => source.find(row => row.id === id);
+  const compactLabel = row => renderRow(row,w,games).match(/class="calendar-bar-cutoff">([^<]*)</)[1];
+  assert.equal(compactLabel(byId('hsr-48-ellen')), '12/23 → 종료 미공개');
+  assert.equal(compactLabel(byId('wuwa-endstate-matrix-nightmares-end-1')), '12/29 05:00 → 4.1 점검 전');
+  assert.equal(compactLabel(byId('zzz-34-kafka')), '1/1 → 1/21 15:59');
+  assert.equal(compactLabel(byId('hsr-fate-ubw-collaboration-warps')), '종료 미공개 · 12/12 확인');
+  const discount = byId('wuwa-38-hiyuki-lune-noire-discount');
+  const maintenance = stamp(byId('wuwa-40-embers-of-the-everbright').start);
+  assert.equal(stamp(discount.end), maintenance);
+  assert.equal(visible(discount,windowFor(maintenance - 1),gamesSet,DEFAULT_TYPES),true);
+  assert.equal(visible(discount,windowFor(maintenance),gamesSet,DEFAULT_TYPES),false);
+  assert.equal(compactLabel(discount),'12/22 04:59');
+  assert.deepEqual(rewardSummary([discount],{now}).limited, [], 'a paid outfit is not a free draw reward');
+  const stygian = byId('genshin-73-stygian-onslaught');
+  assert.equal(period(stygian), '12/23 11:00 → 1/26 04:59');
+  assert.equal(visible(stygian,windowFor(stamp('2027-01-26T05:00:00+09:00')),gamesSet,allTypes),false);
+  assert.match(renderDetails(stygian,games,w), /혼란 폭주 1\/2 04:59까지/);
+  assert.equal(period(byId('genshin-73-winds-refrain')), '12/31 11:00 → 1/18 04:59');
+  const honor = byId('hsr-48-nameless-honor');
+  const honorNow = stamp('2027-01-30');
+  assert.match(renderDetails(honor,games),/2\/1 04:59.*구매 마감 2\/1 03:59 · 웹 구매 1\/31 04:59/);
+  assert.deepEqual(partsFor(honor,stamp(honor.webPurchaseEnd)).map(p => p.id),['start','end','purchaseEnd']);
+  assert.deepEqual(rewardSummary([honor],{now:honorNow}).limited, [], 'paid pass rewards stay out of free draw totals');
+  const quest = byId('hsr-47-discord-quest');
+  const marker = linkedEvent(quest,now);
+  assert.equal(visible(quest,w,gamesSet,allTypes),false, 'participation is over');
+  assert.equal(position(marker,w).point,true);
+  assert.ok(position(marker,w).left > 0);
+  assert.equal(compactLabel(marker),'보상 수령 · 12/21 12:00 전');
+  assert.ok(compareRows(marker,discount) < 0 && compareRows(marker,{...discount,end:'2026-12-21'}) > 0);
+  assert.match(renderDetails(marker,games,w),/11\/11 → 12\/1.*코드 입력·보상 수령 마감 12\/21 12:00 전/);
+  assert.equal(linkedEvent(quest, stamp(quest.end)-1),quest);
+  assert.equal(linkedEvent(quest, stamp(quest.redemptionEnd)),quest);
+  assert.equal(linkedEvent({...quest, cancelledParts:['redemptionEnd']},now).claimFor, undefined);
+  const order = types => groupEvents(source.filter(item => visible(item,w,gamesSet,types)),w.today).sort(compareRows);
+  const defaultRows = order(DEFAULT_TYPES);
+  const findRow = (rows, id) => rows.findIndex(row => (row.members || [row]).some(item => item.id === id));
+  const names = defaultRows.map(row => row.representativeTitle || row.title);
+  assert.ok(names.findIndex(name => name.includes('활력제 충전')) >= 0);
+  assert.ok(names.findIndex(name => name.includes('활력제 충전')) < names.findIndex(name => name.includes('코스튬 선물')));
+  assert.match(order(allTypes)[0].title, /성수 현장 인증/);
+  const ahaRow = defaultRows[findRow(defaultRows, 'hsr-47-aha')];
+  assert.match(ahaRow.representativeTitle, /아하·아케론 외 2명 \/ 광추 4종/);
+  assert.equal(ahaRow.pickups.length,8);
+  const details = renderDetails(ahaRow,games,w);
+  for (const member of ahaRow.members) {
+    assert.ok(details.includes('data-calendar-share="' + member.id + '"') && details.includes(period(member)));
+  }
+  for (const types of [DEFAULT_TYPES, allTypes, new Set(['gacha','event'])]) {
+    const rows = order(types);
+    const ends = rows.map(row => row.instant ? stamp(row.start) : row.end ? stamp(row.end) : Infinity);
+    assert.ok(ends.every((time,i) => i === 0 || ends[i-1] <= time));
+  }
+  const earlyType = { ...ongoing, type:'gacha', start:'2026-11-20' };
+  assert.ok(compareRows(earlyType,ongoing) < 0, 'equal deadlines prioritize a later-starting pickup');
+  assert.ok(compareRows(ongoing,{...ongoing,start:earlyType.start}) < 0, 'ties use the uncut start');
+  const alert = byId('hsr-fate-ubw-collaboration-warps');
+  assert.ok(needsReview(alert,w));
+  assert.match(period(alert),/종료 미공개 · 12\/12 확인/);
+  assert.equal(dDay(alert,w),'');
+  assert.equal(partsFor(alert,now).length,0);
+  const replacement = byId('silverpalace-red-rose');
+  assert.match(period(replacement),/1\/24까지 · 1\/25 교체/);
+  assert.match(file([replacement],games,now),/DTSTART;VALUE=DATE:20270125/);
+  assert.doesNotMatch(file([replacement,byId('silverpalace-cinderella')],games,now),/BEGIN:VALARM|DTSTART:20270124T150000Z/);
+  assert.equal(dDay(replacement,windowFor(stamp('2027-01-23'))),'');
+  assert.doesNotMatch(renderDetails(marker,games,w),/참여 완료|수령 완료|<input/);
+  const event = byId('zzz-34-visitor-login');
+  const login = attendanceDeadline(event);
+  assert.equal(login.start,stamp('2027-01-05T05:00:00+09:00'));
+  assert.equal(login.cutoff,stamp('2027-01-06T05:00:00+09:00'));
+  assert.match(renderDetails(event,games,w),/첫 로그인 1\/6 04:59까지/);
+  for (const attendance of [undefined,{days:7,resetHourKST:5},{days:7,resetHourKST:5,makeup:true}]) {
+    assert.equal(attendanceDeadline({...event,attendance}),null);
+  }
+  assert.equal(weekEnd(now),stamp('2026-12-27'));
+  assert.equal(weekEnd(stamp('2026-12-26T23:59:59+09:00')),weekEnd(now));
+  assert.equal(weekEnd(stamp('2026-12-27')),stamp('2027-01-03'));
+  const sample = { ...ongoing, start:'2026-12-19', end:'2026-12-27T00:00:00+09:00', rewards:[
+    {name:'성옥',quantity:1200,permanent:200,drawPreview:true},
+    {name:'성옥',quantity:1200,permanent:200,drawPreview:true},
+    {name:'전용 티켓',quantity:null},{name:'침식 터널 보상 2배',quantity:null},
+    {name:'추첨권',quantity:2,drawPreview:true},{name:'미검증',quantity:900},
+  ] };
+  const fixture = [sample,{...sample,id:'next',end:'2026-12-27T00:01:00+09:00'},
+    {...sample,id:'other-game',game:'zzz'},{...sample,id:'other-type',type:'login'},
+    {...sample,id:'cancelled',cancelled:true},{...sample,id:'uncertain',endEstimated:true},
+    {...sample,id:'not-open',start:'2026-12-21'},{...sample,id:'ended',end:'2026-12-20'}];
+  const options = { now,games:new Set(['hsr']),types:DEFAULT_TYPES,until:weekEnd(now) };
+  const summary = rewardSummary(fixture,options);
+  assert.deepEqual(summary.limited.map(p => p.quantity),[1000]);
+  assert.deepEqual(summary.permanent.map(p => p.quantity),[200]);
+  assert.deepEqual(summary.unknown.map(p => p.name),['전용 티켓']);
+  assert.deepEqual(summary.extras.map(p => p.kind),['배율','추첨']);
+  assert.equal(groupByGame(rewardSummary(fixture,{...options,until:Infinity}).limited).get('hsr').get('성옥').count,2000);
+  assert.equal(rewardSummary(fixture,{...options,types:new Set()}).limited.length,0);
+  const live = rewardSummary(source,options);
+  assert.equal(groupByGame(live.limited).get('hsr').get('성옥').count,1520);
+  assert.equal(groupByGame(live.permanent).get('hsr').get('성옥').count,200);
+  for (const name of ['Bangboo 티켓','영웅의 경험','모라','신용 포인트']) {
+    const images = source.flatMap(row => row.rewards || []).filter(row => row.name === name).map(row => row.image);
+    assert.ok(images.length > 0 && images.every(Boolean) && new Set(images).size === 1,name);
+  }
+
+  // An ended activity can still carry a future independent claim deadline.
+  const post = byId('hsr-47-discord-quest');
+  assert.equal(remainingDeadline(post,now).id,post.id);
+  assert.equal(remainingDeadline(post,stamp(post.redemptionEnd)),undefined);
+  const afterPlay = file([post],games,now);
+  assert.equal(previousCalendar(afterPlay).size,1);
+  assert.match(afterPlay,/\.redemptionEnd@pasame.github.io/);
+  assert.doesNotMatch(afterPlay,/\.period@|\.start@/);
+  const pending = {...sample, id:'purchase', end:'2026-12-19T04:00:00+09:00',purchaseEnd:'2026-12-22T01:00:00+09:00',webPurchaseEnd:'2026-12-22'};
+  assert.deepEqual(partsFor(pending,now).map(p => p.id),['purchaseEnd','webPurchaseEnd']);
+  const first = {...sample,start:'2026-12-19T01:00:00+09:00',id:'stable'};
+  const second = {...first,end:'2026-12-29T05:00:00+09:00'};
+  const extra = {...first,id:'other'};
+  const original = file([first,first,extra],games,now);
+  assert.equal(previousCalendar(original).size,2);
+  assert.equal(changesFile(original,[first,extra],games,now+1).file,'');
+  const delta = changesFile(original,[second,extra],games,now+1);
+  assert.equal(delta.changed,1);
+  assert.equal(delta.cancelled,0);
+  assert.match(delta.file,/SEQUENCE:1/);
+  assert.match(delta.file,/DTEND:20261228T200000Z/);
+  assert.deepEqual([...previousCalendar(delta.file).keys()],['hsr.stable.period@pasame.github.io']);
+  assert.equal(changesFile(delta.file,[second],games,now+2).file,'');
+  const cancel = changesFile(delta.file,[{...second,cancelled:true}],games,now+3);
+  assert.equal(cancel.cancelled,1);
+  assert.match(cancel.file,/SEQUENCE:2/);
+  assert.match(cancel.file,/STATUS:CANCELLED/);
+  assert.equal(changesFile(cancel.file,[{...second,cancelled:true}],games,now+4).file,'');
+  const archived = changesFile(original,[extra],games,now);
+  assert.equal(archived.absent,1);
+  assert.equal(archived.file,'','a missing source entry is not a verified cancellation');
+  const altered = changesFile(original,[{...second,start:'2026-12-19'},extra],games,now);
+  assert.equal(altered.changed,2);
+  assert.equal(altered.cancelled,1);
+  assert.equal(changesFile('invalid',[first],games,now),null);
+}
 
 console.log(`PASS calendar: ${ids.size} source-backed events, KST and week-year boundaries, ordering, independent filters, details and assets`);

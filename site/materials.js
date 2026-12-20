@@ -4,8 +4,44 @@
   const number = n => n.toLocaleString('ko-KR');
   const sum = (a,b) => a + b;
   const dayName = n => '일월화수목금토'[n];
-  // Asia's daily reset is 05:00 KST, including on Sundays.
-  const farmDay = now => new Date(now + 4 * 3600000).getUTCDay();
+  const DAY = 86400000;
+  // The Asia server resets at 04:00 UTC+8. Count reset dates, independent of the reader's time zone.
+  const farmStart = now => Math.floor((now + 4 * 3600000) / DAY);
+  const farmDay = now => (farmStart(now) + 4) % 7;
+  const dateString = day => new Date(day * DAY).toISOString().slice(0,10);
+  const shortDate = day => dateString(day).slice(5).replace('-', '/');
+  function farmPeriod(now, deadline = '', allOpen = []) {
+    const start = farmStart(now);
+    const end = deadline ? Date.parse(deadline + 'T00:00:00Z') / DAY : null;
+    const invalid = end !== null && (!Number.isInteger(end) || end < start || dateString(end) !== deadline);
+    const extra = new Set();
+    for (const [first,last] of allOpen) {
+      const from = Date.parse(first) / DAY, to = Date.parse(last) / DAY;
+      for (let n = Math.max(start,from); n <= to; n++) extra.add(n - start);
+    }
+    return { start, min:dateString(start), end:invalid ? null : end, invalid, extra };
+  }
+  // Count an ordinary day and a wish-week opening on the same date only once.
+  // Multiplying whole weeks keeps distant goal dates cheap on mobile.
+  function domainDays(days, today, period) {
+    const starts = days.map(day => (day - today + 7) % 7);
+    const offset = Math.min(...starts, ...(period?.extra || []));
+    if (period?.end == null) return { offset };
+    const limit = period.end - period.start;
+    let count = 0, last = null;
+    for (const day of starts) {
+      if (day > limit) continue;
+      const weeks = Math.floor((limit - day) / 7);
+      count += weeks + 1;
+      last = Math.max(last, day + weeks * 7);
+    }
+    for (const day of period.extra) {
+      if (day > limit || starts.includes(day % 7)) continue;
+      count++;
+      last = Math.max(last,day);
+    }
+    return { offset, count, last };
+  }
   function stockValue(value) {
     const raw = String(value).trim();
     if (raw === '') return 0;
@@ -21,7 +57,7 @@
     for (const [id,cost] of Object.entries(data.characters)) {
       const person = data.people[id];
       const family = forms.get(id) || id;
-      items.set('c:' + id, { id, family, type: 'character', ...person, cost, caps: data.caps });
+      items.set('c:' + id, { id, family, shared:forms.has(id), type: 'character', ...person, cost, caps: data.caps });
       if (data.talents?.[id]) {
         for (const [i,skill] of skills.entries()) items.set('t' + i + ':' + id, {
           id, type: 'talent', ...person, skill, cost: data.talents[id], caps: [1,2,3,4,5,6,7,8,9,10],
@@ -63,10 +99,16 @@
     return [...rows.values()].sort((a,b)=>b.targets.size - a.targets.size);
   }
 
+  function targetAction(items,goals,key) {
+    const item = items.get(key);
+    const existing = item?.family && [...goals.keys()].find(id => items.get(id)?.family === item.family);
+    return { existing, label: !existing ? '목표에 추가' : item.shared ? '공유 목표 수정' : '목표 수정' };
+  }
+
   // A party is an additive preview, not a replacement for an existing plan.
   // Only the level-sharing groups declared by this game's material table
   // share a goal. Elemental talents and independent variants stay separate.
-  function partyPreview(items, goals, ids, stock, omitted = new Set()) {
+  function partyPreview(items, goals, ids, stock, omitted = new Set(), ranges = new Map()) {
     const existing = new Map(), families = new Map(), added = new Map();
     for (const key of goals.keys()) {
       const family = items.get(key).family;
@@ -79,7 +121,8 @@
       const prior = existing.get(item.family);
       const key = prior || 'c:' + id;
       if (!families.has(item.family)) {
-        const range = goals.get(key) || [0, item.caps.length - 1];
+        const input = ranges.get(key);
+        const range = goals.get(key) || (validRange(item,input) ? input : [0, item.caps.length - 1]);
         families.set(item.family, { key, range, existing:Boolean(prior), forms:[] });
         if (!prior && !omitted.has(key)) added.set(key, range);
       }
@@ -92,10 +135,17 @@
       const missing = held === null ? null : Math.max(0, was + qty - held) - Math.max(0, was - held);
       return { name, qty, missing };
     });
-    return { members:[...families.values()], added, unknown, delta };
+    // For the party alone exclude unrelated saved targets. The delta above
+    // still reserves inventory used by the entire saved plan when importing.
+    const selected = new Map([...families.values()].filter(row => !omitted.has(row.key)).map(row => [row.key,row.range]));
+    const party = totals(items,selected).map(({name,qty}) => {
+      const held = stock.has(name) ? stock.get(name) : 0;
+      return {name,qty,missing:held === null ? null : Math.max(0,qty - held)};
+    });
+    return { members:[...families.values()], added, unknown, delta, party };
   }
 
-  function weeklyPlan(rows, days, stock, today) {
+  function weeklyPlan(rows, days, stock, today, period) {
     const groups = new Map();
     let tracked = 0, invalid = 0;
     for (const {name,qty,targets} of rows) {
@@ -105,20 +155,22 @@
       const held = stock.has(name) ? stock.get(name) : 0;
       if (held === null) { invalid++; continue; }
       if (held >= qty) continue;
-      const offset = Math.min(...schedule.days.map(day => (day - today + 7) % 7));
+      const opening = domainDays(schedule.days,today,period);
+      const { offset } = opening;
       const key = offset + '/' + schedule.domain;
       if (!groups.has(key)) groups.set(key, {
-        ...schedule, offset, day:(today + offset) % 7, targets:new Set(), deficits:[],
+        ...schedule, ...opening, day:(today + offset) % 7, targets:new Set(), deficits:[],
       });
       const group = groups.get(key);
       group.deficits.push({ name, missing:qty - held });
       for (const target of targets.keys()) group.targets.add(target);
     }
+    const order = group => group.count === 0 ? Infinity : (group.count || 0);
     return { tracked, invalid, groups:[...groups.values()].sort((a,b) =>
-      a.offset - b.offset || a.domain.localeCompare(b.domain,'ko')) };
+      order(a) - order(b) || a.offset - b.offset || a.domain.localeCompare(b.domain,'ko')) };
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { farmDay, stockValue, recipes, validGoals, totals, partyPreview, weeklyPlan };
+    module.exports = { farmDay, farmPeriod, domainDays, stockValue, recipes, validGoals, targetAction, totals, partyPreview, weeklyPlan };
     return;
   }
 
@@ -133,7 +185,8 @@
   const party = one('material-import'), apply = one('import-apply'), farming = one('material-farms');
   let game, data, items, goals, stock, storageKey, type, day, today, rows;
   let directKey, members = [], stored;
-  const omitted = new Set();
+  const omitted = new Set(), ranges = new Map();
+  const deadline = one('farm-deadline');
   const make = (tag, text, cls) => {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -145,13 +198,14 @@
     if (!item.portrait) return make('span', item.rank + '★', 'material-star');
     const img = make('img');
     img.alt = '';
+    img.srcset = globalThis.ArchivePreview?.(item.portrait) || '';
     img.src = item.portrait;
     img.width = img.height = size;
     img.loading = 'lazy';
     return img;
   }
   const title = item => item.name + (item.skill ? ' · ' + item.skill : '');
-  const current = () => farmDay(Date.now());
+  let serverDate;
   function read() {
     try {
       stored = localStorage.getItem(storageKey);
@@ -179,7 +233,9 @@
     const scheduled = type === 'talent' || type === 'weapon';
     one('material-types').hidden = !data.days;
     one('material-days').hidden = !scheduled;
-    today = current();
+    const now = Date.now();
+    serverDate = farmStart(now);
+    today = farmDay(now);
     for (const b of all('weekday')) if (b.dataset.weekday) {
       const active = +b.dataset.weekday === today;
       b.classList.toggle('today',active);
@@ -189,7 +245,7 @@
     tabState('material-game',game);
     tabState('mat-type',type);
     tabState('weekday',day);
-    one('material-note').textContent = scheduled ? '요일은 대상 검색에만 적용 · 아시아 05시 초기화' :
+    one('material-note').textContent = scheduled ? '정규 요일로 검색 · 아시아 05시 초기화' :
       (data.shared ? '공유 레벨은 한 번만 계산 · ' : '') + '레벨 상한 돌파 기준 · 경험치 제외';
     search.placeholder = type === 'weapon' ? '무기 이름 · 초성' : '캐릭터 이름 · 초성';
   }
@@ -206,7 +262,7 @@
       const button = make('button');
       button.dataset.materialPick = key;
       button.append(face(item,38),make('span',item.name));
-      if (directKey) button.append(make('strong',null,'material-direct'));
+      if (directKey || item.shared) button.append(make('strong',null,'material-direct'));
       options.append(button);
     }
     one('material-no-match').hidden = !!options.childElementCount;
@@ -214,21 +270,18 @@
     options.classList.toggle('direct',Boolean(directKey));
     reflectGoals();
   }
-  function sharedGoal(key) {
-    const item = items.get(key);
-    return item?.family && [...goals.keys()].find(id => items.get(id).family === item.family);
-  }
   function reflectGoals() {
     one('material-goal-title').hidden = !goals.size && Boolean(directKey || members.length);
     for (const button of all('material-pick')) {
       const key = button.dataset.materialPick;
       const item = items.get(key);
-      if (key === directKey) {
-        const existing = sharedGoal(key);
-        const label = !existing ? '목표에 추가' : key === existing ? '목표 수정' : '공유 목표 수정';
+      if (key === directKey || item.shared) {
+        const { existing, label } = targetAction(items,goals,key);
+        const badge = button.querySelector('strong');
+        badge.hidden = !directKey && !existing;
+        badge.textContent = label;
         button.classList.toggle('has-goal',Boolean(existing));
-        button.setAttribute('aria-label', item.name + ' · ' + label);
-        button.querySelector('strong').textContent = label;
+        button.setAttribute('aria-label',item.name + ' · ' + label);
         continue;
       }
       const talent = item.type === 'talent';
@@ -246,7 +299,7 @@
   function choose(key) {
     const item = items.get(key);
     if (!item) return;
-    const linked = key === directKey && sharedGoal(key);
+    const linked = targetAction(items,goals,key).existing;
     if (linked) return focusGoal(linked);
     if (item.type === 'talent') {
       const keys = skills.map((_,i)=>'t'+i+':'+item.id);
@@ -255,14 +308,7 @@
       key = next;
     }
     if (goals.has(key)) return focusGoal(key);
-    let range = [0,item.caps.length-1];
-    if (item.family) for (const [k,old] of goals) {
-      if (items.get(k).family === item.family) {
-        goals.delete(k);
-        range = old;
-      }
-    }
-    goals.set(key,range);
+    goals.set(key,[0,item.caps.length-1]);
     save();
     renderPlan();
     focusGoal(key);
@@ -271,6 +317,30 @@
     const button = e.target.closest('[data-material-pick]');
     if (button) choose(button.dataset.materialPick);
   });
+  function levelFields(item, range, onChange, preview = false) {
+    const levels = make('div',null,'material-range');
+    if (!preview) levels.append(make('span',item.skill ? '특성 Lv.' : '레벨 상한'));
+    for (const i of [0,1]) {
+      if (i) levels.append(make('span','→'));
+      const field = make('select');
+      field.dataset[preview ? 'importCap' : 'cap'] = i ? 'to' : 'from';
+      field.setAttribute('aria-label',title(item)+(i?' 목표':' 현재')+(item.skill?' 레벨':' 레벨 상한'));
+      item.caps.forEach((cap,n)=>{
+        if (i ? !n : n===item.caps.length-1) return;
+        field.add(new Option(cap,n,false,n===range[i]));
+      });
+      field.addEventListener('change',()=>{
+        range[i] = Number(field.value);
+        if (range[0] >= range[1]) {
+          range[1-i] = range[i] + (i ? -1 : 1);
+          levels.querySelectorAll('select')[1-i].value = String(range[1-i]);
+        }
+        onChange(range);
+      });
+      levels.append(field);
+    }
+    return levels;
+  }
   function renderPlan() {
     reflectGoals();
     list.replaceChildren();
@@ -309,28 +379,7 @@
         header.append(skill);
       }
       header.append(remove); row.append(header);
-      const levels = make('div',null,'material-range');
-      levels.append(make('span',item.skill ? '특성 Lv.' : '레벨 상한'));
-      for (const i of [0,1]) {
-        if (i) levels.append(make('span','→'));
-        const field = make('select');
-        field.dataset.cap = i ? 'to' : 'from';
-        field.setAttribute('aria-label',title(item)+(i?' 목표':' 현재')+(item.skill?' 레벨':' 레벨 상한'));
-        item.caps.forEach((cap,n)=>{
-          if (i ? !n : n===item.caps.length-1) return;
-          field.add(new Option(cap,n,false,n===range[i]));
-        });
-        field.addEventListener('change',()=>{
-          range[i] = Number(field.value);
-          if (range[0] >= range[1]) {
-            range[1-i] = range[i] + (i ? -1 : 1);
-            levels.querySelectorAll('select')[1-i].value = String(range[1-i]);
-          }
-          save(); renderResults();
-        });
-        levels.append(field);
-      }
-      row.append(levels);
+      row.append(levelFields(item,range,()=>{ save(); renderResults(); }));
       list.append(row);
     }
     renderResults();
@@ -338,44 +387,62 @@
   function renderImport(holdings) {
     party.hidden = !members.length;
     if (party.hidden) return;
-    const preview = partyPreview(items,goals,members,holdings,omitted);
+    const preview = partyPreview(items,goals,members,holdings,omitted,ranges);
     const kept = preview.members.filter(row => row.existing).length;
     one('import-summary').textContent = '추가 ' + preview.added.size + '명' + (kept ? ' · 기존 유지 ' + kept + '명' : '');
     const cards = one('import-members');
-    const signature = JSON.stringify([game, preview.members.map(row =>
-      [row.key, row.range, row.existing, row.forms.map(form => form.id)])]);
-    // Stock changes and checkbox toggles do not invalidate the controls.
+    const signature = JSON.stringify([game,preview.members.map(row =>
+      [row.key, row.existing && row.range, row.forms.map(form => form.id)])]);
+    // Keep focus in the active level selector during preview and stock changes.
     if (cards.dataset.members !== signature) cards.replaceChildren(...preview.members.map(({key,range,existing,forms}) => {
       const item = items.get(key);
-      const label = make(existing ? 'button' : 'label');
-      if (existing) label.addEventListener('click',()=>focusGoal(key));
-      else {
-        const input = make('input');
-        input.type = 'checkbox';
-        input.dataset.importMember = key;
-        label.append(input);
-      }
+      const card = make('div',null,'material-import-card');
+      const label = make('label');
+      const input = make('input');
+      input.type = 'checkbox';
+      input.dataset[existing ? 'importExisting' : 'importMember'] = key;
       const info = make('span');
       const shared = forms.some(form => form.id !== item.id);
       const names = [...new Set([item.name,...forms.map(form => form.name)])];
-      const hints = [existing && '기존', shared && '레벨 공유', range.map(i => item.caps[i]).join(' → ')];
-      info.append(make('strong',names.join(' · ')),make('small',hints.filter(Boolean).join(' · ')));
-      label.append(face(item,32),info);
-      return label;
+      info.append(make('strong',names.join(' · ')));
+      const hints = [existing && '기존', shared && '레벨 공유'].filter(Boolean);
+      if (hints.length) info.append(make('small',hints.join(' · ')));
+      label.append(input,face(item,32),info);
+      card.append(label);
+      if (existing) {
+        const button = make('button',range.map(i => item.caps[i]).join(' → ') + ' · ' + targetAction(items,goals,key).label);
+        button.addEventListener('click',()=>focusGoal(key));
+        card.append(button);
+      } else {
+        card.append(levelFields(item,[...range],next=>{
+          ranges.set(key,[...next]);
+          refreshShortages();
+        },true));
+      }
+      return card;
     }));
     cards.dataset.members = signature;
-    for (const field of all('import-member')) field.checked = preview.added.has(field.dataset.importMember);
-    one('import-preview').hidden = !preview.delta.length;
-    const missing = preview.delta.filter(row => row.missing > 0).length;
-    const invalid = rows.some(row => row.input.getAttribute('aria-invalid') === 'true');
-    one('import-caption').textContent = '늘어나는 재료 ' + preview.delta.length + '종 · ' +
-      (invalid ? '보유량 확인' : '추가 부족 ' + missing + '종');
-    const table = one('import-delta');
-    table.replaceChildren(...['재료','필요 증가','부족 증가'].map(text => make('strong',text)));
-    for (const row of preview.delta) {
-      table.append(make('span',row.name),make('span','+' + number(row.qty)),
-        make('span',row.missing === null ? '—' : row.missing ? '+' + number(row.missing) : '0'));
+    for (const field of cards.querySelectorAll('input')) {
+      field.checked = !omitted.has(field.dataset.importMember || field.dataset.importExisting);
+      for (const select of field.closest('.material-import-card').querySelectorAll('select')) select.disabled = !field.checked;
     }
+    const invalid = rows.some(row => row.input.getAttribute('aria-invalid') === 'true');
+    function fillTable(data, table, increase) {
+      const labels = increase ? ['재료','필요 증가','부족 증가'] : ['재료','필요','부족'];
+      const amount = n => n === null ? '—' : (increase && n ? '+' : '') + number(n);
+      table.replaceChildren(...labels.map(text => make('strong',text)));
+      for (const row of data) table.append(make('span',row.name),make('span',amount(row.qty)),make('span',amount(row.missing)));
+      return data.filter(row => row.missing > 0).length;
+    }
+    // With no saved targets, the increase and party totals are identical.
+    one('import-total').hidden = !preview.party.length || !goals.size;
+    const shortage = fillTable(preview.party,one('import-party'),false);
+    one('import-total-caption').textContent = '선택 파티 ' + preview.party.length + '종 · ' +
+      (invalid ? '보유량 확인' : '부족 ' + shortage + '종');
+    one('import-preview').hidden = !preview.delta.length;
+    const missing = fillTable(preview.delta,one('import-delta'),goals.size > 0);
+    one('import-caption').textContent = (goals.size ? '기존 목표에 추가 ' : '선택 파티 ') + preview.delta.length + '종 · ' +
+      (invalid ? '보유량 확인' : (goals.size ? '추가 부족 ' : '부족 ') + missing + '종');
     one('import-note').textContent = [
       preview.unknown && '미등록 대상 ' + preview.unknown + '명 제외',
       invalid && '보유량을 확인해 주세요.',
@@ -394,7 +461,7 @@
     try { history.replaceState(history.state,'',url); } catch { /* Local file */ }
   }
   one('import-members').addEventListener('change',event=>{
-    const key = event.target.dataset.importMember;
+    const key = event.target.dataset.importMember || event.target.dataset.importExisting;
     if (!key) return;
     if (event.target.checked) omitted.delete(key);
     else omitted.add(key);
@@ -417,7 +484,7 @@
         return;
       }
     } catch { /* Nonpersistent sessions still support import. */ }
-    const { added } = partyPreview(items,goals,members,stock,omitted);
+    const { added } = partyPreview(items,goals,members,stock,omitted,ranges);
     if (!added.size) return;
     for (const [key,range] of added) goals.set(key,range);
     save();
@@ -426,31 +493,48 @@
     focusGoal([...added.keys()].at(-1));
   });
 
-  function renderFarms(holdings) {
-    if (!data.days) { farming.hidden = true; return; }
-    const { tracked, invalid, groups } = weeklyPlan(rows,data.days,holdings,today);
+  function renderFarms(holdings,period) {
+    if (!period) { farming.hidden = true; return; }
+    const { tracked, invalid, groups } = weeklyPlan(rows,data.days,holdings,today,period);
     farming.hidden = !tracked;
     if (farming.hidden) return;
+    deadline.min = period.min;
+    const error = period.invalid || !deadline.validity.valid;
+    deadline.setAttribute('aria-invalid',String(error));
+    let firstRegular = 0;
+    while (period.extra.has(firstRegular)) firstRegular++;
+    one('farm-period').textContent = error ? '오늘 이후의 날짜를 선택해 주세요.' : [
+      firstRegular && '기원 첫 주 전일 개방 · ' + shortDate(period.start + firstRegular) + ' 04:59까지',
+      period.end !== null ? '목표일 다음 날 04:59까지 · 오늘 포함' : '목표일을 정하면 남은 개방일을 셉니다.',
+    ].filter(Boolean).join(' / ');
     const available = groups.filter(group => !group.offset).length;
+    const lastChance = groups.filter(group => group.count === 1).length;
+    const unavailable = groups.filter(group => group.count === 0).length;
     const summary = groups.length ? '오늘 ' + available + '곳' +
-      (available < groups.length ? ' · 이후 ' + (groups.length - available) + '곳' : '') : invalid ? '' : '비경 재료 완료';
-    one('farm-summary').textContent = [summary, invalid && '보유량 확인'].filter(Boolean).join(' · ');
+      (period.end == null && available < groups.length ? ' · 이후 ' + (groups.length - available) + '곳' : '') : invalid ? '' : '비경 재료 완료';
+    one('farm-summary').textContent = [summary, lastChance && '1회 남음 ' + lastChance + '곳',
+      unavailable && '기한 내 미개방 ' + unavailable + '곳', invalid && '보유량 확인'].filter(Boolean).join(' · ');
     const list = one('farm-groups');
     list.replaceChildren();
     let previous;
     for (const group of groups) {
-      if (previous !== group.day) {
-        const dayLabel = group.offset === 0 ? '오늘 · ' : group.offset === 1 ? '내일 · ' : '';
-        const dayHeading = make('h3',dayLabel + dayName(group.day) + '요일');
-        dayHeading.dataset.farmDay = group.day;
-        list.append(dayHeading);
-        previous = group.day;
+      const timed = group.count !== undefined;
+      const label = timed ? (group.count ? number(group.count) + '회 남음' : '기한 내 개방 없음') :
+        (group.offset === 0 ? '오늘 · ' : group.offset === 1 ? '내일 · ' : '') + dayName(group.day) + '요일';
+      if (previous !== label) {
+        const heading = make('h3',label);
+        if (timed) heading.dataset.farmCount = group.count;
+        else heading.dataset.farmDay = group.day;
+        list.append(heading);
+        previous = label;
       }
       const box = make('div');
       box.dataset.farmDomain = group.domain;
       const names = new Set([...group.targets].map(key => items.get(key).name));
       const title = make('strong',group.domain.replace(': ', ' · '));
-      title.append(make('small',group.days.map(dayName).join('·')));
+      const next = group.offset ? shortDate(period.start + group.offset) : '오늘';
+      const last = timed && group.count > 1 ? ' · 마지막 ' + shortDate(period.start + group.last) : '';
+      title.append(make('small',timed ? (group.count ? '' : '다음 ') + next + last : group.days.map(dayName).join('·')));
       const deficits = make('div');
       for (const {name,missing} of group.deficits) deficits.append(make('span',name + ' × ' + number(missing)));
       box.append(title, make('small',[...names].join(' · ')),deficits);
@@ -461,11 +545,17 @@
   function refreshShortages() {
     let missing = 0, invalid = 0;
     const holdings = new Map(stock);
+    const period = data.days ? farmPeriod(Date.now(),deadline.value,data.allOpen) : null;
     for (const row of rows) {
       const { box, input, out, qty } = row;
       const have = stockValue(input.value);
       holdings.set(row.name, have);
-      row.week?.classList.toggle('today',data.days[row.name].days.includes(today));
+      if (row.week) {
+        const open = period.extra.has(0);
+        const days = data.days[row.name].days;
+        row.week.classList.toggle('today',open || days.includes(today));
+        row.week.textContent = open ? '전일 개방' : days.map(dayName).join('·');
+      }
       const need = have === null ? null : Math.max(0, qty - have);
       input.setAttribute('aria-invalid',String(have === null));
       out.textContent = need === null ? '—' : number(need);
@@ -479,7 +569,7 @@
       ? (missing ? '총 '+rows.length+'종 · '+missing+'종 부족' : invalid ? '입력 확인' : '모두 모았습니다') : '선택한 목표의 공통 재료를 합산합니다.';
     one('material-error').textContent = invalid ? '보유량은 0~999,999,999 사이의 정수로 입력해 주세요.' : '';
     renderImport(holdings);
-    renderFarms(holdings);
+    renderFarms(holdings,period);
   }
   function renderResults() {
     result.replaceChildren();
@@ -530,6 +620,7 @@
   }
   function switchGame(id, writeURL=false) {
     game = Object.hasOwn(games,id) ? id : Object.keys(games)[0];
+    window.ArchiveToolGame?.(game);
     data = games[game]; items = recipes(data);
     type = 'character'; day = ''; search.value = ''; short.checked = false;
     storageKey = 'fluffy-materials-v1:'+game;
@@ -544,7 +635,9 @@
     }
     const validGame = !url.searchParams.has('game') || url.searchParams.get('game') === game;
     members = validGame ? (url.searchParams.get('members') || '').split(',').map(id=>id.trim()).filter(Boolean) : [];
-    omitted.clear();
+    omitted.clear(); ranges.clear();
+    delete one('import-members').dataset.members;
+    one('import-total').open = false;
     one('import-preview').open = farming.open = false;
     const member = url.searchParams.get('member');
     // An individual link narrows the list. A team link previews the delta.
@@ -570,6 +663,7 @@
     renderOptions();
   });
   short.addEventListener('change',refreshShortages);
+  deadline.addEventListener('input',refreshShortages);
   const load = ()=>switchGame(new URLSearchParams(location.search).get('game'));
   load();
   window.addEventListener('popstate',load);
@@ -580,7 +674,7 @@
   let nextReset;
   function updateDay() {
     clearTimeout(nextReset);
-    if (current() !== today) { refreshTabs(); refreshShortages(); }
+    if (farmStart(Date.now()) !== serverDate) { refreshTabs(); refreshShortages(); }
     nextReset = setTimeout(updateDay, 86400000 - ((Date.now() + 4 * 3600000) % 86400000));
   }
   window.addEventListener('pageshow',e=>{

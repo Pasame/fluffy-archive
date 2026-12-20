@@ -1,6 +1,6 @@
 'use strict';
 const { basisKey } = require('./stat-saves.js');
-const { targets } = require('./stat-difference.js');
+const { comparisons:targets } = require('./stat-difference.js');
 
 // Match the textContent used by stat-compare.js. Include the annotation text,
 // column context and row label. A changed condition invalidates that row only.
@@ -13,7 +13,7 @@ function guideTargets(html) {
     for (const [, name, title, row] of table.matchAll(/<th scope="row" data-stat-name="([^"]+)"[^>]*>([\s\S]*?)<\/th>([\s\S]*?)<\/tr>/g)) {
       for (const [,id,goal,tier,cell] of row.matchAll(/<td id="([^"]+)" data-stat-value="([^"]+)" data-tier="([^"]+)">([\s\S]*?)<\/td>/g)) {
         if (!targets(plain(goal)).length) continue;
-        const basis = [headers[tier === '권장' ? 0 : 1], plain(title), plain(cell)].join('|');
+        const basis = [headers.find(name=>name.startsWith(tier)), plain(title), plain(cell)].join('|');
         const key = basisKey(id,basis);
         if (Object.hasOwn(goals,key)) throw Error('Duplicate stat target ' + id);
         goals[key] = [plain(name), plain(goal)];

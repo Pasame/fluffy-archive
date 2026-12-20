@@ -54,6 +54,7 @@
     return record;
   }
 
+  const rosterKey = team => [...team.members].sort().join(',');
   function matchTeams(teams, owned, withId) {
     const matches = { ready: [], near: [], all: [] };
     const counts = new Map();
@@ -68,11 +69,39 @@
         matches.near.push(match);
         counts.set(missing[0], (counts.get(missing[0]) || 0) + 1);
         if (!combinations.has(missing[0])) combinations.set(missing[0], new Set());
-        combinations.get(missing[0]).add([...team.members].sort().join(','));
+        combinations.get(missing[0]).add(rosterKey(team));
       }
     }
     matches.all.sort((a, b) => a.missing.length - b.missing.length);
     return { matches, counts, combinations };
+  }
+
+  // Different orders can be different tactics, but cost the same recruits.
+  function lineupCount(rows) {
+    return { combinations: new Set(rows.map(row => rosterKey(row.team))).size, tactics: rows.length };
+  }
+
+  function candidateOrder({ combinations, counts }) {
+    return (a, b) => (combinations.get(b)?.size || 0) - (combinations.get(a)?.size || 0)
+      || (counts.get(b) || 0) - (counts.get(a) || 0);
+  }
+
+  // Include only published lineups newly made possible by this exact selection.
+  // In particular, a team missing a third person is never a joint unlock.
+  function recruitOutcomes(rows, picks) {
+    const ids = new Set(picks.filter(Boolean));
+    const all = rows.filter(({ missing }) => missing.length && missing.every(id => ids.has(id)));
+    return {
+      all,
+      together: ids.size === 2 ? all.filter(row => row.missing.length === 2) : [],
+      single: new Map([...ids].map(id => [id, all.filter(row => row.missing.length === 1 && row.missing[0] === id)])),
+    };
+  }
+
+  function closestMissing(rows) {
+    const amount = Math.min(...rows.map(row => row.missing.length));
+    if (!Number.isFinite(amount) || !amount) return [];
+    return rows.filter(row => row.missing.length === amount).map(row => row.missing);
   }
 
   // Preserve the order in each guide even when a roster is counted only once.
@@ -182,11 +211,13 @@
     return candidates;
   }
 
+  const common = { matchTeams, lastSlot, groupedMatches, trialParams, finderParams, followMember,
+    lineupCount, candidateOrder, recruitOutcomes, closestMissing };
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { collection, matchTeams, lastSlot, groupedMatches, trialParams, finderParams, followMember, materialPath };
+    module.exports = { ...common, collection, materialPath };
     return;
   }
-  scope.ArchivePartyCollection = { watch, matchTeams, lastSlot, groupedMatches, trialParams, finderParams, followMember, materialPicker };
+  scope.ArchivePartyCollection = { ...common, watch, materialPicker };
   const toggle = document.querySelector('[data-owner-game]');
   if (!toggle) return;
   const id = toggle.dataset.ownerId;

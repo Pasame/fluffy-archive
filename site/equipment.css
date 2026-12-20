@@ -13,8 +13,9 @@
   background: var(--surface);
 }
 .equipment-picker .search-box { margin: 14px 0; }
-.gear-recommended { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; font-size: .9rem; cursor: pointer; }
-.gear-recommended input { accent-color: var(--accent); width: 18px; height: 18px; }
+.gear-scopes { display: flex; align-items: center; gap: 12px; }
+.gear-recommended { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; font-size: .9rem; cursor: pointer; text-wrap: balance; }
+.gear-recommended input { flex: none; margin: 0; accent-color: var(--accent); width: 18px; height: 18px; }
 .equipment-options .owner-tag, .equipment-options .effect-tag { font-weight: 650; line-height: 1.5; }
 .equipment-options .owner-tag { color: var(--accent); }
 .equipment-picker-meta,
@@ -26,6 +27,10 @@
   gap: 4px 12px;
 }
 .equipment-picker-meta { margin: 12px 0 4px; }
+.equipment-results-header { align-items: center; }
+.equipment-current { display:flex; min-width:0; align-items:center; gap:10px; }
+.equipment-current img { flex:none; object-fit:contain; border-radius:8px; background:var(--soft); }
+.equipment-current h2 { min-width:0; overflow-wrap:anywhere; }
 .equipment-picker-meta p,
 .equipment-results > p,
 .equipment-empty {
@@ -90,7 +95,36 @@
 .equipment-recommendations a { display: block; min-height: 44px; padding: 5px 0; font-size: .9375rem; }
 .equipment-recommendations a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .equipment-recommendations li + li { border-top: 1px solid var(--line); }
+.equipment-page .character-stars { color: var(--accent); white-space: nowrap; letter-spacing: 0; }
+.equipment-options button > span, .equipment-match, .gear-parts li span { min-width: 0; overflow-wrap: anywhere; }
+.gear-extra, .gear-parts { border-top: 1px solid var(--line); margin-top: 8px; }
+.gear-extra > summary, .gear-parts > summary { min-height: 44px; padding: 10px 0; color: var(--accent); cursor: pointer; font-size: .875rem; }
+.gear-compatible-list, .gear-parts ul { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.gear-compatible-list a, .gear-parts > a { display: inline-flex; align-items: center; padding: 5px 8px; min-height: 44px; font-size: .875rem; }
+.gear-parts li { display: flex; align-items: center; gap: 8px; flex: 1 1 185px; min-width: 0; padding: 8px; background: var(--soft); border-radius: 10px; font-size: .875rem; }
+.gear-parts li img { object-fit: contain; flex: none; }
+.gear-parts strong { display: block; margin-top: 2px; }
+.equipment-character-status { color: var(--accent); }
+.gear-arc-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 8px; }
+.gear-arc-picks label, .gear-arc-change small { font-size: .875rem; line-height: 1.5; color: var(--muted); }
+.gear-arc-picks select { display: block; margin-top: 4px; width: 100%; min-height: 44px; font-size: 1rem; }
+.gear-arc-change > div { display: flex; gap: 8px; align-items: center; padding: 10px; border-radius: 12px; background: var(--soft); margin-top: 8px; }
+.gear-arc-change img { flex: none; object-fit: contain; }
+.gear-arc-change small { display: block; }
 @media (max-width: 760px) {
+  main:has(> .equipment-page) { padding-top: 8px; }
+  .equipment-page .page-heading { padding: 0; }
+  .equipment-page .back-link { margin-bottom: 6px; }
+  .equipment-page h1 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.35; margin: 0 0 12px; }
+  .equipment-page .page-heading > p, .equipment-picker > h2 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .equipment-picker .search-box { margin: 0 0 10px; }
+  .equipment-picker .filter-chips { margin: 0; gap: 6px; }
+  .equipment-picker .filter-chips button { min-height: 44px; padding-inline: 10px; }
+  .equipment-picker-meta { margin: 0; }
+  .equipment-page .gear-scopes { gap: 10px; }
+  .equipment-page .gear-recommended { font-size: .875rem; gap: 4px; }
   .equipment-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .equipment-options { max-height: min(44vh, 245px); }
 }

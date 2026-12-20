@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,60 +299,18 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71"><style>
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/party-browser.css?v=9a1ca12644c2">
 
-[data-squad-explorer] [hidden], [data-squad-explorer][hidden] { display: none !important; }
-.squad-picks, .squad-members, .squad-choices { display: flex; gap: 7px; align-items: center; }
-.squad-picks { padding-block: 8px; border-block: 1px solid var(--line); align-items: flex-start; }
-.squad-picks:not(:has([data-squad-person]:not([hidden]))) { display: none; }
-.squad-members, .squad-choices { flex-wrap: wrap; min-width: 0; }
-.squad-picks button, .squad-choices button, [data-squad-more] { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-height: 44px; padding: 6px 12px; font-weight: 600; font-size: .9rem; color: var(--text); line-height: 1.4; }
-.squad-picks button[aria-pressed=true], .squad-choices button[aria-pressed=true] { background: var(--pink); color: var(--accent); border-color: currentColor; }
-[data-squad-explorer] button:hover { border-color: var(--accent); }
-.squad-members button, .squad-choices button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; }
-.squad-members button[aria-pressed=true]::after { content: '×'; font-size: 1.1rem; }
-.squad-picks [data-squad-more-people] { flex: none; color: var(--accent); }
-.squad-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,355px),1fr)); }
-.squad-family { min-width: 0; border-radius: 20px; border: 1px solid var(--line); padding: 16px; background: var(--surface); }
-.squad-family h3 { margin: 0; font-size: 1rem; line-height: 1.45; }
-.squad-family ol { padding: 0; margin: 12px 0; list-style: none; display: grid; align-items: start; gap: 6px; grid-template-columns: repeat(var(--squad-size), minmax(0, 1fr)); text-align: center; }
-.squad-members button[aria-pressed=true] { order: -1; }
-.squad-family li, .squad-family a { display: grid; justify-items: center; gap: 5px; font-size: .9rem; line-height: 1.4; }
-.squad-family a { padding-block: 3px; width: 100%; border-radius: 12px; }
-.squad-family a:hover { text-decoration: underline; color: var(--accent); }
-[data-squad-explorer] img { aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: center 25%; background: var(--soft); }
-.squad-family li img { height: 54px; }
-.squad-members button img { height: 30px; }
-.squad-choices button img { height: 28px; }
-.squad-fixed img { outline: 2px solid var(--accent); outline-offset: 2px; }
-.squad-family p, .squad-family small { font-size: .875rem; margin: 0; line-height: 1.55; color: var(--muted); }
-.squad-family li small { line-height: 1.35; font-size: .825rem; }
-.squad-choices { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-.squad-choices::before { content: attr(data-variant-count); color: var(--muted); font-size: .875rem; }
-.squad-choices button { gap: 2px; }
-.squad-choices img + img { margin-left: -6px; }
-[data-squad-more] { display: block; margin: 16px auto; }
-@media (max-width: 560px) {
-  .squad-members { flex-wrap: nowrap; overflow-x: auto; padding-inline: 1px; scroll-padding: 6px; scrollbar-width: thin; }
-  .squad-members button { flex-shrink: 0; }
-  .squad-members button:focus-visible { outline-offset: -3px; }
-  .squad-picks:has([aria-expanded=true]) { flex-wrap: wrap; }
-  .squad-picks:has([aria-expanded=true]) .squad-members { flex-wrap: wrap; max-height: 245px; overflow-y: auto; }
-  .squad-picks:has([aria-expanded=true]) button { max-width: 100%; }
-  .squad-family { padding: 13px 10px; }
-  .squad-family li { overflow-wrap: anywhere; }
-  .squad-family li small { word-break: keep-all; font-size: .8125rem; }
-  .squad-family li img { width: min(52px,95%); height: auto; aspect-ratio: 1; }
-  .squad-family ol { gap: 4px; }
-}
-</style>
+<script src="../../site/party-browser.js?v=30d3b19ed7b3" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/party-browser.js?v=124f69d7b1dd" defer></script>
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<link rel="stylesheet" href="../../site/verified-guides.css?v=474dbe308a26"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/verified-guides.js?v=f752e8858753" defer></script>
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+<link rel="stylesheet" href="../../site/verified-guides.css?v=5adef20c2aaf">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/verified-guides.js?v=74dadeeef8cc" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -358,7 +321,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=silverpalace">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -372,12 +335,13 @@
     <main id="main" tabindex="-1">
         <div class="page-heading catalog-page-heading">
           <div class="catalog-actions">
+            <a class="catalog-changes" href="#guide-updates">변경점</a>
             <a class="catalog-endgame catalog-finder" href="../../tools/silverpalace-parties/index.html" data-finder-link aria-label="내 파티 찾기">내 파티<span> 찾기</span></a>
             <a href="endgame/index.html" class="catalog-endgame" data-endgame-link>엔드<span> 콘텐츠</span></a>
             <a class="back-link" href="../../index.html#games" aria-label="모든 게임">← <span>모든 게임</span></a>
           </div>
           <div class="game-title">
-            <img class="game-symbol" src="../../site/assets/silverpalace/game-icon.png" alt="" width="64" height="64">
+            <img class="game-symbol" src="../../site/assets/silverpalace/game-icon.png" alt="" width="64" height="64" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">
             <div>
               <p class="eyebrow" lang="en">Silver Palace</p>
               <h1>실버 팰리스</h1>
@@ -393,7 +357,7 @@
     <div id="catalog-guide" data-view-panel="guide" class="doc-grid">
       <a class="doc-card" href="../../guides/silverpalace-first-day/index.html">
         <div class="doc-top">
-          <span class="eyebrow">실버 팰리스 · 입문 가이드</span><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy">
+          <span class="eyebrow">실버 팰리스 · 입문 가이드</span><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp">
         </div>
         <h3>실버니아 첫날 체크리스트</h3>
         <p>서버 선택부터 우편 보상, 한정 개막, 그로기와 처형까지.</p>
@@ -536,6 +500,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아로 제압하고 신데렐라의 강화 공격을 집중합니다.</p>
+
+
     </article><article id="squad-team-cinderella-cordelia-cynthia-ii-firtho" data-squad-id="team-cinderella-cordelia-cynthia-ii-firtho" data-members="cinderella cordelia cynthia-ii firtho" data-title="신데렐라 · 코델리아 · 신시아 2세 · 퍼소">
     <h3>신데렐라 · 코델리아 · 신시아 2세 · 퍼소</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cordelia-cynthia-ii-firtho#parties" data-squad-link="cinderella">
@@ -548,6 +514,8 @@
         <img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="54" height="54"><strong>퍼소</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아로 제압하고 신데렐라의 강화 공격을 집중합니다.</p>
+
+
     </article><article id="squad-team-cinderella-cordelia-cynthia-ii-feys" data-squad-id="team-cinderella-cordelia-cynthia-ii-feys" data-members="cinderella cordelia cynthia-ii feys" data-title="신데렐라 · 코델리아 · 신시아 2세 · 페시">
     <h3>신데렐라 · 코델리아 · 신시아 2세 · 페시</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cordelia-cynthia-ii-feys#parties" data-squad-link="cinderella">
@@ -560,6 +528,8 @@
         <img src="../../site/assets/silverpalace/portraits/feys.png" alt="" loading="lazy" width="54" height="54"><strong>페시</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아로 제압하고 신데렐라의 강화 공격을 집중합니다.</p>
+
+
     </article><article id="squad-team-cinderella-cynthia-ii-gratia-feys" data-squad-id="team-cinderella-cynthia-ii-gratia-feys" data-members="cinderella cynthia-ii gratia feys" data-title="신데렐라 · 신시아 2세 · 그라티아 · 페시">
     <h3>신데렐라 · 신시아 2세 · 그라티아 · 페시</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cynthia-ii-gratia-feys#parties" data-squad-link="cinderella">
@@ -572,6 +542,8 @@
         <img src="../../site/assets/silverpalace/portraits/feys.png" alt="" loading="lazy" width="54" height="54"><strong>페시</strong>
       </a><small>생존 지원</small></li></ol>
     <p>제압 전담을 빼고 신데렐라의 출전 시간을 늘립니다. 제압이 필수인 전투에는 코델리아 편성을 고르세요.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="연소 조합 선택">
     <button type="button" data-squad-choice="team-cinderella-cordelia-cynthia-ii-gratia" aria-controls="squad-team-cinderella-cordelia-cynthia-ii-gratia" aria-pressed="true" title="코델리아 · 신시아 2세 · 그라티아" aria-label="코델리아 · 신시아 2세 · 그라티아 편성">
         <img src="../../site/assets/silverpalace/portraits/cordelia.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-cinderella-cordelia-cynthia-ii-firtho" aria-controls="squad-team-cinderella-cordelia-cynthia-ii-firtho" aria-pressed="false" title="코델리아 · 신시아 2세 · 퍼소" aria-label="코델리아 · 신시아 2세 · 퍼소 편성">
@@ -589,6 +561,8 @@
         <img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="54" height="54"><strong>퍼소</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아의 제압과 신시아 2세의 지원을 받은 뒤 탐정으로 공격합니다.</p>
+
+
     </article><article id="squad-team-detective-claw-cordelia-cynthia-ii-gratia" data-squad-id="team-detective-claw-cordelia-cynthia-ii-gratia" data-members="detective-claw cordelia cynthia-ii gratia" data-title="탐정(발톱) · 코델리아 · 신시아 2세 · 그라티아">
     <h3>탐정(발톱) · 코델리아 · 신시아 2세 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-cordelia-cynthia-ii-gratia#parties" data-squad-link="detective-claw">
@@ -601,6 +575,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아의 제압과 신시아 2세의 지원을 받은 뒤 탐정으로 공격합니다.</p>
+
+
     </article><article id="squad-team-detective-claw-cordelia-susan-feys" data-squad-id="team-detective-claw-cordelia-susan-feys" data-members="detective-claw cordelia susan feys" data-title="탐정 · 까마귀의 발톱 · 코델리아 · 수잔 · 페시">
     <h3>탐정 · 까마귀의 발톱 · 코델리아 · 수잔 · 페시</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-cordelia-susan-feys#parties" data-squad-link="detective-claw">
@@ -613,6 +589,8 @@
         <img src="../../site/assets/silverpalace/portraits/feys.png" alt="" loading="lazy" width="54" height="54"><strong>페시</strong>
       </a><small>생존 지원</small></li></ol>
     <p>신시아 합류 전에는 페시로 생존을 보완합니다. 수잔의 중력 지원을 켜고 코델리아가 제압하면 탐정으로 공격하세요.</p>
+
+
     </article><article id="squad-team-detective-claw-cordelia-cynthia-ii-susan" data-squad-id="team-detective-claw-cordelia-cynthia-ii-susan" data-members="detective-claw cordelia cynthia-ii susan" data-title="탐정 · 까마귀의 발톱 · 코델리아 · 신시아 2세 · 수잔">
     <h3>탐정 · 까마귀의 발톱 · 코델리아 · 신시아 2세 · 수잔</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-cordelia-cynthia-ii-susan#parties" data-squad-link="detective-claw">
@@ -625,6 +603,8 @@
         <img src="../../site/assets/silverpalace/portraits/susan.png" alt="" loading="lazy" width="54" height="54"><strong>수잔</strong>
       </a><small>중력 지원</small></li></ol>
     <p>수잔과 신시아 2세의 지원을 미리 걸어 두고, 코델리아의 제압 직후 탐정에게 공격 시간을 몰아줍니다.</p>
+
+
     </article><article id="squad-team-detective-claw-captain-kaboom-feys-susan" data-squad-id="team-detective-claw-captain-kaboom-feys-susan" data-members="detective-claw captain-kaboom feys susan" data-title="탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 페시 · 수잔">
     <h3>탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 페시 · 수잔</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-captain-kaboom-feys-susan#parties" data-squad-link="detective-claw">
@@ -637,6 +617,8 @@
         <img src="../../site/assets/silverpalace/portraits/susan.png" alt="" loading="lazy" width="54" height="54"><strong>수잔</strong>
       </a><small>중력 지원</small></li></ol>
     <p>신시아 2세를 다른 파티에 둘 때 사용합니다. 수잔의 중력 지원과 덜커덩 팀장의 제압을 이어 탐정으로 마무리하세요.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="초반 탐정 조합 선택">
     <button type="button" data-squad-choice="team-detective-claw-cordelia-cynthia-ii-firtho" aria-controls="squad-team-detective-claw-cordelia-cynthia-ii-firtho" aria-pressed="true" title="코델리아 · 신시아 2세 · 퍼소" aria-label="코델리아 · 신시아 2세 · 퍼소 편성">
         <img src="../../site/assets/silverpalace/portraits/cordelia.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-detective-claw-cordelia-cynthia-ii-gratia" aria-controls="squad-team-detective-claw-cordelia-cynthia-ii-gratia" aria-pressed="false" title="코델리아 · 신시아 2세 · 그라티아" aria-label="코델리아 · 신시아 2세 · 그라티아 편성">
@@ -655,6 +637,8 @@
         <img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="54" height="54"><strong>퍼소</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아의 제압과 신시아 2세의 지원을 받은 뒤 탐정으로 공격합니다.</p>
+
+
     </article><article id="squad-team-detective-beak-cordelia-cynthia-ii-gratia" data-squad-id="team-detective-beak-cordelia-cynthia-ii-gratia" data-members="detective-beak cordelia cynthia-ii gratia" data-title="탐정(부리) · 코델리아 · 신시아 2세 · 그라티아">
     <h3>탐정(부리) · 코델리아 · 신시아 2세 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-cordelia-cynthia-ii-gratia#parties" data-squad-link="detective-beak">
@@ -667,6 +651,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아의 제압과 신시아 2세의 지원을 받은 뒤 탐정으로 공격합니다.</p>
+
+
     </article><article id="squad-team-detective-beak-cordelia-susan-feys" data-squad-id="team-detective-beak-cordelia-susan-feys" data-members="detective-beak cordelia susan feys" data-title="탐정 · 까마귀의 부리 · 코델리아 · 수잔 · 페시">
     <h3>탐정 · 까마귀의 부리 · 코델리아 · 수잔 · 페시</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-cordelia-susan-feys#parties" data-squad-link="detective-beak">
@@ -679,6 +665,8 @@
         <img src="../../site/assets/silverpalace/portraits/feys.png" alt="" loading="lazy" width="54" height="54"><strong>페시</strong>
       </a><small>생존 지원</small></li></ol>
     <p>신시아 합류 전에는 페시로 생존을 보완합니다. 수잔의 중력 지원을 켜고 코델리아가 제압하면 탐정으로 공격하세요.</p>
+
+
     </article><article id="squad-team-detective-beak-cordelia-cynthia-ii-susan" data-squad-id="team-detective-beak-cordelia-cynthia-ii-susan" data-members="detective-beak cordelia cynthia-ii susan" data-title="탐정 · 까마귀의 부리 · 코델리아 · 신시아 2세 · 수잔">
     <h3>탐정 · 까마귀의 부리 · 코델리아 · 신시아 2세 · 수잔</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-cordelia-cynthia-ii-susan#parties" data-squad-link="detective-beak">
@@ -691,6 +679,8 @@
         <img src="../../site/assets/silverpalace/portraits/susan.png" alt="" loading="lazy" width="54" height="54"><strong>수잔</strong>
       </a><small>중력 지원</small></li></ol>
     <p>수잔과 신시아 2세의 지원을 미리 걸어 두고, 코델리아의 제압 직후 탐정에게 공격 시간을 몰아줍니다.</p>
+
+
     </article><article id="squad-team-detective-beak-captain-kaboom-feys-susan" data-squad-id="team-detective-beak-captain-kaboom-feys-susan" data-members="detective-beak captain-kaboom feys susan" data-title="탐정 · 까마귀의 부리 · 덜커덩 팀장 · 페시 · 수잔">
     <h3>탐정 · 까마귀의 부리 · 덜커덩 팀장 · 페시 · 수잔</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-captain-kaboom-feys-susan#parties" data-squad-link="detective-beak">
@@ -703,6 +693,8 @@
         <img src="../../site/assets/silverpalace/portraits/susan.png" alt="" loading="lazy" width="54" height="54"><strong>수잔</strong>
       </a><small>중력 지원</small></li></ol>
     <p>신시아 2세를 다른 파티에 둘 때 사용합니다. 수잔의 중력 지원과 덜커덩 팀장의 제압을 이어 탐정으로 마무리하세요.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="초반 탐정 조합 선택">
     <button type="button" data-squad-choice="team-detective-beak-cordelia-cynthia-ii-firtho" aria-controls="squad-team-detective-beak-cordelia-cynthia-ii-firtho" aria-pressed="true" title="코델리아 · 신시아 2세 · 퍼소" aria-label="코델리아 · 신시아 2세 · 퍼소 편성">
         <img src="../../site/assets/silverpalace/portraits/cordelia.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-detective-beak-cordelia-cynthia-ii-gratia" aria-controls="squad-team-detective-beak-cordelia-cynthia-ii-gratia" aria-pressed="false" title="코델리아 · 신시아 2세 · 그라티아" aria-label="코델리아 · 신시아 2세 · 그라티아 편성">
@@ -721,6 +713,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아로 제압한 뒤 신시아 2세의 지원을 받아 렉스로 공격합니다.</p>
+
+
     </article><article id="squad-team-rex-cordelia-cynthia-ii-firtho" data-squad-id="team-rex-cordelia-cynthia-ii-firtho" data-members="rex cordelia cynthia-ii firtho" data-title="렉스 · 코델리아 · 신시아 2세 · 퍼소">
     <h3>렉스 · 코델리아 · 신시아 2세 · 퍼소</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/rex/index.html?formation=team-rex-cordelia-cynthia-ii-firtho#parties" data-squad-link="rex">
@@ -733,6 +727,8 @@
         <img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="54" height="54"><strong>퍼소</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아로 제압한 뒤 신시아 2세의 지원을 받아 렉스로 공격합니다.</p>
+
+
     </article><article id="squad-team-rex-cordelia-cynthia-ii-feys" data-squad-id="team-rex-cordelia-cynthia-ii-feys" data-members="rex cordelia cynthia-ii feys" data-title="렉스 · 코델리아 · 신시아 2세 · 페시">
     <h3>렉스 · 코델리아 · 신시아 2세 · 페시</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/rex/index.html?formation=team-rex-cordelia-cynthia-ii-feys#parties" data-squad-link="rex">
@@ -745,6 +741,8 @@
         <img src="../../site/assets/silverpalace/portraits/feys.png" alt="" loading="lazy" width="54" height="54"><strong>페시</strong>
       </a><small>프로텍터</small></li></ol>
     <p>코델리아로 제압한 뒤 신시아 2세의 지원을 받아 렉스로 공격합니다.</p>
+
+
     </article><article id="squad-team-rex-grimm-cynthia-ii-gratia" data-squad-id="team-rex-grimm-cynthia-ii-gratia" data-members="rex grimm cynthia-ii gratia" data-title="렉스 · 그림 · 신시아 2세 · 그라티아">
     <h3>렉스 · 그림 · 신시아 2세 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/rex/index.html?formation=team-rex-grimm-cynthia-ii-gratia#parties" data-squad-link="rex">
@@ -757,6 +755,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>보호</small></li></ol>
     <p>전격 지원을 건 뒤 렉스가 오래 출전해 자원을 모읍니다. 제압보다 연속 공격을 우선하는 편성입니다.</p>
+
+
     </article><article id="squad-team-rex-lorin-grimm-gucia" data-squad-id="team-rex-lorin-grimm-gucia" data-members="rex lorin grimm gucia" data-title="렉스 · 로른 · 그림 · 구시아">
     <h3>렉스 · 로른 · 그림 · 구시아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/rex/index.html?formation=team-rex-lorin-grimm-gucia#parties" data-squad-link="rex">
@@ -769,6 +769,8 @@
         <img src="../../site/assets/silverpalace/portraits/gucia.png" alt="" loading="lazy" width="54" height="54"><strong>구시아</strong>
       </a><small>공명 지원</small></li></ol>
     <p>로른이 제압하고 그림과 구시아가 렉스의 전격 공명을 강화합니다. 신시아 2세를 다른 파티에 남길 수 있습니다.</p>
+
+
     </article><article id="squad-team-rex-tinsley-cynthia-ii-morgane" data-squad-id="team-rex-tinsley-cynthia-ii-morgane" data-members="rex tinsley cynthia-ii morgane" data-title="렉스 · 틴슬리 · 신시아 2세 · 모르가네">
     <h3>렉스 · 틴슬리 · 신시아 2세 · 모르가네</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/rex/index.html?formation=team-rex-tinsley-cynthia-ii-morgane#parties" data-squad-link="rex">
@@ -781,6 +783,8 @@
         <img src="../../site/assets/silverpalace/portraits/morgane.png" alt="" loading="lazy" width="54" height="54"><strong>모르가네</strong>
       </a><small>공명 지원</small></li></ol>
     <p>틴슬리로 제압하고 모르가네로 공명을 강화한 뒤 렉스가 전하를 쌓아 소모합니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="전격 조합 선택">
     <button type="button" data-squad-choice="team-rex-cordelia-cynthia-ii-gratia" aria-controls="squad-team-rex-cordelia-cynthia-ii-gratia" aria-pressed="true" title="코델리아 · 신시아 2세 · 그라티아" aria-label="코델리아 · 신시아 2세 · 그라티아 편성">
         <img src="../../site/assets/silverpalace/portraits/cordelia.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/cynthia-ii.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-rex-cordelia-cynthia-ii-firtho" aria-controls="squad-team-rex-cordelia-cynthia-ii-firtho" aria-pressed="false" title="코델리아 · 신시아 2세 · 퍼소" aria-label="코델리아 · 신시아 2세 · 퍼소 편성">
@@ -800,6 +804,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>틴슬리와 신시아 2세로 정화 공명을 맞추고 그로기 중 주력으로 교대합니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="정화"><article id="squad-team-cinderella-tinsley-cynthia-ii-gratia" data-squad-id="team-cinderella-tinsley-cynthia-ii-gratia" data-members="cinderella tinsley cynthia-ii gratia" data-title="신데렐라 · 틴슬리 · 신시아 2세 · 그라티아">
     <h3>신데렐라 · 틴슬리 · 신시아 2세 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-tinsley-cynthia-ii-gratia#parties" data-squad-link="cinderella">
@@ -812,6 +818,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>틴슬리와 신시아 2세로 정화 공명을 맞추고 그로기 중 주력으로 교대합니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="정화"><article id="squad-team-detective-claw-tinsley-cynthia-ii-gratia" data-squad-id="team-detective-claw-tinsley-cynthia-ii-gratia" data-members="detective-claw tinsley cynthia-ii gratia" data-title="탐정(발톱) · 틴슬리 · 신시아 2세 · 그라티아">
     <h3>탐정(발톱) · 틴슬리 · 신시아 2세 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-tinsley-cynthia-ii-gratia#parties" data-squad-link="detective-claw">
@@ -824,6 +832,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>틴슬리와 신시아 2세로 정화 공명을 맞추고 그로기 중 주력으로 교대합니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="정화"><article id="squad-team-detective-beak-tinsley-cynthia-ii-gratia" data-squad-id="team-detective-beak-tinsley-cynthia-ii-gratia" data-members="detective-beak tinsley cynthia-ii gratia" data-title="탐정(부리) · 틴슬리 · 신시아 2세 · 그라티아">
     <h3>탐정(부리) · 틴슬리 · 신시아 2세 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-tinsley-cynthia-ii-gratia#parties" data-squad-link="detective-beak">
@@ -836,6 +846,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>틴슬리와 신시아 2세로 정화 공명을 맞추고 그로기 중 주력으로 교대합니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="응결"><article id="squad-team-bentham-argos-cynthia-ii-firtho" data-squad-id="team-bentham-argos-cynthia-ii-firtho" data-members="bentham argos cynthia-ii firtho" data-title="벤담 · 아르고스 · 신시아 2세 · 퍼소">
     <h3>벤담 · 아르고스 · 신시아 2세 · 퍼소</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-argos-cynthia-ii-firtho#parties" data-squad-link="bentham">
@@ -848,6 +860,8 @@
         <img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="54" height="54"><strong>퍼소</strong>
       </a><small>프로텍터</small></li></ol>
     <p>아르고스의 응결 지원을 받은 벤담이 주력입니다.</p>
+
+
     </article><article id="squad-team-bentham-argos-cynthia-ii-gratia" data-squad-id="team-bentham-argos-cynthia-ii-gratia" data-members="bentham argos cynthia-ii gratia" data-title="벤담 · 아르고스 · 신시아 2세 · 그라티아">
     <h3>벤담 · 아르고스 · 신시아 2세 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-argos-cynthia-ii-gratia#parties" data-squad-link="bentham">
@@ -860,6 +874,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>아르고스의 응결 지원을 받은 벤담이 주력입니다.</p>
+
+
     </article><article id="squad-team-bentham-tinsley-cynthia-ii-argos" data-squad-id="team-bentham-tinsley-cynthia-ii-argos" data-members="bentham tinsley cynthia-ii argos" data-title="벤담 · 틴슬리 · 신시아 2세 · 아르고스">
     <h3>벤담 · 틴슬리 · 신시아 2세 · 아르고스</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-tinsley-cynthia-ii-argos#parties" data-squad-link="bentham">
@@ -872,6 +888,8 @@
         <img src="../../site/assets/silverpalace/portraits/argos.png" alt="" loading="lazy" width="54" height="54"><strong>아르고스</strong>
       </a><small>응결 지원</small></li></ol>
     <p>아르고스의 응결 지원을 받고 틴슬리가 제압한 동안 벤담으로 공명을 일으킵니다.</p>
+
+
     </article><article id="squad-team-bentham-lorin-cynthia-ii-argos" data-squad-id="team-bentham-lorin-cynthia-ii-argos" data-members="bentham lorin cynthia-ii argos" data-title="벤담 · 로른 · 신시아 2세 · 아르고스">
     <h3>벤담 · 로른 · 신시아 2세 · 아르고스</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-lorin-cynthia-ii-argos#parties" data-squad-link="bentham">
@@ -884,6 +902,8 @@
         <img src="../../site/assets/silverpalace/portraits/argos.png" alt="" loading="lazy" width="54" height="54"><strong>아르고스</strong>
       </a><small>응결 지원</small></li></ol>
     <p>틴슬리가 없으면 로른으로 제압하고, 아르고스와 신시아 2세의 지원을 벤담에게 집중합니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="응결 조합 선택">
     <button type="button" data-squad-choice="team-bentham-argos-cynthia-ii-firtho" aria-controls="squad-team-bentham-argos-cynthia-ii-firtho" aria-pressed="true" title="아르고스 · 퍼소" aria-label="아르고스 · 퍼소 편성">
         <img src="../../site/assets/silverpalace/portraits/argos.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-bentham-argos-cynthia-ii-gratia" aria-controls="squad-team-bentham-argos-cynthia-ii-gratia" aria-pressed="false" title="아르고스 · 그라티아" aria-label="아르고스 · 그라티아 편성">
@@ -901,6 +921,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>모르가네의 소환을 유지하고 로른의 제압 뒤 탐정으로 교대합니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="부식 지원"><article id="squad-team-detective-beak-lorin-morgane-gratia" data-squad-id="team-detective-beak-lorin-morgane-gratia" data-members="detective-beak lorin morgane gratia" data-title="탐정(부리) · 로른 · 모르가네 · 그라티아">
     <h3>탐정(부리) · 로른 · 모르가네 · 그라티아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-lorin-morgane-gratia#parties" data-squad-link="detective-beak">
@@ -913,6 +935,8 @@
         <img src="../../site/assets/silverpalace/portraits/gratia.png" alt="" loading="lazy" width="54" height="54"><strong>그라티아</strong>
       </a><small>프로텍터</small></li></ol>
     <p>모르가네의 소환을 유지하고 로른의 제압 뒤 탐정으로 교대합니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="방사 지원"><article id="squad-team-detective-claw-captain-kaboom-skink-firtho" data-squad-id="team-detective-claw-captain-kaboom-skink-firtho" data-members="detective-claw captain-kaboom skink firtho" data-title="탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 블루텅 · 퍼소">
     <h3>탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 블루텅 · 퍼소</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-captain-kaboom-skink-firtho#parties" data-squad-link="detective-claw">
@@ -925,6 +949,8 @@
         <img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="54" height="54"><strong>퍼소</strong>
       </a><small>회복</small></li></ol>
     <p>초반 2파티용입니다. 블루텅은 방사 3인의 피해를 높이며 탐정의 중력 공격에는 방사 버프가 적용되지 않습니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="방사 지원"><article id="squad-team-detective-beak-captain-kaboom-skink-firtho" data-squad-id="team-detective-beak-captain-kaboom-skink-firtho" data-members="detective-beak captain-kaboom skink firtho" data-title="탐정 · 까마귀의 부리 · 덜커덩 팀장 · 블루텅 · 퍼소">
     <h3>탐정 · 까마귀의 부리 · 덜커덩 팀장 · 블루텅 · 퍼소</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-captain-kaboom-skink-firtho#parties" data-squad-link="detective-beak">
@@ -937,6 +963,8 @@
         <img src="../../site/assets/silverpalace/portraits/firtho.png" alt="" loading="lazy" width="54" height="54"><strong>퍼소</strong>
       </a><small>회복</small></li></ol>
     <p>초반 2파티용입니다. 블루텅은 방사 3인의 피해를 높이며 탐정의 중력 공격에는 방사 버프가 적용되지 않습니다.</p>
+
+
     </article></div><div class="squad-family" data-squad-tag="연소"><article id="squad-team-alf-tinsley-cynthia-ii-morgane" data-squad-id="team-alf-tinsley-cynthia-ii-morgane" data-members="alf tinsley cynthia-ii morgane" data-title="알프 · 틴슬리 · 신시아 2세 · 모르가네">
     <h3>알프 · 틴슬리 · 신시아 2세 · 모르가네</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/alf/index.html?formation=team-alf-tinsley-cynthia-ii-morgane#parties" data-squad-link="alf">
@@ -949,6 +977,8 @@
         <img src="../../site/assets/silverpalace/portraits/morgane.png" alt="" loading="lazy" width="54" height="54"><strong>모르가네</strong>
       </a><small>공명 지원</small></li></ol>
     <p>틴슬리로 제압하고 모르가네로 공명을 강화합니다. 알프는 교대 출전과 필살기로 자원을 채워 연소를 터뜨리세요.</p>
+
+
     </article><article id="squad-team-alf-lorin-cynthia-ii-gucia" data-squad-id="team-alf-lorin-cynthia-ii-gucia" data-members="alf lorin cynthia-ii gucia" data-title="알프 · 로른 · 신시아 2세 · 구시아">
     <h3>알프 · 로른 · 신시아 2세 · 구시아</h3>
     <ol style="--squad-size:4"><li><a href="../../games/silverpalace/characters/alf/index.html?formation=team-alf-lorin-cynthia-ii-gucia#parties" data-squad-link="alf">
@@ -961,18 +991,20 @@
         <img src="../../site/assets/silverpalace/portraits/gucia.png" alt="" loading="lazy" width="54" height="54"><strong>구시아</strong>
       </a><small>공명 지원</small></li></ol>
     <p>로른으로 제압한 뒤 구시아와 신시아 2세의 지원을 받아 알프가 연소 폭발을 노립니다.</p>
+
+
     </article><div class="squad-choices" role="group" aria-label="연소 조합 선택">
     <button type="button" data-squad-choice="team-alf-tinsley-cynthia-ii-morgane" aria-controls="squad-team-alf-tinsley-cynthia-ii-morgane" aria-pressed="true" title="틴슬리 · 모르가네" aria-label="틴슬리 · 모르가네 편성">
         <img src="../../site/assets/silverpalace/portraits/tinsley.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/morgane.png" alt="" loading="lazy" width="28" height="28"></button><button type="button" data-squad-choice="team-alf-lorin-cynthia-ii-gucia" aria-controls="squad-team-alf-lorin-cynthia-ii-gucia" aria-pressed="false" title="로른 · 구시아" aria-label="로른 · 구시아 편성">
         <img src="../../site/assets/silverpalace/portraits/lorin.png" alt="" loading="lazy" width="28" height="28"><img src="../../site/assets/silverpalace/portraits/gucia.png" alt="" loading="lazy" width="28" height="28"></button></div></div></div>
     <button type="button" data-squad-more>파티 더 보기</button>
-  </section><script type="application/json" data-verified-catalysts>{"lineups":{"team-cinderella-cordelia-cynthia-ii-gratia":["cinderella","cordelia","cynthia-ii","gratia"],"team-cinderella-cordelia-cynthia-ii-firtho":["cinderella","cordelia","cynthia-ii","firtho"],"team-cinderella-cordelia-cynthia-ii-feys":["cinderella","cordelia","cynthia-ii","feys"],"team-detective-claw-cordelia-cynthia-ii-firtho":["detective-claw","cordelia","cynthia-ii","firtho"],"team-detective-claw-cordelia-cynthia-ii-gratia":["detective-claw","cordelia","cynthia-ii","gratia"],"team-detective-beak-cordelia-cynthia-ii-firtho":["detective-beak","cordelia","cynthia-ii","firtho"],"team-detective-beak-cordelia-cynthia-ii-gratia":["detective-beak","cordelia","cynthia-ii","gratia"],"team-rex-cordelia-cynthia-ii-gratia":["rex","cordelia","cynthia-ii","gratia"],"team-rex-cordelia-cynthia-ii-firtho":["rex","cordelia","cynthia-ii","firtho"],"team-rex-cordelia-cynthia-ii-feys":["rex","cordelia","cynthia-ii","feys"],"team-rex-tinsley-cynthia-ii-gratia":["rex","tinsley","cynthia-ii","gratia"],"team-cinderella-tinsley-cynthia-ii-gratia":["cinderella","tinsley","cynthia-ii","gratia"],"team-detective-claw-tinsley-cynthia-ii-gratia":["detective-claw","tinsley","cynthia-ii","gratia"],"team-detective-beak-tinsley-cynthia-ii-gratia":["detective-beak","tinsley","cynthia-ii","gratia"],"team-bentham-argos-cynthia-ii-firtho":["bentham","argos","cynthia-ii","firtho"],"team-bentham-argos-cynthia-ii-gratia":["bentham","argos","cynthia-ii","gratia"],"team-detective-claw-lorin-morgane-gratia":["detective-claw","lorin","morgane","gratia"],"team-detective-beak-lorin-morgane-gratia":["detective-beak","lorin","morgane","gratia"],"team-detective-claw-cordelia-susan-feys":["detective-claw","cordelia","susan","feys"],"team-detective-claw-cordelia-cynthia-ii-susan":["detective-claw","cordelia","cynthia-ii","susan"],"team-detective-claw-captain-kaboom-feys-susan":["detective-claw","captain-kaboom","feys","susan"],"team-detective-claw-captain-kaboom-skink-firtho":["detective-claw","captain-kaboom","skink","firtho"],"team-detective-beak-cordelia-susan-feys":["detective-beak","cordelia","susan","feys"],"team-detective-beak-cordelia-cynthia-ii-susan":["detective-beak","cordelia","cynthia-ii","susan"],"team-detective-beak-captain-kaboom-feys-susan":["detective-beak","captain-kaboom","feys","susan"],"team-detective-beak-captain-kaboom-skink-firtho":["detective-beak","captain-kaboom","skink","firtho"],"team-alf-tinsley-cynthia-ii-morgane":["alf","tinsley","cynthia-ii","morgane"],"team-alf-lorin-cynthia-ii-gucia":["alf","lorin","cynthia-ii","gucia"],"team-cinderella-cynthia-ii-gratia-feys":["cinderella","cynthia-ii","gratia","feys"],"team-rex-grimm-cynthia-ii-gratia":["rex","grimm","cynthia-ii","gratia"],"team-rex-lorin-grimm-gucia":["rex","lorin","grimm","gucia"],"team-rex-tinsley-cynthia-ii-morgane":["rex","tinsley","cynthia-ii","morgane"],"team-bentham-tinsley-cynthia-ii-argos":["bentham","tinsley","cynthia-ii","argos"],"team-bentham-lorin-cynthia-ii-argos":["bentham","lorin","cynthia-ii","argos"]},"people":{"cinderella":{"name":"신데렐라","choices":["gem-01","gem-20","gem-21"]},"cordelia":{"name":"코델리아","choices":["gem-20","gem-21","gem-04"]},"cynthia-ii":{"name":"신시아 2세","choices":["gem-20","gem-21"]},"gratia":{"name":"그라티아","choices":["gem-10","gem-08","gem-09"]},"firtho":{"name":"퍼소","choices":["gem-10","gem-08","gem-09"]},"feys":{"name":"페시","choices":["gem-10","gem-08","gem-09"]},"detective-claw":{"name":"탐정 · 까마귀의 발톱","choices":["gem-13","gem-11","gem-12"]},"detective-beak":{"name":"탐정 · 까마귀의 부리","choices":["gem-13","gem-11","gem-12"]},"rex":{"name":"렉스","choices":["gem-16","gem-14","gem-15"]},"tinsley":{"name":"틴슬리","choices":["gem-20","gem-21","gem-06"]},"bentham":{"name":"벤담","choices":["gem-05","gem-20","gem-21"]},"argos":{"name":"아르고스","choices":["gem-20","gem-21"]},"lorin":{"name":"로른","choices":["gem-20","gem-21","gem-07"]},"morgane":{"name":"모르가네","choices":["gem-20","gem-21","gem-06"]},"susan":{"name":"수잔","choices":["gem-20","gem-21","gem-02"]},"captain-kaboom":{"name":"덜커덩 팀장","choices":["gem-20","gem-21","gem-04"]},"skink":{"name":"블루텅","choices":["gem-20","gem-21"]},"alf":{"name":"알프","choices":["gem-05","gem-19","gem-17"]},"gucia":{"name":"구시아","choices":["gem-20","gem-21"]},"grimm":{"name":"그림","choices":["gem-20","gem-21","gem-03"]}},"items":{"gem-01":{"name":"골든 타이거아이","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"기습기 후 20초간 스킬 적중마다 차지 치명타 피해 +0.72% (최대 20중첩)"},"gem-20":{"name":"우라니나이트","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)"},"gem-21":{"name":"형광 우라늄","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"우라니나이트의 상처 지속시간을 50초로 연장"},"gem-04":{"name":"중흑연","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"20초 안에 패링 6회 성공 → 파티 치명타 피해 +14.4% (50초)"},"gem-10":{"name":"홍련옥","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"출혈·혈제로 잃는 HP를 회복으로 전환 · 헌신 추가 획득 (50초)"},"gem-08":{"name":"압축 텅스텐","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"10초간 초당 HP 1% 소모 · 퇴장 시 헌신 1중첩당 파티 공격력 +0.3% (50초)"},"gem-09":{"name":"녹반","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"압축 텅스텐의 출혈을 파티 전원 HP 소모로 전환 · 헌신 추가 획득"},"gem-13":{"name":"골든 토파즈","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"피격 또는 별가루 12중첩 → 소모한 중첩당 중력 피해 +1% (10초)"},"gem-11":{"name":"골든 스펜","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"골든 토파즈와 함께 장착 → 초당 별가루 +1 · 12중첩에서 목성 재발동"},"gem-12":{"name":"모닝 스타","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"별가루 12중첩으로 혜성 충돌 → 파티 피해 +3% (50초)"},"gem-16":{"name":"투르말린","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"일반 공격 적중으로 전도 16중첩 → 낙뢰 · 전격 피해 +12% (10초)"},"gem-14":{"name":"볼트 틴스톤","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"투르말린의 낙뢰 필요 중첩 절반 · 낙뢰 발동 시 시간 갱신"},"gem-15":{"name":"사금","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"파티원이 낙뢰 발동 → 파티 피해 +3% (50초)"},"gem-06":{"name":"방연광","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"20초 안에 회피 6회 성공 → 파티 공명 치명타 배율 +14.4% (50초)"},"gem-05":{"name":"진한 질산","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"공명 치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환"},"gem-07":{"name":"루미너스 큐브","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"스킬·일반·차지에 각각 공명 치명타 배율 +7.2% · 세 종류 사용 후 갱신"},"gem-02":{"name":"석회암","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"공격력 −10% · 스킬 피해 +17.2% → 스킬 8회 후 필살기 피해 +17.2%로 전환"},"gem-19":{"name":"이화염","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"회피·패링으로 간파 8중첩 → 화염 폭발 · 연소 피해 +12% (10초)"},"gem-17":{"name":"이화 광석","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"이화염과 함께 장착 → 간파 획득 2배 · 폭발 후 시간 갱신"},"gem-03":{"name":"헥소젠","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환"}},"costs":[1,2,4],"sameHolder":{"gem-09":"gem-08","gem-11":"gem-13","gem-14":"gem-16","gem-17":"gem-19","gem-21":"gem-20"},"inParty":{"gem-10":"gem-08","gem-12":"gem-13","gem-15":"gem-16","gem-18":"gem-19"}}</script>
+  </section><script type="application/json" data-verified-catalysts>{"lineups":{"team-cinderella-cordelia-cynthia-ii-gratia":["cinderella","cordelia","cynthia-ii","gratia"],"team-cinderella-cordelia-cynthia-ii-firtho":["cinderella","cordelia","cynthia-ii","firtho"],"team-cinderella-cordelia-cynthia-ii-feys":["cinderella","cordelia","cynthia-ii","feys"],"team-detective-claw-cordelia-cynthia-ii-firtho":["detective-claw","cordelia","cynthia-ii","firtho"],"team-detective-claw-cordelia-cynthia-ii-gratia":["detective-claw","cordelia","cynthia-ii","gratia"],"team-detective-beak-cordelia-cynthia-ii-firtho":["detective-beak","cordelia","cynthia-ii","firtho"],"team-detective-beak-cordelia-cynthia-ii-gratia":["detective-beak","cordelia","cynthia-ii","gratia"],"team-rex-cordelia-cynthia-ii-gratia":["rex","cordelia","cynthia-ii","gratia"],"team-rex-cordelia-cynthia-ii-firtho":["rex","cordelia","cynthia-ii","firtho"],"team-rex-cordelia-cynthia-ii-feys":["rex","cordelia","cynthia-ii","feys"],"team-rex-tinsley-cynthia-ii-gratia":["rex","tinsley","cynthia-ii","gratia"],"team-cinderella-tinsley-cynthia-ii-gratia":["cinderella","tinsley","cynthia-ii","gratia"],"team-detective-claw-tinsley-cynthia-ii-gratia":["detective-claw","tinsley","cynthia-ii","gratia"],"team-detective-beak-tinsley-cynthia-ii-gratia":["detective-beak","tinsley","cynthia-ii","gratia"],"team-bentham-argos-cynthia-ii-firtho":["bentham","argos","cynthia-ii","firtho"],"team-bentham-argos-cynthia-ii-gratia":["bentham","argos","cynthia-ii","gratia"],"team-detective-claw-lorin-morgane-gratia":["detective-claw","lorin","morgane","gratia"],"team-detective-beak-lorin-morgane-gratia":["detective-beak","lorin","morgane","gratia"],"team-detective-claw-cordelia-susan-feys":["detective-claw","cordelia","susan","feys"],"team-detective-claw-cordelia-cynthia-ii-susan":["detective-claw","cordelia","cynthia-ii","susan"],"team-detective-claw-captain-kaboom-feys-susan":["detective-claw","captain-kaboom","feys","susan"],"team-detective-claw-captain-kaboom-skink-firtho":["detective-claw","captain-kaboom","skink","firtho"],"team-detective-beak-cordelia-susan-feys":["detective-beak","cordelia","susan","feys"],"team-detective-beak-cordelia-cynthia-ii-susan":["detective-beak","cordelia","cynthia-ii","susan"],"team-detective-beak-captain-kaboom-feys-susan":["detective-beak","captain-kaboom","feys","susan"],"team-detective-beak-captain-kaboom-skink-firtho":["detective-beak","captain-kaboom","skink","firtho"],"team-alf-tinsley-cynthia-ii-morgane":["alf","tinsley","cynthia-ii","morgane"],"team-alf-lorin-cynthia-ii-gucia":["alf","lorin","cynthia-ii","gucia"],"team-cinderella-cynthia-ii-gratia-feys":["cinderella","cynthia-ii","gratia","feys"],"team-rex-grimm-cynthia-ii-gratia":["rex","grimm","cynthia-ii","gratia"],"team-rex-lorin-grimm-gucia":["rex","lorin","grimm","gucia"],"team-rex-tinsley-cynthia-ii-morgane":["rex","tinsley","cynthia-ii","morgane"],"team-bentham-tinsley-cynthia-ii-argos":["bentham","tinsley","cynthia-ii","argos"],"team-bentham-lorin-cynthia-ii-argos":["bentham","lorin","cynthia-ii","argos"]},"people":{"cinderella":{"name":"신데렐라","choices":["gem-01","gem-20","gem-21"]},"cordelia":{"name":"코델리아","choices":["gem-20","gem-21","gem-04"]},"cynthia-ii":{"name":"신시아 2세","choices":["gem-20","gem-21"]},"gratia":{"name":"그라티아","choices":["gem-10","gem-08","gem-09"]},"firtho":{"name":"퍼소","choices":["gem-10","gem-08","gem-09"]},"feys":{"name":"페시","choices":["gem-10","gem-08","gem-09"]},"detective-claw":{"name":"탐정 · 까마귀의 발톱","choices":["gem-13","gem-11","gem-12"]},"detective-beak":{"name":"탐정 · 까마귀의 부리","choices":["gem-13","gem-11","gem-12"]},"rex":{"name":"렉스","choices":["gem-16","gem-14","gem-15"]},"tinsley":{"name":"틴슬리","choices":["gem-20","gem-21","gem-06"]},"bentham":{"name":"벤담","choices":["gem-05","gem-20","gem-21"]},"argos":{"name":"아르고스","choices":["gem-20","gem-21"]},"lorin":{"name":"로른","choices":["gem-20","gem-21","gem-07"]},"morgane":{"name":"모르가네","choices":["gem-20","gem-21","gem-06"]},"susan":{"name":"수잔","choices":["gem-20","gem-21","gem-02"]},"captain-kaboom":{"name":"덜커덩 팀장","choices":["gem-20","gem-21","gem-04"]},"skink":{"name":"블루텅","choices":["gem-20","gem-21"]},"alf":{"name":"알프","choices":["gem-05","gem-19","gem-17"]},"gucia":{"name":"구시아","choices":["gem-20","gem-21"]},"grimm":{"name":"그림","choices":["gem-20","gem-21","gem-03"]}},"items":{"gem-01":{"name":"골든 타이거아이","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"기습기 후 20초간 스킬 적중마다 차지 치명타 피해 +0.72% (최대 20중첩)"},"gem-20":{"name":"우라니나이트","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"기습기 적중 → 대상이 받는 피해 +3% (20초)"},"gem-21":{"name":"형광 우라늄","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"우라니나이트의 상처 지속시간을 50초로 연장"},"gem-04":{"name":"중흑연","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"20초 안에 패링 6회 성공 → 파티 치명타 피해 +14.4% (50초)"},"gem-10":{"name":"홍련옥","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"출혈·혈제로 잃는 HP를 회복으로 전환 · 헌신 추가 획득 (50초)"},"gem-08":{"name":"압축 텅스텐","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"10초간 초당 HP 1% 소모 · 퇴장 시 헌신 1중첩당 파티 공격력 +0.3% (50초)"},"gem-09":{"name":"녹반","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"압축 텅스텐의 출혈을 파티 전원 HP 소모로 전환 · 헌신 추가 획득"},"gem-13":{"name":"골든 토파즈","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"피격 또는 별가루 12중첩 → 소모한 중첩당 중력 피해 +1% (10초)"},"gem-11":{"name":"골든 스펜","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"골든 토파즈와 함께 장착 → 초당 별가루 +1 · 12중첩에서 목성 재발동"},"gem-12":{"name":"모닝 스타","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"별가루 12중첩으로 혜성 충돌 → 파티 피해 +3% (50초)"},"gem-16":{"name":"투르말린","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"일반 공격 적중으로 전도 16중첩 → 낙뢰 · 전격 피해 +12% (10초)"},"gem-14":{"name":"볼트 틴스톤","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"투르말린의 낙뢰 필요 중첩 절반 · 낙뢰 발동 시 시간 갱신"},"gem-15":{"name":"사금","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"파티원이 낙뢰 발동 → 파티 피해 +3% (50초)"},"gem-06":{"name":"방연광","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"20초 안에 회피 6회 성공 → 파티 공명 치명타 배율 +14.4% (50초)"},"gem-05":{"name":"진한 질산","image":"../../site/assets/silverpalace/items/icon_gem_009.webp","detail":"공명 치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환"},"gem-07":{"name":"루미너스 큐브","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"스킬·일반·차지에 각각 공명 치명타 배율 +7.2% · 세 종류 사용 후 갱신"},"gem-02":{"name":"석회암","image":"../../site/assets/silverpalace/items/icon_gem_005.webp","detail":"공격력 −10% · 스킬 피해 +17.2% → 스킬 8회 후 필살기 피해 +17.2%로 전환"},"gem-19":{"name":"이화염","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"회피·패링으로 간파 8중첩 → 화염 폭발 · 연소 피해 +12% (10초)"},"gem-17":{"name":"이화 광석","image":"../../site/assets/silverpalace/items/icon_gem_004.webp","detail":"이화염과 함께 장착 → 간파 획득 2배 · 폭발 후 시간 갱신"},"gem-03":{"name":"헥소젠","image":"../../site/assets/silverpalace/items/icon_gem_001.webp","detail":"치명타 확률 +7.2% · HP 80% 미만이 되면 방어력 −15%로 전환"}},"costs":[1,2,4],"sameHolder":{"gem-09":"gem-08","gem-11":"gem-13","gem-14":"gem-16","gem-17":"gem-19","gem-21":"gem-20"},"inParty":{"gem-10":"gem-08","gem-12":"gem-13","gem-15":"gem-16","gem-18":"gem-19"},"combined":{"gem-14":"일반 공격으로 전도 8중첩(16 ÷ 2) → 낙뢰 · 전격 피해 +12% (10초)","gem-17":"회피·패링당 간파 2중첩 → 8중첩에 화염 폭발 · 연소 피해 +12% (10초)","gem-21":"기습기 적중 → 대상이 받는 피해 +3% (20초 → 50초)"}}</script>
     <div id="catalog-tool" data-view-panel="tool" class="catalog-tool-grid"><a class="catalog-tool" href="../../tools/gacha/index.html?game=silverpalace" data-hub-tool="gacha" data-hub-label="실팰">
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/items/21100002.webp" alt="" width="52" height="52" loading="lazy"></span><span><strong>통합 가챠 계산기</strong><small>픽업 확정까지 필요한 뽑기</small></span>
       <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-equipment/index.html" data-hub-tool="silverpalace-equipment" data-hub-label="실팰" data-gear-tool>
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/items/12051001.webp" alt="" width="52" height="52" loading="lazy"></span><span><strong>장비 역검색</strong><small>동기·장비·깨달음·촉매제</small></span>
       <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/silverpalace-parties/index.html" data-hub-tool="silverpalace-parties" data-hub-label="실팰">
-      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>내 파티 찾기</strong><small>보유 캐릭터로 조합 찾기</small></span>
+      <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/silverpalace/game-icon.png" alt="" width="52" height="52" loading="lazy" srcset="../../site/previews/d01cc7618ebcb43f1f0a.webp"></span><span><strong>내 파티 찾기</strong><small>보유 캐릭터로 조합 찾기</small></span>
       <span aria-hidden="true">→</span></a><a class="catalog-tool" href="../../tools/materials/index.html?game=silverpalace" data-hub-tool="materials" data-hub-label="실팰">
       <span class="tool-faces" aria-hidden="true"><img class="doc-avatar" src="../../site/assets/calendar/audit-hz/hsr-travelers-guide.png" alt="" width="52" height="52" loading="lazy"></span><span><strong>육성 재료</strong><small>여러 캐릭터의 돌파 재료 합산</small></span>
       <span aria-hidden="true">→</span></a></div>
@@ -980,11 +1012,16 @@
           <aside class="info-board">
             <h2>빠른 이동</h2>
             <div data-game-recent></div>
+            <details class="guide-updates" id="guide-updates">
+    <summary>공략 변경점</summary>
+    <label hidden><input type="checkbox"> 즐겨찾기만</label>
+    <div><section><h3>1.0 · 2026.12.20</h3><details data-changed-guide="games/silverpalace/characters/gucia/index.html"><summary>구시아 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/gucia/index.html#weapons">추천 장비 →</a><span><b>추가</b> 상아탑 수수께끼 / 백설공주 수수께끼 / 빈 갑옷 수수께끼 / 납탄의 수수께끼 / 일어나 보니 벌레 / 은 속의 검 / 우라니나이트 / 형광 우라늄</span></li><li><a href="../../games/silverpalace/characters/gucia/index.html#equipment">세팅 →</a><span><b>추가</b> 영혼의 속삭임 4세트 / 타고난 은수저 4세트</span></li><li><a href="../../games/silverpalace/characters/gucia/index.html#parties">편성 →</a><span><b>추가</b> 알프 · 로른 · 신시아 2세 · 구시아 / 렉스 · 로른 · 그림 · 구시아</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/gratia/index.html"><summary>그라티아 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/gratia/index.html#weapons">추천 장비 →</a><span><b>추가</b> 기사도 수수께끼 / 들개 팸 수수께끼 / 잔머리 수수께끼 / 되살아난 시체의 수수께끼 / 안녕, 기사의 시대 / 다이아몬드 목걸이 / 메도우구의 이발사 / 홍련옥 / 압축 텅스텐 / 녹반</span></li><li><a href="../../games/silverpalace/characters/gratia/index.html#equipment">세팅 →</a><span><b>추가</b> 거리의 진흙 연맹 4세트 / 시종의 규범 4세트</span></li><li><a href="../../games/silverpalace/characters/gratia/index.html#parties">편성 →</a><span><b>추가</b> 신데렐라 · 신시아 2세 · 그라티아 · 페시 / 렉스 · 그림 · 신시아 2세 · 그라티아</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/grimm/index.html"><summary>그림 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/grimm/index.html#weapons">추천 장비 →</a><span><b>추가</b> 플래시의 수수께끼 / 한낮의 꿈 수수께끼 / 축제의 시원한 음료 수수께끼 / 잠자는 숲속의 공주 수수께끼 / 영혼 없는 자의 수수께끼 / 혼란의 수수께끼 / 말단 관리의 죽음 / 인간 비극 / 우라니나이트 / 형광 우라늄 / 헥소젠</span></li><li><a href="../../games/silverpalace/characters/grimm/index.html#equipment">세팅 →</a><span><b>추가</b> 영혼의 속삭임 4세트 / 타고난 은수저 4세트</span></li><li><a href="../../games/silverpalace/characters/grimm/index.html#parties">편성 →</a><span><b>추가</b> 렉스 · 그림 · 신시아 2세 · 그라티아 / 렉스 · 로른 · 그림 · 구시아</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/captain-kaboom/index.html"><summary>덜커덩 팀장 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/captain-kaboom/index.html#weapons">추천 장비 →</a><span><b>추가</b> 꼬마 어른 수수께끼 / 백설공주 수수께끼 / 상아탑 수수께끼 / 포성의 수수께끼 / 무인도 생존기 / 되살아난 괴물 / 우라니나이트 / 형광 우라늄 / 중흑연</span></li><li><a href="../../games/silverpalace/characters/captain-kaboom/index.html#equipment">세팅 →</a><span><b>추가</b> 도시의 나사 4세트 / 엘리트주의 4세트</span></li><li><a href="../../games/silverpalace/characters/captain-kaboom/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 페시 · 수잔 / 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 블루텅 · 퍼소 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 페시 · 수잔 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 블루텅 · 퍼소</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/rex/index.html"><summary>렉스 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/rex/index.html#weapons">추천 장비 →</a><span><b>추가</b> 질서와 형벌의 수수께끼 / 은화 도난 수수께끼 / 몰이사냥꾼의 수수께끼 / 피터팬 수수께끼 / 공훈의 수수께끼 / 마견의 저주 / 벼락의 일격 / 암굴왕의 복수 / 투르말린 / 볼트 틴스톤 / 사금</span></li><li><a href="../../games/silverpalace/characters/rex/index.html#equipment">세팅 →</a><span><b>추가</b> 봉사와 보호 4세트 / 생명 시뮬라크르 4세트</span></li><li><a href="../../games/silverpalace/characters/rex/index.html#parties">편성 →</a><span><b>추가</b> 렉스 · 그림 · 신시아 2세 · 그라티아 / 렉스 · 로른 · 그림 · 구시아 / 렉스 · 틴슬리 · 신시아 2세 · 모르가네</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/lorin/index.html"><summary>로른 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/lorin/index.html#weapons">추천 장비 →</a><span><b>추가</b> 형식주의 수수께끼 / 생사 공존의 수수께끼 / 되살아난 시체의 수수께끼 / 농후함의 수수께끼 / 벼락의 일격 / 피맺힌 원한 / 우라니나이트 / 형광 우라늄 / 루미너스 큐브</span></li><li><a href="../../games/silverpalace/characters/lorin/index.html#equipment">세팅 →</a><span><b>추가</b> 엘리트주의 4세트 / 도시의 나사 4세트</span></li><li><a href="../../games/silverpalace/characters/lorin/index.html#parties">편성 →</a><span><b>추가</b> 알프 · 로른 · 신시아 2세 · 구시아 / 렉스 · 로른 · 그림 · 구시아 / 벤담 · 로른 · 신시아 2세 · 아르고스</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/morgane/index.html"><summary>모르가네 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/morgane/index.html#weapons">추천 장비 →</a><span><b>추가</b> 사랑과 죽음 수수께끼 / 번성하는 빛 수수께끼 / 인어공주 수수께끼 / 수호의 수수께끼 / 쇠락한 저택의 몰락 / 인간 비극 / 우라니나이트 / 형광 우라늄 / 방연광</span></li><li><a href="../../games/silverpalace/characters/morgane/index.html#equipment">세팅 →</a><span><b>추가</b> 영혼의 속삭임 4세트 / 타고난 은수저 4세트</span></li><li><a href="../../games/silverpalace/characters/morgane/index.html#parties">편성 →</a><span><b>추가</b> 알프 · 틴슬리 · 신시아 2세 · 모르가네 / 렉스 · 틴슬리 · 신시아 2세 · 모르가네</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/bentham/index.html"><summary>벤담 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/bentham/index.html#weapons">추천 장비 →</a><span><b>추가</b> 사무실 수수께끼 / 불멸의 육신 수수께끼 / 빨간 모자 수수께끼 / 지하 관의 수수께끼 / 브로큰테일 수수께끼 / 사랑하는 이를 죽여라 / 암굴왕의 복수 / 진한 질산 / 우라니나이트 / 형광 우라늄</span></li><li><a href="../../games/silverpalace/characters/bentham/index.html#equipment">세팅 →</a><span><b>추가</b> 생명 시뮬라크르 4세트 / 봉사와 보호 4세트</span></li><li><a href="../../games/silverpalace/characters/bentham/index.html#parties">편성 →</a><span><b>추가</b> 벤담 · 틴슬리 · 신시아 2세 · 아르고스 / 벤담 · 로른 · 신시아 2세 · 아르고스</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/skink/index.html"><summary>블루텅 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/skink/index.html#weapons">추천 장비 →</a><span><b>추가</b> 낯선 비늘 수수께끼 / 기계 피조물 수수께끼 / 빨간 모자 수수께끼 / 지하 관의 수수께끼 / 이단자의 수수께끼 / 비열한 자의 왕관 / 신부와 빵 도둑 / 우라니나이트 / 형광 우라늄</span></li><li><a href="../../games/silverpalace/characters/skink/index.html#equipment">세팅 →</a><span><b>추가</b> 영혼의 속삭임 4세트 / 타고난 은수저 4세트</span></li><li><a href="../../games/silverpalace/characters/skink/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 블루텅 · 퍼소 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 블루텅 · 퍼소</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/susan/index.html"><summary>수잔 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/susan/index.html#weapons">추천 장비 →</a><span><b>추가</b> 침묵의 비 수수께끼 / 되살아난 시체의 수수께끼 / 생사 공존의 수수께끼 / 농후함의 수수께끼 / 소년의 번뇌 / 마지막 잎새 / 우라니나이트 / 형광 우라늄 / 석회암</span></li><li><a href="../../games/silverpalace/characters/susan/index.html#equipment">세팅 →</a><span><b>추가</b> 실버 스트림 이전의 빛 4세트 / 타고난 은수저 4세트</span></li><li><a href="../../games/silverpalace/characters/susan/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 발톱 · 코델리아 · 신시아 2세 · 수잔 / 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 페시 · 수잔 / 탐정 · 까마귀의 부리 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 부리 · 코델리아 · 신시아 2세 · 수잔 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 페시 · 수잔</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/cinderella/index.html"><summary>신데렐라 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/cinderella/index.html#weapons">추천 장비 →</a><span><b>추가</b> 돌 속의 흐르는 불 수수께끼 / 빨간 모자 수수께끼 / 불멸의 육신 수수께끼 / 일하는 벌 떼의 수수께끼 / 잿더미 신데렐라 수수께끼 / 기계 피조물 수수께끼 / 광속의 수수께끼 / 신데렐라 / 마지막 잎새 / 죽음이 우리를 갈라놓을 때까지 / 성난 바다의 흰 그림자 / 골든 타이거아이 / 우라니나이트 / 형광 우라늄</span></li><li><a href="../../games/silverpalace/characters/cinderella/index.html#equipment">세팅 →</a><span><b>추가</b> 불꽃과 재 4세트 / 왕권신수설 4세트 / 사냥과 사냥감 4세트</span></li><li><a href="../../games/silverpalace/characters/cinderella/index.html#parties">편성 →</a><span><b>추가</b> 신데렐라 · 신시아 2세 · 그라티아 · 페시</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/cynthia-ii/index.html"><summary>신시아 2세 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/cynthia-ii/index.html#weapons">추천 장비 →</a><span><b>추가</b> 한낮의 꿈 수수께끼 / 축제의 시원한 음료 수수께끼 / 거짓된 진심의 수수께끼 / 잠자는 숲속의 공주 수수께끼 / 영혼 없는 자의 수수께끼 / 혼란의 수수께끼 / 일어나 보니 벌레 / 은 속의 검 / 우라니나이트 / 형광 우라늄</span></li><li><a href="../../games/silverpalace/characters/cynthia-ii/index.html#equipment">세팅 →</a><span><b>추가</b> 타고난 은수저 4세트 / 실버 스트림 이전의 빛 4세트</span></li><li><a href="../../games/silverpalace/characters/cynthia-ii/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 코델리아 · 신시아 2세 · 수잔 / 탐정 · 까마귀의 부리 · 코델리아 · 신시아 2세 · 수잔 / 알프 · 틴슬리 · 신시아 2세 · 모르가네 / 알프 · 로른 · 신시아 2세 · 구시아 / 신데렐라 · 신시아 2세 · 그라티아 · 페시 / 렉스 · 그림 · 신시아 2세 · 그라티아 / 렉스 · 틴슬리 · 신시아 2세 · 모르가네 / 벤담 · 틴슬리 · 신시아 2세 · 아르고스 / 벤담 · 로른 · 신시아 2세 · 아르고스</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/argos/index.html"><summary>아르고스 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/argos/index.html#weapons">추천 장비 →</a><span><b>추가</b> 거짓된 진심의 수수께끼 / 한낮의 꿈 수수께끼 / 축제의 시원한 음료 수수께끼 / 잠자는 숲속의 공주 수수께끼 / 영혼 없는 자의 수수께끼 / 혼란의 수수께끼 / 메도우구의 이발사 / 인간 비극 / 우라니나이트 / 형광 우라늄</span></li><li><a href="../../games/silverpalace/characters/argos/index.html#equipment">세팅 →</a><span><b>추가</b> 실버 스트림 이전의 빛 4세트 / 타고난 은수저 4세트</span></li><li><a href="../../games/silverpalace/characters/argos/index.html#parties">편성 →</a><span><b>추가</b> 벤담 · 틴슬리 · 신시아 2세 · 아르고스 / 벤담 · 로른 · 신시아 2세 · 아르고스</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/alf/index.html"><summary>알프 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/alf/index.html#weapons">추천 장비 →</a><span><b>추가</b> 탐구의 수수께끼 / 질서와 형벌의 수수께끼 / 은화 도난 수수께끼 / 피터팬 수수께끼 / 동전의 수수께끼 / 죽음이 우리를 갈라놓을 때까지 / 암굴왕의 복수 / 진한 질산 / 이화염 / 이화 광석</span></li><li><a href="../../games/silverpalace/characters/alf/index.html#equipment">세팅 →</a><span><b>추가</b> 생명 시뮬라크르 4세트 / 봉사와 보호 4세트</span></li><li><a href="../../games/silverpalace/characters/alf/index.html#parties">편성 →</a><span><b>추가</b> 알프 · 틴슬리 · 신시아 2세 · 모르가네 / 알프 · 로른 · 신시아 2세 · 구시아</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/cordelia/index.html"><summary>코델리아 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/cordelia/index.html#weapons">추천 장비 →</a><span><b>추가</b> 사춘기 수수께끼 / 번성하는 빛 수수께끼 / 인어공주 수수께끼 / 비밀 교단 수수께끼 / 되살아난 괴물 / 아첨과 진심 / 우라니나이트 / 형광 우라늄 / 중흑연</span></li><li><a href="../../games/silverpalace/characters/cordelia/index.html#equipment">세팅 →</a><span><b>추가</b> 도시의 나사 4세트 / 안녕, 다이아 잭 4세트</span></li><li><a href="../../games/silverpalace/characters/cordelia/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 발톱 · 코델리아 · 신시아 2세 · 수잔 / 탐정 · 까마귀의 부리 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 부리 · 코델리아 · 신시아 2세 · 수잔</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/detective-claw/index.html"><summary>탐정 · 까마귀의 발톱 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/detective-claw/index.html#weapons">추천 장비 →</a><span><b>추가</b> 거울 속 너와 나의 수수께끼 / 질서와 형벌의 수수께끼 / 통찰의 수수께끼 / 껍질을 깨는 아기 새 수수께끼 / 비명의 수수께끼 / 모르그 거리 참사 / 마지막 잎새 / 성난 바다의 흰 그림자 / 골든 토파즈 / 골든 스펜 / 모닝 스타</span></li><li><a href="../../games/silverpalace/characters/detective-claw/index.html#equipment">세팅 →</a><span><b>추가</b> 왕권신수설 4세트 / 불꽃과 재 4세트 / 사냥과 사냥감 4세트</span></li><li><a href="../../games/silverpalace/characters/detective-claw/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 발톱 · 코델리아 · 신시아 2세 · 수잔 / 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 페시 · 수잔 / 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 블루텅 · 퍼소</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/detective-beak/index.html"><summary>탐정 · 까마귀의 부리 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/detective-beak/index.html#weapons">추천 장비 →</a><span><b>추가</b> 거울 속 너와 나의 수수께끼 / 질서와 형벌의 수수께끼 / 통찰의 수수께끼 / 껍질을 깨는 아기 새 수수께끼 / 비명의 수수께끼 / 모르그 거리 참사 / 마지막 잎새 / 성난 바다의 흰 그림자 / 골든 토파즈 / 골든 스펜 / 모닝 스타</span></li><li><a href="../../games/silverpalace/characters/detective-beak/index.html#equipment">세팅 →</a><span><b>추가</b> 왕권신수설 4세트 / 불꽃과 재 4세트 / 사냥과 사냥감 4세트</span></li><li><a href="../../games/silverpalace/characters/detective-beak/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 부리 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 부리 · 코델리아 · 신시아 2세 · 수잔 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 페시 · 수잔 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 블루텅 · 퍼소</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/tinsley/index.html"><summary>틴슬리 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/tinsley/index.html#weapons">추천 장비 →</a><span><b>추가</b> 은밀한 수레바퀴 수수께끼 / 신데렐라 수수께끼 / 옛 그림자의 수수께끼 / 농후함의 수수께끼 / 성기사의 노래 / 피맺힌 원한 / 우라니나이트 / 형광 우라늄 / 방연광</span></li><li><a href="../../games/silverpalace/characters/tinsley/index.html#equipment">세팅 →</a><span><b>추가</b> 백년의 지식 4세트 / 엘리트주의 4세트</span></li><li><a href="../../games/silverpalace/characters/tinsley/index.html#parties">편성 →</a><span><b>추가</b> 알프 · 틴슬리 · 신시아 2세 · 모르가네 / 렉스 · 틴슬리 · 신시아 2세 · 모르가네 / 벤담 · 틴슬리 · 신시아 2세 · 아르고스</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/firtho/index.html"><summary>퍼소 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/firtho/index.html#weapons">추천 장비 →</a><span><b>추가</b> 심박수의 수수께끼 / 되살아난 시체의 수수께끼 / 잔머리 수수께끼 / 농후함의 수수께끼 / 죽은 자의 귀환 / 통행의 대가 / 죽음을 부르는 어깨 / 홍련옥 / 압축 텅스텐 / 녹반</span></li><li><a href="../../games/silverpalace/characters/firtho/index.html#equipment">세팅 →</a><span><b>추가</b> 의사의 선서 4세트 / 시종의 규범 4세트</span></li><li><a href="../../games/silverpalace/characters/firtho/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 블루텅 · 퍼소 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 블루텅 · 퍼소</span></li></ul></details><details data-changed-guide="games/silverpalace/characters/feys/index.html"><summary>페시 <small>추천 장비 · 세팅 · 편성</small></summary><ul><li><a href="../../games/silverpalace/characters/feys/index.html#weapons">추천 장비 →</a><span><b>추가</b> 잔머리 수수께끼 / 들개 팸 수수께끼 / 기사도 수수께끼 / 침묵의 비 수수께끼 / 안녕, 기사의 시대 / 다이아몬드 목걸이 / 홍련옥 / 압축 텅스텐 / 녹반</span></li><li><a href="../../games/silverpalace/characters/feys/index.html#equipment">세팅 →</a><span><b>추가</b> 시종의 규범 4세트 / 실버 스트림 이전의 빛 4세트</span></li><li><a href="../../games/silverpalace/characters/feys/index.html#parties">편성 →</a><span><b>추가</b> 탐정 · 까마귀의 발톱 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 발톱 · 덜커덩 팀장 · 페시 · 수잔 / 탐정 · 까마귀의 부리 · 코델리아 · 수잔 · 페시 / 탐정 · 까마귀의 부리 · 덜커덩 팀장 · 페시 · 수잔 / 신데렐라 · 신시아 2세 · 그라티아 · 페시</span></li></ul></details></section></div><p hidden role="status">즐겨찾기한 캐릭터의 변경점이 없습니다.</p>
+  </details>
             <a class="game-activity" data-game-live href="endgame/index.html" hidden></a>
             <a class="game-activity" data-game-deadline href="../../index.html?schedule=silverpalace#calendar-title" hidden></a>
             <a class="text-link" href="https://silverpalace.elementagames.com/ko-kr/" target="_blank" rel="noopener noreferrer">공식 홈페이지 <span aria-hidden="true">↗</span></a>
           </aside>
-        </div><script type="application/json" data-catalog-context>{"game":"silverpalace","path":"","events":[{"start":1793419200000,"end":1797177600000,"title":"의문의 사건 개막 · 사전 뽑기","mode":false},{"start":1796961601000,"end":1797523200000,"title":"출시 D-3 · X 굿즈 추첨","mode":false},{"start":1796961601000,"end":1797523200000,"title":"TGA 예고편 · X 굿즈 추첨","mode":false},{"start":1796446801000,"end":1797606000000,"title":"신데렐라 · 윤은서 성우 사인 추첨","mode":false},{"start":1797044402000,"end":1797609600000,"title":"신데렐라 PV · X 굿즈 추첨","mode":false},{"start":1796619601000,"end":1797778800000,"title":"분젠 · 이새아 성우 사인 추첨","mode":false},{"start":1797217202000,"end":1797782400000,"title":"개막의 시간 PV · X 굿즈 추첨","mode":false},{"start":1797219000000,"end":1797782400000,"title":"정식 출시 · X 굿즈 추첨","mode":false},{"start":1797253204000,"end":1797782400000,"title":"환영 선물 · X 경품 추첨","mode":false},{"start":1797260400000,"end":1797865200000,"title":"실버니아 촬영 이벤트 · 경품 추첨","mode":false},{"start":1797350403000,"end":1797868800000,"title":"12/16 · X 굿즈 추첨","mode":false},{"start":1797436802000,"end":1797955200000,"title":"12/17 오전 · X 굿즈 추첨","mode":false},{"start":1797480000000,"end":1798041600000,"title":"12/17 오후 · X 굿즈 추첨","mode":false},{"start":1797217200000,"end":1798509600000,"title":"사전 뽑기 · 아이템 가방 수령","mode":false},{"start":1797217200000,"end":1799035200000,"title":"트위치 드롭스 · 2시간 시청","mode":false},{"start":1797217200000,"end":1799611200000,"title":"브레인스토밍 · 제1회","mode":true},{"start":1797217200000,"end":1800828000000,"title":"개막 출석 · 7일","mode":false},{"start":1797300000000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 1차","mode":false},{"start":1797386400000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 2차","mode":false},{"start":1797472800000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 3차","mode":false},{"start":1799611200000,"end":1800828000000,"title":"브레인스토밍 · 제2회","mode":true},{"start":1797217200000,"end":1800828000000,"title":"별을 줍는 밤 · 열쇠 뽑기","mode":false}]}</script></main>
+        </div><script type="application/json" data-catalog-context>{"game":"silverpalace","path":"","events":[{"id":"silverpalace-overture","start":1793419200000,"end":1797177600000,"title":"의문의 사건 개막 · 사전 뽑기","mode":false},{"id":"silverpalace-web-countdown","start":1796961601000,"end":1797523200000,"title":"출시 D-3 · X 굿즈 추첨","mode":false},{"id":"silverpalace-web-tga","start":1796961601000,"end":1797523200000,"title":"TGA 예고편 · X 굿즈 추첨","mode":false},{"id":"silverpalace-web-cinderella-autograph","start":1796446801000,"end":1797606000000,"title":"신데렐라 · 윤은서 성우 사인 추첨","mode":false},{"id":"silverpalace-web-cinderella-film","start":1797044402000,"end":1797609600000,"title":"신데렐라 PV · X 굿즈 추첨","mode":false},{"id":"silverpalace-web-bunsen-autograph","start":1796619601000,"end":1797778800000,"title":"분젠 · 이새아 성우 사인 추첨","mode":false},{"id":"silverpalace-web-launch-trailer","start":1797217202000,"end":1797782400000,"title":"개막의 시간 PV · X 굿즈 추첨","mode":false},{"id":"silverpalace-web-launch","start":1797219000000,"end":1797782400000,"title":"정식 출시 · X 굿즈 추첨","mode":false},{"id":"silverpalace-web-welcome-draw","start":1797253204000,"end":1797782400000,"title":"환영 선물 · X 경품 추첨","mode":false},{"id":"silverpalace-web-photo-contest","start":1797260400000,"end":1797865200000,"title":"실버니아 촬영 이벤트 · 경품 추첨","mode":false},{"id":"silverpalace-web-day-one-draw","start":1797350403000,"end":1797868800000,"title":"12/16 · X 굿즈 추첨","mode":false},{"id":"silverpalace-web-day-two-draw","start":1797436802000,"end":1797955200000,"title":"12/17 오전 · X 굿즈 추첨","mode":false},{"id":"silverpalace-web-afternoon-draw","start":1797480000000,"end":1798041600000,"title":"12/17 오후 · X 굿즈 추첨","mode":false},{"id":"silverpalace-overture-claim","start":1797217200000,"end":1798509600000,"title":"사전 뽑기 · 아이템 가방 수령","mode":false},{"id":"silverpalace-twitch-drops","start":1797217200000,"end":1799035200000,"title":"트위치 드롭스 · 2시간 시청","mode":false},{"id":"silverpalace-brainstorm-1","start":1797217200000,"end":1799611200000,"title":"브레인스토밍 · 제1회","mode":true},{"id":"silverpalace-opening-checkin","start":1797217200000,"end":1800828000000,"title":"개막 출석 · 7일","mode":false},{"id":"silverpalace-welcome-15","start":1797300000000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 1차","mode":false},{"id":"silverpalace-welcome-16","start":1797386400000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 2차","mode":false},{"id":"silverpalace-welcome-17","start":1797472800000,"end":1800828000000,"title":"탐정님께 드리는 환영 선물 · 3차","mode":false},{"id":"silverpalace-brainstorm-2","start":1799611200000,"end":1800828000000,"title":"브레인스토밍 · 제2회","mode":true},{"id":"silverpalace-star-night","start":1797217200000,"end":1800828000000,"title":"별을 줍는 밤 · 열쇠 뽑기","mode":false}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

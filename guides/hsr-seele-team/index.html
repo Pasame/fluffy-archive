@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=bd68afb55e93" defer></script>
+
+
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
 
   </head>
   <body>
@@ -309,7 +317,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,70 +336,70 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1102"><div class="roster-member" data-member-preview="1102">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-seele/index.html" data-party-member="1102:roster:1102"><img class="member-face" src="../../site/assets/hsr/characters/1102.png" alt="" loading="lazy" width="256" height="256"><strong>제레</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>처치·자동 스킬</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-seele/index.html" data-party-member="1102:roster:1102"><img class="member-face" src="../../site/assets/hsr/characters/1102.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/99b82fe18fee2d85e67e.webp"><strong>제레</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>처치·자동 스킬</span>
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1006"><div class="roster-member" data-member-preview="1006">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1006:roster:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>양자 약점·방깎</span>
-        <div class="portrait-options" role="group" aria-label="은랑 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="은랑 자리 교체 · 페라" aria-label="은랑 자리 교체 · 페라" data-party-option="1106" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="은랑 자리 교체 · 애쉬베일" aria-label="은랑 자리 교체 · 애쉬베일" data-party-option="1504" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="은랑 자리 교체 · 케리드라" aria-label="은랑 자리 교체 · 케리드라" data-party-option="1412" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1006:roster:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>양자 약점·방깎</span>
+        <div class="portrait-options" role="group" aria-label="은랑 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="은랑 자리 교체 · 페라" aria-label="은랑 자리 교체 · 페라" data-party-option="1106" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"></button><button type="button" class="replacement-badge" title="은랑 자리 교체 · 애쉬베일" aria-label="은랑 자리 교체 · 애쉬베일" data-party-option="1504" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa3fb25c4dbbcdc0fa2c.webp"></button><button type="button" class="replacement-badge" title="은랑 자리 교체 · 케리드라" aria-label="은랑 자리 교체 · 케리드라" data-party-option="1412" data-slot="1006" aria-pressed="false" data-replacement-badge="1006"><img class="alternative-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/5f26934eaf3e17c2d332.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1106" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:roster:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><div class="roster-member" data-member-preview="1504" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ashveil/index.html" data-party-member="1006:roster:1504"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256"><strong>애쉬베일</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><div class="roster-member" data-member-preview="1412" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1006:roster:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:roster:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><div class="roster-member" data-member-preview="1504" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ashveil/index.html" data-party-member="1006:roster:1504"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa3fb25c4dbbcdc0fa2c.webp"><strong>애쉬베일</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><div class="roster-member" data-member-preview="1412" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1006:roster:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/5f26934eaf3e17c2d332.webp"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>은랑 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">은랑 </span>대체 후보 3명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1006" data-slot="1006" aria-pressed="true">은랑로 복원</button>
           <ul><li data-replaces="1006">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:candidate:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1006:candidate:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1106" data-slot="1006" aria-pressed="false" aria-label="은랑 자리 교체 · 페라">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>적이 양자 약점이면 은랑 자리에서 광역 방깎·강화 해제.</p></details>
           </li><li data-replaces="1006">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ashveil/index.html" data-party-member="1006:candidate:1504"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256"><strong>애쉬베일</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ashveil/index.html" data-party-member="1006:candidate:1504"><img class="member-face" src="../../site/assets/hsr/characters/1504.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa3fb25c4dbbcdc0fa2c.webp"><strong>애쉬베일</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1504" data-slot="1006" aria-pressed="false" aria-label="은랑 자리 교체 · 애쉬베일">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>양자 약점 적에서 미끼 방깎과 추가 공격으로 체력선을 낮출 때.</p></details>
           </li><li data-replaces="1006">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1006:candidate:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cerydra/index.html" data-party-member="1006:candidate:1412"><img class="member-face" src="../../site/assets/hsr/characters/1412.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/5f26934eaf3e17c2d332.webp"><strong>케리드라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1412" data-slot="1006" aria-pressed="false" aria-label="은랑 자리 교체 · 케리드라">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>적 약점이 맞으면 케리드라의 전투 스킬 복제와 속도 지원.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1306"><div class="roster-member" data-member-preview="1306">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1306:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 전진·SP</span>
-        <div class="portrait-options" role="group" aria-label="스파클 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="스파클 자리 교체 · 로빈•서머레토" aria-label="스파클 자리 교체 · 로빈•서머레토" data-party-option="1512" data-slot="1306" aria-pressed="false" data-replacement-badge="1306"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1306:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 전진·SP</span>
+        <div class="portrait-options" role="group" aria-label="스파클 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="스파클 자리 교체 · 로빈•서머레토" aria-label="스파클 자리 교체 · 로빈•서머레토" data-party-option="1512" data-slot="1306" aria-pressed="false" data-replacement-badge="1306"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1512" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1306:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>스파클 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1306:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>스파클 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">스파클 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1306" data-slot="1306" aria-pressed="true">스파클로 복원</button>
           <ul><li data-replaces="1306">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1306:candidate:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1306:candidate:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1512" data-slot="1306" aria-pressed="false" aria-label="스파클 자리 교체 · 로빈•서머레토">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>제레를 특별 게스트로 지정해 행동·에너지 지원. 아처 광추는 SP 최대치 6 조건 확인.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1208"><div class="roster-member" data-member-preview="1208">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-fu-xuan/index.html" data-party-member="1208:roster:1208"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256"><strong>부현</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치확·피해 분담</span>
-        <div class="portrait-options" role="group" aria-label="부현 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="부현 자리 교체 · 링스" aria-label="부현 자리 교체 · 링스" data-party-option="1110" data-slot="1208" aria-pressed="false" data-replacement-badge="1208"><img class="alternative-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="부현 자리 교체 · 단항•등황" aria-label="부현 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1208" aria-pressed="false" data-replacement-badge="1208"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-fu-xuan/index.html" data-party-member="1208:roster:1208"><img class="member-face" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/607d3bdf32d3b0ec1c39.webp"><strong>부현</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치확·피해 분담</span>
+        <div class="portrait-options" role="group" aria-label="부현 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="부현 자리 교체 · 링스" aria-label="부현 자리 교체 · 링스" data-party-option="1110" data-slot="1208" aria-pressed="false" data-replacement-badge="1208"><img class="alternative-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"></button><button type="button" class="replacement-badge" title="부현 자리 교체 · 단항•등황" aria-label="부현 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1208" aria-pressed="false" data-replacement-badge="1208"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1110" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1208:roster:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>부현 대체</span></div><div class="roster-member" data-member-preview="1414" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1208:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>부현 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1208:roster:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>부현 대체</span></div><div class="roster-member" data-member-preview="1414" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1208:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>부현 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">부현 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1208" data-slot="1208" aria-pressed="true">부현로 복원</button>
           <ul><li data-replaces="1208">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1208:candidate:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1208:candidate:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1110" data-slot="1208" aria-pressed="false" aria-label="부현 자리 교체 · 링스">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>부현 대신 양자 힐러·광역 정화.</p></details>
           </li><li data-replaces="1208">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1208:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1208:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1414" data-slot="1208" aria-pressed="false" aria-label="부현 자리 교체 · 단항•등황">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>등황으로 실드와 정화. 강화 용령으로 적 체력을 처치 구간까지 조정.</p></details>
@@ -408,12 +416,12 @@
 <details class="cost-variant-choices" data-cost-variant-choices><summary>투자 순서가 있는 대체 편성 1개</summary><ul><li><button type="button" data-cost-variant-choice="1102,1006,1306,1110" aria-pressed="false">부현 → 링스</button></li></ul></details>
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/cones/23001.png" alt="" loading="lazy" width="256" height="256"><strong>제레 전광</strong><small>+0코</small></summary>
-        <div class="cost-reason"><strong>야경 속에서 · 1재</strong><p>제레의 전투 속도에 따라 일반 공격·스킬 피해와 필살기 치명타 피해가 오릅니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1102.png" alt="" loading="lazy" width="256" height="256"><strong>제레 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>체력 80% 이하인 적을 칠 때 치명타 확률과 방어력 무시를 더해 처치 조건을 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256"><strong>부현 1돌</strong><small>+0코</small></summary>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/cones/23001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e23ed93cf74b52f60b6d.webp"><strong>제레 전광</strong><small>+0코</small></summary>
+        <div class="cost-reason"><strong>야경 속에서 · 1재</strong><p>제레의 전투 속도에 따라 일반 공격·스킬 피해와 필살기 치명타 피해가 오릅니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1102.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/99b82fe18fee2d85e67e.webp"><strong>제레 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>체력 80% 이하인 적을 칠 때 치명타 확률과 방어력 무시를 더해 처치 조건을 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1208.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/607d3bdf32d3b0ec1c39.webp"><strong>부현 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>감식 상태에서 팀 치명타 피해가 증가해 제레가 처치 기준을 맞추는 데 도움이 됩니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 2단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>디버프가 여러 개 쌓인 적에 필살기를 맞히면 디버프 수에 따라 에너지를 받아 다음 방어력 감소 회전을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑 2돌</strong><small>+0코</small></summary>
+        <details class="cost-more"><summary>이후 투자 2단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>디버프가 여러 개 쌓인 적에 필살기를 맞히면 디버프 수에 따라 에너지를 받아 다음 방어력 감소 회전을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑 2돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>전투에 들어온 적이 받는 피해를 높이고 파티 공격에 결함 부여 기회를 더합니다.</p></div></details></li></ol></details>
         <p class="cost-note">정련된 새 빛 적용 기준입니다. 제레·은랑·부현의 획득·돌파는 0코 기준이며 스파클은 명함의 포인트 지원을 활용합니다. 은랑 2돌은 제레의 처치 기준을 맞춘 뒤 팀 취약을 더할 때 검토하세요.</p></div><div data-cost-selected hidden></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
@@ -422,13 +430,13 @@
         <p>금빛 영혼 교환 · 히메코, 웰트, 브로냐, 게파드, 클라라, 연경, 백로, 나찰, 완•매, 토파즈&amp;복순이, 로빈, 곽향, 초구<br>별빛 인연의 초대 추가 캐릭터 · 제레, 블레이드, 부현, 운리, 아젠티, 은랑</p>
         <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
       </details><template data-cost-variant-key="1102,1006,1306,1110"><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="선택 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1102.png" alt="" loading="lazy" width="256" height="256"><strong>제레 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>체력 80% 이하인 적을 칠 때 치명타 확률과 방어력 무시를 더해 처치 조건을 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/cones/23001.png" alt="" loading="lazy" width="256" height="256"><strong>제레 전광</strong><small>+0코</small></summary>
-        <div class="cost-reason"><strong>야경 속에서 · 1재</strong><p>제레의 전투 속도에 따라 일반 공격·스킬 피해와 필살기 치명타 피해가 오릅니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"><strong>링스 1돌</strong><small>+0코</small></summary>
+        <ol class="cost-ladder" aria-label="선택 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1102.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/99b82fe18fee2d85e67e.webp"><strong>제레 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>체력 80% 이하인 적을 칠 때 치명타 확률과 방어력 무시를 더해 처치 조건을 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/cones/23001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e23ed93cf74b52f60b6d.webp"><strong>제레 전광</strong><small>+0코</small></summary>
+        <div class="cost-reason"><strong>야경 속에서 · 1재</strong><p>제레의 전투 속도에 따라 일반 공격·스킬 피해와 필살기 치명타 피해가 오릅니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>HP가 절반 이하인 아군을 치유할 때 링스의 치유량이 20% 증가합니다. 지속 치유에도 적용됩니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 3단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256"><strong>링스 2돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>링스의 전투 스킬로 ‘생존 반응’을 받은 아군은 디버프를 1회 막을 수 있습니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>디버프가 여러 개 쌓인 적에 필살기를 맞히면 디버프 수에 따라 에너지를 받아 다음 방어력 감소 회전을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256"><strong>은랑 2돌</strong><small>+0코</small></summary>
+        <details class="cost-more"><summary>이후 투자 3단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스 2돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>링스의 전투 스킬로 ‘생존 반응’을 받은 아군은 디버프를 1회 막을 수 있습니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>디버프가 여러 개 쌓인 적에 필살기를 맞히면 디버프 수에 따라 에너지를 받아 다음 방어력 감소 회전을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">1코</span><img class="" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑 2돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>전투에 들어온 적이 받는 피해를 높이고 파티 공격에 결함 부여 기회를 더합니다.</p></div></details></li></ol></details>
         <p class="cost-note">부현의 치명타 확률이 빠집니다. 제레의 치명타를 먼저 맞추고, 군중 제어에 턴을 자주 잃으면 보유한 링스 2돌을 먼저 활용하세요. 이 순서는 추가 한정 픽업 0코입니다.</p><ul data-cost-variant-references><li><a href="https://hsr.keqingmains.com/sparkle/" target="_blank" rel="noopener noreferrer">편성 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/seele" target="_blank" rel="noopener noreferrer">편성 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L1732-L1738" target="_blank" rel="noopener noreferrer">제레 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L2422-L2428" target="_blank" rel="noopener noreferrer">제레 전광 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L1660-L1666" target="_blank" rel="noopener noreferrer">링스 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L1671-L1677" target="_blank" rel="noopener noreferrer">링스 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L939-L945" target="_blank" rel="noopener noreferrer">은랑 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L950-L956" target="_blank" rel="noopener noreferrer">은랑 2돌 ↗</a></li></ul></template></section>
         <section class="visual-section">

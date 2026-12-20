@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,119 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71"><style>
-.zzz-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 20px;
-  min-block-size: 22px;
-  padding: 1px 3px;
-  border-radius: 5px;
-  background: var(--soft);
-  color: var(--text);
-  font-size: .6875rem;
-  line-height: 1;
-  white-space: nowrap;
-}
-.zzz-icon img { display: block; width: 18px; height: 18px; object-fit: contain; }
-.zzz-icon--specialties:has(img), .zzz-icon--elements:has(img) { background: #393741; }
-.zzz-icon--ranks { background: var(--cream); color: var(--cream-text); font-weight: 750; }
-.zzz-icon--ranks[data-zzz-icon-value="A"] { background: var(--soft); color: var(--muted); }
-.zzz-icon--ranks[data-zzz-icon-value="∞"] { background: var(--pink); color: var(--accent); }
-.zzz-agent .character-portrait { object-fit: cover; object-position: center top; }
-.zzz-agent .character-rank .zzz-icon { min-block-size: 20px; }
-.character-facet-icon .zzz-icon {
-  inline-size: 100%;
-  block-size: 100%;
-  min-inline-size: 0;
-  min-block-size: 0;
-  padding: 0;
-  background: transparent;
-}
-.character-facet-icon .zzz-icon img { width: 100%; height: 100%; }
-.character-filter-icon .zzz-icon { min-inline-size: 24px; min-block-size: 24px; padding: 2px; }
-.character-filter-icon .zzz-icon img { width: 20px; height: 20px; }
-.character-filter-icon :is(.zzz-icon--elements, .zzz-icon--specialties) { border-radius: 50%; }
-@media (max-width: 600px) {
-  main { padding-top: 8px; }
-  .page-heading:not(.catalog-page-heading) { padding-bottom: 14px; }
-  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 4px; }
-  .game-title .eyebrow { display: none; }
-  .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
-}
-@media (max-width: 400px) {
-  .header-inner { padding-block: 6px; row-gap: 4px; }
-  main { padding-top: 4px; }
-  .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
-  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 0; }
-}
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../../../site/zzz-agents.css?v=6b53ba681e34">
+    <link rel="stylesheet" href="../../../../site/zzz-bangboo.css?v=fc5f32daa853">
 
-.zzz-bangboo-catalog { display: grid; gap: 16px; min-width: 0; }
-.zzz-bangboo-catalog :is(h1, h2, h3, p, dl, dd) { margin: 0; }
-.zzz-bangboo-catalog section { display: grid; align-content: start; gap: 10px; }
-.zzz-bangboo-catalog .page-heading, .zzz-bangboo-catalog .zzz-catalog-tabs { margin-bottom: 0; }
-.zzz-bangboo-list-group h2 small, .zzz-bangboo-condition, .zzz-bangboo-ability small { color: var(--muted); font-size: .875rem; font-weight: 500; }
-.zzz-bangboo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
-.zzz-bangboo-tile { display: grid; align-content: start; justify-items: center; gap: 7px; height: 100%; min-width: 0; padding: 11px 5px; text-align: center; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: inherit; text-decoration: none; }
-.zzz-bangboo-tile:hover, .zzz-bangboo-partner:hover { border-color: var(--accent); background: var(--soft); }
-.zzz-bangboo-tile h3 { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
-.zzz-bangboo-tile > img, .zzz-bangboo-detail-header > img { display: block; width: 70px; height: 70px; margin: 0; object-fit: contain; }
-.zzz-bangboo-meta { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px; font-size: .875rem; color: var(--muted); }
-.zzz-bangboo-meta .zzz-icon { flex: none; }
-.zzz-bangboo-detail-header { display: flex; gap: 14px; align-items: center; }
-.zzz-bangboo-detail-header > img { width: clamp(72px, 13vw, 98px); height: auto; aspect-ratio: 1; background: var(--soft); border-radius: 20px; }
-.zzz-bangboo-ability dl { display: grid; gap: 8px; }
-.zzz-bangboo-ability dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 10px; align-items: baseline; }
-.zzz-bangboo-ability dt { color: var(--muted); }
-.zzz-bangboo-ability dd small { display: block; }
-.zzz-bangboo-partners { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
-.zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
-.zzz-bangboo-partner-group h3 { display: flex; align-items: center; gap: 6px; font-size: 1rem; }
-.zzz-bangboo-partner-group .zzz-icon--factions { background: #36343d; }
-.zzz-bangboo-partner-group ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); max-inline-size: 22rem; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
-.zzz-bangboo-partner { display: grid; width: 100%; max-width: 74px; justify-items: center; text-align: center; padding: 3px 1px; gap: 4px; color: inherit; text-decoration: none; border-radius: 10px; font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
-.zzz-bangboo-partner span { word-break: keep-all; }
-.zzz-bangboo-partner img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; background: var(--soft); }
-.zzz-bangboo-notes summary { cursor: pointer; font-weight: 700; }
-.zzz-bangboo-notes[open] > :not(summary) { margin-top: 8px; }
-.zzz-bangboo-alt-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-.zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
-.zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
-.zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
-.zzz-bangboo-compare-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-.zzz-bangboo-compare-grid .zzz-bangboo-tile { align-items: start; padding: 10px; }
-.zzz-bangboo-compare-grid .zzz-bangboo-effect-hint { margin-block-start: 4px; }
-.zzz-bangboo-comparison-reason { display: block; margin-block-start: 6px; font-size: .8125rem; line-height: 1.45; }
-.zzz-bangboo-evidence { white-space: normal; font-size: .8125rem; }
-.zzz-bangboo-inline-condition { display: inline; overflow-wrap: anywhere; }
-small.zzz-bangboo-inline-condition { display: block; }
-.zzz-bangboo-inline-condition > img.zzz-bangboo-faction-icon {
-  display: inline-block;
-  inline-size: 14px;
-  block-size: 14px;
-  margin-inline-end: 3px;
-  vertical-align: -.15em;
-  border-radius: 3px;
-  background: #393741;
-  object-fit: contain;
-}
-.zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
-.zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
-.zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
-.zzz-bangboo-catalog [hidden] { display: none !important; }
-@media (max-width: 480px) {
-  .zzz-bangboo-catalog { gap: 12px; }
-  .zzz-bangboo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
-  .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
-  .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .zzz-bangboo-compare-grid { grid-template-columns: 1fr; }
-  .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
-}
-</style>
 
-    <script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
+
+    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
 
   </head>
   <body>
@@ -418,7 +317,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../tools/index.html">도구</a>
+          <a href="../../../../tools/index.html?game=zzz">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -436,14 +335,14 @@ small.zzz-bangboo-inline-condition { display: block; }
     <div class="catalog-extras" role="group" aria-label="추가 자료"><a data-zzz-catalog-tab="bosses" aria-label="보스 도감" href="../../../../games/zzz/bosses/index.html"><span>보스<span class="catalog-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="bangboo" aria-label="방부 도감" href="../../../../games/zzz/bangboo/index.html" aria-current="page"><span>방부<span class="catalog-suffix"> 도감</span></span></a><a data-zzz-catalog-tab="guide" aria-label="입문 가이드" href="../../../../games/zzz/index.html?view=guide"><span>입문<span class="catalog-suffix"> 가이드</span></span></a></div>
   </nav>
     <header class="zzz-bangboo-detail-header"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53002.webp" alt="" width="72" height="72"><div>
-      <h1>럭키부</h1><div class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async"></span> 이상 축적</div></div></header>
+      <h1>럭키부</h1><div class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="A" role="img" aria-label="A급" title="A급"><img src="../../../../site/assets/zzz/ranks/3.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span> 이상 축적</div></div></header>
     <section class="zzz-bangboo-ability"><h2>추가 능력</h2>
       <dl><div><dt>편성 조건</dt><dd><strong class="zzz-bangboo-inline-condition">물리 속성 2명 이상</strong></dd></div>
       <div><dt>효과 <small>1★</small></dt><dd>액티브 이상 축적이 20% 증가하고 공격이 0.8초 더 이어집니다.</dd></div></dl>
       <p class="zzz-bangboo-condition" data-zzz-bangboo-party-status hidden></p>
       <p class="zzz-bangboo-condition" data-zzz-bangboo-party-use hidden></p>
     </section>
-    <section><h2>함께 쓰는 에이전트</h2><div class="zzz-bangboo-partners"><div class="zzz-bangboo-partner-group"><h3><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span>물리</h3><ul><li><a class="zzz-bangboo-partner" href="../../../../games/zzz/agents/1281/index.html" data-zzz-bangboo-partner="1281" aria-label="파이퍼 휠 육성" title="파이퍼 휠">
+    <section><h2>함께 쓰는 에이전트</h2><div class="zzz-bangboo-partners"><div class="zzz-bangboo-partner-group"><h3><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리</h3><ul><li><a class="zzz-bangboo-partner" href="../../../../games/zzz/agents/1281/index.html" data-zzz-bangboo-partner="1281" aria-label="파이퍼 휠 육성" title="파이퍼 휠">
         <img src="../../../../site/assets/zzz/agents/1281.webp" alt="" width="46" height="46" loading="lazy" decoding="async"><span>파이퍼</span></a></li><li><a class="zzz-bangboo-partner" href="../../../../games/zzz/agents/1411/index.html" data-zzz-bangboo-partner="1411" aria-label="우키나미 유즈하 육성" title="우키나미 유즈하">
         <img src="../../../../site/assets/zzz/agents/1411.webp" alt="" width="46" height="46" loading="lazy" decoding="async"><span>유즈하</span></a></li><li><a class="zzz-bangboo-partner" href="../../../../games/zzz/agents/1261/index.html" data-zzz-bangboo-partner="1261" aria-label="제인 도 육성" title="제인 도">
         <img src="../../../../site/assets/zzz/agents/1261.webp" alt="" width="46" height="46" loading="lazy" decoding="async"><span>제인</span></a></li></ul></div></div></section>
@@ -453,7 +352,7 @@ small.zzz-bangboo-inline-condition { display: block; }
       <p>이벤트 배포 이력</p></details>
     <details class="zzz-bangboo-notes"><summary>대체 방부</summary><p class="zzz-bangboo-condition" data-zzz-bangboo-alt-explainer>비슷한 역할의 방부</p>
       <ul class="zzz-bangboo-grid zzz-bangboo-alt-grid" data-zzz-bangboo-alternatives><li><a class="zzz-bangboo-tile zzz-bangboo-tile-compact" data-zzz-bangboo-id="54013" href="../../../../games/zzz/bangboo/54013/index.html">
-    <img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54013.webp" alt="" width="72" height="72"><div><h3>리볼버부</h3><span class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span>이상 축적</span></span></div></a></li></ul></details>
+    <img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54013.webp" alt="" width="72" height="72"><div><h3>리볼버부</h3><span class="zzz-bangboo-meta"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" role="img" aria-label="S급" title="S급"><img src="../../../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span><span>이상 축적</span></span></div></a></li></ul></details>
     <script type="application/json" data-zzz-bangboo-context>{"id":"53002","prefix":"../../../../","ranks":{"S":"site/assets/zzz/ranks/4.webp","A":"site/assets/zzz/ranks/3.webp","∞":"site/assets/zzz/ranks/4-infinity.webp"},"agents":{"1011":{"id":"1011","name":"엔비 데마라","specialty":"격파","faction":"교활한 토끼굴","element":"전기","shortName":"엔비"},"1021":{"id":"1021","name":"네코미야 마나","specialty":"강공","faction":"교활한 토끼굴","element":"물리","shortName":"네코마타"},"1031":{"id":"1031","name":"니콜 데마라","specialty":"지원","faction":"교활한 토끼굴","element":"에테르","shortName":"니콜"},"1041":{"id":"1041","name":"「11호」","specialty":"강공","faction":"오볼로스 소대","element":"불","shortName":"11호"},"1051":{"id":"1051","name":"이드하리","specialty":"명파","faction":"괴담방","element":"얼음"},"1061":{"id":"1061","name":"코린 위크스","specialty":"강공","faction":"빅토리아 하우스키핑","element":"물리","shortName":"코린"},"1071":{"id":"1071","name":"카이사르 킹","specialty":"방어","faction":"칼리돈의 자손","element":"물리","shortName":"카이사르"},"1081":{"id":"1081","name":"빌리 키드","specialty":"강공","faction":"교활한 토끼굴","element":"물리","shortName":"빌리"},"1091":{"id":"1091","name":"호시미 미야비","specialty":"이상","faction":"대공동 6과","element":"서리","baseElement":"얼음","shortName":"미야비"},"1101":{"id":"1101","name":"콜레다 벨로보그","specialty":"격파","faction":"벨로보그 중공업","element":"불","shortName":"콜레다"},"1111":{"id":"1111","name":"앤톤 이바노프","specialty":"강공","faction":"벨로보그 중공업","element":"전기","shortName":"앤톤"},"1121":{"id":"1121","name":"벤 비거","specialty":"방어","faction":"벨로보그 중공업","element":"불","shortName":"벤"},"1131":{"id":"1131","name":"소우카쿠","specialty":"지원","faction":"대공동 6과","element":"얼음"},"1141":{"id":"1141","name":"본 리카온","specialty":"격파","faction":"빅토리아 하우스키핑","element":"얼음","shortName":"리카온"},"1151":{"id":"1151","name":"루시","specialty":"지원","faction":"칼리돈의 자손","element":"불"},"1161":{"id":"1161","name":"라이터","specialty":"격파","faction":"칼리돈의 자손","element":"불"},"1171":{"id":"1171","name":"버니스","specialty":"이상","faction":"칼리돈의 자손","element":"불"},"1181":{"id":"1181","name":"그레이스 하워드","specialty":"이상","faction":"벨로보그 중공업","element":"전기","shortName":"그레이스"},"1191":{"id":"1191","name":"엘렌 조","specialty":"강공","faction":"빅토리아 하우스키핑","element":"얼음","shortName":"엘렌"},"1201":{"id":"1201","name":"아사바 하루마사","specialty":"강공","faction":"대공동 6과","element":"전기","shortName":"하루마사"},"1211":{"id":"1211","name":"알렉산드리나 세바스티안","specialty":"지원","faction":"빅토리아 하우스키핑","element":"전기","shortName":"리나"},"1221":{"id":"1221","name":"츠키시로 야나기","specialty":"이상","faction":"대공동 6과","element":"전기","shortName":"야나기"},"1241":{"id":"1241","name":"주연","specialty":"강공","faction":"형사특수팀","element":"에테르"},"1251":{"id":"1251","name":"청의","specialty":"격파","faction":"형사특수팀","element":"전기"},"1261":{"id":"1261","name":"제인 도","specialty":"이상","faction":"형사특수팀","element":"물리","shortName":"제인"},"1271":{"id":"1271","name":"세스 로웰","specialty":"방어","faction":"형사특수팀","element":"전기","shortName":"세스"},"1281":{"id":"1281","name":"파이퍼 휠","specialty":"이상","faction":"칼리돈의 자손","element":"물리","shortName":"파이퍼"},"1291":{"id":"1291","name":"휴고","specialty":"강공","faction":"모킹버드","element":"얼음"},"1301":{"id":"1301","name":"오피 & 「도깨비불」","specialty":"강공","faction":"오볼로스 소대","element":"불","shortName":"오피"},"1311":{"id":"1311","name":"아스트라","specialty":"지원","faction":"스타즈 오브 리라","element":"에테르"},"1321":{"id":"1321","name":"이블린 슈발리에","specialty":"강공","faction":"스타즈 오브 리라","element":"불","shortName":"이블린"},"1331":{"id":"1331","name":"비비안","specialty":"이상","faction":"모킹버드","element":"에테르"},"1341":{"id":"1341","name":"자오","specialty":"방어","faction":"크람푸스의 검은 가지","element":"얼음"},"1351":{"id":"1351","name":"펄크라 페리니","specialty":"격파","faction":"칼리돈의 자손","element":"물리","shortName":"펄크라"},"1361":{"id":"1361","name":"「트리거」","specialty":"격파","faction":"오볼로스 소대","element":"전기","shortName":"트리거"},"1371":{"id":"1371","name":"의현","specialty":"명파","faction":"운규산","element":"현묵","baseElement":"에테르"},"1381":{"id":"1381","name":"0호·엔비","specialty":"강공","faction":"방위군·실버 소대","element":"전기"},"1391":{"id":"1391","name":"귤복복","specialty":"격파","faction":"운규산","element":"불"},"1401":{"id":"1401","name":"앨리스 타임필드","specialty":"이상","faction":"괴담방","element":"물리","shortName":"앨리스"},"1411":{"id":"1411","name":"우키나미 유즈하","specialty":"지원","faction":"괴담방","element":"물리","shortName":"유즈하"},"1421":{"id":"1421","name":"반인호","specialty":"방어","faction":"운규산","element":"물리"},"1431":{"id":"1431","name":"엽빛나","specialty":"강공","faction":"운규산","element":"서슬","baseElement":"물리"},"1441":{"id":"1441","name":"코마노 마나토","specialty":"명파","faction":"괴담방","element":"불"},"1451":{"id":"1451","name":"루시아","specialty":"지원","faction":"괴담방","element":"에테르"},"1461":{"id":"1461","name":"「시드」","specialty":"강공","faction":"오볼로스 소대","element":"전기","shortName":"시드"},"1471":{"id":"1471","name":"반악","specialty":"명파","faction":"크람푸스의 검은 가지","element":"불"},"1481":{"id":"1481","name":"다이아린","specialty":"격파","faction":"크람푸스의 검은 가지","element":"물리"},"1491":{"id":"1491","name":"수나","specialty":"지원","faction":"AOD","element":"물리"},"1501":{"id":"1501","name":"아리아","specialty":"이상","faction":"AOD","element":"에테르"},"1511":{"id":"1511","name":"남궁우","specialty":"격파","faction":"AOD","element":"에테르"},"1521":{"id":"1521","name":"시시아","specialty":"강공","faction":"도시 관리부","element":"전기"},"1531":{"id":"1531","name":"스타라이트·빌리","specialty":"명파","faction":"교활한 토끼굴","element":"물리"},"1541":{"id":"1541","name":"프로미아","specialty":"이상","faction":"크람푸스의 검은 가지","element":"얼음"},"1551":{"id":"1551","name":"피로이스","specialty":"강공","faction":"파에톤","element":"에테르"},"1561":{"id":"1561","name":"벨리나·에어기드","specialty":"이상","faction":"외무전략국","element":"바람","shortName":"벨리나"},"1571":{"id":"1571","name":"노르마·할로웰","specialty":"격파","faction":"외무전략국","element":"불","shortName":"노르마"},"1581":{"id":"1581","name":"레미엘 댄","specialty":"이상","faction":"다야트 결사단","element":"루멘","shortName":"레미엘"},"1591":{"id":"1591","name":"시그리드·드라주르","specialty":"강공","faction":"공역순찰국","element":"얼음"},"1601":{"id":"1601","name":"태양을 가져온 자","specialty":"단조","faction":"로스캘리퍼","element":"요원","baseElement":"불"},"1611":{"id":"1611","name":"클라렛·플린트","specialty":"단조","faction":"플린트 공방","element":"전기"},"1621":{"id":"1621","name":"록시·이프리타·프라이스","specialty":"격파","faction":"플린트 공방","element":"바람"},"1631":{"id":"1631","name":"세베리안 로웰","specialty":"강공","faction":"도시 관리부","element":"바람"},"1641":{"id":"1641","name":"피닉스 레파엘라","specialty":"이상","faction":"크람푸스의 검은 가지","element":"불","shortName":"피닉스"},"1651":{"id":"1651","name":"카프카","specialty":"이상","faction":"미지의 영역","element":"전기","releaseStatus":"upcoming"},"1661":{"id":"1661","name":"로빈","specialty":"방어","faction":"미지의 영역","element":"에테르"}},"buddies":{"53001":{"id":"53001","name":"펭귄부","rank":"A","image":"site/assets/zzz-bangboo/53001.webp","role":"이상 축적","condition":{"kind":"element","value":"얼음","min":2}},"53002":{"id":"53002","name":"럭키부","rank":"A","image":"site/assets/zzz-bangboo/53002.webp","role":"이상 축적","condition":{"kind":"element","value":"물리","min":2}},"53003":{"id":"53003","name":"탐험부","rank":"A","image":"site/assets/zzz-bangboo/53003.webp","role":"회복·보호","condition":{"kind":"specialty","values":["지원"],"min":1}},"53004":{"id":"53004","name":"스모부","rank":"A","image":"site/assets/zzz-bangboo/53004.webp","role":"그로기","condition":{"kind":"specialty","values":["격파"],"min":1}},"53005":{"id":"53005","name":"종이부","rank":"A","image":"site/assets/zzz-bangboo/53005.webp","role":"회복·보호","condition":{"kind":"specialty","values":["방어"],"min":1}},"53006":{"id":"53006","name":"봉투부","rank":"A","image":"site/assets/zzz-bangboo/53006.webp","role":"직접 피해","condition":{"kind":"specialty","values":["강공"],"min":1}},"53007":{"id":"53007","name":"울보부","rank":"A","image":"site/assets/zzz-bangboo/53007.webp","role":"이상 축적","condition":{"kind":"element","value":"불","min":2}},"53008":{"id":"53008","name":"아보카부","rank":"A","image":"site/assets/zzz-bangboo/53008.webp","role":"회복·보호","condition":{"kind":"specialty","values":["지원"],"min":1}},"53009":{"id":"53009","name":"과녁부","rank":"A","image":"site/assets/zzz-bangboo/53009.webp","role":"직접 피해","condition":{"kind":"attack","value":"꿰뚫기","min":1}},"53010":{"id":"53010","name":"찌릿부","rank":"A","image":"site/assets/zzz-bangboo/53010.webp","role":"이상 축적","condition":{"kind":"element","value":"전기","min":2}},"53011":{"id":"53011","name":"자석부","rank":"A","image":"site/assets/zzz-bangboo/53011.webp","role":"집결","condition":{"kind":"specialty","values":["이상"],"min":1}},"53012":{"id":"53012","name":"압력부","rank":"A","image":"site/assets/zzz-bangboo/53012.webp","role":"에너지","condition":{"kind":"specialty","values":["지원"],"min":1}},"53013":{"id":"53013","name":"불량부","rank":"A","image":"site/assets/zzz-bangboo/53013.webp","role":"직접 피해","condition":{"kind":"specialty","values":["이상"],"min":1}},"53014":{"id":"53014","name":"야근부","rank":"A","image":"site/assets/zzz-bangboo/53014.webp","role":"직접 피해","condition":{"kind":"specialty","values":["강공","이상"],"min":1}},"53015":{"id":"53015","name":"격투부","rank":"A","image":"site/assets/zzz-bangboo/53015.webp","role":"직접 피해","condition":{"kind":"specialty","values":["강공","이상"],"min":1}},"53016":{"id":"53016","name":"엑스칼리부","rank":"A","image":"site/assets/zzz-bangboo/53016.webp","role":"직접 피해","condition":{"kind":"specialty","values":["명파"],"min":1}},"53017":{"id":"53017","name":"기사부","rank":"A","image":"site/assets/zzz-bangboo/53017.webp","role":"에너지","condition":{"kind":"specialty","values":["지원"],"min":1}},"53019":{"id":"53019","name":"블록부","rank":"A","image":"site/assets/zzz-bangboo/53019.webp","role":"직접 피해","condition":{"kind":"specialty","values":["지원"],"min":1}},"53021":{"id":"53021","name":"유령부","rank":"A","image":"site/assets/zzz-bangboo/53021.webp","role":"직접 피해","condition":{"kind":"specialty","values":["강공","이상"],"min":1}},"54001":{"id":"54001","name":"샤크부","rank":"S","image":"site/assets/zzz-bangboo/54001.webp","role":"이상 축적","condition":{"kind":"element","value":"얼음","min":2}},"54002":{"id":"54002","name":"세이프티","rank":"S","image":"site/assets/zzz-bangboo/54002.webp","role":"직접 피해","condition":{"kind":"faction","value":"벨로보그 중공업","min":2},"factionIcon":"site/assets/zzz/factions/belobog.webp"},"54003":{"id":"54003","name":"데빌부","rank":"A","image":"site/assets/zzz-bangboo/54003.webp","role":"이상 축적","condition":{"kind":"element","value":"에테르","min":2}},"54004":{"id":"54004","name":"버틀러","rank":"S","image":"site/assets/zzz-bangboo/54004.webp","role":"에너지","condition":{"kind":"faction","value":"빅토리아 하우스키핑","min":2},"factionIcon":"site/assets/zzz/factions/victoria.webp"},"54005":{"id":"54005","name":"에밀리온","rank":"S","image":"site/assets/zzz-bangboo/54005.webp","role":"직접 피해","condition":{"kind":"faction","value":"교활한 토끼굴","min":2},"factionIcon":"site/assets/zzz/factions/cunning-hares.webp"},"54006":{"id":"54006","name":"날쌘부","rank":"S","image":"site/assets/zzz-bangboo/54006.webp","role":"이상 축적","condition":{"kind":"element","value":"불","min":2}},"54008":{"id":"54008","name":"플러그부","rank":"S","image":"site/assets/zzz-bangboo/54008.webp","role":"이상 축적","condition":{"kind":"element","value":"전기","min":2}},"54009":{"id":"54009","name":"공명부","rank":"S","image":"site/assets/zzz-bangboo/54009.webp","role":"이상 축적·집결","condition":{"kind":"element","value":"에테르","min":2}},"54010":{"id":"54010","name":"팬팬","rank":"S","image":"site/assets/zzz/bangboos/54010.webp","role":"공격력·회복","condition":{"kind":"faction","value":"AOD","min":2,"grade3Min":1},"factionIcon":"site/assets/zzz/factions/aod.webp"},"54011":{"id":"54011","name":"레드모쿠스","rank":"S","image":"site/assets/zzz-bangboo/54011.webp","role":"집결","condition":{"kind":"faction","value":"칼리돈의 자손","min":2},"factionIcon":"site/assets/zzz/factions/calydon.webp"},"54012":{"id":"54012","name":"최 순찰대원","rank":"S","image":"site/assets/zzz-bangboo/54012.webp","role":"직접 피해","condition":{"kind":"faction","value":"뉴에리두 치안국","min":2},"factionIcon":"site/assets/zzz/factions/pubsec.webp"},"54013":{"id":"54013","name":"리볼버부","rank":"S","image":"site/assets/zzz-bangboo/54013.webp","role":"이상 축적","condition":{"kind":"element","value":"물리","min":2}},"54014":{"id":"54014","name":"걸리버 요원","rank":"S","image":"site/assets/zzz-bangboo/54014.webp","role":"이상 축적","condition":{"kind":"faction","value":"대공동 6과","min":2},"factionIcon":"site/assets/zzz/factions/section-6.webp"},"54015":{"id":"54015","name":"찰칵이","rank":"S","image":"site/assets/zzz-bangboo/54015.webp","role":"피해·회복","condition":{"kind":"faction","value":"스타즈 오브 리라","min":2},"factionIcon":"site/assets/zzz/factions/lyra.webp"},"54016":{"id":"54016","name":"로빈","rank":"S","image":"site/assets/zzz-bangboo/54016.webp","role":"카드 전환","condition":{"kind":"faction","value":"모킹버드","min":1},"factionIcon":"site/assets/zzz/factions/mockingbird.webp"},"54017":{"id":"54017","name":"사야","rank":"S","image":"site/assets/zzz-bangboo/54017.webp","role":"직접 피해","condition":{"kind":"faction","value":"운규산","min":2,"grade3Min":1},"factionIcon":"site/assets/zzz/factions/yunkui.webp"},"54018":{"id":"54018","name":"에스메 양","rank":"S","image":"site/assets/zzz-bangboo/54018.webp","role":"에너지·회복","condition":{"kind":"faction","value":"괴담방","min":2,"grade3Min":1},"factionIcon":"site/assets/zzz/factions/spook-shack.webp"},"54019":{"id":"54019","name":"「머큐리」","rank":"S","image":"site/assets/zzz-bangboo/54019.webp","role":"여진 연계","condition":{"kind":"faction","value":"방위군","min":2,"grade3Min":1},"factionIcon":"site/assets/zzz/factions/defense-force.webp"},"54020":{"id":"54020","name":"비르크블리크","rank":"S","image":"site/assets/zzz-bangboo/54020.webp","role":"그로기","condition":{"kind":"faction","value":"크람푸스의 검은 가지","min":2,"grade3Min":1},"factionIcon":"site/assets/zzz/factions/krampus.webp"},"54021":{"id":"54021","name":"싹싹","rank":"S","image":"site/assets/zzz-bangboo/54021.webp","role":"결단 장막","condition":{"kind":"agent","values":["1431"],"min":1}},"54022":{"id":"54022","name":"울트라 제이크","rank":"S","image":"site/assets/zzz-bangboo/54022.webp","role":"불 이상·에너지","condition":{"kind":"faction","value":"로스캘리퍼","min":1},"factionIcon":"site/assets/zzz/factions/roskaelifer.webp"},"54023":{"id":"54023","name":"아리엘","rank":"S","image":"site/assets/zzz-bangboo/54023.webp","role":"집결·회복","condition":{"kind":"agent","values":["1581"],"min":1}},"54024":{"id":"54024","name":"몽유부","rank":"S","image":"site/assets/zzz-bangboo/54024.webp","role":"단조 딜러 강화","condition":{"kind":"agent","values":["1601"],"min":1}},"54025":{"id":"54025","name":"「폼폼」","rank":"A","image":"site/assets/zzz-bangboo/54025.webp","role":"협업 에이전트 강화","condition":{"kind":"agent","values":["1651","1661"],"min":1}}}}</script></article>
 <script src="../../../../site/zzz-bangboo.js?v=b7386bf5dd81" defer></script></main>
     <footer class="site-footer">

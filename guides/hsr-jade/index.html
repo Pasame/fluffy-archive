@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,64 +339,92 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-jade/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1314.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1314.png" alt="" width="256" height="256" srcset="../../site/previews/16375c455307dc0eac33.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1314">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1314" aria-label="제이드 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="제이드 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>제이드</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-quantum.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>양자</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>지식</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-quantum.png" alt="" width="16" height="16"></span><span class="sr-only">속성 </span><span>양자</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-erudition.png" alt="" width="16" height="16" srcset="../../site/previews/0065d9efda178191c783.webp"></span><span class="sr-only">운명의 길 </span><span>지식</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2024-07-10">2024-07-10</time></p>
       <p class="profile-role">수금업자가 공격한 적 수에 비례해 충전하고 광역 추가 공격을 가합니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1314">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1314" aria-label="제이드 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="제이드 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="quantum-fua" aria-controls="build-relic-quantum-fua build-target-quantum-fua" aria-pressed="true">천재 추가 공격 딜러</button><button type="button" data-build-choice="poet-low-speed" aria-controls="build-relic-poet-low-speed build-target-poet-low-speed" aria-pressed="false">시인 저속 추가 공격</button><button type="button" data-build-choice="pure-fiction" aria-controls="build-relic-pure-fiction build-target-pure-fiction" aria-pressed="false">허구 이야기 츠가냐</button></div><div id="build-target-quantum-fua" data-build-panel="quantum-fua">
+      <p class="build-summary">천재와 도람으로 양자 딜러 운용에 맞춥니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">제이드 천재 추가 공격 딜러 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
+    <tbody><tr id="build-quantum-fua-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-quantum-fua-stat-row-1-label">공격력</th><td id="build-quantum-fua-stat-row-1-value" data-stat-value="3200" data-tier="권장">3,200</td><td id="build-quantum-fua-stat-row-1-final" data-stat-value="3500" data-tier="종결">3,500</td></tr><tr id="build-quantum-fua-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-quantum-fua-stat-row-2-label">치명타 확률</th><td id="build-quantum-fua-stat-row-2-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-quantum-fua-stat-ref-1" href="#build-quantum-fua-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="build-quantum-fua-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-quantum-fua-stat-tooltip-1" role="tooltip">속도 투자를 생략하고 치명타 확률을 우선합니다. · 공격력 신발</span></span></span></td><td id="build-quantum-fua-stat-row-2-final" data-stat-value="82%" data-tier="종결"><span class="stat-annotated">82%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-quantum-fua-stat-ref-2" href="#build-quantum-fua-stat-note-2" aria-label="치명타 확률 · 종결 각주 2" aria-describedby="build-quantum-fua-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-quantum-fua-stat-tooltip-2" role="tooltip">종결표의 치확 측정 기준은 미기재입니다.</span></span></span></td></tr><tr id="build-quantum-fua-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-quantum-fua-stat-row-3-label">치명타 피해</th><td id="build-quantum-fua-stat-row-3-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-quantum-fua-stat-ref-3" href="#build-quantum-fua-stat-note-3" aria-label="치명타 피해 · 권장 각주 3" aria-describedby="build-quantum-fua-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-quantum-fua-stat-tooltip-3" role="tooltip">특성 치명타 피해 +120% 참고.</span></span></span></td><td id="build-quantum-fua-stat-row-3-final" data-stat-value="160%" data-tier="종결">160%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
+    <ol><li id="build-quantum-fua-stat-note-1" tabindex="-1"><strong>치명타 확률 · 권장</strong> 속도 투자를 생략하고 치명타 확률을 우선합니다. · 공격력 신발 <a href="#build-quantum-fua-stat-ref-1" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-quantum-fua-stat-note-2" tabindex="-1"><strong>치명타 확률 · 종결</strong> 종결표의 치확 측정 기준은 미기재입니다. <a href="#build-quantum-fua-stat-ref-2" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-quantum-fua-stat-note-3" tabindex="-1"><strong>치명타 피해 · 권장</strong> 특성 치명타 피해 +120% 참고. <a href="#build-quantum-fua-stat-ref-3" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      <p class="profile-stat-condition">권장과 종결의 치명타 측정 조건이 달라질 수 있습니다.</p></div><div id="build-target-poet-low-speed" data-build-panel="poet-low-speed">
+      <p class="build-summary">공격력 신발과 속도 부옵션 0개로 저속 시인 효과를 받습니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">제이드 시인 저속 추가 공격 권장 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th></tr></thead>
+    <tbody><tr id="build-poet-low-speed-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-poet-low-speed-stat-row-1-label">공격력</th><td id="build-poet-low-speed-stat-row-1-value" data-stat-value="3200" data-tier="권장">3,200</td></tr><tr id="build-poet-low-speed-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-poet-low-speed-stat-row-2-label">치명타 확률</th><td id="build-poet-low-speed-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td></tr><tr id="build-poet-low-speed-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-poet-low-speed-stat-row-3-label">치명타 피해</th><td id="build-poet-low-speed-stat-row-3-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-poet-low-speed-stat-ref-1" href="#build-poet-low-speed-stat-note-1" aria-label="치명타 피해 · 권장 각주 1" aria-describedby="build-poet-low-speed-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-poet-low-speed-stat-tooltip-1" role="tooltip">특성 치명타 피해 +120% 참고.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-poet-low-speed-stat-note-1" tabindex="-1"><strong>치명타 피해 · 권장</strong> 특성 치명타 피해 +120% 참고. <a href="#build-poet-low-speed-stat-ref-1" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div><div id="build-target-pure-fiction" data-build-panel="pure-fiction"><ul class="build-conditions" aria-label="세팅 조건"><li>허구 이야기</li></ul>
+      <p class="build-summary">대공과 츠가냐로 다수 적 상대 추가 공격을 강화합니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">제이드 허구 이야기 츠가냐 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pure-fiction-stat-ref-1" href="#build-pure-fiction-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-pure-fiction-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pure-fiction-stat-tooltip-1" role="tooltip">치명타 확률 몸통과 공격력 신발을 사용합니다.</span></span></span><small class="stat-value-context">명함 · 대체 광추</small></th></tr></thead>
+    <tbody><tr id="build-pure-fiction-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-pure-fiction-stat-row-1-label">공격력</th><td id="build-pure-fiction-stat-row-1-value" data-stat-value="3200" data-tier="권장">3,200</td><td id="build-pure-fiction-stat-row-1-final" data-stat-value="3500" data-tier="종결">3,500</td></tr><tr id="build-pure-fiction-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-pure-fiction-stat-row-2-label">치명타 확률</th><td id="build-pure-fiction-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-pure-fiction-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-pure-fiction-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-pure-fiction-stat-row-3-label">치명타 피해</th><td id="build-pure-fiction-stat-row-3-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pure-fiction-stat-ref-2" href="#build-pure-fiction-stat-note-2" aria-label="치명타 피해 · 권장 각주 2" aria-describedby="build-pure-fiction-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-pure-fiction-stat-tooltip-2" role="tooltip">특성 치명타 피해 +120% 참고.</span></span></span></td><td id="build-pure-fiction-stat-row-3-final" data-stat-value="150%" data-tier="종결">150%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
+    <ol><li id="build-pure-fiction-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 치명타 확률 몸통과 공격력 신발을 사용합니다. <a href="#build-pure-fiction-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li><li id="build-pure-fiction-stat-note-2" tabindex="-1"><strong>치명타 피해 · 권장</strong> 특성 치명타 피해 +120% 참고. <a href="#build-pure-fiction-stat-ref-2" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23028" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23028.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23028" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23028.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/72670b863c4ac6395a6c.webp"><span class="weapon-copy">
     <span class="weapon-name">값을 매길 수 없는 건 희망뿐</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">제이드 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23010" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23010.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23010" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23010.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/5504808e0e566bd0af5f.webp"><span class="weapon-copy">
     <span class="weapon-name">동트기 전</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">경원 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="21034" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21034.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="21034" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21034.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/6df8e9a4405f5885d608.webp"><span class="weapon-copy">
     <span class="weapon-name">오늘도 평화로운 하루</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="23000" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="23000" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/a2f9d388512f9fac86b9.webp"><span class="weapon-copy">
     <span class="weapon-name">은하철도의 밤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">히메코 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="24004" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24004.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="24004" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24004.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/1bfbbe8c67a56a8cbd9b.webp"><span class="weapon-copy">
     <span class="weapon-name">멈추지 않는 연산</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23028.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23028.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/72670b863c4ac6395a6c.webp"><span class="weapon-copy">
     <span class="weapon-name">값을 매길 수 없는 건 희망뿐</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">제이드 광추</span>
   </span></span></h3><p>치명타 확률과 추가 공격 피해·방어력 무시</p><details><summary>효과 자세히</summary><p>치명타 확률 +16%. 치명타 피해 120% 초과 20%마다 추가 공격 피해 +12%(최대 4스택). 전투 진입·일반 공격 후 필살기·추가 공격 방어력 20% 무시(2턴).</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23010.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23010.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/5504808e0e566bd0af5f.webp"><span class="weapon-copy">
     <span class="weapon-name">동트기 전</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">경원 광추</span>
   </span></span></h3><p>치명타 피해와 연속 추가 공격 보강</p><details><summary>효과 자세히</summary><p>치명타 피해 +36%, 스킬·필살기 피해 +18%. 스킬·필살기 후 다음 추가 공격 피해 +48%.</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21034.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21034.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/6df8e9a4405f5885d608.webp"><span class="weapon-copy">
     <span class="weapon-name">오늘도 평화로운 하루</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>에너지 상한 기반 피해</p><details><summary>효과 자세히</summary><p>전투 진입 후 에너지 최대치에 따라 가하는 피해가 증가: 에너지 1pt당 0.4% 증가. 최대 160pt까지 계산한다</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/a2f9d388512f9fac86b9.webp"><span class="weapon-copy">
     <span class="weapon-name">은하철도의 밤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">히메코 광추</span>
   </span></span></h3><p>광역 전투 공격력과 격파 후 피해</p><details><summary>효과 자세히</summary><p>필드에 적이 1기 있을 때마다 공격력이 9% 증가. 해당 효과 최대 중첩수: 5스택. 적의 약점이 격파될 시 가하는 피해가 30% 증가. 지속 1턴</p></details></div><div class="weapon-panel" id="cone-4" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24004.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24004.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/1bfbbe8c67a56a8cbd9b.webp"><span class="weapon-copy">
     <span class="weapon-name">멈추지 않는 연산</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
@@ -537,34 +575,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>대공과 츠가냐로 다수 적 상대 추가 공격을 강화합니다.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="quantum-fua" aria-controls="build-relic-quantum-fua build-target-quantum-fua" aria-pressed="true">천재 추가 공격 딜러</button><button type="button" data-build-choice="poet-low-speed" aria-controls="build-relic-poet-low-speed build-target-poet-low-speed" aria-pressed="false">시인 저속 추가 공격</button><button type="button" data-build-choice="pure-fiction" aria-controls="build-relic-pure-fiction build-target-pure-fiction" aria-pressed="false">허구 이야기 츠가냐</button></div><div id="build-target-quantum-fua" data-build-panel="quantum-fua">
-      <p class="build-summary">천재와 도람으로 양자 딜러 운용에 맞춥니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">제이드 천재 추가 공격 딜러 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-quantum-fua-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-quantum-fua-stat-row-1-label">공격력</th><td id="build-quantum-fua-stat-row-1-value" data-stat-value="3200" data-tier="권장">3,200</td><td id="build-quantum-fua-stat-row-1-final" data-stat-value="3500" data-tier="종결">3,500</td></tr><tr id="build-quantum-fua-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-quantum-fua-stat-row-2-label">치명타 확률</th><td id="build-quantum-fua-stat-row-2-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-quantum-fua-stat-ref-1" href="#build-quantum-fua-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="build-quantum-fua-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-quantum-fua-stat-tooltip-1" role="tooltip">속도 투자를 생략하고 치명타 확률을 우선합니다. · 공격력 신발</span></span></span></td><td id="build-quantum-fua-stat-row-2-final" data-stat-value="82%" data-tier="종결"><span class="stat-annotated">82%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-quantum-fua-stat-ref-2" href="#build-quantum-fua-stat-note-2" aria-label="치명타 확률 · 종결 각주 2" aria-describedby="build-quantum-fua-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-quantum-fua-stat-tooltip-2" role="tooltip">종결표의 치확 측정 기준은 미기재입니다.</span></span></span></td></tr><tr id="build-quantum-fua-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-quantum-fua-stat-row-3-label">치명타 피해</th><td id="build-quantum-fua-stat-row-3-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-quantum-fua-stat-ref-3" href="#build-quantum-fua-stat-note-3" aria-label="치명타 피해 · 권장 각주 3" aria-describedby="build-quantum-fua-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-quantum-fua-stat-tooltip-3" role="tooltip">특성 치명타 피해 +120% 참고.</span></span></span></td><td id="build-quantum-fua-stat-row-3-final" data-stat-value="160%" data-tier="종결">160%</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
-    <ol><li id="build-quantum-fua-stat-note-1" tabindex="-1"><strong>치명타 확률 · 권장</strong> 속도 투자를 생략하고 치명타 확률을 우선합니다. · 공격력 신발 <a href="#build-quantum-fua-stat-ref-1" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-quantum-fua-stat-note-2" tabindex="-1"><strong>치명타 확률 · 종결</strong> 종결표의 치확 측정 기준은 미기재입니다. <a href="#build-quantum-fua-stat-ref-2" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-quantum-fua-stat-note-3" tabindex="-1"><strong>치명타 피해 · 권장</strong> 특성 치명타 피해 +120% 참고. <a href="#build-quantum-fua-stat-ref-3" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      <p class="profile-stat-condition">권장과 종결의 치명타 측정 조건이 달라질 수 있습니다.</p></div><div id="build-target-poet-low-speed" data-build-panel="poet-low-speed">
-      <p class="build-summary">공격력 신발과 속도 부옵션 0개로 저속 시인 효과를 받습니다.</p>
-      <p class="stat-coverage">권장만 확인 · — 미확인</p><table class="stat-tier-table">
-    <caption class="sr-only">제이드 시인 저속 추가 공격 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-poet-low-speed-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-poet-low-speed-stat-row-1-label">공격력</th><td id="build-poet-low-speed-stat-row-1-value" data-stat-value="3200" data-tier="권장">3,200</td><td id="build-poet-low-speed-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="공격력 종결 수치 미확인">—</td></tr><tr id="build-poet-low-speed-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-poet-low-speed-stat-row-2-label">치명타 확률</th><td id="build-poet-low-speed-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-poet-low-speed-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-poet-low-speed-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-poet-low-speed-stat-row-3-label">치명타 피해</th><td id="build-poet-low-speed-stat-row-3-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-poet-low-speed-stat-ref-1" href="#build-poet-low-speed-stat-note-1" aria-label="치명타 피해 · 권장 각주 1" aria-describedby="build-poet-low-speed-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-poet-low-speed-stat-tooltip-1" role="tooltip">특성 치명타 피해 +120% 참고.</span></span></span></td><td id="build-poet-low-speed-stat-row-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 피해 종결 수치 미확인">—</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-poet-low-speed-stat-note-1" tabindex="-1"><strong>치명타 피해 · 권장</strong> 특성 치명타 피해 +120% 참고. <a href="#build-poet-low-speed-stat-ref-1" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div><div id="build-target-pure-fiction" data-build-panel="pure-fiction"><ul class="build-conditions" aria-label="세팅 조건"><li>허구 이야기</li></ul>
-      <p class="build-summary">대공과 츠가냐로 다수 적 상대 추가 공격을 강화합니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">제이드 허구 이야기 츠가냐 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<span class="stat-annotated"><span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pure-fiction-stat-ref-1" href="#build-pure-fiction-stat-note-1" aria-label="종결 공통 각주 1" aria-describedby="build-pure-fiction-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pure-fiction-stat-tooltip-1" role="tooltip">치명타 확률 몸통과 공격력 신발을 사용합니다.</span></span></span><small class="stat-value-context">명함 · 대체 광추</small></th></tr></thead>
-    <tbody><tr id="build-pure-fiction-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-pure-fiction-stat-row-1-label">공격력</th><td id="build-pure-fiction-stat-row-1-value" data-stat-value="3200" data-tier="권장">3,200</td><td id="build-pure-fiction-stat-row-1-final" data-stat-value="3500" data-tier="종결">3,500</td></tr><tr id="build-pure-fiction-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-pure-fiction-stat-row-2-label">치명타 확률</th><td id="build-pure-fiction-stat-row-2-value" data-stat-value="100%" data-tier="권장">100%</td><td id="build-pure-fiction-stat-row-2-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-pure-fiction-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-pure-fiction-stat-row-3-label">치명타 피해</th><td id="build-pure-fiction-stat-row-3-value" data-stat-value="80%" data-tier="권장"><span class="stat-annotated">80%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pure-fiction-stat-ref-2" href="#build-pure-fiction-stat-note-2" aria-label="치명타 피해 · 권장 각주 2" aria-describedby="build-pure-fiction-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-pure-fiction-stat-tooltip-2" role="tooltip">특성 치명타 피해 +120% 참고.</span></span></span></td><td id="build-pure-fiction-stat-row-3-final" data-stat-value="150%" data-tier="종결">150%</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
-    <ol><li id="build-pure-fiction-stat-note-1" tabindex="-1"><strong>종결 공통</strong> 치명타 확률 몸통과 공격력 신발을 사용합니다. <a href="#build-pure-fiction-stat-ref-1" aria-label="종결 공통 스탯으로 돌아가기">↑</a></li><li id="build-pure-fiction-stat-note-2" tabindex="-1"><strong>치명타 피해 · 권장</strong> 특성 치명타 피해 +120% 참고. <a href="#build-pure-fiction-stat-ref-2" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -582,15 +592,18 @@
           <p class="investment-note">성혼 1은 공격 대상이 적은 전투에서 충전 부족을 보완합니다. 다수전 편성은 명함부터 시작할 수 있습니다.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>추가 공격 피해 +32%·1~2명 타격 시 추가 충전</span><span class="recommend-tag">추천</span></summary><p>제이드 특성의 추가 공격 피해가 32% 증가. 빚 수금업자 상태를 보유한 캐릭터가 공격 발동 후 명중한 적의 수량이 2/1기일 시 제이드가 충전을 추가로 1/2pt 획득</p></details><details><summary><span class="eidolon-number">2</span><span>전당품 15스택 → 치명타 확률 +18%</span></summary><p>전당품이 15스택까지 중첩될 시 제이드의 치명타 확률이 18% 증가</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">4</span><span>필살기 후 방어력 12% 무시(3턴)</span></summary><p>필살기 발동 시 제이드가 가하는 피해가 적의 방어력을 12% 무시한다. 지속 3턴</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">6</span><span>수금업자 존재 → 자신도 수금업자·양자 저항 관통 +20%</span></summary><p>필드 위에 빚 수금업자 상태인 캐릭터가 있을 시 제이드의 양자 속성 저항 관통이 20% 증가하고, 제이드가 빚 수금업자 상태를 획득</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1314" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">더 헤르타</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-the-herta-erudition/index.html?member=1314&amp;slot=1405" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-the-herta-erudition&quot;,&quot;pinned&quot;:&quot;1314&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1401&quot;,&quot;name&quot;:&quot;더 헤르타&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1401.png&quot;,&quot;guide&quot;:&quot;hsr-the-herta&quot;},{&quot;id&quot;:&quot;1314&quot;,&quot;name&quot;:&quot;제이드&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1314.png&quot;,&quot;guide&quot;:&quot;hsr-jade&quot;},{&quot;id&quot;:&quot;1403&quot;,&quot;name&quot;:&quot;트리비&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1403.png&quot;,&quot;guide&quot;:&quot;hsr-tribbie&quot;},{&quot;id&quot;:&quot;1414&quot;,&quot;name&quot;:&quot;단항•등황&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1414.png&quot;,&quot;guide&quot;:&quot;hsr-dan-heng-permansor-terrae&quot;}],&quot;choices&quot;:[]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1401.png" alt="더 헤르타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1314.png" alt="제이드" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256"></div>
-      <strong>이중 지식</strong><span>아낙사 대체</span>
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1314" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-the-herta-erudition/index.html?member=1314&amp;slot=1405" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-the-herta-erudition&quot;,&quot;pinned&quot;:&quot;1314&quot;,&quot;lead&quot;:&quot;1401&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1401&quot;,&quot;1314&quot;,&quot;1403&quot;,&quot;1414&quot;],&quot;variants&quot;:[]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1401.png" alt="더 헤르타" loading="lazy" width="256" height="256" srcset="../../site/previews/0ed2109d4c839688be9d.webp"><img class="member-face" src="../../site/assets/hsr/characters/1314.png" alt="제이드" loading="lazy" width="256" height="256" srcset="../../site/previews/16375c455307dc0eac33.webp"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="단항•등황" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"></div>
+      <strong>더 헤르타 이중 지식 파티</strong><span>아낙사 대체</span>
       <span class="pinned-party-roster">더 헤르타 · 제이드 · 트리비 · 단항•등황</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div><h3 class="party-lead">제이드</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-jade-pure-fiction/index.html?member=1314" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-jade-pure-fiction&quot;,&quot;pinned&quot;:&quot;1314&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1314&quot;,&quot;name&quot;:&quot;제이드&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1314.png&quot;,&quot;guide&quot;:&quot;hsr-jade&quot;},{&quot;id&quot;:&quot;1013&quot;,&quot;name&quot;:&quot;헤르타&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1013.png&quot;,&quot;guide&quot;:&quot;hsr-herta&quot;},{&quot;id&quot;:&quot;1403&quot;,&quot;name&quot;:&quot;트리비&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1403.png&quot;,&quot;guide&quot;:&quot;hsr-tribbie&quot;},{&quot;id&quot;:&quot;1222&quot;,&quot;name&quot;:&quot;영사&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1222.png&quot;,&quot;guide&quot;:&quot;hsr-lingsha&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1401&quot;,&quot;name&quot;:&quot;더 헤르타&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1401.png&quot;,&quot;guide&quot;:&quot;hsr-the-herta&quot;,&quot;replaces&quot;:&quot;1013&quot;},{&quot;id&quot;:&quot;1205&quot;,&quot;name&quot;:&quot;블레이드&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1205.png&quot;,&quot;guide&quot;:&quot;hsr-blade&quot;,&quot;replaces&quot;:&quot;1013&quot;},{&quot;id&quot;:&quot;1309&quot;,&quot;name&quot;:&quot;로빈&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1309.png&quot;,&quot;guide&quot;:&quot;hsr-robin&quot;,&quot;replaces&quot;:&quot;1403&quot;},{&quot;id&quot;:&quot;1304&quot;,&quot;name&quot;:&quot;어벤츄린&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1304.png&quot;,&quot;guide&quot;:&quot;hsr-aventurine&quot;,&quot;replaces&quot;:&quot;1222&quot;}]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1314.png" alt="제이드" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>수금업자 광역 공격</strong><span>기본 멤버 · 대체 후보 4명</span>
+    </a><a class="party-tile" href="../../guides/hsr-jade-pure-fiction/index.html?member=1314" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-jade-pure-fiction&quot;,&quot;pinned&quot;:&quot;1314&quot;,&quot;lead&quot;:&quot;1314&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1314&quot;,&quot;1013&quot;,&quot;1403&quot;,&quot;1222&quot;],&quot;variants&quot;:[[&quot;1314&quot;,&quot;1401&quot;,&quot;1403&quot;,&quot;1222&quot;],[&quot;1314&quot;,&quot;1205&quot;,&quot;1403&quot;,&quot;1222&quot;],[&quot;1314&quot;,&quot;1013&quot;,&quot;1403&quot;,&quot;1304&quot;],[&quot;1314&quot;,&quot;1013&quot;,&quot;1309&quot;,&quot;1222&quot;]]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1314.png" alt="제이드" loading="lazy" width="256" height="256" srcset="../../site/previews/16375c455307dc0eac33.webp"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="헤르타" loading="lazy" width="256" height="256" srcset="../../site/previews/4372650c4c90c634263c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"></div>
+      <strong>제이드 수금업자 광역 공격 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">제이드 · 헤르타 · 트리비 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1013":{"name":"헤르타","face":"site/assets/hsr/characters/1013.png","guide":"hsr-herta","role":"지식","icon":"site/assets/hsr/filters/path-erudition.png"},"1205":{"name":"블레이드","face":"site/assets/hsr/characters/1205.png","guide":"hsr-blade","role":"파멸","icon":"site/assets/hsr/filters/path-destruction.png"},"1222":{"name":"영사","face":"site/assets/hsr/characters/1222.png","guide":"hsr-lingsha","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1304":{"name":"어벤츄린","face":"site/assets/hsr/characters/1304.png","guide":"hsr-aventurine","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"},"1309":{"name":"로빈","face":"site/assets/hsr/characters/1309.png","guide":"hsr-robin","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1314":{"name":"제이드","face":"site/assets/hsr/characters/1314.png","guide":"hsr-jade","role":"지식","icon":"site/assets/hsr/filters/path-erudition.png"},"1401":{"name":"더 헤르타","face":"site/assets/hsr/characters/1401.png","guide":"hsr-the-herta","role":"지식","icon":"site/assets/hsr/filters/path-erudition.png"},"1403":{"name":"트리비","face":"site/assets/hsr/characters/1403.png","guide":"hsr-tribbie","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1414":{"name":"단항•등황","face":"site/assets/hsr/characters/1414.png","guide":"hsr-dan-heng-permansor-terrae","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1314">제이드 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/jade" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A34:P37" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A11:F14" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://foreverhan.tistory.com/2187" target="_blank" rel="noopener noreferrer">영원한 주말 · 제이드 권장 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://riragamehub.com/gallery/hsr/character/jade/guide" target="_blank" rel="noopener noreferrer">RIRA · 제이드 종결 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-9"><a href="https://www.ejk.gg/hsr/characters/jade" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-jade/index.html","events":[]}</script></main>

@@ -155,7 +155,11 @@ async function journey(browser,base,width,colorScheme) {
     await go('guides/hsr-aha/index.html#parties');
     const card=$('.guide-party-card:visible').filter({has:p.locator('.seat-open')}).first();
     await click(card.locator('.seat-open').first());
-    await click(card.locator('.seat-options:visible button').first());
+    const dialog = p.locator('dialog.seat-dialog[open]');
+    const options = (await dialog.count() ? dialog : card).locator('.seat-options:visible button');
+    assert.ok(await options.count(), '선택한 동료의 교체창이 열린다');
+    await click(options.first());
+    assert.equal(await dialog.count(),0);
     assert.match(await card.locator('.guide-party-go').getAttribute('href'),/lineup=/);
     assert.equal(await card.locator('[data-formation-current] a,[data-formation-current] button').count(),0);
     await click(card.locator('.team-materials > button'));

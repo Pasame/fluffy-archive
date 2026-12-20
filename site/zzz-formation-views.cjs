@@ -1,6 +1,7 @@
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { catalogAssetPath } = require('./zzz-catalog-icons.cjs');
-const { manualBangbooData } = require('./zzz-bangboo.cjs');
+const { manualBangbooData, recommendBangboo, gameMatch } = require('./zzz-bangboo.cjs');
+const { formationSeatNotes } = require('./zzz-formation-seat-notes.cjs');
 
 function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamCard, catalogAssets }) {
   const groups = catalog.groups.filter(group => group.entries.length);
@@ -15,8 +16,16 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
     ...entries.flatMap(entry => entry.team.members.map(member => member.agentId)),
     ...groups.flatMap(group => group.entries.flatMap(entry => entry.picks || [])).filter(Boolean),
   ]);
+  const recommendations = new Map(), buddies = new Map();
+  for (const { team } of entries) {
+    const { representative, alternatives } = recommendBangboo(team.members,{ agents, teamId:team.id });
+    const items = [representative,...alternatives].filter(row=>row && row.type!=='fallback').map(row=>row.item);
+    recommendations.set(team.id,items.map(item=>item.id));
+    for (const item of items) buddies.set(item.id,item.name);
+  }
   const payload = {
     agent: agent.id,
+    buddies:Object.fromEntries(buddies),
     ...(manual.length && { manualBangboo: manualBangbooData(prefix, [agent.id, ...manual.map(item => item.id)]) }),
     roleIcons: Object.fromEntries(Object.entries({ damage: '강공', stun: '격파', support: '지원', anomaly: '이상', rupture: '명파', shatter: '단조' }).map(([key, name]) =>
       [key, catalogAssetPath(catalogAssets, 'specialties', name)]).filter(([, file]) => file).map(([key, file]) => [key, prefix + file])),
@@ -36,6 +45,11 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
       name: team.name, members: team.members.map(({agentId}) => agentId),
       roleKinds: team.members.map(({roleKind}) => roleKind),
       specialties: team.members.map(({specialty}) => specialty),
+      recommended:recommendations.get(team.id),
+      activeBuddies:[...buddies.keys()].filter(id=>gameMatch(id,team.members,{agents})),
+      positions:formationSeatNotes(team.members).map(({agentId,targetId,direction,potential})=>
+        ({agentId,targetId,direction,potential})),
+      lumen:team.lumen?.agentId,
     }])),
     people: Object.fromEntries(agents.filter(item => people.has(item.id)).map(item => [
       item.id, { name: item.name, portrait: prefix + item.portrait },

@@ -35,9 +35,15 @@
 
 ## 게임 도구와 엔드 콘텐츠
 
+- [원신의 비경 요일과 기간별 예외](../site/materials.genshin.json) · [무기·팀 조건별 원소 충전 효율](../site/genshin-energy.json) · [캐릭터별 운명의 자리](../site/game-catalogs/genshin.json)
+- [이환 종착역 구간·도장 기준과 공용 시간](../site/endgame.json) · [종착역 17기 변경](https://m.inven.co.kr/webzine/wznews.php?idx=324385&iskin=mini&l=188983&p=7&sclass=19) · [기존 궤도 너머](https://www.gamermir.com/neverness-to-everness/articles/neverness-to-everness-convergence-circle-event)
+- [명조 43311·44111 세팅과 조건](../site/game-catalogs/wuwa.json) · [금희 세팅 사례](https://www.prydwen.gg/wuthering-waves/characters/jinhsi)
+- [공략 변경점과 비교한 버전](../site/guide-updates.json) · [비교 항목](../qa/guide-changes.cjs)
+
 - [원신·명조 편성별 운용 근거](../site/verified-rotations.json) · [원신 비경 개방 공지](https://genshin.hoyoverse.com/en/news/detail/104016) · [재료와 요일 원본](../site/materials.json)
 - [실팰 5성 장비 부위별 출처와 촉매제 조건](../site/verified-silver.json) · [촉매제 효과](https://silverpalace.life/ko/database/catalysts/) · [장착 비용](https://silverpalace.life/ko/gameplay/character-progression/)
 - [이환 아크 분류](https://thegameswiki.com/nte/wiki/arcs-and-weapons) · [종류별 아크](https://www.prydwen.gg/neverness-to-everness/arcs) · [캐릭터별 추천 아크·모듈](../site/game-catalogs/nte.json)
+- [명조 제2주기 종료](https://wutheringwaves.kurogames.com/en/main/news/detail/5783) · [제3주기 일정 및 단계 보상](https://wutheringwaves.kurogames.com/en/main/news/detail/5956) · [한국 시각 및 신규 규칙](https://m.inven.co.kr/board/party/6196/3362)
 - [달력 교환 형식 RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html) · [보상과 별도 마감 처리](../site/calendar-tools.js)
 
 

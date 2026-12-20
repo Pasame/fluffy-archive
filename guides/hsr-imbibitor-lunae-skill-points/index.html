@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=bd68afb55e93" defer></script>
+
+
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
 
   </head>
   <body>
@@ -309,7 +317,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,44 +336,44 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1213"><div class="roster-member" data-member-preview="1213">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-imbibitor-lunae/index.html" data-party-member="1213:roster:1213"><img class="member-face" src="../../site/assets/hsr/characters/1213.png" alt="" loading="lazy" width="256" height="256"><strong>단항·음월</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>강화 일반 공격 딜러</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-imbibitor-lunae/index.html" data-party-member="1213:roster:1213"><img class="member-face" src="../../site/assets/hsr/characters/1213.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9f146a7ba471244d5535.webp"><strong>단항·음월</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>강화 일반 공격 딜러</span>
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1306"><div class="roster-member" data-member-preview="1306">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1306:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>포인트·행동 지원</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1306:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>포인트·행동 지원</span>
 
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1512"><div class="roster-member" data-member-preview="1512">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>팀 피해·행동·에너지 지원</span>
-        <div class="portrait-options" role="group" aria-label="로빈•서머레토 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 선데이" aria-label="로빈•서머레토 자리 교체 · 선데이" data-party-option="1313" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 한아" aria-label="로빈•서머레토 자리 교체 · 한아" data-party-option="1215" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>팀 피해·행동·에너지 지원</span>
+        <div class="portrait-options" role="group" aria-label="로빈•서머레토 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 선데이" aria-label="로빈•서머레토 자리 교체 · 선데이" data-party-option="1313" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 한아" aria-label="로빈•서머레토 자리 교체 · 한아" data-party-option="1215" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1313" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1215" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1512:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1215" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1512:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1512" data-slot="1512" aria-pressed="true">로빈•서머레토로 복원</button>
           <ul><li data-replaces="1512">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:candidate:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:candidate:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1313" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 선데이">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>음월의 에너지와 연속 행동을 보강하고, 전용 광추로 포인트 수급을 확보할 때.</p></details>
           </li><li data-replaces="1512">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1512:candidate:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1512:candidate:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1215" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 한아">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>부담을 공격해 포인트를 추가로 수급하고 음월의 공격력·속도를 지원합니다.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1217"><div class="roster-member" data-member-preview="1217">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·에너지</span>
-        <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 자리 교체 · 갤러거" aria-label="곽향 자리 교체 · 갤러거" data-party-option="1301" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·에너지</span>
+        <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 자리 교체 · 갤러거" aria-label="곽향 자리 교체 · 갤러거" data-party-option="1301" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1301" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">곽향 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1217" data-slot="1217" aria-pressed="true">곽향로 복원</button>
           <ul><li data-replaces="1217">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1301" data-slot="1217" aria-pressed="false" aria-label="곽향 자리 교체 · 갤러거">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>갤러거 일반 공격으로 포인트가 필요하거나 적에게 화염 약점이 있을 때.</p></details>
@@ -382,13 +390,13 @@
 
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256"><strong>곽향 1돌</strong><small>+0코</small></summary>
-        <div class="cost-reason"><p>양명을 더 오래 유지하면서 팀 속도와 치유량을 보완해 포인트 여유를 확보합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1213.png" alt="" loading="lazy" width="256" height="256"><strong>단항·음월 1돌</strong></summary>
-        <div class="cost-reason"><p>다단 공격마다 긍지 획득량이 늘고 상한도 높아집니다. 필살기 후 추가 행동을 여는 2돌의 선행 단계입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1213.png" alt="" loading="lazy" width="256" height="256"><strong>단항·음월 2돌</strong></summary>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향 1돌</strong><small>+0코</small></summary>
+        <div class="cost-reason"><p>양명을 더 오래 유지하면서 팀 속도와 치유량을 보완해 포인트 여유를 확보합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1213.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9f146a7ba471244d5535.webp"><strong>단항·음월 1돌</strong></summary>
+        <div class="cost-reason"><p>다단 공격마다 긍지 획득량이 늘고 상한도 높아집니다. 필살기 후 추가 행동을 여는 2돌의 선행 단계입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1213.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9f146a7ba471244d5535.webp"><strong>단항·음월 2돌</strong></summary>
         <div class="cost-reason"><p>필살기 뒤 행동 게이지를 100% 올리고 역린을 하나 더 받아 강화 평타로 이어가기 쉬워집니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 3단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23015.png" alt="" loading="lazy" width="256" height="256"><strong>단항·음월 전광</strong></summary>
-        <div class="cost-reason"><strong>태양보다 밝게 빛나는 것 · 1재</strong><p>일반 공격으로 공격력과 에너지 회복효율을 쌓습니다. 보유 광추에서 바꿨을 때 치명타나 필살기 회전이 실제로 개선되는 경우에 고려하세요.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클 1돌</strong></summary>
-        <div class="cost-reason"><p>수수께끼의 공격력과 스파클 자신의 속도를 높입니다. 지원 순서를 다시 맞추고 2돌을 검토할 때의 선행 단계입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256"><strong>스파클 2돌</strong></summary>
+        <details class="cost-more"><summary>이후 투자 3단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23015.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/bc9fe2673eb1038862f6.webp"><strong>단항·음월 전광</strong></summary>
+        <div class="cost-reason"><strong>태양보다 밝게 빛나는 것 · 1재</strong><p>일반 공격으로 공격력과 에너지 회복효율을 쌓습니다. 보유 광추에서 바꿨을 때 치명타나 필살기 회전이 실제로 개선되는 경우에 고려하세요.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클 1돌</strong></summary>
+        <div class="cost-reason"><p>수수께끼의 공격력과 스파클 자신의 속도를 높입니다. 지원 순서를 다시 맞추고 2돌을 검토할 때의 선행 단계입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클 2돌</strong></summary>
         <div class="cost-reason"><p>특성으로 적 방어력을 감소시켜 음월의 강화 평타와 기연 성혼 추가 공격을 지원합니다.</p></div></details></li></ol></details>
         <p class="cost-note">기연 성혼은 일반 돌파와 별도입니다. 곽향 1돌은 0코 교환 단계로 먼저 검토하세요. 음월 2돌에서 필살기 직후 강화 평타를 이어갈 포인트가 확보되면 추가 광추·지원 돌파는 선택입니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>

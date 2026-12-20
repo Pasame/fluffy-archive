@@ -29,6 +29,10 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
       if (!Object.hasOwn(people, id)) throw new Error('출시 명단과 불일치 · ' + game.id + '/' + id);
     }
     payload[game.id] = { ...table, people };
+    if (game.id === 'genshin') {
+      const schedule = require('./materials.genshin.json');
+      payload[game.id].allOpen = schedule.allOpen.map(({firstDay,lastDay}) => [firstDay,lastDay]);
+    }
   }
   return `<div class="materials" data-materials>
     <a class="back-link" data-catalog-return href="${prefix}tools/index.html">← 게임 도구</a>
@@ -38,7 +42,12 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
     ).join('')}</div>
     <div class="material-import" data-material-import hidden>
       <div class="material-title"><h2>편성 가져오기</h2><small data-import-summary role="status"></small></div>
+      <p>현재 → 목표 레벨 상한 · 육성을 마친 동료는 선택 해제</p>
       <div class="material-members" data-import-members></div>
+      <details data-import-total>
+        <summary data-import-total-caption></summary>
+        <div data-import-party role="region" aria-label="선택한 파티의 필요량과 부족량" tabindex="0"></div>
+      </details>
       <details data-import-preview>
         <summary data-import-caption></summary>
         <div data-import-delta role="region" aria-label="필요량과 부족량 변화" tabindex="0"></div>
@@ -75,8 +84,10 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
         <p data-material-summary role="status"></p>
         <details class="material-farms" data-material-farms hidden>
           <summary>주간 파밍 <span data-farm-summary></span></summary>
+          <label class="farm-deadline">목표일 <input type="date" data-farm-deadline aria-describedby="farm-period" max="9999-12-31"></label>
+          <p id="farm-period" data-farm-period role="status"></p>
           <div data-farm-groups></div>
-          <p>아시아 서버 · 한국 시간 05시 초기화</p>
+          <p>아시아 서버 · 한국 05시 초기화 · 공지된 기원 첫 주 외에는 정규 요일 기준</p>
         </details>
         <div class="material-grid material-labels" data-material-labels hidden>
           <span>재료 · 대상</span><span>필요</span><span>보유</span><span>부족</span>

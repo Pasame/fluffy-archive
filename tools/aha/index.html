@@ -150,6 +150,14 @@ summary{cursor:pointer;font-size:.875rem;font-weight:600;min-height:36px;display
 .goal-comparison{overflow-wrap:anywhere}
 .event{display:grid;grid-template-columns:82px minmax(0,1.7fr) minmax(0,1.2fr) 78px 44px;gap:8px;margin:10px 0;padding:12px 0;border-top:1px solid var(--line)}
 .event button{padding:5px}
+.speed-gaps>div{display:grid;grid-template-columns:minmax(6rem,1fr) 1.1fr;align-items:center;gap:.3rem .7rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.speed-gaps strong,.check-turn{display:flex;align-items:center;gap:.35rem;overflow-wrap:anywhere}
+.speed-gaps small{font-size:.875rem;color:var(--muted);text-align:right}
+.speed-gaps em{font-style:normal;color:var(--accent);font-weight:700;text-align:right}
+.check-turns{display:grid;grid-template-columns:1.6rem repeat(2,minmax(0,1fr));align-items:center;gap:.5rem;padding:.5rem 0;font-size:.875rem;border-bottom:1px solid var(--line)}
+.check-turns[data-diff]{background:var(--soft)}
+.check-turns .game-icon,.speed-gaps .game-icon{width:1.8rem;height:1.8rem;flex:none;border-radius:50%}
+#checkReference{max-width:100%}
 .timeline-scroll{overflow:auto}
 .timeline{width:100%;min-width:680px;display:block}
 .timeline text{fill:var(--text);font:.875rem system-ui,'Malgun Gothic',sans-serif}
@@ -264,7 +272,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -272,6 +280,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -390,7 +399,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -444,15 +453,16 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -467,6 +477,9 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -534,7 +547,11 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
 <div class="layout"><div class="calculator-main"><section><h2 class="step-heading">파티 설정</h2><p class="help party-help">마을 속도를 입력하면 결과가 바로 바뀌어요.</p><div class="row aha-options"><div id="ahaOwnedControl" class="ownership" role="group" aria-label="미편성 아하 보유 상태"><span>아하</span><button data-owned="0" aria-pressed="false">미보유</button><button data-owned="1" aria-pressed="true">보유</button></div><p id="ahaOwnedStatus" class="help" role="status"></p><div id="waveAscensionControl" hidden><label class="check"><input type="checkbox" id="waveAscension"><span>아하·웨이브 승격 중</span></label></div></div><div id="party"></div></section>
 
 <p class="precision-note">소수점을 생략하면 실제 행동 순서와 차이가 날 수 있어요. 상시 광추·행적·유물 효과는 마을 속도에 포함해 입력하세요.</p>
-<section id="turns" class="advanced"><div class="toolbar"><h2 class="step-heading">행동 순서</h2><label>계산 구간<select id="horizon"><option value="150">0라 · 150 AV</option><option value="250">0~1라 · 250 AV</option><option value="350">0~2라 · 350 AV</option><option value="450">0~3라 · 450 AV</option><option value="550">0~4라 · 550 AV</option></select></label></div><p class="help">처음 5번의 행동을 순서대로 보여 줍니다. AV는 행동까지 걸리는 시간이며, 작을수록 먼저 행동해요.</p><div id="waveControl" class="grid" hidden><label>웨이브 · 현재 아하 타임 직접 가산 SPD<input id="soloWaveBonus" type="number" min="0" step="25"></label><p class="help">동료 공격 후 +25 효과의 실전 총량. 다음 아하 타임 종료 시 해제합니다.</p></div><ol id="firstActions" class="first-actions" aria-label="처음 다섯 번의 행동"></ol><div class="timeline-scroll"><div id="plot"></div></div><p id="timelineTooltip" class="notebox" role="status" hidden></p><ul id="edgeWarnings" class="help" hidden></ul><div class="legend"><span><i class="dot" style="background:var(--muted)"></i>캐릭터 자연 행동</span><span><i class="dot"></i>아하 자연 행동</span><span><i class="dot ring"></i>보너스 턴</span><span>│ 수동 이벤트</span></div><p id="simSummary" class="notebox"></p><section class="section"><div class="toolbar"><h3>필살기·행동 효과</h3><button id="addEvent">행동 효과 추가</button></div><p class="help">필살기나 일시적인 버프를 계산하려면 효과와 발동 시점(AV)을 추가하세요. 0 AV는 전투 시작입니다.</p><div id="events"></div></section><details><summary>행동 순서 계산 방법</summary><p class="help">자연 행동은 10,000 게이지에서 시작합니다. 속도가 바뀌면 남은 게이지를 보존하고 아하 SPD도 다시 계산합니다. 보너스 턴은 자연 게이지를 소비하지 않습니다. 정확한 라운드 경계의 행동은 다음 라운드로 처리합니다.</p><p class="help">동시각 이벤트를 먼저 처리하고 캐릭터 행동은 슬롯 순서, 이후 아하 순서로 계산합니다. 실제 동속 우선순위, 공격·스킬 종류, 에너지, 전투 스킬 포인트, 웃음 포인트, 적·기억 정령 행동, 버프 자동 만료와 웨이브 전환은 자동 계산하지 않습니다. 서머레토 특별 게스트의 다른 아군 행동 증가 제한, 은랑 2돌의 조건부 보너스 턴은 수동 입력에 반영해야 합니다.</p></details><details><summary>전체 행동 기록</summary><div class="scroll"><table><thead><tr><th>누적 AV</th><th>캐릭터</th><th>행동</th><th>설명</th></tr></thead><tbody id="log"></tbody></table></div></details></section>
+<section id="turns" class="advanced"><div class="toolbar"><h2 class="step-heading">행동 순서</h2><label>계산 구간<select id="horizon"><option value="150">0라 · 150 AV</option><option value="250">0~1라 · 250 AV</option><option value="350">0~2라 · 350 AV</option><option value="450">0~3라 · 450 AV</option><option value="550">0~4라 · 550 AV</option></select></label></div><p class="help">처음 5번의 행동을 순서대로 보여 줍니다. AV는 행동까지 걸리는 시간이며, 작을수록 먼저 행동해요.</p><div id="waveControl" class="grid" hidden><label>웨이브 · 현재 아하 타임 직접 가산 SPD<input id="soloWaveBonus" type="number" min="0" step="25"></label><p class="help">동료 공격 후 +25 효과의 실전 총량. 다음 아하 타임 종료 시 해제합니다.</p></div><ol id="firstActions" class="first-actions" aria-label="처음 다섯 번의 행동"></ol><div class="timeline-scroll"><div id="plot"></div></div><p id="timelineTooltip" class="notebox" role="status" hidden></p><ul id="edgeWarnings" class="help" hidden></ul><div class="legend"><span><i class="dot" style="background:var(--muted)"></i>캐릭터 자연 행동</span><span><i class="dot"></i>아하 자연 행동</span><span><i class="dot ring"></i>보너스 턴</span><span>│ 수동 이벤트</span></div><p id="simSummary" class="notebox"></p><details id="speedCheck"><summary>속도 차이와 행동 당김 비교</summary>
+<div class="toolbar"><label>비교 기준<select id="checkReference"></select></label><span id="checkSpeed"></span></div>
+<div id="speedGaps" class="speed-gaps"></div>
+<p class="help">전투 시작 속도를 앞지르는 데 필요한 마을 속도입니다. 0.01 단위로 환락 순위도 다시 계산합니다.</p>
+<div id="checkOrder"></div></details><section class="section"><div class="toolbar"><h3>필살기·행동 효과</h3><button id="addEvent">행동 효과 추가</button></div><p class="help">필살기나 일시적인 버프를 계산하려면 효과와 발동 시점(AV)을 추가하세요. 0 AV는 전투 시작입니다.</p><div id="events"></div></section><details><summary>행동 순서 계산 방법</summary><p class="help">자연 행동은 10,000 게이지에서 시작합니다. 속도가 바뀌면 남은 게이지를 보존하고 아하 SPD도 다시 계산합니다. 보너스 턴은 자연 게이지를 소비하지 않습니다. 정확한 라운드 경계의 행동은 다음 라운드로 처리합니다.</p><p class="help">동시각 이벤트를 먼저 처리하고 캐릭터 행동은 슬롯 순서, 이후 아하 순서로 계산합니다. 실제 동속 우선순위, 공격·스킬 종류, 에너지, 전투 스킬 포인트, 웃음 포인트, 적·기억 정령 행동, 버프 자동 만료와 웨이브 전환은 자동 계산하지 않습니다. 서머레토 특별 게스트의 다른 아군 행동 증가 제한, 은랑 2돌의 조건부 보너스 턴은 수동 입력에 반영해야 합니다.</p></details><details><summary>전체 행동 기록</summary><div class="scroll"><table><thead><tr><th>누적 AV</th><th>캐릭터</th><th>행동</th><th>설명</th></tr></thead><tbody id="log"></tbody></table></div></details></section>
 <div id="advanced" class="advanced" tabindex="-1" hidden><div id="calc" class="view"><section class="section"><h2>추가 버프와 예외 설정</h2><p class="help">파티에서 고른 장비 외에 더 적용할 효과가 있다면 입력해 주세요.</p><div id="buffs" class="grid"></div><div class="grid" style="margin-top:14px"><label>기타 파티 전체 속도 %<input id="extraPct" type="number" step="0.001"></label><label>기타 파티 전체 고정 SPD<input id="extraFlat" type="number" step="0.001"></label></div></section>
 <section class="section"><h2>목표 속도 찾기</h2><label>목표 유형<select id="goalKind"><option value="aha">아하 타임 목표 속도 달성</option><option value="beforeAha">아하 첫 자연 행동보다 먼저</option><option value="count">정해진 시간 안에 원하는 횟수만큼 행동</option><option value="beforeActor">다른 캐릭터 첫 자연 행동보다 먼저</option><option value="timedOrder">지정 시점 이후의 다음 자연 행동 순서</option></select></label><div class="grid"><label>속도를 조정할 캐릭터<select id="solveSlot"></select></label><label id="targetWrapper">목표 아하 SPD<input id="target" type="number" step="0.001"></label></div><div class="row presets"><button data-target="133.4">0라 2회 · 133.4</button><button data-target="160.01">0~1라 4회 · 160.01</button><button data-target="200.01">0라 3회 · 200.01</button></div><div id="goalFields" class="grid" style="margin-top:12px"></div><div class="row" style="margin-top:12px"><button id="runGoal">필요한 속도 계산</button><button id="applyGoal" class="secondary" disabled>이 속도 적용</button></div><div id="inverse" class="notebox" role="status"></div><div id="goalComparison" class="help"></div><details><summary>예시 설정·저장·공유</summary><p class="help">현재 설정을 덮어씁니다. 예시는 계산 확인용이며 추천 세팅이 아닙니다.</p><div class="grid"><label>예시<select id="preset"><option value="default">기본 4환락</option><option value="team">효광 2돌 + 곽향 1돌 · 활성 가정</option><option value="start">바커공 + 0 AV 댄댄댄 24%</option><option value="aha">아하 전광 1재 + Joy · 환락도 충족 가정</option></select></label><button id="applyPreset">예시 적용</button></div><p class="help">설정은 이 브라우저에 자동 저장됩니다. 공유 링크를 열면 링크의 설정을 적용합니다.</p><button id="share">현재 설정 공유</button><label id="shareFallback" hidden>복사할 공유 주소<input id="shareURL" type="text" readonly></label><p id="utilityStatus" class="help" role="status"></p></details><details><summary>버프를 켜고 끈 결과 비교</summary><label>버프를 비교할 캐릭터<select id="compareSlot"></select></label><p id="buffComparison" class="help"></p><p class="help">해당 슬롯의 ‘조건부 효과 활성 가정’만 변경한 비교입니다. 장비·돌파·수동 이벤트는 그대로 유지합니다.</p></details></section>
 <details><summary>계산식과 소수점 처리</summary><p class="help">전투 SPD = 마을 SPD + 유효 기초 SPD × 전투 중 속도 % 합계 + 고정 SPD 합계. % 효과는 마을 SPD에 곱하지 않습니다. 아하 타임 SPD = 보유·편성에 따른 기초항 + 빠른 환락 캐릭터부터 전투 SPD × 20% / 10% / 5% / 2.5%. 웨이브 조건을 충족하면 직접 가산 SPD를 추가합니다. 비환락 캐릭터의 속도는 합산되지 않습니다.</p><p class="help">속도가 같거나 소수점이 다르면 게임에서 순서가 달라질 수 있어요.</p></details></div>
@@ -760,9 +777,10 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     });
     return [...new Set(errors)];
   }
-  function simulate(cfg) {
+  function simulate(cfg, { ignoreAdvance = false } = {}) {
     const errors = validate(cfg); if (errors.length) return { errors, log: [], counts: [] };
-    const snap = snapshot(cfg), gauges = cfg.slots.map((s, i) => s.id === 'empty' ? Infinity : initialGauge(cfg, i, snap));
+    const snap = snapshot(cfg), gauges = cfg.slots.map((s, i) =>
+      s.id === 'empty' ? Infinity : ignoreAdvance ? 10000 : initialGauge(cfg, i, snap));
     gauges.push(10000);
     const pct = [0, 0, 0, 0], flat = [0, 0, 0, 0], timedCone = [0, 0, 0, 0], entry=entrySpeed(cfg);
     let solo = snap.direct, time = 0, cursor = 0;
@@ -783,7 +801,10 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
       solo = 0;
       if (cfg.sparxieE2 || eidolonActive(cfg,'sparxie')) { const i = cfg.slots.findIndex(s => s.id === 'sparxie'); if (i >= 0) add(i, 'bonus', '스파키 2돌 · 게이지 유지'); }
     }
-    function advance(i, value) { if (Number.isFinite(gauges[i])) gauges[i] = Math.max(0, gauges[i] - value * 100); }
+    function advance(i, value) {
+      if (ignoreAdvance && value > 0) return;
+      if (Number.isFinite(gauges[i])) gauges[i] = Math.max(0, gauges[i] - value * 100);
+    }
     for (let guard = 0; guard < 2000; guard++) {
       const sp = speeds();
       if (sp.some((v, i) => Number.isFinite(gauges[i]) && (!(v > 0) || !Number.isFinite(v)))) return { errors: ['이벤트 적용 후 속도가 0 이하입니다.'], log: [], counts: [] };
@@ -831,6 +852,41 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
       if (guard === 1999) return { errors: ['행동 수가 너무 많습니다. 입력 속도나 계산 구간을 줄여 주세요.'], log: [], counts: [] };
     }
     return { errors: [], log, counts, finalSpeed: speeds(), remainingGauge: gauges };
+  }
+  // Compare entry SPD in 0.01 increments. Re-rank after each increase, since
+  // advancing past a teammate can also increase Aha's weighted speed.
+  function orderDiagnosis(cfg, reference = 4, current = simulate(cfg)) {
+    if (current.errors.length) return { errors:current.errors };
+    const snap = snapshot(cfg);
+    const target = reference === 4 ? snap.aha : snap.chars[reference]?.speed;
+    if (!target || snap.chars[reference]?.id === 'empty') return { errors:['비교 대상을 선택하세요.'] };
+    const rows = snap.chars.filter(c => c.id !== 'empty').map(c => {
+      const delta = c.speed - target;
+      if (c.i === reference) return { ...c, delta, needed:null };
+      const faster = units => {
+        const speed = c.speed + units / 100;
+        const other = reference === 4 ? snapshot(cfg, { [c.i]:speed }).aha : target;
+        return speed > other + 1e-9;
+      };
+      let low = 0, high = 0;
+      if (!faster(0)) {
+        high = Math.ceil((Math.max(0,-delta)+1) * 100 / (1-WEIGHTS[0]));
+        while (high - low > 1) {
+          const mid = Math.floor((high+low)/2);
+          if (faster(mid)) high = mid;
+          else low = mid;
+        }
+      }
+      return { ...c, delta, needed:high / 100 };
+    }).sort((a,b) => b.speed-a.speed || a.i-b.i);
+    const original = simulate(cfg,{ignoreAdvance:true});
+    const turns = sim => sim.log.filter(t => t.type !== 'event');
+    const before = turns(original), after = turns(current);
+    const changed = (a,b) => !a || !b || a.actor !== b.actor || a.type !== b.type || Math.abs(a.time-b.time)>1e-8;
+    let first = 0;
+    while (first < Math.max(before.length,after.length) && !changed(before[first],after[first])) first++;
+    return { errors:original.errors, rows, target, before, after,
+      first:first === Math.max(before.length,after.length) ? -1 : first };
   }
   const PLANARS = Object.freeze({ joy: { name: '신의 순간의 환락', pct: 6 }, asc: { name: '아공간 이상 사물 수용소', pct: 6 } });
   function initialGauge(cfg, i, snap = snapshot(cfg)) {
@@ -918,7 +974,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     return notes;
   }
 
-  const api = { PLANARS, initialGauge, goalProblem, goalCheck, solveGoal, goalSearch, diagnostics, WEIGHTS, CHARACTERS, LIGHT_CONES, selectedCone, coneAllowed, entrySpeed, slot, defaults, panelSpeed, additions, snapshot, solve, validate, simulate, isSoloWave, effectiveBase, ahaBase, isWaveAscended, canWaveDirect, automaticEvent };
+  const api = { PLANARS, initialGauge, goalProblem, goalCheck, solveGoal, goalSearch, diagnostics, orderDiagnosis, WEIGHTS, CHARACTERS, LIGHT_CONES, selectedCone, coneAllowed, entrySpeed, slot, defaults, panelSpeed, additions, snapshot, solve, validate, simulate, isSoloWave, effectiveBase, ahaBase, isWaveAscended, canWaveDirect, automaticEvent };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AhaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -1326,7 +1382,7 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     $('inverse').innerHTML=r?`<strong>${E.CHARACTERS[cfg.slots[cfg.solveSlot].id].name} 마을 SPD ${f(r.panel,2)}</strong> → 전투 ${f(r.combat,2)}<div class="help">현재보다 ${r.delta>0?'+':''}${f(r.delta,2)} · 목표 아하 ${f(cfg.target)} 이상</div>${ahead?`<div class="help">아하보다 먼저 자연 행동: 마을 SPD ${f(ahead.panel,2)} 이상 (첫 행동 증가 없는 조건)</div>`:''}`:'환락 캐릭터와 입력값을 확인하세요.';
     renderAhaOptions();
     $('goalStatus').hidden=$('advanced').hidden;
-    const sim=E.simulate(cfg);renderGoal(snap,errors,sim,r);const timed=cfg.events.length||E.entrySpeed(cfg);$('aha').previousElementSibling.textContent=timed?'아하 타임 시작 속도':'아하 타임 속도';$('av').previousElementSibling.textContent=timed?'시작 행동 간격':'행동 간격';if(sim.errors.length){$('aha').textContent='—';$('av').textContent='—';$('natural').textContent='—';$('edgeWarnings').hidden=true;$('plot').innerHTML='';$('firstActions').innerHTML='';$('simSummary').textContent=sim.errors.join(' ');$('log').innerHTML='';return;}
+    const sim=E.simulate(cfg);renderOrderDiagnosis(snap,sim);renderGoal(snap,errors,sim,r);const timed=cfg.events.length||E.entrySpeed(cfg);$('aha').previousElementSibling.textContent=timed?'아하 타임 시작 속도':'아하 타임 속도';$('av').previousElementSibling.textContent=timed?'시작 행동 간격':'행동 간격';if(sim.errors.length){$('aha').textContent='—';$('av').textContent='—';$('natural').textContent='—';$('edgeWarnings').hidden=true;$('plot').innerHTML='';$('firstActions').innerHTML='';$('simSummary').textContent=sim.errors.join(' ');$('log').innerHTML='';return;}
     const roundZero=cfg.horizon<150?E.simulate({...cfg,horizon:150}):sim;
     $('natural').textContent=roundZero.log.filter(l=>l.actor===4&&l.type==='normal'&&l.time<150-1e-9).length+'회';
     const warnings=E.diagnostics(cfg,sim);$('edgeWarnings').hidden=!warnings.length;$('edgeWarnings').innerHTML=warnings.map(t=>`<li>${esc(t)}</li>`).join('');
@@ -1334,6 +1390,40 @@ th{color:var(--muted);font-size:.875rem;font-weight:500}
     $('firstActions').innerHTML=sim.log.filter(l=>l.type!=='event').slice(0,5).map((l,i)=>'<li><span class="turn-index">'+(i+1)+'</span>'+icon('char-'+(l.actor===4?'aeon':cfg.slots[l.actor].id))+'<strong>'+esc(l.name)+'</strong><span class="turn-time">'+f(l.time,1,0)+' AV'+(l.type==='bonus'?' · 추가':'')+'</span></li>').join('');
     $('log').innerHTML=sim.log.map(l=>`<tr><td>${f(l.time)}</td><td>${l.name}</td><td>${{normal:'자연',bonus:'보너스',event:'효과'}[l.type]}</td><td>${esc(l.note)}</td></tr>`).join('');draw(sim);
   }
+  function renderOrderDiagnosis(snap,sim) {
+    const panel=$('speedCheck');
+    if (!panel.open) return;
+    const select=$('checkReference');
+    const references=[{i:4,name:'아하 타임'},...snap.chars.filter(c=>c.id!=='empty')];
+    const key=JSON.stringify(references.map(c=>[c.i,c.name]));
+    if (select.dataset.options!==key) {
+      const previous=select.value;
+      select.replaceChildren(...references.map(c=>new Option(c.name,String(c.i))));
+      if(references.some(c=>String(c.i)===previous))select.value=previous;
+      select.dataset.options=key;
+    }
+    const report=E.orderDiagnosis(cfg,Number(select.value),sim);
+    if (report.errors.length) {
+      $('checkSpeed').textContent='입력값 확인';
+      $('speedGaps').textContent=$('checkOrder').textContent='';
+      return;
+    }
+    $('checkSpeed').textContent='전투 '+f(report.target,3,1);
+    const portrait=i=>icon('char-'+(i===4?'aeon':cfg.slots[i].id));
+    $('speedGaps').innerHTML=report.rows.map(c=>
+      '<div><strong>'+portrait(c.i)+esc(c.name)+'</strong><small>마을 '+f(c.panel,2,0)+' → 전투 '+f(c.speed,3,0)+'</small>'+
+      '<span>'+(c.needed===null?'기준':Math.abs(c.delta)<1e-9?'동속':(c.delta>0?'+':'')+f(c.delta,3,1))+'</span>'+
+      '<em>'+(c.needed===null?'':c.needed?'마을 +'+f(c.needed,2)+' 필요':'이미 빠름')+'</em></div>').join('');
+    const {first,before,after}=report;
+    if(first<0){$('checkOrder').textContent='이 구간은 행동 당김 전후가 같습니다.';return;}
+    const turn=t=>t?'<div class="check-turn">'+portrait(t.actor)+'<span>'+esc(t.name)+(t.type==='bonus'?' · 추가':'')+'<br>'+f(t.time,2)+' AV</span></div>':'<span>—</span>';
+    let html='<div class="check-turns"><span>순서</span><strong>당김 제외</strong><strong>현재 설정</strong></div>';
+    for(let i=Math.max(0,first-1);i<Math.min(first+5,Math.max(before.length,after.length));i++)
+      html+='<div class="check-turns"'+(i===first?' data-diff':'')+'><span>'+(i+1)+'</span>'+turn(before[i])+turn(after[i])+'</div>';
+    $('checkOrder').innerHTML=html+'<p class="help">처음 달라지는 '+(first+1)+'번째 행동 기준 · 당김 제외 시 지연·속도 버프·보너스 턴은 유지합니다.</p>';
+  }
+  $('speedCheck').addEventListener('toggle',()=>{if($('speedCheck').open)updateResults(false);});
+  $('checkReference').addEventListener('change',()=>updateResults(false));
   function draw(sim) {
     const w=Math.max(680,$('plot').clientWidth||900),left=150,right=22,top=38,row=56;
     const actors=[0,1,2,3,4].filter(i=>i===4||cfg.slots[i].id!=='empty'),h=top+actors.length*row+58,x=t=>left+t/cfg.horizon*(w-left-right);

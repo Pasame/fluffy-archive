@@ -7,11 +7,38 @@
 - [도구 순서와 게임 선택](site/tool-directory.cjs) · [주소 복원](site/tool-directory.js) · [검색](site/archive-search.js) · [진입 경로 복귀](site/catalog-navigation.js)
 - [추천 편성](site/guide-parties.js) · [보유·재료 미리보기](site/party-collection.js) · [목록 개인화](site/catalog-personal.js) · [내 세팅](site/guide-loadouts.js)
 - [브라우저 백업 검증](site/archive-backup.js) · [허용 ID](site/archive-backup.cjs) · [가챠 검증](site/draw-backup.js) · [재료 검증](site/material-backup.js)
-- [회차 경계 점검](qa/time-boundaries.cjs) · [달력 파일과 미수령 보상](site/calendar-tools.js) · [검증된 장비와 운용](site/verified-guides.cjs)
+- [회차 경계 점검](qa/time-boundaries.cjs) · [달력 파일과 마감 보상](site/calendar-tools.js) · [검증된 장비와 운용](site/verified-guides.cjs)
+
+## 공개 자료실 검수
+
+- [구현·검증표](docs/public-archive.md)에서 104개 요구 사항의 범위와 개별 확인 경로를 찾습니다. 빌드와 테스트에 필요한 자료는 모두 로컬에 둡니다.
+- 공략의 무기·세트·스탯·일반 추천 멤버 변경은 `node qa/guide-changes.cjs <기준 커밋> <YYYY-MM-DD>`로 비교한 뒤 실제 변경만 확인하고 `--write`로 [변경 이력](site/guide-updates.json)을 갱신합니다. 이전 판을 재현하려면 `--game=hsr --to=<비교할 커밋>`을 지정합니다. 문구만 바뀐 항목은 넣지 않습니다. 버전과 날짜는 게임별로 확인합니다.
+- [브라우저 검증](qa/public-archive.cjs)은 `node qa/public-archive.cjs`로 실행합니다. 첫 카드와 리딤 한 줄 배치, 일정 전환, 검색 20건 이후의 복귀, 변경점, 펄 내 수치 비교, 궤도 너머와 명조 에코를 320·390·1280px 라이트·다크에서 검사합니다. 로컬 서버를 실행하면 인수로 `http://127.0.0.1:8767/fluffy-archive/`를 넘겨 배포 경로도 확인합니다.
+- [게임별 선택 검증](qa/public-decisions.cjs)은 `node qa/public-decisions.cjs`로 실행합니다. 비교 대상을 바꿔 속도 진단, 두 명 영입, 겹친 동료 교체와 자유 편성 취소, 딜러별 강습전, 원충·아크·촉매제, 마감 전 가챠 예산을 확인합니다. 같은 방식으로 로컬 서버의 하위 경로를 인수로 전달할 수 있습니다.
+- [검색 측정](qa/search-performance.cjs)은 `node qa/search-performance.cjs 805053e5`로 실행합니다. Git 이력과 설치된 Playwright를 사용하며 첫 회는 제외합니다. CI에서는 환경에 따라 변동하는 시간으로 통과 여부를 결정하지 않습니다.
+- 일정·리딤의 완료 기록은 공개 페이지에서 읽거나 쓰지 않습니다. 백업에서만 이전 키를 허용합니다. 회차 공백은 빌드와 로컬 서버, `node qa/time-boundaries.cjs --alerts`에서 확인합니다.
+
+## 작은 이미지와 원본 관리
+
+- [이미지 연결](site/preview-images.cjs)은 원본 `src`를 유지하고 작은 이미지가 있는 카드에 `srcset`을 추가합니다. 검색·일정처럼 동적으로 만든 이미지도 같은 경로표를 씁니다. 선택에 따라 그림이 바뀌면 `src`를 대입하기 전에 `srcset`도 갱신하세요. 미리보기가 없는 항목에는 빈 문자열을 대입합니다.
+- 보통의 빌드와 검증에는 Node만 필요합니다. 이미지 원본을 바꿨다면 아래 순서로 갱신하세요. 두 번째 단계에서만 Playwright와 Chromium을 씁니다. 설치 경로는 브라우저 검수와 같은 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 사용합니다.
+
+```sh
+npm run build
+node qa/preview-assets.cjs --write
+npm run build
+npm test
+```
+
+- [미리보기 생성기](qa/preview-assets.cjs)는 빌드된 페이지가 참조하는 32KiB 이상 원본 중 용량 절감 효과가 큰 파일만 뽑습니다. 긴 변은 최대 192px, WebP 품질은 90입니다. 원본은 손대지 않습니다. `site/preview-index.json`, `site/previews/`, `site/preview-images.generated.js`와 다시 빌드한 페이지를 함께 반영하세요. 미사용 파일 경고가 있으면 목록을 대조한 뒤 정리하세요. `npm test`에서 원본과 미리보기의 해시를 비교합니다.
 
 ## 검색·편성·장비 연결
 
-- 전역 검색에서 `data-search-name`은 원래 이름이나 도구 제목, `data-search-aliases`는 그 대상의 다른 이름입니다. 방부의 추천 동료와 장비 이름은 일반 검색어로 둡니다. 이름을 붙여 쓰거나 초성으로 입력해도 같은 결과로 이동해야 합니다.
+- [홈 검색](site/home-search.js)과 [통합 검색](site/archive-search.js)은 [이름·목적지 판정](site/archive-finder.js)을 공유합니다. [빌드](site/build.cjs)는 실제 도감 목차, 육성 재료 대상, 도구와 장비 ID에서 [검색 목록](site/search-directory.cjs)을 만듭니다. 생성된 `site/search-directory.generated.js`도 커밋에 포함하세요. 홈은 검색창에 초점이 들어올 때 목록을 읽습니다.
+- 검색어로 만든 링크는 등록된 경로와 목차만 사용합니다. `?kind=schedule`에서 [일정 기간 판정](site/calendar-window.js)을 사용해 진행 중이거나 6주 안에 열리는 개별 일정을 정렬합니다. 일정 원본의 확인일을 기준으로 이미 끝난 항목만 빌드에서 제외하고, 화면은 한국 시간으로 종료 시각과 수령 기한을 다시 확인합니다.
+- `node --test site.findability.test.cjs`에서 캐릭터별 목차·재료와 장비 경로를 대조합니다. `node qa/findability.cjs`는 로컬 파일, `node qa/findability.cjs http://127.0.0.1:8767/fluffy-archive/`는 로컬 서버의 배포 하위 경로를 확인합니다. 검색 결과의 시간 전환과 브라우저 뒤로 가기도 포함합니다.
+- `node ui.qa.test.cjs`에서 도감 첫 초상의 자연 로딩을 먼저 확인합니다. 화면 밖 이미지 전수 검사에서는 해당 테스트 안에서만 `loading="eager"`로 바꾼 다음 디코딩하세요. 개별 공략 머리글의 초상과 분류 아이콘은 처음부터 로드합니다. 보스 이미지는 원본 경로와 브라우저가 선택한 미리보기를 각각 비교합니다.
+- 전역 검색에서 `data-search-name`은 원래 이름이나 도구 제목, `data-search-aliases`는 그 대상의 다른 이름입니다. 방부 추천 동료는 `data-search-related`에서 따로 대조합니다. 짧은 초성으로 찾으면 이름 일치가 먼저 나오고, 관련 방부도 종류별로 찾을 수 있습니다. `ㅌㄹㄱ` 검색에서 트리거와 머큐리를 확인하세요.
 - [세 방 편성](site/zzz-room-planner.cjs)은 회차에 기록된 직접 추천과 검증된 3인 교체를 사용합니다. 시련은 세 방의 에이전트와 방부 중복을 확인하고 절망은 독립 편성으로 계산합니다. 고정한 방, 시련과 절망 간 재사용, 회차 만료는 `node --test site.zzz-room-planner.test.cjs`로 검증합니다. 캐릭터에서 보스로 연결할 때는 전투 ID와 실제 팀·교체 ID를 넘깁니다.
 - [에이전트 추가 능력](site/zzz-additional-abilities.json)은 편성 조건과 전투 발동 조건을 구분합니다. 빌드는 이 원본으로 `site/zzz-squad-data.generated.js`를 만들며 편성을 보여 주는 젠레스 페이지에서만 표시 스크립트를 읽습니다. 구조·예외는 `node --test site.zzz-abilities.test.cjs`로 검증합니다.
 - [젠레스 장비 인덱스](site/zzz-equipment.cjs)는 에이전트 도감과 같은 W-엔진·디스크 원본을 읽습니다. `?w-engine=<ID>#w-engines`, `?disc=<세팅 ID>#drive-discs`에서 실제 선택과 복귀를 확인합니다. `node qa/field-guide.cjs [홈 URL]`로 모바일·PC에서 두 게임 도구와 일정→전투 경로를 검증합니다.
@@ -34,7 +61,7 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 - `fluffy-party-owned-v1:<게임 ID>`는 보유로 표시한 캐릭터 ID만 저장합니다. 필수 멤버는 검색 조건이며 보유 판단에 사용하지 않습니다. 다중 탭에서 최신 보유 목록에 변경분만 적용하고, 저장이 차단된 경우 현재 화면에만 유지합니다.
 - `site/draw-rules.json`에서 한정 종류·천장·재화·교환 상한·중복 획득량과 출처를 함께 갱신합니다. 실팰의 가격·탄환·상한은 `site/silver-palace.json`에 있습니다. 미확인 유료 교환 비율과 환급은 추정하지 않습니다. 게임별 입력은 브라우저의 `fluffy.draws.v1.<게임 ID>`로 분리합니다.
 - 확정 예산에서는 보유분만 사용합니다. 예상 환급은 캐릭터 → 장비 순서로, 마지막 결제에 필요한 1회 또는 10연을 제외합니다. 낮은 등급은 대상 전체 수와 풀돌·미보유 수의 비율을 고정합니다. 지정 픽뚫 후보는 같은 캐릭터를 다시 얻을 때 돌파가 오릅니다. 픽업 표기 필터로 환급 후보를 줄이지 않습니다.
-- [일정 보상](site/calendar.README.md)의 `rewards[].drawPreview`는 무료·수량·기한을 확인하고 중복 지급이 없는 경우에만 `true`로 둡니다. 홈과 계산기는 `rewardChoices`를 공유합니다. 미리 보기는 수령 여부와 목표별 티켓을 확인하고 기한이 지난 보상을 제외합니다. 일정에서 연 티켓이 현재 목표와 다를 때는 사용자 선택으로만 목표를 바꿉니다. 선택과 수량은 보유량이나 저장값에 쓰지 않습니다.
+- [일정 보상](site/calendar.README.md)의 `rewards[].drawPreview`는 무료·수량·기한을 확인하고 중복 지급이 없는 경우에만 `true`로 둡니다. 홈과 계산기는 `rewardChoices`를 공유합니다. 미리 보기는 선택한 보상 중 수령 시점과 호환 티켓을 확인합니다. 수령 여부는 계정에서 가져오지 않습니다. 일정에서 연 티켓이 현재 목표와 다를 때는 사용자 선택으로만 목표를 바꿉니다. 선택과 수량은 보유량이나 저장값에 쓰지 않습니다.
 - `?view=party`에서 `strategy`는 운용, `with`는 동시 편성할 ID들, `pq`는 검색어, `squad`는 선택한 조합입니다. 분류 원본은 실제 `teams[].id`를 한 번씩 참조합니다. 장비 색인과 편성은 같은 도감 원본에서 만듭니다. 새 에코는 이미지 목록의 코스트·화음과 모든 세팅을 대조합니다.
 - `games/<게임 ID>/endgame/index.html#<모드 ID>`에서 회차가 연결된 경우 일정의 ID를 그대로 씁니다. 진행 여부는 한국 시간 시작 포함·종료 제외로 판정합니다. 젠레스는 기존 보스 도감의 회차별 전투로 연결합니다. 예고·예상 회차에 미공개 정보나 확정 상태를 보충하지 않습니다.
 - 엔드 탭은 스크립트 실행 전에는 주소의 해시, 실행 후에는 선택한 탭을 따릅니다. `qa/game-extras.cjs`에서 스크립트를 지연시켜 첫 화면·키보드 전환·뒤로 가기를 검증합니다. 점수 계산은 `[data-eg-ready]`가 표시된 뒤 확인합니다.
@@ -49,7 +76,7 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 - `site/materials.json`의 `characters` 키는 출시 명단과 일치해야 합니다. 각 행은 `[재료명, 첫 돌파량, 다음 돌파량, ...]`입니다. 열 수는 `caps` 원소 수와 같고, 누계 자료는 구간별 차로 바꿉니다. 한 게임에서 재료명이 같은 항목은 합산합니다. `shared`는 레벨을 공유하는 형태에만 씁니다. 근거는 [출처 문서](docs/sources.md)에 추가하세요.
 - `tools/materials/index.html?game=<ID>&member=<ID>`는 해당 인물을 검색한 상태로 엽니다. 목표와 보유량은 선택 후에만 `fluffy-materials-v1:<게임 ID>`에 저장합니다. 원신 특성·무기의 요일 검색은 아시아 05시(KST) 기준이며 저장한 목표를 걸러내지 않습니다.
 - `site/stat-library.cjs`로 육성표에서 비교 조건을 추출합니다. 기준·각주·선택지가 달라진 항목은 새로 입력하기 전까지 부족분을 추정하지 않습니다. 에바네시아의 아하 타임 +0.1은 `site/stat-party-speed.js`에서 기존 엔진으로 재계산합니다.
-- 가챠 입력은 저장 직전 다른 탭의 최신 값에 수정한 필드만 반영합니다. 리딤 사용 여부는 `fluffy-redeem-used-v1:` 접두어로 게임·코드별로 저장하며 복사 동작과 분리합니다.
+- 가챠 입력은 저장 직전 다른 탭의 최신 값에 수정한 필드만 반영합니다. 리딤 복사는 사용 기록을 만들지 않습니다. `fluffy-redeem-used-v1:`는 이전 기기의 백업·복원 호환용으로만 유지합니다.
 - `node --test site.planner-upgrades.test.cjs`와 `node qa/archive-upgrades.cjs`로 저장 동시성·연결 경로·회차·재료 비용을 검사합니다. 공개본은 마지막 인수로 `https://pasame.github.io/fluffy-archive/`를 지정합니다. 다음 출시 때는 미출시 명단, 회차와 확인 시각 고정 예시를 함께 갱신하세요.
 
 ## 작업 시작
@@ -168,7 +195,7 @@ Node.js 22가 CI 기준이며 일반 빌드와 테스트는 Node 내장 모듈�
 
 - PR 직전에 다시 원격을 fetch하고 열린 PR을 조회합니다. 최신 `origin/main`을 작업 브랜치에 반영한 뒤 `npm run build && npm test`를 실행합니다. 생성 HTML에서 충돌이 생기면 양쪽 원본 변경을 보존하고 재빌드합니다.
 - 화면 변경은 320·390·1280px에서 직접 조작합니다. 키보드, 좁은 화면 넘침, 선택 복원, 실제 이미지와 링크를 확인합니다. 자료실 도구는 프로젝트 접두 경로와 로컬 파일에서도 열어 봅니다.
-- 설치된 Playwright로 `node ui.qa.test.cjs`를 실행하면 계산기·가이드 미리보기, 장비 세팅 링크, 2·3파티 전환, 별 필터, 마감 목록과 팝오버의 포인터 이동을 실제 브라우저에서 검증합니다. 필요에 따라 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 지정합니다. 브라우저에서 파일 주소를 열 수 없는 환경에서는 프로젝트 서버를 실행하고 `QA_HTTP_ORIGIN=http://127.0.0.1:8767`을 지정합니다. 그 밖의 HTTP 주소는 차단합니다. 기존 디렉터리를 `QA_SCREENSHOTS_DIR`에 지정하면 화면을 저장합니다.
+- 설치된 Playwright로 `node ui.qa.test.cjs`를 실행하면 계산기·가이드 미리보기, 장비 세팅 링크, 2·3파티 전환, 별 필터, 일정 자동 갱신과 팝오버의 포인터 이동을 실제 브라우저에서 검증합니다. 필요에 따라 `NODE_PATH`, `PLAYWRIGHT_CHROME_PATH`를 지정합니다. 브라우저에서 파일 주소를 열 수 없는 환경에서는 프로젝트 서버를 실행하고 `QA_HTTP_ORIGIN=http://127.0.0.1:8767`을 지정합니다. 그 밖의 HTTP 주소는 차단합니다. 기존 디렉터리를 `QA_SCREENSHOTS_DIR`에 지정하면 화면을 저장합니다.
 - `node qa/formation-journeys.cjs [홈 URL]`은 320·390·1280px에서 두 게임의 검색 복귀, 스타레일 대체 자리 링크, 젠레스 보스 검색과 편성 변경을 검증합니다. 세베리안의 한 자리·두 자리 교체, 남궁우의 딜러 특성과 후보 수, 레미엘의 직접 선택과 방부 왕복을 확인합니다. 홈 URL을 생략하면 빌드된 로컬 `index.html`을 엽니다. 서버와 공개 사이트의 홈 주소 끝에는 `/`를 둡니다.
 - `node qa/zzz-squad-conditions.cjs [홈 URL]`은 같은 세 너비와 밝은·어두운 모드에서 추가 능력 표정과 키보드·터치 도움말, 딜러·방부 비교, 소속 로고와 시련·절망의 편성 재사용을 검증합니다. 홈 URL을 생략하면 인터넷을 끊은 로컬 파일로 실행하며, 테스트 브라우저의 시각은 검증할 회차 안에 고정합니다. 이 검사는 CI에서도 실행합니다.
 - `node qa/field-guide.cjs`는 보스의 출현 이력, 현재 회차·종료 경계, 고정·회차 상성과 구형 공유 주소, 방부와 추천 편성의 왕복을 검사합니다. 아이콘·초상을 교체하면 `node site.zzz-boss-portraits.test.cjs`로 게임 원본과 대조합니다.

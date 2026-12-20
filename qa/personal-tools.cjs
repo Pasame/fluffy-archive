@@ -111,6 +111,15 @@ async function visitParties({ page, visit, activate }) {
   await activate(state('all'));
   await activate(page.locator('[data-more-teams]'));
   assert.equal(await page.locator('[data-found-link]').count(), 24);
+  const group = page.locator('.found-variants').first();
+  const alternatives = group.locator('[data-found-link]');
+  assert.equal(await alternatives.count(),0, '접힌 후보는 열 때 생성한다');
+  await activate(group.locator(':scope > summary'));
+  await alternatives.first().waitFor();
+  const number = await alternatives.count();
+  await activate(group.locator(':scope > summary'));
+  await activate(group.locator(':scope > summary'));
+  assert.equal(await alternatives.count(),number, '다시 열어도 후보가 중복되지 않는다');
   await visit('guides/hsr-aha/index.html');
   const toggle = page.locator('[data-owner-game]');
   await toggle.waitFor();
@@ -155,6 +164,12 @@ async function visitStats({ page, visit, activate }) {
   const open = page.locator('.stat-compare:visible summary').first();
   const controls = page.locator('.stat-actions:visible').first();
   const save = controls.getByText('저장', { exact: true });
+  async function saveCurrent() {
+    await activate(save);
+    // A calculated difference is visible even before the save tap takes effect.
+    await page.locator('.stat-compare:visible .stat-save-status').first().filter({ hasText: '이 기기에 저장됨' }).waitFor();
+    assert.ok(await save.isDisabled(), page.url());
+  }
   const input = page.locator('.stat-personal input:visible').first();
   const output = page.locator('.stat-personal output:visible').first();
   const entry = 'guides/hsr-pearl/index.html?build=eagle-rotation#targets';
@@ -170,8 +185,7 @@ async function visitStats({ page, visit, activate }) {
   await input.fill('-');
   assert.ok(await save.isDisabled());
   await input.fill('155');
-  await activate(save);
-  assert.ok(await save.isDisabled());
+  await saveCurrent();
   assert.equal(await output.innerText(), '7 낮음');
   await checkFit(page);
   for (const [url, value, expected] of [
@@ -184,14 +198,14 @@ async function visitStats({ page, visit, activate }) {
     await activate(open);
     assert.equal(await input.inputValue(), '');
     await input.fill(value);
-    await activate(save);
+    await saveCurrent();
     assert.equal(await output.innerText(), expected);
     await checkFit(page);
     if (url.includes('/zzz/')) {
       await activate(controls.getByText('종결', { exact: true }));
       assert.equal(await input.inputValue(), '');
       await input.fill('2900');
-      await activate(save);
+      await saveCurrent();
       await activate(page.locator('[data-profile-stat-option=burn]:visible').first());
       await activate(open);
       assert.equal(await input.inputValue(), '');
@@ -212,6 +226,22 @@ async function visitStats({ page, visit, activate }) {
   await input.waitFor();
   assert.equal(await input.inputValue(), '2900');
   await activate(controls.getByText('입력 지우기', { exact: true }));
+  assert.equal(await input.inputValue(),'');
+  await activate(controls.getByText('저장값 불러오기', {exact:true}));
+  assert.equal(await input.inputValue(),'2900');
+  const remove = controls.getByText('저장값 삭제',{exact:true});
+  const dialogs = [];
+  for (const approve of [false,true]) {
+    page.once('dialog', async d=>{
+      dialogs.push(d.message());
+      if (approve) await d.accept(); else await d.dismiss();
+    });
+    await activate(remove);
+    assert.equal(await input.inputValue(),'2900');
+    assert.equal(await remove.isHidden(),approve);
+  }
+  assert.equal(dialogs.length,2);
+  assert.ok(dialogs.every(text=>text.includes('종결') && text.includes('저장값')));
   await activate(controls.getByText('권장', { exact: true }));
   assert.equal(await input.inputValue(), '2,935');
   await activate(page.getByText('← 저장한 스탯', { exact: true }));
@@ -231,11 +261,13 @@ async function visitCalendar({ page, visit, activate }) {
   const peer = 'hsr-47-road-to-fame';
   const group = groupEvents(events.filter(item => item.id === id || item.id === peer), windowFor(Date.parse(testTime)).today)[0];
   const trigger = page.locator('[data-calendar-event=' + JSON.stringify(group.id) + ']');
-  const check = kind => page.locator('[data-calendar-tooltip] [data-check-event="' + id + '"][data-check-kind="' + kind + '"]');
-  const hide = page.locator('[data-hide-completed]');
-  await activate(hide);
+  assert.equal(await page.locator('[data-hide-completed]').count(),0);
   await trigger.press('Enter');
-  await check('participate').check();
+  const popup = page.locator('[data-calendar-tooltip]');
+  assert.equal(await popup.locator('[data-check-event]').count(),0);
+  const actions = identifier => popup.locator('[data-calendar-share="' + identifier + '"]');
+  await actions(id).waitFor();
+  await actions(peer).waitFor();
   const launch = page.locator('[data-calendar-tooltip] [data-preview-for="' + id + '"]');
   await activate(launch);
   const reward = page.locator('[data-reward-event="' + id + '"]');
@@ -252,44 +284,34 @@ async function visitCalendar({ page, visit, activate }) {
   assert.equal(await amount.getAttribute('aria-invalid'), 'true');
   assert.equal(await scenario.textContent(), '입력 확인');
   await amount.fill('160');
-  assert.equal(await scenario.textContent(), '+1회 · 성옥 54,240개 부족');
+  assert.equal(await scenario.textContent(), '보유 0회분 → 선택 포함 1회분 · +1회 · 성옥 54,240개 부족');
   await amount.fill('159');
-  assert.equal(await scenario.textContent(), '성옥 54,241개 부족');
+  assert.equal(await scenario.textContent(), '보유 0회분 → 선택 포함 0회분 · 성옥 54,241개 부족');
   await amount.fill('1200');
-  assert.equal(await scenario.textContent(), '+7회 · 성옥 53,200개 부족');
+  assert.equal(await scenario.textContent(), '보유 0회분 → 선택 포함 7회분 · +7회 · 성옥 53,200개 부족');
   assert.equal(await baseline.textContent(), shortfall);
   assert.equal(await page.locator('input[name=crystals]').inputValue(), '0');
   await checkFit(page);
   await activate(page.locator('[type=reset]'));
   assert.ok(!(await box.isChecked()));
   await visit('index.html');
-  assert.ok(await hide.isChecked());
   await trigger.press('Enter');
-  assert.ok(await check('participate').isChecked());
-  await check('claim').press('Space');
+  assert.equal(await popup.locator('input[type=checkbox]').count(),0);
+  assert.ok(await launch.isVisible(), '계산기에서 선택해도 공개 보상이 사라지지 않는다');
+  await actions(peer).waitFor();
+  await page.keyboard.press('Escape');
   assert.ok(await trigger.evaluate(button => button === document.activeElement));
-  await trigger.press('Enter');
-  await page.locator('[data-calendar-tooltip] [data-check-event="' + peer + '"]').first().waitFor();
-  assert.equal(await check('claim').count(), 0, '같은 막대의 다른 일정은 유지');
-  await page.keyboard.press('Escape');
-  await activate(hide);
-  await trigger.press('Enter');
-  assert.ok(await check('claim').isChecked());
-  assert.ok(!(await launch.isVisible()));
-  await page.keyboard.press('Escape');
   const pair = events.filter(event => ['hsr-47-aha-trial', 'hsr-47-phase-2-trials'].includes(event.id));
   const pairKey = groupEvents(pair, windowFor(Date.parse(testTime)).today)[0].id;
-  await activate(hide);
-  await page.locator('[data-calendar-event=' + JSON.stringify(pairKey) + ']').press('Enter');
-  const tasks = page.locator('[data-calendar-tooltip] [data-check-event="hsr-47-aha-trial"]');
-  assert.ok(await tasks.count());
-  for (const task of await tasks.all()) await activate(task);
-  const single = page.locator('[data-calendar-event="hsr-47-phase-2-trials"]');
-  await single.waitFor();
-  assert.ok(await single.evaluate(button => button === document.activeElement));
+  const pairButton = page.locator('[data-calendar-event=' + JSON.stringify(pairKey) + ']');
+  await pairButton.press('Enter');
+  for (const member of pair) await actions(member.id).waitFor();
   await page.keyboard.press('Escape');
+  assert.ok(await pairButton.evaluate(button => button === document.activeElement));
   await visit('tools/gacha/index.html?game=hsr');
-  assert.ok(!(await reward.isVisible()));
+  await activate(page.locator('[data-reward-panel]:visible > summary'));
+  assert.ok(await reward.isVisible());
+  assert.ok(!await box.isChecked());
   await activate(page.locator('[data-draw-game=wuwa]'));
   await activate(page.locator('[data-draw-goal=motive]'));
   assert.equal(await page.locator('[data-reward-event][data-type=charTickets]:not([hidden])').count(), 0);
@@ -303,7 +325,7 @@ async function visitCalendar({ page, visit, activate }) {
   assert.equal(await page.locator('[data-draw-goal=character]').getAttribute('aria-pressed'), 'true');
   const amountBefore = await page.locator('[name=character-tickets]').inputValue();
   await activate(ticket);
-  assert.match(await scenario.textContent(), /^\+5회/);
+  assert.match(await scenario.textContent(), /선택 포함 5회분 · \+5회/);
   assert.equal(await page.locator('[name=character-tickets]').inputValue(), amountBefore);
   await checkFit(page);
   await activate(page.locator('[data-draw-game=silverpalace]'));

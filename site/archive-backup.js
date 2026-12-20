@@ -1,7 +1,8 @@
 ((scope) => {
   'use strict';
   const groups = { people:'보유·즐겨찾기', materials:'육성 재료', stats:'스탯·내 세팅', draws:'가챠',
-    calendar:'일정·리딤 체크', teams:'붕스 편성·아하', preferences:'화면 설정' };
+    calendar:'이전 일정·리딤 기록', teams:'붕스 편성·아하', preferences:'화면 설정' };
+  const filenameDate = iso => new Date(Date.parse(iso) + 9*3600000).toISOString().slice(0,19).replace('T','-').replaceAll(':','');
   const type = 'fluffy-archive';
   const version = 1;
   const max = 12 * 1024 * 1024;
@@ -55,7 +56,7 @@
         }
         if (key === 'fluffy-theme' && ['light','dark'].includes(raw)) return row('preferences');
         if (['fluffy-tool-game-v1','fluffy-redeem-game-v1'].includes(key) && validGame(raw)) return row('preferences');
-        if (key === 'fluffy-calendar-hide-done-v1' && raw === '1') return row('preferences');
+        if (key === 'fluffy-calendar-hide-done-v1' && raw === '1') return row('calendar');
         if (key === 'fluffy-calendar-filters-v1') {
           const v = safeJson(raw);
           if (uniqueList(v.games,gameIds) && uniqueList(v.types,rules.types) &&
@@ -95,12 +96,16 @@
       } catch { /* Unknown versions and invalid objects are never written. */ }
     }
     const current = (storage,key) => key === virtual ? draftValue(storage) : storage.getItem(key);
-    function pack(storage, include) {
+    function pack(storage, include, rejected = []) {
       const records = [];
       for (const key of [...keys(storage).filter(k=> (k.startsWith('fluffy') && !k.startsWith(draft)) || k === 'aha-calculator-v3'),virtual]) {
         const raw = current(storage,key);
         const record = inspect(key,raw);
         if (record && include(record)) records.push([key,raw]);
+        else if (!record && key.startsWith('fluffy.draws.v1.')) {
+          const game = key.slice('fluffy.draws.v1.'.length);
+          if (validGame(game) && include({area:'draws',game})) rejected.push(rules.games[game].name);
+        }
       }
       return { type, version, savedAt:new Date().toISOString(), records };
     }
@@ -150,7 +155,7 @@
     return { inspect, pack, preview, restore };
   }
 
-  if (typeof module !== 'undefined') { module.exports = { codec,groups }; return; }
+  if (typeof module !== 'undefined') { module.exports = { codec,groups,filenameDate }; return; }
   const host = document.querySelector('[data-archive-backup]');
   if (!host) return;
   const $ = q => host.querySelector(q);
@@ -176,6 +181,7 @@
     return check;
   }
   const flags = new Map(Object.entries(groups).map(([key,label]) => [key,checkbox(choices,label)]));
+  const excluded = new Set();
   const included = row => (!game.value || row.game === game.value) && flags.get(row.area)?.checked;
   let load, parsed;
   function modules() {
@@ -199,6 +205,8 @@
     };
     display('teams', !game.value || game.value === 'hsr');
     display('preferences', !game.value);
+    display('calendar', !!parsed?.rows.some(row=>row.area==='calendar') ||
+      hasPreviousChecks());
     message('');
     if (!parsed) return;
     preview.hidden = false;
@@ -210,12 +218,19 @@
     apply.type = 'button';
     const items = make('div');
     items.className = 'backup-items';
-    const ticks = updates.map(row => checkbox(items, [row.kind, rules.games[row.game]?.name, row.detail || groups[row.area]].filter(Boolean).join(' · ')));
+    const ticks = updates.map(row => {
+      const input = checkbox(items, [row.kind, rules.games[row.game]?.name, row.detail || groups[row.area]].filter(Boolean).join(' · '));
+      input.checked = !excluded.has(row.key);
+      input.addEventListener('change', () => input.checked ? excluded.delete(row.key) : excluded.add(row.key));
+      return input;
+    });
     const selected = () => updates.filter((row,i) => ticks[i].checked);
     function count() {
       const chosen = selected();
       const added = chosen.filter(row => row.kind === '추가').length;
-      heading.textContent = '추가 '+added+' · 변경 '+(chosen.length-added)+' · 동일 '+(records.length-updates.length)+' · 제외 '+parsed.skipped;
+      const same = records.length-updates.length;
+      const skipped = parsed.skipped + parsed.rows.length - chosen.length - same;
+      heading.textContent = '추가 '+added+' · 덮어쓰기 '+(chosen.length-added)+' · 동일 '+same+' · 제외 '+skipped;
       apply.disabled = !chosen.length;
     }
     items.addEventListener('change',count);
@@ -226,7 +241,7 @@
     cancel.addEventListener('click',clear);
     apply.addEventListener('click',async () => {
       const rows = selected();
-      if (!rows.length || !confirm(rows.length+'건을 복원할까요? 같은 항목의 현재 값은 파일의 값으로 바뀝니다.')) return;
+      if (!rows.length || !confirm(heading.textContent+'\n선택한 '+rows.length+'건을 복원할까요?')) return;
       try {
         (await modules()).restore(localStorage,rows);
         clear();
@@ -240,23 +255,30 @@
     preview.append(heading,items,actions);
     if (!records.length) message('선택한 범위에서 복원할 자료를 찾지 못했습니다.');
   }
+  function hasPreviousChecks() {
+    try { return keys(localStorage).some(key=>/^fluffy-(redeem-used|calendar-done|calendar-hide-done)-v1\b/.test(key)); }
+    catch { return false; }
+  }
+  refresh();
   game.addEventListener('change',refresh);
   choices.addEventListener('change',refresh);
   $('[data-backup-export]').addEventListener('click', async () => {
     try {
-      const backup = (await modules()).pack(localStorage,included);
-      if (!backup.records.length) { message('선택한 범위에 저장된 자료가 없습니다.'); return; }
+      const rejected = [];
+      const backup = (await modules()).pack(localStorage,included,rejected);
+      const warning = rejected.length ? ' · 가챠 '+rejected.length+'건 제외 (입력값 확인 · '+rejected.join(', ')+')' : '';
+      if (!backup.records.length) { message('저장할 자료가 없습니다.' + warning); return; }
       const content = new Blob([JSON.stringify(backup)],{ type:'application/json' });
       if (content.size > max) { message('게임을 나눠 저장해 주세요.'); return; }
       const link = make('a');
       const url = URL.createObjectURL(content);
       link.href = url;
-      link.download = 'fluffy-backup-'+(game.value || 'all')+'-'+backup.savedAt.slice(0,10)+'.json';
+      link.download = 'fluffy-backup-'+(game.value || 'all')+'-'+filenameDate(backup.savedAt)+'.json';
       host.append(link);
       link.click();
       link.remove();
       setTimeout(()=>URL.revokeObjectURL(url), 30000);
-      message(backup.records.length+'건을 파일로 저장했습니다.');
+      message(backup.records.length+'건을 파일로 저장했습니다.' + warning);
     } catch(e) { error(e); }
   });
   $('[data-backup-open]').addEventListener('click',() => file.click());
@@ -266,6 +288,7 @@
     file.value = '';
     preview.hidden = true;
     parsed = null;
+    excluded.clear();
     message('파일 확인 중');
     try {
       if (source.size > max) throw Error('12MB 이하의 백업 파일을 선택하세요.');

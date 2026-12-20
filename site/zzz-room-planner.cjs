@@ -79,8 +79,8 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
 
   const bangboos = bangbooEntries.map(({ id, name, image }) => ({ id, name, image: prefix + image }));
   return { rotations, bangboos, prefix, people: Object.fromEntries([...usedPeople].map(id => {
-    const { name, portrait, baseElement, element } = people.get(id);
-    return [id, { name, element: baseElement || element, portrait: portrait ? prefix + portrait : '', href: prefix + agentProfilePath(id) }];
+    const { name, portrait, baseElement, element, specialty } = people.get(id);
+    return [id, { name, element: baseElement || element, specialty, portrait: portrait ? prefix + portrait : '', href: prefix + agentProfilePath(id) }];
   })) };
 }
 
@@ -98,22 +98,28 @@ function renderRoomPlanner(options) {
       </div>
       <div class="zzz-preference">
         <label><input type="checkbox" data-prefer-owned> 보유 우선</label>
+        <label><input type="checkbox" data-only-owned> 보유만</label>
         <a href="${options.prefix || ''}tools/zzz-parties/index.html">보유 캐릭터 선택 →</a>
         <small data-zzz-room-storage></small>
         <details><summary><span data-boo-count>내 방부</span></summary>
           <label><input type="checkbox" data-all-boos> 전체 방부</label>
           <div data-room-boos></div>
         </details>
+        <details class="zzz-dealer-rooms" data-dealer-rooms>
+          <summary>딜러로 이번 회차 방 찾기</summary>
+          <select data-room-dealer aria-label="시유·강습·절망 출전 딜러"></select>
+          <div data-dealer-matches aria-live="polite"></div>
+        </details>
       </div>
       <div class="zzz-room-planner__round" id="zzz-room-planner-round">
         <p class="zzz-room-planner__period" data-zzz-room-period></p>
         <button type="button" data-zzz-room-current hidden>현재 회차로 돌아가기</button>
-        <h3 class="zzz-room-planner__group-title" data-zzz-room-trial-title hidden>시련</h3>
+        <h3 class="zzz-room-planner__group-title" data-zzz-room-trial-title hidden>강습 · 시련 3팀</h3>
         <p id="zzz-room-planner-status" class="zzz-room-planner__status" data-zzz-room-status role="status" aria-atomic="true"></p>
         <div class="zzz-room-planner__rooms" id="zzz-room-planner-rooms" data-zzz-room-rooms></div>
         <div data-zzz-room-materials hidden></div>
         <section class="zzz-room-planner__despair" aria-labelledby="zzz-room-planner-despair-title" data-zzz-room-despair hidden>
-          <h3 class="zzz-room-planner__group-title" id="zzz-room-planner-despair-title">절망</h3>
+          <h3 class="zzz-room-planner__group-title" id="zzz-room-planner-despair-title">강습 · 절망</h3>
           <p class="zzz-room-planner__hint">시련 9★ 달성 시 개방 · 시련의 에이전트·방부 재사용 가능</p>
           <div data-zzz-room-despair-content></div>
           <div data-zzz-despair-materials hidden></div>

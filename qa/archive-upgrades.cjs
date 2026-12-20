@@ -19,11 +19,23 @@ async function checkSearch(p, go) {
     assert.equal(await p.locator('#catalog-party .result-count').innerText(), text, game);
   }
   await go('games/hsr/index.html?view=party');
-  await p.locator('#party-query').fill('에바네시아');
+  const dot = p.locator('[data-hsr-category=dot]');
+  assert.equal(await p.locator('[data-hsr-category][aria-pressed=true]').count(),0);
+  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 281편성');
+  await dot.click();
+  assert.equal(await dot.getAttribute('aria-pressed'),'true');
+  await dot.click();
+  assert.equal(await dot.getAttribute('aria-pressed'),'false');
+  await p.locator('#party-query').fill('ㅇㅂㄴㅅㅇ');
   assert.ok(await p.locator('[data-party]:visible').count());
-  await p.locator('[data-category=dot]').click();
-  await p.locator('[data-party-widen]').click();
-  assert.ok(await p.locator('[data-party]:visible').count());
+  await p.locator('[data-squad-person="1505"]').click();
+  await p.locator('#party-query').fill('환척자');
+  await p.locator('[data-squad-person="8010"]').click();
+  await p.locator('#party-query').fill('곽향');
+  await p.locator('[data-squad-person="1217"]').click();
+  assert.equal(await p.locator('[data-squad-count]').innerText(),'1묶음 · 2편성 · 3명 고정');
+  await p.locator('[data-squad-clear]').click();
+  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 281편성');
 }
 
 async function checkDraw(p, go) {
@@ -47,27 +59,40 @@ async function checkDraw(p, go) {
 }
 
 async function checkSchedule(p, go) {
-  await go('index.html');
-  const panel = p.locator('[data-calendar-deadlines]');
-  await panel.locator('summary').first().click();
-  const bundle = p.locator('[data-deadline-bundle]').filter({hasText:'자백 픽업'}).first();
-  // Native details dispatches toggle after click. The deadline list is built in that handler.
-  await bundle.locator('summary').waitFor({state:'visible'});
-  assert.equal(await bundle.locator('input').count(), 6);
-  await bundle.locator('summary').click();
-  await bundle.locator('input').first().check();
-  assert.equal(await bundle.locator('input:checked').count(), 1);
-  const row = p.locator('.calendar-bar').filter({hasText:'7.2 제2회 솜씨 시험'}).first();
-  assert.match(await row.innerText(),/원석 × 720/);
-  await row.click();
-  const claim = p.locator('[data-calendar-tooltip] .calendar-tooltip-entry').filter({hasText:'종말의 서막'}).locator('[data-check-kind=claim]');
-  await claim.check();
-  assert.match(await row.innerText(),/원석 × 160/);
-  await claim.uncheck();
-  assert.match(await row.innerText(),/원석 × 720/);
+  await go('index.html?calendarEvent=genshin-72-p2-linnea#calendar-title');
+  assert.equal(await p.locator('[data-calendar-deadlines]').count(),0);
+  const bundle = p.locator('[data-calendar-row][data-game=genshin][data-kind=gacha] button[data-calendar-event]').filter({hasText:'D-1'}).first();
+  const tip = p.locator('[data-calendar-tooltip]');
+  await tip.locator('[data-calendar-member="genshin-72-p2-linnea"][data-highlighted]').waitFor();
+  assert.equal(await tip.locator('[data-calendar-share]').count(),6);
   await p.keyboard.press('Escape');
+  assert.ok(await bundle.evaluate(button=>button === document.activeElement));
+  assert.ok(!new URL(p.url()).searchParams.has('calendarEvent'));
+  const row = p.locator('.calendar-bar').filter({hasText:'7.2 제2회 솜씨 시험'}).first();
+  // On compact rows the reward text is in the popup, leaving the cutoff visible.
+  assert.match(await row.textContent(),/원석 × 720/);
+  await row.press('Enter');
+  const item = tip.locator('[data-calendar-member="genshin-72-archon-rewards"]');
+  assert.match(await item.textContent(),/종말의 서막[\s\S]*원석 × 560/);
+  assert.equal(await tip.locator('[data-check-kind],input').count(),0);
+  await p.keyboard.press('Escape');
+  assert.match(await row.textContent(),/원석 × 720/);
   const hsr = p.locator('.calendar-bar').filter({hasText:'극장판 복슬복슬호'}).first();
-  assert.match(await hsr.innerText(),/성옥 × 1,500[\s\S]*상시\) × 200/);
+  assert.match(await hsr.textContent(),/성옥 × 1,500[\s\S]*상시\) × 200/);
+  assert.doesNotMatch(await hsr.textContent(),/상시 200 포함/);
+  await hsr.press('Enter');
+  assert.match(await tip.locator('[data-calendar-member=hsr-47-fluffy-kitchen]').textContent(),/성옥 × 1,200 \(상시 200 포함\)/);
+  await p.keyboard.press('Escape');
+
+  const saved = () => p.evaluate(()=>localStorage.getItem('fluffy-calendar-filters-v1'));
+  const before = await saved();
+  await go('index.html?calendarEvent=hsr-47-aha-login#calendar-title');
+  await tip.locator('[data-calendar-member=hsr-47-aha-login][data-highlighted]').waitFor();
+  assert.equal(await p.locator('[data-calendar-type=login]').getAttribute('aria-pressed'),'false');
+  assert.equal(await p.locator('.calendar-row[data-kind=login]').count(),1);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.calendar-row[data-kind=login]').count(),0);
+  assert.equal(await saved(),before);
 }
 
 async function checkFinder(p, go, fit) {
@@ -100,7 +125,9 @@ async function checkFinder(p, go, fit) {
     }
     const pill = p.locator('[data-trial-list] [data-candidate="'+id+'"]');
     await pill.click();
-    assert.equal(await p.locator('[data-found-link]').count(), Number((await pill.locator('small').innerText()).match(/\d+/)[0]));
+    const counts = [...(await pill.locator('small').innerText()).matchAll(/(\d+)(?:조합|운용)/g)].map(m=>Number(m[1]));
+    assert.ok(counts.length && counts[0]<=counts.at(-1));
+    assert.equal(await p.locator('[data-found-link]').count(),counts.at(-1));
     assert.equal(before,await saved());
     await fit();
   }
@@ -113,18 +140,34 @@ async function checkFinder(p, go, fit) {
 
 async function checkEndgame(p, go, fit) {
   await go('games/zzz/bosses/index.html#zzz-room-planner');
+  await p.evaluate(()=>{
+    localStorage.setItem('fluffy-party-owned-v1:zzz',JSON.stringify(['1011','1031','1211','1571','1611','1621']));
+    localStorage.removeItem('fluffy-party-owned-v1:zzz-bangboos');
+  });
+  await p.reload();
   if (!await p.locator('[data-prefer-owned]').isVisible()) await p.locator('[data-zzz-room-toggle]').click();
   await p.locator('[data-zzz-room-mode=shiyu]').click();
   await p.locator('[data-prefer-owned]').check();
-  assert.match(await p.locator('[data-zzz-room-status]').innerText(),/미보유/);
-  await p.locator('.zzz-preference summary').click();
+  const roomStatus=p.locator('[data-zzz-room-status]');
+  assert.match(await roomStatus.innerText(),/캐릭터 [0-6]\/9 · 방부 미입력/);
+  await p.locator('[data-only-owned]').check();
+  assert.match(await roomStatus.innerText(),/부족/);
+  assert.equal(await p.locator('[data-zzz-planner-room][data-zzz-planner-team]').count(),0);
+  await p.locator('[data-prefer-owned]').check();
+  await p.locator('.zzz-preference summary:has([data-boo-count])').click();
   await p.locator('[data-room-boos] button').first().click();
-  assert.match(await p.locator('[data-zzz-room-status]').innerText(),/미보유 방부/);
+  assert.match(await roomStatus.innerText(),/방부 [01]\/3/);
+  await p.locator('[data-dealer-rooms] > summary').click();
+  await p.locator('[data-room-dealer]').selectOption('1601');
+  const room = p.locator('[data-dealer-matches] a').first();
+  const target = new URL(await room.getAttribute('href'),p.url());
+  assert.ok(target.searchParams.get('battle') && target.searchParams.get('round'));
+  assert.match(await room.innerText(),/(시유|강습).*?(약점|저항|중립|상성 미확인)/);
   await fit();
   for (const [game,mode] of [['genshin','abyss'], ['wuwa','toa'], ['nte','orbit'], ['hsr','arbitration']]) {
     await go('games/'+game+'/endgame/index.html#'+mode);
     const box=p.locator('[data-multi-planner='+mode+']');
-    await box.locator('summary').press('Enter');
+    await box.locator(':scope > summary').press('Enter');
     const selects=box.locator('select');
     await selects.first().waitFor();
     await fit();
@@ -136,11 +179,23 @@ async function checkEndgame(p, go, fit) {
       const check=box.locator('.mp-floor input').first();
       await check.uncheck();
       assert.match(await box.innerText(),/피로도 9/);
+      const echo = box.locator('a[href*="#echo-plan"]').first();
+      const destination = new URL(await echo.getAttribute('href'),p.url());
+      assert.equal(destination.searchParams.get('members').split(',').length,3);
+      assert.match(await box.locator('.mp-card').nth(1).innerText(),/다른 고정 제외 · \d+명 가능/);
     }
     if (game==='nte') {
-      const times=box.locator('.mp-timer input');
+      const times=box.locator('.mp-timer:visible input');
       for(const [i,n] of [360,90,110].entries()) await times.nth(i).fill(String(n));
-      assert.match(await box.locator('output').innerText(),/160초/);
+      assert.match(await box.locator('.mp-timer:visible output').innerText(),/160초/);
+      await times.nth(3).fill('150');
+      await times.nth(4).fill('120');
+      assert.match(await box.locator('.mp-timer:visible output').innerText(),/잔여 100초.*10초 여유.*20초 부족.*도장 2\/3/);
+      await box.locator('[data-mp-track]').selectOption('split');
+      assert.equal(await box.locator('.mp-timer:visible').count(),3);
+      assert.equal(await box.locator('.mp-card').count(),3);
+      await box.locator('[data-mp-track]').selectOption('shared');
+      assert.equal(await times.nth(3).inputValue(),'150');
     }
     if (game==='genshin') {
       const id=await selects.first().evaluate(first => {
@@ -148,6 +203,7 @@ async function checkEndgame(p, go, fit) {
         return [...first.options].find(o=>o.value && [...second.options].some(t=>t.value===o.value)).value;
       });
       await selects.first().selectOption(id);
+      assert.match(await selects.nth(1).locator('option[value="'+id+'"]').innerText(),/고정과 중복/);
       await selects.nth(1).selectOption(id);
       assert.match(await box.locator('[data-mp-status]').innerText(),/중복/);
     }
@@ -156,7 +212,7 @@ async function checkEndgame(p, go, fit) {
   }
   await go('games/hsr/endgame/index.html#memory');
   const memory = p.locator('[data-multi-planner=memory]');
-  await memory.locator('summary').click();
+  await memory.locator(':scope > summary').click();
   await memory.locator('select').first().waitFor();
   assert.equal(await memory.locator('select').count(),2);
   await memory.locator('[data-mp-starward]').check();
@@ -165,6 +221,16 @@ async function checkEndgame(p, go, fit) {
   const names = await memory.locator('.mp-faces > span').evaluateAll(list=>list.map(el=>el.childNodes[1].textContent));
   assert.equal(new Set(names).size,12);
   await fit();
+  const state = () => p.evaluate(()=>Object.entries(localStorage).filter(([key])=>key.startsWith('fluffy-archive-endgame') || key.includes('team-planner')));
+  const before = await state();
+  await memory.locator('[data-mp-copy]').click();
+  const preview = p.locator('[data-team-preview]');
+  await preview.waitFor();
+  assert.equal(await preview.locator('li').count(),3);
+  assert.deepEqual(await state(),before);
+  await preview.getByRole('button',{name:'취소'}).click();
+  assert.equal(await preview.count(),0);
+  assert.deepEqual(await state(),before);
   await go('tools/hsr-teams/index.html');
   await p.locator('[data-team-count="3"]').click();
   await p.locator('[data-multi-planner] summary').click();
@@ -218,27 +284,31 @@ async function checkLibrary(p,go,fit) {
 async function checkUsed(p,go,fit) {
   await go('index.html#redeem-codes');
   const panel=p.locator('.home-codes');
-  const first=panel.locator('li:visible').first();
-  const name=await first.locator('code').innerText();
+  await panel.locator('[data-code-filter=hsr]').click();
   const active=panel.locator('li:visible');
-  const originalGame=await first.getAttribute('data-game');
+  const first=active.first();
+  const name=await first.locator('code').innerText();
   const count=await active.count();
+  assert.equal(await panel.locator('[data-code-unused],[data-code-used]').count(),0);
+  assert.match(await first.locator('.code-deadline').innerText(),/~12\/18 00:59/);
+  assert.match(await active.last().locator('.code-deadline').innerText(),/~영구/);
+  await first.locator('.code-deadline').press('Enter');
+  assert.match(await first.locator('.code-expiry-detail').innerText(),/2026\/12\/18 00:59:59 KST/);
+  await p.keyboard.press('Escape');
+  assert.equal(await panel.locator('.code-expiry[open]').count(),0);
   await first.locator('.code-copy').click();
-  assert.equal(await first.locator('[data-code-used]').isChecked(),false);
-  await first.locator('[data-code-used]').press('Space');
-  await panel.locator('[data-code-unused]').check();
-  assert.equal(await active.count(),count-1);
+  await panel.locator('[role=status]').filter({hasText:/복사됨|직접 복사/}).waitFor();
+  assert.equal(await active.count(),count);
+  assert.equal(await p.evaluate(code=>localStorage.getItem('fluffy-redeem-used-v1:hsr:'+code),name),null);
   await panel.locator('[data-code-filter=zzz]').click();
-  assert.equal(await panel.locator('li:visible [data-code-used]:checked').count(),0);
+  assert.equal(await panel.locator('li:visible:not([data-game=zzz])').count(),0);
   await p.reload();
   assert.equal(await panel.locator('[data-code-filter=zzz]').getAttribute('aria-pressed'),'true');
-  await panel.locator('[data-code-filter="'+originalGame+'"]').click();
-  const row=panel.locator('li:visible').filter({hasText:name});
-  assert.ok(await row.locator('[data-code-used]').isChecked());
-  await row.locator('[data-code-used]').uncheck();
+  await panel.locator('[data-code-filter=hsr]').click();
+  assert.equal(await first.locator('code').innerText(),name);
   assert.equal(await panel.locator('summary small').innerText(),count+'개');
   await panel.locator('summary').first().click();
-  assert.match(await panel.locator('summary').first().innerText(),/미사용/);
+  assert.doesNotMatch(await panel.locator('summary').first().innerText(),/미사용|사용함/);
   await fit();
 }
 
@@ -280,6 +350,17 @@ async function checkMaterials(p,go,fit) {
   await query.fill('매의검');
   await pick('w:11501').click();
   assert.equal(await p.locator('[data-goal]').count(),4);
+  const farms = p.locator('[data-material-farms]');
+  await farms.locator('summary').click();
+  const due = farms.locator('[data-farm-deadline]');
+  await due.fill('2026-12-14');
+  assert.deepEqual(await farms.locator('[data-farm-count]').allTextContents(),['1회 남음','기한 내 개방 없음']);
+  await due.fill('2026-12-15');
+  assert.deepEqual(await farms.locator('[data-farm-count]').allTextContents(),['1회 남음']);
+  await due.fill('2026-12-17');
+  assert.deepEqual(await farms.locator('[data-farm-count]').allTextContents(),['3회 남음']);
+  await fit();
+  await farms.locator('summary').click();
   assert.ok(await stock('모라').evaluate(input=>{
     const [info,total,,remaining] = input.parentElement.children;
     return total.getBoundingClientRect().right <= input.getBoundingClientRect().left &&
@@ -289,7 +370,9 @@ async function checkMaterials(p,go,fit) {
   await fit();
   await selectGame('silverpalace');
   await pick('c:detective-claw').click();
+  assert.match(await pick('c:detective-beak').innerText(),/공유 목표 수정/);
   await pick('c:detective-beak').click();
+  assert.equal(await p.locator('[data-goal="c:detective-claw"]').count(),1);
   assert.equal(await p.locator('[data-goal]').count(),1);
   assert.equal(await need('온스'),'354,000');
   await stock('온스').fill('4000');
@@ -308,6 +391,28 @@ async function checkMaterials(p,go,fit) {
   assert.equal(await p.locator('[data-goal]').count(),4);
   await p.locator('[data-catalog-return]').click();
   await p.waitForURL(/characters\/furina\//);
+  await fit();
+  await go('tools/materials/index.html?game=silverpalace&member=detective-beak');
+  const shared = pick('c:detective-beak');
+  assert.match(await shared.innerText(),/공유 목표 수정/);
+  await shared.press('Enter');
+  assert.equal(await p.locator('[data-goal]').count(),1);
+  assert.equal(await p.locator('[data-goal="c:detective-claw"] [data-cap=from]').evaluate(el=>el===document.activeElement),true);
+  await go('tools/materials/index.html?game=silverpalace&members=detective-beak,gratia');
+  const party = p.locator('[data-material-import]');
+  await party.locator('[data-import-cap=from]').selectOption('1');
+  await party.locator('[data-import-cap=to]').selectOption('3');
+  await party.locator('[data-import-total-caption]').click();
+  const totals = party.locator('[data-import-party]');
+  assert.match(await totals.innerText(),/온스\s*402,000\s*398,000/);
+  await party.locator('[data-import-existing]').uncheck();
+  assert.match(await totals.innerText(),/온스\s*48,000\s*44,000/);
+  assert.equal(await p.locator('[data-goal]').count(),1);
+  await fit();
+  await party.locator('[data-import-apply]').click();
+  assert.equal(await need('온스'),'398,000');
+  assert.equal(await p.locator('[data-goal="c:gratia"] [data-cap=from]').inputValue(),'1');
+  assert.equal(await p.locator('[data-goal="c:gratia"] [data-cap=to]').inputValue(),'3');
   await fit();
 }
 async function checkLaunch(p,go,fit) {

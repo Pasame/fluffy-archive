@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=bd68afb55e93" defer></script>
+
+
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
 
   </head>
   <body>
@@ -309,7 +317,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,47 +336,47 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1413"><div class="roster-member" data-member-preview="1413">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-evernight/index.html" data-party-member="1413:roster:1413"><img class="member-face" src="../../site/assets/hsr/characters/1413.png" alt="" loading="lazy" width="256" height="256"><strong>에버나이트</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>정령 딜러</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-evernight/index.html" data-party-member="1413:roster:1413"><img class="member-face" src="../../site/assets/hsr/characters/1413.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cc985c93221f0aca3bad.webp"><strong>에버나이트</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>정령 딜러</span>
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1415"><div class="roster-member" data-member-preview="1415">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1415:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>후예 지원</span>
-        <div class="portrait-options" role="group" aria-label="키레네 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="키레네 자리 교체 · 개척자(기억)" aria-label="키레네 자리 교체 · 개척자(기억)" data-party-option="8008" data-slot="1415" aria-pressed="false" data-replacement-badge="1415"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1415:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>후예 지원</span>
+        <div class="portrait-options" role="group" aria-label="키레네 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="키레네 자리 교체 · 개척자(기억)" aria-label="키레네 자리 교체 · 개척자(기억)" data-party-option="8008" data-slot="1415" aria-pressed="false" data-replacement-badge="1415"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"></button></div>
         </div><div class="roster-member" data-member-preview="8008" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1415:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>키레네 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1415:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>키레네 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">키레네 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1415" data-slot="1415" aria-pressed="true">키레네로 복원</button>
           <ul><li data-replaces="1415">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1415:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1415:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="8008" data-slot="1415" aria-pressed="false" aria-label="키레네 자리 교체 · 개척자(기억)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>밈의 행동 당김을 활용할 때 특별 게스트 제한과 순서를 확인.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1512"><div class="roster-member" data-member-preview="1512">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>Fever·행동 당김</span>
-        <div class="portrait-options" role="group" aria-label="로빈•서머레토 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 개척자(기억)" aria-label="로빈•서머레토 자리 교체 · 개척자(기억)" data-party-option="8008" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 카스토리스" aria-label="로빈•서머레토 자리 교체 · 카스토리스" data-party-option="1407" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1407.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>Fever·행동 당김</span>
+        <div class="portrait-options" role="group" aria-label="로빈•서머레토 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 개척자(기억)" aria-label="로빈•서머레토 자리 교체 · 개척자(기억)" data-party-option="8008" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 카스토리스" aria-label="로빈•서머레토 자리 교체 · 카스토리스" data-party-option="1407" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1407.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7ff03426a7e83141f64b.webp"></button></div>
         </div><div class="roster-member" data-member-preview="8008" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1407" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-castorice/index.html" data-party-member="1512:roster:1407"><img class="member-face" src="../../site/assets/hsr/characters/1407.png" alt="" loading="lazy" width="256" height="256"><strong>카스토리스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1407" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-castorice/index.html" data-party-member="1512:roster:1407"><img class="member-face" src="../../site/assets/hsr/characters/1407.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7ff03426a7e83141f64b.webp"><strong>카스토리스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1512" data-slot="1512" aria-pressed="true">로빈•서머레토로 복원</button>
           <ul><li data-replaces="1512">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="8008" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 개척자(기억)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>밈의 확정 피해와 행동 당김으로 단일 딜러 지원.</p></details>
           </li><li data-replaces="1512">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-castorice/index.html" data-party-member="1512:candidate:1407"><img class="member-face" src="../../site/assets/hsr/characters/1407.png" alt="" loading="lazy" width="256" height="256"><strong>카스토리스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-castorice/index.html" data-party-member="1512:candidate:1407"><img class="member-face" src="../../site/assets/hsr/characters/1407.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7ff03426a7e83141f64b.webp"><strong>카스토리스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1407" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 카스토리스">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>HP 소모 듀오 운영. 긴 밤이 카스토리스 필살기 충전을 보조.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1409"><div class="roster-member" data-member-preview="1409">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1409:roster:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>HP 회복</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1409:roster:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/6d806d538bba3cfc26f6.webp"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>HP 회복</span>
 
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div></div>
           <p class="party-note" data-base-note>필살기·기억 정령 스킬·전투 스킬 → 특성·정령 특성. 승급 2와 4단계 먼저.</p>
@@ -382,14 +390,14 @@
 
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/cones/23049.png" alt="" loading="lazy" width="256" height="256"><strong>에버나이트 전광</strong></summary>
-        <div class="cost-reason"><strong>긴 밤의 별빛에게 · 1재</strong><p>최대 HP를 높이고 긴 밤 스킬 이후 기억 정령 방어력 무시와 에버나이트·긴 밤의 피해를 보강합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1413.png" alt="" loading="lazy" width="256" height="256"><strong>에버나이트 1돌</strong></summary>
-        <div class="cost-reason"><p>적 수에 따라 긴 밤과 아군 기억 정령의 피해 배율을 높입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1413.png" alt="" loading="lazy" width="256" height="256"><strong>에버나이트 2돌</strong></summary>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/cones/23049.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/4ad1e7d601a3e8abbc84.webp"><strong>에버나이트 전광</strong></summary>
+        <div class="cost-reason"><strong>긴 밤의 별빛에게 · 1재</strong><p>최대 HP를 높이고 긴 밤 스킬 이후 기억 정령 방어력 무시와 에버나이트·긴 밤의 피해를 보강합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/characters/1413.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cc985c93221f0aca3bad.webp"><strong>에버나이트 1돌</strong></summary>
+        <div class="cost-reason"><p>적 수에 따라 긴 밤과 아군 기억 정령의 피해 배율을 높입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1413.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cc985c93221f0aca3bad.webp"><strong>에버나이트 2돌</strong></summary>
         <div class="cost-reason"><p>기억 물질 획득량과 본체·긴 밤 치명타 피해를 높여 강화 구간을 보강합니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 4단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/cones/23042.png" alt="" loading="lazy" width="256" height="256"><strong>히아킨 전광</strong></summary>
-        <div class="cost-reason"><strong>무지개가 영원히 하늘에 머물길 · 1재</strong><p>이카 스킬로 적 전체 피해 취약을 부여하고 팀 HP 소모를 긴 밤 운용에 연결합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256"><strong>로빈•서머레토 1돌</strong></summary>
-        <div class="cost-reason"><p>아군이 가한 비확정 피해를 기록하고 정령 스킬로 가장 체력이 높은 적에게 확정 피해를 가합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네 1돌</strong></summary>
-        <div class="cost-reason"><p>무곡에서 추억과 바운스 타격을 추가로 얻습니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256"><strong>키레네 2돌</strong></summary>
+        <details class="cost-more"><summary>이후 투자 4단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/cones/23042.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/4fa4cfbdb8c423149016.webp"><strong>히아킨 전광</strong></summary>
+        <div class="cost-reason"><strong>무지개가 영원히 하늘에 머물길 · 1재</strong><p>이카 스킬로 적 전체 피해 취약을 부여하고 팀 HP 소모를 긴 밤 운용에 연결합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토 1돌</strong></summary>
+        <div class="cost-reason"><p>아군이 가한 비확정 피해를 기록하고 정령 스킬로 가장 체력이 높은 적에게 확정 피해를 가합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"><strong>키레네 1돌</strong></summary>
+        <div class="cost-reason"><p>무곡에서 추억과 바운스 타격을 추가로 얻습니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"><strong>키레네 2돌</strong></summary>
         <div class="cost-reason"><p>시작 추억으로 첫 필살기를 앞당기고 여러 동료에게 버프를 나눌 때 결계의 확정 피해를 높입니다.</p></div></details></li></ol></details>
         <p class="cost-note">키레네의 첫 필살기를 제때 쓰지 못하는 전투에서는 1→2돌 묶음을 앞당길 수 있습니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>

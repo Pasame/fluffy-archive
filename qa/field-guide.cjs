@@ -51,15 +51,19 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       const [stripScroll, stripWidth, rows] = await strip.evaluate(node => [
         node.scrollWidth, node.clientWidth, new Set([...node.children].map(slot => slot.getBoundingClientRect().top)).size,
       ]);
-      assert.equal(rows, 1);
-      assert.equal(stripScroll > stripWidth, width < 768, '좁은 화면에서 스트립만 좌우로 스크롤된다');
+      assert.equal(rows, width <= 760 ? 2 : 1);
+      assert.ok(stripScroll <= stripWidth + 1, '회차의 모든 방을 가로 이동 없이 확인');
+      const positions = await current.evaluateAll(items => items.map(n => n.getBoundingClientRect().top));
+      assert.equal(new Set(positions.slice(0,3)).size,1);
+      assert.equal(new Set(positions.slice(3)).size,1);
+      assert.equal(positions[3] > positions[0],width <= 760);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
       const despairUrl = detail('integrated-kusarikku') + '#da-20261202-despair-1';
       const despair = current.last();
       await despair.scrollIntoViewIfNeeded();
       const originalLeft = await strip.evaluate(node => node.scrollLeft);
-      if (width < 768) assert.ok(originalLeft > 0);
+      assert.equal(originalLeft,0);
       await Promise.all([page.waitForURL(despairUrl), activate(despair)]);
       const target = page.locator(':target');
       assert.equal(await target.getAttribute('id'), 'da-20261202-despair-1');
@@ -132,8 +136,11 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       await toggle.uncheck();
       assert.deepEqual(await ids(history), ['integrated-kusarikku']);
       await search.fill('');
-      assert.deepEqual(await ids(current), nextShiyu);
+      const secondAssault = ['newborn-chain', 'enemy-30042', 'enemy-40006', 'enemy-40014'];
+      assert.deepEqual(await ids(current), [...nextShiyu, ...secondAssault]);
       await clock.fastForward(now('2026-12-25T05:00:00').getTime() - now('2026-12-18T05:00:00').getTime());
+      assert.deepEqual(await ids(current), secondAssault);
+      await clock.fastForward(now('2027-01-01T05:00:00').getTime() - now('2026-12-25T05:00:00').getTime());
       assert.equal(await history.count(), listed.length);
       assert.equal(await current.count(), 0);
       await verifyBangboo(page, testUrl, activate);
@@ -182,6 +189,8 @@ async function verifySearch(page, testUrl, activate) {
   await query.fill('카프카');
   assert.deepEqual(new Set(await cards.evaluateAll(nodes => nodes.slice(0, 2).map(node => node.dataset.game))), new Set(['hsr', 'zzz']));
   await query.fill('ㅌㄹㄱ');
+  assert.ok((await cards.first().getAttribute('href')).endsWith('/agents/1361/index.html'));
+  await kind.selectOption('bangboo');
   assert.ok(await cards.and(page.locator('[href$="/bangboo/54019/index.html"]')).count(), '관련 방부는 초성으로도 찾을 수 있다');
   await game.selectOption('zzz');
   await kind.selectOption('boss');

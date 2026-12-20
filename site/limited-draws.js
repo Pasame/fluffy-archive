@@ -178,9 +178,17 @@
     const pick = people.find(person => person.id === params.get('try'));
     if (!pick) return null;
     const other = people.find(person => person.id === params.get('other') && person.id !== pick.id);
+    const key = params.get('returnKey');
     const slot = params.get('slot') === '1' ? 1 : 0;
     return { pick, other, slot, query:new URLSearchParams({ compare:'1', try:pick.id,
-      ...(other && { other:other.id }), slot:String(slot) }).toString() };
+      ...(other && { other:other.id }), ...(key && /^[a-z0-9]{1,32}$/i.test(key) && { returnKey:key }), slot:String(slot) }).toString() };
+  }
+
+  // Use exclusive cutoffs throughout. Open-ended or later rewards don't count
+  // toward a confirmed budget, even if the event itself is already open.
+  function inBudget(now, event, cutoff) {
+    return now < event.end && (cutoff == null ? event.start <= now : Number.isFinite(cutoff) &&
+      now < cutoff && event.start < cutoff && event.end <= cutoff);
   }
 
   // Compare complete guarantees only. A shared balance is spent in order,
@@ -240,7 +248,7 @@
   }
 
   if (typeof module === 'object' && module.exports) module.exports = {
-    amount, calculate, plan, poolRefund, rewardPlan, mergeDrawRecord, confirmedInput, recruitCandidate, compareOrder,
+    amount, calculate, plan, poolRefund, rewardPlan, mergeDrawRecord, confirmedInput, recruitCandidate, compareOrder, inBudget,
   };
   if (typeof document === 'undefined') return;
 
@@ -257,7 +265,6 @@
   function syncRewards() { refreshRewards?.(); }
   window.addEventListener('storage', event => {
     if (event.key === null || event.key === key + currentId) refreshBalance?.();
-    if (event.key === null || event.key.startsWith('fluffy-calendar-done-v1:')) syncRewards();
   });
   window.addEventListener('pageshow', () => { refreshBalance?.(); syncRewards(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRewards(); });
@@ -270,13 +277,14 @@
     if (!tabs.has(game)) game = games[0].dataset.drawGame;
     if (game === currentId) return;
     currentId = game;
+    window.ArchiveToolGame?.(game);
     clearTimeout(clock);
     refreshRewards = null;
     for (const b of games) b.setAttribute('aria-pressed', String(b.dataset.drawGame === game));
     if (updateURL) {
       const url = new URL(location.href);
       url.searchParams.set('game', game);
-      for (const param of ['event','events','compare','try','other','slot']) url.searchParams.delete(param);
+      for (const param of ['event','events','compare','try','other','slot','returnKey','scope','pickup']) url.searchParams.delete(param);
       if (url.hash === '#draw-rewards') url.hash = '';
       try { history.replaceState(history.state, '', url); } catch { /* file URL */ }
     }
@@ -315,10 +323,12 @@
     }
     apply(stored());
     let before, pending;
-    const people = JSON.parse($('[data-recruits]').textContent).map(([id,name,portrait,low])=>({id,name,portrait,low}));
+    const people = JSON.parse($('[data-recruits]').textContent).map(([id,name,portrait,low,unlock])=>({id,name,portrait,low,unlock}));
     const candidate = recruitCandidate(people,game,new URLSearchParams(location.search));
     const recruit = $('[data-recruit]');
     const useCandidate = $('[data-recruit-apply]');
+    const saveCandidate = $('[data-recruit-save]');
+    const cancelCandidate = $('[data-recruit-cancel]');
     const comparison = $('[data-draw-order]');
     const another = $('[data-order-copies]');
     const confirmed = $('[data-order-confirm]');
@@ -326,22 +336,41 @@
     if (candidate) {
       const { pick, query } = candidate;
       recruit.hidden = false;
-      recruit.querySelector('img').src = pick.portrait;
+      const portrait = recruit.querySelector('img');
+      portrait.srcset = globalThis.ArchivePreview?.(pick.portrait) || '';
+      portrait.src = pick.portrait;
       set('recruit-name',pick.name);
       const back = new URL($('.draw-compare').href);
       back.search = query;
       $('[data-recruit-return]').href = back.href;
       $('.draw-compare').hidden = true;
-      useCandidate.hidden = pick.low;
-      $('[data-recruit-excluded]').hidden = !pick.low;
+      useCandidate.hidden = !!(pick.low || pick.unlock);
+      $('[data-recruit-excluded]').hidden = !useCandidate.hidden;
+      if (pick.unlock) set('recruit-excluded','해금 캐릭터 · 영입 비용 없음');
       useCandidate.addEventListener('click', () => {
-        if (pick.low) return;
+        if (pick.low || pick.unlock || applied) return;
+        apply(stored());
+        before = snapshot();
         goal = 'character';
         if (field('current')) field('current').value = '-1';
         field('target').value = '0';
         applied = true;
         comparisonGoal = null;
+        render();
+        saveCandidate.focus();
+      });
+      saveCandidate.addEventListener('click', () => {
+        if (!applied) return;
+        applied = false;
         save();
+        useCandidate.focus();
+      });
+      cancelCandidate.addEventListener('click', () => {
+        applied = false;
+        apply(stored());
+        before = snapshot();
+        render();
+        useCandidate.focus();
       });
     }
 
@@ -404,12 +433,19 @@
     }
 
     const rewards = $('[data-reward-panel]');
+    const cutoffSelect = $('[data-pickup-cutoff]');
+    const customCutoff = $('[data-custom-cutoff]');
     const events = [...form.querySelectorAll('[data-reward-event]')].map(row => ({
       row, id: row.dataset.rewardEvent, type: row.dataset.type, start: Number(row.dataset.start),
       end: Number(row.dataset.end), tick: row.querySelector('input[type=checkbox]'),
+      full:Number(row.querySelector('input[type=number]').max), permanent:Number(row.dataset.permanent || 0),
       quantity: row.querySelector('input[type=number]'), error: row.querySelector('small[hidden]'),
     }));
     const query = new URLSearchParams(location.search);
+    if (cutoffSelect && [...cutoffSelect.options].some(o=>o.dataset.until && o.value === query.get('pickup') && Number(o.dataset.until)>Date.now())) {
+      cutoffSelect.value = query.get('pickup');
+      rewards.open = true;
+    }
     const linkedIds = new Set(location.hash === '#draw-rewards' && query.get('game') === game
       ? (query.get('events') || query.get('event') || '').split(',') : []);
     const highlighted = events.filter(row => linkedIds.has(row.id));
@@ -441,23 +477,51 @@
     function preview(input, baseline, reset) {
       if (!rewards) return;
       const now = Date.now();
+      if (reset) { cutoffSelect.value = ''; customCutoff.value = ''; }
       let deadline = Infinity;
+      let lastPickup = 0;
+      for (const option of cutoffSelect.options) {
+        if (!option.dataset.until) continue;
+        const end = Number(option.dataset.until);
+        option.hidden = option.disabled = end <= now;
+        if (end > now) {
+          deadline = Math.min(deadline,end);
+          lastPickup = Math.max(lastPickup,end);
+        }
+      }
+      const custom = cutoffSelect.value === 'custom';
+      customCutoff.hidden = !custom;
+      const until = custom ? Date.parse(customCutoff.value + ':00+09:00') + 60000 :
+        cutoffSelect.value ? Number(cutoffSelect.selectedOptions[0]?.dataset.until) : null;
+      const invalidCutoff = until !== null && !(until > now);
+      if (custom && until > now) deadline = Math.min(deadline,until);
+      customCutoff.setAttribute('aria-invalid', String(custom && invalidCutoff));
+      const limited = until !== null || query.get('scope') === 'limited';
+      set('pickup-hint',invalidCutoff ? '남아 있는 픽업 기한을 선택하세요.' :
+        until !== null ? '픽업까지 마감되는 한정 보상만 합산합니다. 예상 페이백 제외.' :
+        limited ? '기간 한정 보상 중 받을 수량만 선택하세요.' : '받을 수량만 선택하세요. 보유량은 유지됩니다.');
       const selected = [];
       let visible = 0;
-      for (const { row, id, type, start, end, tick, quantity, error } of events) {
+      let upcoming = 0;
+      for (const { row, id, type, start, end, tick, quantity, error, full, permanent } of events) {
         if (start > now || end > now) deadline = Math.min(deadline, start > now ? start : end);
-        let collected = false;
-        try { collected = localStorage.getItem('fluffy-calendar-done-v1:' + id + ':claim') === '1'; } catch { /* manual choice */ }
-        const active = start <= now && now < end && !collected;
-        if (reset || !active) {
+        const cap = full - (limited ? permanent : 0);
+        const active = cap > 0 && inBudget(now,{start,end},until);
+        if (reset || now >= end) {
           tick.checked = false;
           quantity.value = quantity.defaultValue;
         }
-        row.hidden = !active || type === 'charTickets' && goal === 'motive' || type === 'weaponTickets' && goal === 'character';
+        if (Number(quantity.max) !== cap) {
+          quantity.max = String(cap);
+          if (!tick.checked || Number(quantity.value) > cap) quantity.value = String(cap);
+          error.textContent = '0~' + cap + ' 사이 정수';
+        }
+        const applies = !(type === 'charTickets' && goal === 'motive' || type === 'weaponTickets' && goal === 'character');
+        row.hidden = !active || !applies;
+        if (applies && full > permanent && start > now && end <= lastPickup) upcoming++;
         if (switchGoal && row === linked.row) switchGoal.hidden = !active || !row.hidden;
         if (!row.hidden) visible++;
         quantity.disabled = row.hidden || !tick.checked;
-        const cap = Number(quantity.max);
         const count = amount(quantity.value, cap);
         const invalid = !quantity.disabled && count === null;
         error.hidden = !invalid;
@@ -466,7 +530,11 @@
       }
       clearTimeout(clock);
       if (Number.isFinite(deadline)) clock = setTimeout(syncRewards, Math.min(86400000, deadline - now + 10));
-      rewards.hidden = visible === 0 && (!switchGoal || switchGoal.hidden);
+      // Keep the controls reachable while a deadline is selected or a
+      // linked ticket offers a goal switch. Do not show an empty prelaunch panel.
+      const canPlan = !cutoffSelect.value && !visible && upcoming > 0;
+      rewards.hidden = !visible && !canPlan && !cutoffSelect.value && (!switchGoal || switchGoal.hidden);
+      if (canPlan) set('pickup-hint','픽업 기한을 고르면 예정 보상을 확인할 수 있습니다.');
       if (reset) rewards.open = false;
       const projected = baseline && selected.length && rewardPlan(rule, input, selected);
       // Count draws actually covered for the chosen target. Do not include
@@ -475,13 +543,19 @@
       const gain = covered > 0 ? '+' + format(covered) + '회 · ' : '';
       const message = projected ? gain + (projected.missing ? rule.currency + ' ' + format(projected.shortfall) + '개 부족' : '목표 충당 가능')
         : selected.length ? '입력 확인' : '';
-      set('reward-summary', message || (visible ? visible + '개 일정' : '목표 확인'));
+      set('reward-summary', message || (visible ? visible + '개 보상' : canPlan ? '예정 ' + upcoming + '건' : '해당 보상 없음'));
       const output = $('[data-reward-projection]');
-      output.hidden = !selected.length;
-      output.textContent = message;
+      output.hidden = !selected.length && (visible > 0 || invalidCutoff || canPlan);
+      output.textContent = projected ? '보유 ' + format(baseline.funded) + '회분 → 선택 포함 ' +
+        format(projected.funded) + '회분 · ' + message : message || '해당 기간과 목표에 맞는 보상이 없습니다.';
     }
 
     function save(reset = false) {
+      if (applied) {
+        if (reset) apply(defaults);
+        render(reset);
+        return;
+      }
       const next = reset ? defaults : mergeDrawRecord(before, snapshot(), stored());
       apply(next);
       render(reset);
@@ -510,11 +584,11 @@
       const current = Number(selected('current') ?? -1);
       for (const opt of field('target').options) opt.disabled = Number(opt.value) <= current;
       if (Number(selected('target')) <= current) field('target').value = String(current + 1);
-      if (applied && (reset || goal !== 'character' || current !== -1 || selected('target') !== '0')) {
-        applied = false;
-        comparisonGoal = null;
+      if (candidate) {
+        useCandidate.hidden = !!(applied || candidate.pick.low || candidate.pick.unlock);
+        saveCandidate.hidden = cancelCandidate.hidden = !applied;
+        set('notice', applied ? '미리보기 · 저장 전까지 기존 목표가 유지됩니다.' : '');
       }
-      useCandidate.textContent = applied ? '명함 적용됨' : '명함으로 계산';
       field('paid').disabled = !ticked('convert');
       if (rule.paidUnknown) {
         $('[data-paid-convert]').hidden = !ticked('convert');
@@ -580,6 +654,13 @@
         charCount: values['character-count'], charTickets: values['character-tickets'],
         weaponCount: values['motive-count'], weaponTickets: values['motive-tickets'], off, gearStack: values.gearStack ?? 0,
         lowHits: manual ? values.lowHits : undefined, gearHits: manual ? values.gearHits : undefined };
+      const balance = $('[data-ticket-balance]');
+      balance.hidden = !rule.weaponTicket || goal === 'both';
+      if (!balance.hidden) {
+        const label = (name,key) => name + ' ' + (amount(field(key).value) ?? '—') + '장';
+        const char = label(rule.ticket,'character-tickets'), gear = label(rule.weaponTicket,'motive-tickets');
+        balance.textContent = goal === 'character' ? char+' 적용 · '+gear+' 별도' : gear+' 적용 · '+char+' 별도';
+      }
       const budget = input && confirmedInput(rule,input);
       const result = budget && plan(rule,budget);
       preview(budget, result, reset);
@@ -631,6 +712,7 @@
     }
 
     refreshBalance = () => {
+      if (applied) return;
       const latest = stored();
       const active = document.activeElement;
       pending = controls.includes(active) && active.type === 'text' &&

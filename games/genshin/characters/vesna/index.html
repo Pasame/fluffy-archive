@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,17 +299,21 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
 
-<script src="../../../../site/party-collection.js?v=2485ff56d1be" defer></script>
 
-<script src="../../../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
+
+
+<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
+<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -315,7 +324,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../tools/index.html">도구</a>
+          <a href="../../../../tools/index.html?game=genshin">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,37 +337,53 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="games/genshin/characters/vesna/index.html"><div class="character-guide registered-character-guide" data-guide-game="genshin">
       <a class="back-link" data-catalog-return href="../../../../games/genshin/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/vesna.webp" alt="" width="100" height="100" loading="lazy" decoding="async">
+      <header class="profile-header"><img class="profile-portrait" src="../../../../site/assets/genshin/portraits/vesna.webp" alt="" width="100" height="100" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=genshin&amp;member=vesna">육성 재료 →</a><button type="button" hidden data-owner-game="genshin" data-owner-id="vesna" aria-label="베스나 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="베스나 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>베스나</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/anemo.webp" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">원소 </span><span>바람</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/sword.png" alt="" width="16" height="16" loading="lazy" decoding="async"></span><span class="sr-only">무기 종류 </span><span>한손검</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/anemo.webp" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">원소 </span><span>바람</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img src="../../../../site/assets/genshin/facets/sword.png" alt="" width="16" height="16" decoding="async"></span><span class="sr-only">무기 종류 </span><span>한손검</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2026-09-23">2026-09-23</time></p>
       <p class="profile-role">영검을 소환해 바람 무장 모드로 전환하고 검기를 쌓아 공격합니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=genshin&amp;member=vesna">육성 재료 →</a><button type="button" hidden data-owner-game="genshin" data-owner-id="vesna" aria-label="베스나 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="베스나 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
 
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#targets">목표 스탯</a><a href="#operations" aria-label="특성 우선순위">운용</a><a href="#parties" aria-label="추천 파티">편성</a></nav><article class="visual-article character-guide-sections">
-      <section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets">목표 스탯</a><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#operations" aria-label="특성 우선순위">운용</a><a href="#parties" aria-label="추천 편성">편성</a></nav><article class="visual-article character-guide-sections">
+      <section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="scarletproof" aria-controls="build-equipment-scarletproof build-target-scarletproof" aria-pressed="true"><span>핏빛 증표 4세트</span></button><button type="button" data-build-choice="adaycarvedfromrisingwinds" aria-controls="build-equipment-adaycarvedfromrisingwinds build-target-adaycarvedfromrisingwinds" aria-pressed="false"><span>바람이 시작되는 날 4세트</span></button></div><div id="build-target-scarletproof" data-build-panel="scarletproof">
+        <h3 class="sr-only">핏빛 증표 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">핏빛 증표 4세트 권장 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th></tr></thead>
+    <tbody><tr id="build-scarletproof-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-scarletproof-stat-1-name">원소 충전 효율</th><td id="build-scarletproof-stat-1-recommended" data-stat-value="100~135%" data-tier="권장">100 ~ <span class="stat-annotated">135%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-1" href="#build-scarletproof-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-scarletproof-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td></tr><tr id="build-scarletproof-stat-2"><th scope="row" data-stat-name="공격력" id="build-scarletproof-stat-2-name">공격력</th><td id="build-scarletproof-stat-2-recommended" data-stat-value="2,600+" data-tier="권장"><span class="stat-annotated">2,600+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-2" href="#build-scarletproof-stat-note-2" aria-label="공격력 · 권장 각주 2" aria-describedby="build-scarletproof-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-2" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td></tr><tr id="build-scarletproof-stat-3"><th scope="row" data-stat-name="치명타 확률" id="build-scarletproof-stat-3-name">치명타 확률</th><td id="build-scarletproof-stat-3-recommended" data-stat-value="69~84%" data-tier="권장">69 ~ <span class="stat-annotated">84%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-3" href="#build-scarletproof-stat-note-3" aria-label="치명타 확률 · 권장 각주 3" aria-describedby="build-scarletproof-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-3" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td></tr><tr id="build-scarletproof-stat-4"><th scope="row" data-stat-name="치명타 피해" id="build-scarletproof-stat-4-name">치명타 피해</th><td id="build-scarletproof-stat-4-recommended" data-stat-value="180%+" data-tier="권장"><span class="stat-annotated">180%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-4" href="#build-scarletproof-stat-note-4" aria-label="치명타 피해 · 권장 각주 4" aria-describedby="build-scarletproof-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-4" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td></tr><tr id="build-scarletproof-stat-5"><th scope="row" data-stat-name="원소 마스터리" id="build-scarletproof-stat-5-name">원소 마스터리</th><td id="build-scarletproof-stat-5-recommended" data-stat-value="100+" data-tier="권장"><span class="stat-annotated">100+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-5" href="#build-scarletproof-stat-note-5" aria-label="원소 마스터리 · 권장 각주 5" aria-describedby="build-scarletproof-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-5" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
+    <ol><li id="build-scarletproof-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-scarletproof-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-2" tabindex="-1"><strong>공격력 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-2" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-3" tabindex="-1"><strong>치명타 확률 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-3" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-4" tabindex="-1"><strong>치명타 피해 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-4" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-5" tabindex="-1"><strong>원소 마스터리 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-5" aria-label="원소 마스터리 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+        </div><div id="build-target-adaycarvedfromrisingwinds" data-build-panel="adaycarvedfromrisingwinds">
+        <h3 class="sr-only">바람이 시작되는 날 4세트 목표 스탯</h3>
+        <table class="stat-tier-table">
+    <caption class="sr-only">바람이 시작되는 날 4세트 권장 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th></tr></thead>
+    <tbody><tr id="build-adaycarvedfromrisingwinds-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-adaycarvedfromrisingwinds-stat-1-name">원소 충전 효율</th><td id="build-adaycarvedfromrisingwinds-stat-1-recommended" data-stat-value="100~135%" data-tier="권장">100 ~ <span class="stat-annotated">135%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-adaycarvedfromrisingwinds-stat-ref-1" href="#build-adaycarvedfromrisingwinds-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-adaycarvedfromrisingwinds-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-adaycarvedfromrisingwinds-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-adaycarvedfromrisingwinds-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-adaycarvedfromrisingwinds-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+        </div></section><section class="visual-section" id="weapons"><h2>추천 무기</h2><div data-choice-group data-choice-param="weapon">
       <div class="weapon-grid" role="group" aria-label="추천 무기"><button type="button" class="weapon-choice" data-choice="weapon-0" data-choice-id="beyondthechrysalis" aria-controls="weapon-0" aria-pressed="true"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11522.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">나비의 우화</span>
-    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small></span>
-    <span class="weapon-owner">한손검</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>전용</small></span>
+    <span class="weapon-owner">베스나 무기</span>
   </span></span></button><button type="button" class="weapon-choice" data-choice="weapon-1" data-choice-id="whitelakefrostfeather" aria-controls="weapon-1" aria-pressed="false"><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11520.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">백조의 호수</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
-    <span class="weapon-owner">한손검</span>
+    <span class="weapon-owner">오데트 무기</span>
   </span></span></button></div>
       <div class="weapon-panel" id="weapon-0" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11522.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">나비의 우화</span>
-    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small></span>
-    <span class="weapon-owner">한손검</span>
+    <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>전용</small></span>
+    <span class="weapon-owner">베스나 무기</span>
   </span></span></h3><p>스킬이나 원소폭발을 쓸 때마다 세 종류의 강화 효과를 순서대로 받습니다.</p>
         </div><div class="weapon-panel" id="weapon-1" data-choice-panel><h3><span class="weapon-identity"><img src="../../../../site/assets/genshin/weapons/11520.webp" alt="" width="64" height="64" loading="lazy" decoding="async"><span class="weapon-copy">
     <span class="weapon-name">백조의 호수</span>
     <span class="weapon-meta"><span class="character-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
-    <span class="weapon-owner">한손검</span>
+    <span class="weapon-owner">오데트 무기</span>
   </span></span></h3><p>스킬을 여러 번 맞히면 공격력 증가 효과가 중첩됩니다.</p>
         </div></div></section><section class="visual-section" id="equipment"><h2>추천 성유물</h2><div class="filter-chips build-choices" role="group" aria-label="추천 성유물 세팅"><button type="button" data-build-choice="scarletproof" aria-controls="build-equipment-scarletproof build-target-scarletproof" aria-pressed="true"><span>핏빛 증표 4세트</span></button><button type="button" data-build-choice="adaycarvedfromrisingwinds" aria-controls="build-equipment-adaycarvedfromrisingwinds build-target-adaycarvedfromrisingwinds" aria-pressed="false"><span>바람이 시작되는 날 4세트</span></button></div><div id="build-equipment-scarletproof" data-build-panel="scarletproof"><h3 class="sr-only">핏빛 증표 4세트</h3>
       <p>별 확산을 일으키면 치명타 확률과 별 확산 피해가 증가합니다. 다섯 부위 중 한 곳은 다른 세트로 바꿔도 됩니다.</p>
@@ -424,32 +449,18 @@
     <h3>공통 부옵션</h3>
     <p data-registered-substat-priority>치명타 확률 → 치명타 피해 → 공격력% → 원소 충전 효율 → 원소 마스터리</p>
 
-  </div></div></section><section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="scarletproof" aria-controls="build-equipment-scarletproof build-target-scarletproof" aria-pressed="true"><span>핏빛 증표 4세트</span></button><button type="button" data-build-choice="adaycarvedfromrisingwinds" aria-controls="build-equipment-adaycarvedfromrisingwinds build-target-adaycarvedfromrisingwinds" aria-pressed="false"><span>바람이 시작되는 날 4세트</span></button></div><div id="build-target-scarletproof" data-build-panel="scarletproof">
-        <h3 class="sr-only">핏빛 증표 4세트 목표 스탯</h3>
-        <p class="stat-coverage">권장만 확인 · — 미확인</p><table class="stat-tier-table">
-    <caption class="sr-only">핏빛 증표 4세트 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-scarletproof-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-scarletproof-stat-1-name">원소 충전 효율</th><td id="build-scarletproof-stat-1-recommended" data-stat-value="100~135%" data-tier="권장">100 ~ <span class="stat-annotated">135%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-1" href="#build-scarletproof-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-scarletproof-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-scarletproof-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr><tr id="build-scarletproof-stat-2"><th scope="row" data-stat-name="공격력" id="build-scarletproof-stat-2-name">공격력</th><td id="build-scarletproof-stat-2-recommended" data-stat-value="2,600+" data-tier="권장"><span class="stat-annotated">2,600+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-2" href="#build-scarletproof-stat-note-2" aria-label="공격력 · 권장 각주 2" aria-describedby="build-scarletproof-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-2" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td><td id="build-scarletproof-stat-2-final" data-tier="종결" class="stat-unlisted" aria-label="공격력 종결 수치 미확인">—</td></tr><tr id="build-scarletproof-stat-3"><th scope="row" data-stat-name="치명타 확률" id="build-scarletproof-stat-3-name">치명타 확률</th><td id="build-scarletproof-stat-3-recommended" data-stat-value="69~84%" data-tier="권장">69 ~ <span class="stat-annotated">84%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-3" href="#build-scarletproof-stat-note-3" aria-label="치명타 확률 · 권장 각주 3" aria-describedby="build-scarletproof-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-3" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td><td id="build-scarletproof-stat-3-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 확률 종결 수치 미확인">—</td></tr><tr id="build-scarletproof-stat-4"><th scope="row" data-stat-name="치명타 피해" id="build-scarletproof-stat-4-name">치명타 피해</th><td id="build-scarletproof-stat-4-recommended" data-stat-value="180%+" data-tier="권장"><span class="stat-annotated">180%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-4" href="#build-scarletproof-stat-note-4" aria-label="치명타 피해 · 권장 각주 4" aria-describedby="build-scarletproof-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-4" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td><td id="build-scarletproof-stat-4-final" data-tier="종결" class="stat-unlisted" aria-label="치명타 피해 종결 수치 미확인">—</td></tr><tr id="build-scarletproof-stat-5"><th scope="row" data-stat-name="원소 마스터리" id="build-scarletproof-stat-5-name">원소 마스터리</th><td id="build-scarletproof-stat-5-recommended" data-stat-value="100+" data-tier="권장"><span class="stat-annotated">100+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-scarletproof-stat-ref-5" href="#build-scarletproof-stat-note-5" aria-label="원소 마스터리 · 권장 각주 5" aria-describedby="build-scarletproof-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="build-scarletproof-stat-tooltip-5" role="tooltip">나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다.</span></span></span></td><td id="build-scarletproof-stat-5-final" data-tier="종결" class="stat-unlisted" aria-label="원소 마스터리 종결 수치 미확인">—</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
-    <ol><li id="build-scarletproof-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-scarletproof-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-2" tabindex="-1"><strong>공격력 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-2" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-3" tabindex="-1"><strong>치명타 확률 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-3" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-4" tabindex="-1"><strong>치명타 피해 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-4" aria-label="치명타 피해 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-scarletproof-stat-note-5" tabindex="-1"><strong>원소 마스터리 · 권장</strong> 나비의 우화 장착 기준입니다. 핏빛 증표의 치명타 확률 16%와 얼음 공명 적용 여부를 고려합니다. <a href="#build-scarletproof-stat-ref-5" aria-label="원소 마스터리 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div><div id="build-target-adaycarvedfromrisingwinds" data-build-panel="adaycarvedfromrisingwinds">
-        <h3 class="sr-only">바람이 시작되는 날 4세트 목표 스탯</h3>
-        <p class="stat-coverage">권장만 확인 · — 미확인</p><table class="stat-tier-table">
-    <caption class="sr-only">바람이 시작되는 날 4세트 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-adaycarvedfromrisingwinds-stat-1"><th scope="row" data-stat-name="원소 충전 효율" id="build-adaycarvedfromrisingwinds-stat-1-name">원소 충전 효율</th><td id="build-adaycarvedfromrisingwinds-stat-1-recommended" data-stat-value="100~135%" data-tier="권장">100 ~ <span class="stat-annotated">135%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-adaycarvedfromrisingwinds-stat-ref-1" href="#build-adaycarvedfromrisingwinds-stat-note-1" aria-label="원소 충전 효율 · 권장 각주 1" aria-describedby="build-adaycarvedfromrisingwinds-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-adaycarvedfromrisingwinds-stat-tooltip-1" role="tooltip">파티의 원소 입자 공급과 무기 효과에 따라 달라집니다.</span></span></span></td><td id="build-adaycarvedfromrisingwinds-stat-1-final" data-tier="종결" class="stat-unlisted" aria-label="원소 충전 효율 종결 수치 미확인">—</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-adaycarvedfromrisingwinds-stat-note-1" tabindex="-1"><strong>원소 충전 효율 · 권장</strong> 파티의 원소 입자 공급과 무기 효과에 따라 달라집니다. <a href="#build-adaycarvedfromrisingwinds-stat-ref-1" aria-label="원소 충전 효율 · 권장 스탯으로 돌아가기">↑</a></li></ol></details></div></section><details open class="profile-operations" id="operations">
+  </div></div></section><details open class="profile-operations" id="operations">
     <summary>특성 우선순위</summary>
     <div class="skill-guide"><div class="guide-priority"><h3>스킬 육성 순서</h3><ol class="skill-priority"><li><span class="skill-tier">1순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-vesna-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소전투 스킬
       <small>교범·승리의 길</small></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-e-vesna-01-hd.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소폭발
       <small>경례·여왕 폐하를 위하여</small></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       <small>바람 검무</small></span></li></ul></li></ol></div></div>
-  </details><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 파티</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=vesna" data-finder-link>내 파티 찾기 →</a></div><article class="registered-team" data-registered-team="party-vesna" data-formation-scope="general">
+  </details><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=vesna" data-finder-link>내 파티 찾기 →</a></div><article class="registered-team" data-registered-team="party-vesna" data-formation-scope="general" data-team-strategy="원소·집중 지원">
       <h3>베스나 · 얼음 여행자</h3>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="vesna" data-formation-current><span><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/vesna.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>베스나</strong><small>현재 캐릭터</small></span><p>메인 딜러</p></li><li data-registered-member="odette"><a class="text-link" href="../../../../games/genshin/characters/odette/index.html?formation=party-vesna" data-party-member="party-vesna:2:odette"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/odette.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>오데트</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="traveler-cryo"><a class="text-link" href="../../../../games/genshin/characters/traveler-cryo/index.html?formation=party-vesna" data-party-member="party-vesna:3:traveler-cryo"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/traveler.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>여행자(얼음)</strong><span class="sr-only"> 육성 보기</span></a><p>얼음 투창</p></li><li data-registered-member="vodyanitsa"><a class="text-link" href="../../../../games/genshin/characters/vodyanitsa/index.html?formation=party-vesna" data-party-member="party-vesna:4:vodyanitsa"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/vodyanitsa.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>보댜니차</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li></ol><p>오데트의 눈 그림자와 보댜니차의 호른을 소환해 두고 여행자의 얼음 투창과 베스나의 검기를 활용합니다.</p>
       </article><a class="text-link party-browse-link" href="../../../../games/genshin/index.html?view=party&amp;with=vesna">베스나 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/vesna.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/vesna/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://www.icy-veins.com/genshin-impact/vesna-guide-best-builds" target="_blank" rel="noopener noreferrer">Icy Veins · 베스나 추천 수치 ↗</a><small>목표 스탯</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/vesna/#teams" target="_blank" rel="noopener noreferrer">베스나 추천 파티 ↗</a><small>추천 파티</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/vesna/index.html","events":[]}</script></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/vesna.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/vesna/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://www.icy-veins.com/genshin-impact/vesna-guide-best-builds" target="_blank" rel="noopener noreferrer">Icy Veins · 베스나 추천 수치 ↗</a><small>목표 스탯</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/vesna/#teams" target="_blank" rel="noopener noreferrer">베스나 추천 파티 ↗</a><small>추천 편성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/vesna/index.html","events":[]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

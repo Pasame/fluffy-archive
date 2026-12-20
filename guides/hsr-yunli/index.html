@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,64 +339,76 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-yunli/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1221.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1221.png" alt="" width="256" height="256" srcset="../../site/previews/35df3e0d68edd2691970.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1221">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1221" aria-label="운리 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="운리 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>운리</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>파멸</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-physical.png" alt="" width="16" height="16"></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-destruction.png" alt="" width="16" height="16" srcset="../../site/previews/b72cdf6cc5d8725232fd.webp"></span><span class="sr-only">운명의 길 </span><span>파멸</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2024-07-31">2024-07-31</time></p>
       <p class="profile-role">적의 공격 타이밍에 맞춰 막기를 사용하고 강한 반격으로 응수합니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1221">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1221" aria-label="운리 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="운리 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div id="build-target-main" data-build-panel="main">
+      <p class="build-summary">추가 공격 후 필살기를 쓰고, 치명타 확률을 먼저 맞춥니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">운리 용맹 · 반격과 필살기 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
+    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-main-stat-row-1-label">공격력</th><td id="build-main-stat-row-1-value" data-stat-value="2900" data-tier="권장">2,900</td><td id="build-main-stat-row-1-final" data-stat-value="3500" data-tier="종결">3,500</td></tr><tr id="build-main-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-main-stat-row-2-label">치명타 확률</th><td id="build-main-stat-row-2-value" data-stat-value="100%" data-tier="권장"><span class="stat-annotated">100%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">치명타 확률 100% 우선.</span></span></span></td><td id="build-main-stat-row-2-final" data-stat-value="100%" data-tier="종결">100%</td></tr><tr id="build-main-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-main-stat-row-3-label">치명타 피해</th><td id="build-main-stat-row-3-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-main-stat-row-3-final" data-stat-value="220%" data-tier="종결">220%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>치명타 확률 · 권장</strong> 치명타 확률 100% 우선. <a href="#build-main-stat-ref-1" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23030" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23030" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3027ecf07fc9950a9e5d.webp"><span class="weapon-copy">
     <span class="weapon-name">해 질 무렵 시작되는 춤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">운리 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23044" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23044" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/8aa8fe5144a90956d303.webp"><span class="weapon-copy">
     <span class="weapon-name">이와 같이 타오르는 여명</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">파이논 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23009" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23009" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/b265b959eee3ea677e56.webp"><span class="weapon-copy">
     <span class="weapon-name">닿을 수 없는 저편</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">블레이드 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="24000" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="24000" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/4ca82010d45b4ae99257.webp"><span class="weapon-copy">
     <span class="weapon-name">어떤 에이언즈의 몰락</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21019" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21019.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21019" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21019.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/f67f3b97799f2962ffd7.webp"><span class="weapon-copy">
     <span class="weapon-name">푸른 하늘 아래</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23030.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/3027ecf07fc9950a9e5d.webp"><span class="weapon-copy">
     <span class="weapon-name">해 질 무렵 시작되는 춤</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">운리 광추</span>
   </span></span></h3><p>피격 확률 상승과 필살기·추가 공격 피해</p><details><summary>효과 자세히</summary><p>피격 확률 증가, 치명타 피해 +36%. 필살기마다 추가 공격 피해 +36%(2턴, 최대 2스택).</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23044.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/8aa8fe5144a90956d303.webp"><span class="weapon-copy">
     <span class="weapon-name">이와 같이 타오르는 여명</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">파이논 광추</span>
   </span></span></h3><p>방어력 무시, 필살기 후 피해 증가</p><details><summary>효과 자세히</summary><p>기초 속도 +12, 방어력 18% 무시. 필살기 후 자신의 다음 턴이 시작되기 전까지 피해 +60%.</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/b265b959eee3ea677e56.webp"><span class="weapon-copy">
     <span class="weapon-name">닿을 수 없는 저편</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">블레이드 광추</span>
   </span></span></h3><p>치명타 확률·HP와 피격 후 피해</p><details><summary>효과 자세히</summary><p>치명타 확률이 18% 증가하고, HP 최대치가 18% 증가. 피격되거나 자신의 HP를 소모한 후 가하는 피해가 24% 증가. 해당 효과는 공격을 발동한 후 해제된다</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/24000.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/4ca82010d45b4ae99257.webp"><span class="weapon-copy">
     <span class="weapon-name">어떤 에이언즈의 몰락</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>반격을 포함한 연속 공격으로 공격력 중첩</p><details><summary>효과 자세히</summary><p>공격 발동 시 이번 전투에서 공격력이 16% 증가. 해당 효과 최대 중첩수: 4스택. 장착한 캐릭터는 적의 약점을 격파한 후 가하는 피해가 24% 증가. 지속 2턴</p></details></div><div class="weapon-panel" id="cone-4" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21019.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21019.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/f67f3b97799f2962ffd7.webp"><span class="weapon-copy">
     <span class="weapon-name">푸른 하늘 아래</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
@@ -395,7 +417,7 @@
         <section class="visual-section" id="relics"><h2>추천 유물</h2><div id="substats" class="profile-substat-anchor"><div id="build-relic-main" data-build-panel="main"><p class="set-names">바람과 구름을 가르는 용맹함 4 · 질주하는 늑대의 도람 왕조 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
-    <img src="../../site/assets/hsr/relics/120_0.png" alt="바람과 구름을 가르는 용맹함 · 머리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/120_0.png" alt="바람과 구름을 가르는 용맹함 · 머리" width="128" height="128" loading="lazy" srcset="../../site/previews/235a4d45262d9f952ed4.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP</strong>
   </li><li class="relic-piece" data-relic-slot="hands">
@@ -442,18 +464,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>용맹 → 추가 공격 후 필살기 피해 +36%. 도람은 파티의 추가 공격으로 중첩을 쌓고 최대 중첩 시 치명타 피해 +25%.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div id="build-target-main" data-build-panel="main">
-      <p class="build-summary">추가 공격 후 필살기를 쓰고, 치명타 확률을 먼저 맞춥니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">운리 용맹 · 반격과 필살기 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-main-stat-row-1"><th scope="row" data-stat-name="공격력" id="build-main-stat-row-1-label">공격력</th><td id="build-main-stat-row-1-value" data-stat-value="2900" data-tier="권장">2,900</td><td id="build-main-stat-row-1-final" data-stat-value="3500" data-tier="종결">3,500</td></tr><tr id="build-main-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="build-main-stat-row-2-label">치명타 확률</th><td id="build-main-stat-row-2-value" data-stat-value="100%" data-tier="권장"><span class="stat-annotated">100%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-main-stat-ref-1" href="#build-main-stat-note-1" aria-label="치명타 확률 · 권장 각주 1" aria-describedby="build-main-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-main-stat-tooltip-1" role="tooltip">치명타 확률 100% 우선.</span></span></span></td><td id="build-main-stat-row-2-final" data-stat-value="100%" data-tier="종결">100%</td></tr><tr id="build-main-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="build-main-stat-row-3-label">치명타 피해</th><td id="build-main-stat-row-3-value" data-stat-value="120%" data-tier="권장">120%</td><td id="build-main-stat-row-3-final" data-stat-value="220%" data-tier="종결">220%</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-main-stat-note-1" tabindex="-1"><strong>치명타 확률 · 권장</strong> 치명타 확률 100% 우선. <a href="#build-main-stat-ref-1" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -471,11 +481,14 @@
           <p class="investment-note">성혼 1과 2는 반격 피해를 키웁니다. 전용 광추의 피격 확률 지원은 적 행동 연결에도 도움이 됩니다.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>간파 피해 +20%·간파•멸 추가 타격 +3회</span><span class="recommend-tag">추천</span></summary><p>간파•참과 간파•멸이 가하는 피해가 20% 증가하고, 간파•멸의 추가 피해 횟수가 3회 증가</p></details><details><summary><span class="eidolon-number">2</span><span>반격 방어력 20% 무시</span><span class="recommend-tag">추천</span></summary><p>반격을 발동해 피해를 가할 시 적의 방어력을 20% 무시한다</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">4</span><span>간파 후 효과 저항 +50%(1턴)</span></summary><p>간파•참 또는 간파•멸 발동 후 자신의 효과 저항이 50% 증가. 지속 1턴</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">6</span><span>직접 스킬에 간파•멸 발동·치명타 확률 +15%·물리 저항 관통 +20%</span></summary><p>막기 상태일 때, 적이 스킬을 직접 발동할 시 운리를 공격하는지와 상관없이 간파•멸을 발동하고 동시에 막기 효과를 해제한다. 간파•참 또는 간파•멸을 발동해 피해를 가할 시 치명타 확률이 15% 증가하고, 물리 속성 저항 관통이 20% 증가</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1221" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">운리</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-yunli-counter/index.html?member=1221" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-yunli-counter&quot;,&quot;pinned&quot;:&quot;1221&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1221&quot;,&quot;name&quot;:&quot;운리&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1221.png&quot;,&quot;guide&quot;:&quot;hsr-yunli&quot;},{&quot;id&quot;:&quot;1313&quot;,&quot;name&quot;:&quot;선데이&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1313.png&quot;,&quot;guide&quot;:&quot;hsr-sunday&quot;},{&quot;id&quot;:&quot;1309&quot;,&quot;name&quot;:&quot;로빈&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1309.png&quot;,&quot;guide&quot;:&quot;hsr-robin&quot;},{&quot;id&quot;:&quot;1217&quot;,&quot;name&quot;:&quot;곽향&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1217.png&quot;,&quot;guide&quot;:&quot;hsr-huohuo&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1202&quot;,&quot;name&quot;:&quot;정운&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1202.png&quot;,&quot;guide&quot;:&quot;hsr-tingyun&quot;,&quot;replaces&quot;:&quot;1313&quot;},{&quot;id&quot;:&quot;1403&quot;,&quot;name&quot;:&quot;트리비&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1403.png&quot;,&quot;guide&quot;:&quot;hsr-tribbie&quot;,&quot;replaces&quot;:&quot;1309&quot;},{&quot;id&quot;:&quot;1414&quot;,&quot;name&quot;:&quot;단항•등황&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1414.png&quot;,&quot;guide&quot;:&quot;hsr-dan-heng-permansor-terrae&quot;,&quot;replaces&quot;:&quot;1217&quot;},{&quot;id&quot;:&quot;1110&quot;,&quot;name&quot;:&quot;링스&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1110.png&quot;,&quot;guide&quot;:&quot;hsr-lynx&quot;,&quot;replaces&quot;:&quot;1217&quot;}]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1221.png" alt="운리" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256"></div>
-      <strong>막기 반격</strong><span>기본 멤버 · 대체 후보 4명</span>
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1221" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-yunli-counter/index.html?member=1221" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-yunli-counter&quot;,&quot;pinned&quot;:&quot;1221&quot;,&quot;lead&quot;:&quot;1221&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1221&quot;,&quot;1313&quot;,&quot;1309&quot;,&quot;1217&quot;],&quot;variants&quot;:[[&quot;1221&quot;,&quot;1313&quot;,&quot;1309&quot;,&quot;1414&quot;],[&quot;1221&quot;,&quot;1313&quot;,&quot;1403&quot;,&quot;1217&quot;],[&quot;1221&quot;,&quot;1313&quot;,&quot;1309&quot;,&quot;1110&quot;],[&quot;1221&quot;,&quot;1202&quot;,&quot;1309&quot;,&quot;1217&quot;]]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1221.png" alt="운리" loading="lazy" width="256" height="256" srcset="../../site/previews/35df3e0d68edd2691970.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"></div>
+      <strong>운리 막기 반격 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">운리 · 선데이 · 로빈 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1110":{"name":"링스","face":"site/assets/hsr/characters/1110.png","guide":"hsr-lynx","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1202":{"name":"정운","face":"site/assets/hsr/characters/1202.png","guide":"hsr-tingyun","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1217":{"name":"곽향","face":"site/assets/hsr/characters/1217.png","guide":"hsr-huohuo","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1221":{"name":"운리","face":"site/assets/hsr/characters/1221.png","guide":"hsr-yunli","role":"파멸","icon":"site/assets/hsr/filters/path-destruction.png"},"1309":{"name":"로빈","face":"site/assets/hsr/characters/1309.png","guide":"hsr-robin","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1313":{"name":"선데이","face":"site/assets/hsr/characters/1313.png","guide":"hsr-sunday","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1403":{"name":"트리비","face":"site/assets/hsr/characters/1403.png","guide":"hsr-tribbie","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1414":{"name":"단항•등황","face":"site/assets/hsr/characters/1414.png","guide":"hsr-dan-heng-permansor-terrae","role":"보존","icon":"site/assets/hsr/filters/path-preservation.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1221">운리 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/yunli" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A210:P213" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A83:F86" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://foreverhan.tistory.com/2203" target="_blank" rel="noopener noreferrer">영원한 주말 · 운리 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://www.ejk.gg/hsr/characters/yunli" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-yunli/index.html","events":[]}</script></main>

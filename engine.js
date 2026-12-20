@@ -219,9 +219,10 @@
     });
     return [...new Set(errors)];
   }
-  function simulate(cfg) {
+  function simulate(cfg, { ignoreAdvance = false } = {}) {
     const errors = validate(cfg); if (errors.length) return { errors, log: [], counts: [] };
-    const snap = snapshot(cfg), gauges = cfg.slots.map((s, i) => s.id === 'empty' ? Infinity : initialGauge(cfg, i, snap));
+    const snap = snapshot(cfg), gauges = cfg.slots.map((s, i) =>
+      s.id === 'empty' ? Infinity : ignoreAdvance ? 10000 : initialGauge(cfg, i, snap));
     gauges.push(10000);
     const pct = [0, 0, 0, 0], flat = [0, 0, 0, 0], timedCone = [0, 0, 0, 0], entry=entrySpeed(cfg);
     let solo = snap.direct, time = 0, cursor = 0;
@@ -242,7 +243,10 @@
       solo = 0;
       if (cfg.sparxieE2 || eidolonActive(cfg,'sparxie')) { const i = cfg.slots.findIndex(s => s.id === 'sparxie'); if (i >= 0) add(i, 'bonus', '스파키 2돌 · 게이지 유지'); }
     }
-    function advance(i, value) { if (Number.isFinite(gauges[i])) gauges[i] = Math.max(0, gauges[i] - value * 100); }
+    function advance(i, value) {
+      if (ignoreAdvance && value > 0) return;
+      if (Number.isFinite(gauges[i])) gauges[i] = Math.max(0, gauges[i] - value * 100);
+    }
     for (let guard = 0; guard < 2000; guard++) {
       const sp = speeds();
       if (sp.some((v, i) => Number.isFinite(gauges[i]) && (!(v > 0) || !Number.isFinite(v)))) return { errors: ['이벤트 적용 후 속도가 0 이하입니다.'], log: [], counts: [] };
@@ -290,6 +294,41 @@
       if (guard === 1999) return { errors: ['행동 수가 너무 많습니다. 입력 속도나 계산 구간을 줄여 주세요.'], log: [], counts: [] };
     }
     return { errors: [], log, counts, finalSpeed: speeds(), remainingGauge: gauges };
+  }
+  // Compare entry SPD in 0.01 increments. Re-rank after each increase, since
+  // advancing past a teammate can also increase Aha's weighted speed.
+  function orderDiagnosis(cfg, reference = 4, current = simulate(cfg)) {
+    if (current.errors.length) return { errors:current.errors };
+    const snap = snapshot(cfg);
+    const target = reference === 4 ? snap.aha : snap.chars[reference]?.speed;
+    if (!target || snap.chars[reference]?.id === 'empty') return { errors:['비교 대상을 선택하세요.'] };
+    const rows = snap.chars.filter(c => c.id !== 'empty').map(c => {
+      const delta = c.speed - target;
+      if (c.i === reference) return { ...c, delta, needed:null };
+      const faster = units => {
+        const speed = c.speed + units / 100;
+        const other = reference === 4 ? snapshot(cfg, { [c.i]:speed }).aha : target;
+        return speed > other + 1e-9;
+      };
+      let low = 0, high = 0;
+      if (!faster(0)) {
+        high = Math.ceil((Math.max(0,-delta)+1) * 100 / (1-WEIGHTS[0]));
+        while (high - low > 1) {
+          const mid = Math.floor((high+low)/2);
+          if (faster(mid)) high = mid;
+          else low = mid;
+        }
+      }
+      return { ...c, delta, needed:high / 100 };
+    }).sort((a,b) => b.speed-a.speed || a.i-b.i);
+    const original = simulate(cfg,{ignoreAdvance:true});
+    const turns = sim => sim.log.filter(t => t.type !== 'event');
+    const before = turns(original), after = turns(current);
+    const changed = (a,b) => !a || !b || a.actor !== b.actor || a.type !== b.type || Math.abs(a.time-b.time)>1e-8;
+    let first = 0;
+    while (first < Math.max(before.length,after.length) && !changed(before[first],after[first])) first++;
+    return { errors:original.errors, rows, target, before, after,
+      first:first === Math.max(before.length,after.length) ? -1 : first };
   }
   const PLANARS = Object.freeze({ joy: { name: '신의 순간의 환락', pct: 6 }, asc: { name: '아공간 이상 사물 수용소', pct: 6 } });
   function initialGauge(cfg, i, snap = snapshot(cfg)) {
@@ -377,7 +416,7 @@
     return notes;
   }
 
-  const api = { PLANARS, initialGauge, goalProblem, goalCheck, solveGoal, goalSearch, diagnostics, WEIGHTS, CHARACTERS, LIGHT_CONES, selectedCone, coneAllowed, entrySpeed, slot, defaults, panelSpeed, additions, snapshot, solve, validate, simulate, isSoloWave, effectiveBase, ahaBase, isWaveAscended, canWaveDirect, automaticEvent };
+  const api = { PLANARS, initialGauge, goalProblem, goalCheck, solveGoal, goalSearch, diagnostics, orderDiagnosis, WEIGHTS, CHARACTERS, LIGHT_CONES, selectedCone, coneAllowed, entrySpeed, slot, defaults, panelSpeed, additions, snapshot, solve, validate, simulate, isSoloWave, effectiveBase, ahaBase, isWaveAscended, canWaveDirect, automaticEvent };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AhaEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

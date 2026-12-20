@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,10 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-    <script src="../../site/app.js?v=bd68afb55e93" defer></script>
+
+
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
 
   </head>
   <body>
@@ -309,7 +317,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -328,44 +336,44 @@
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid"><div class="roster-slot" data-member-id="1317"><div class="roster-member" data-member-preview="1317">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-rappa/index.html" data-party-member="1317:roster:1317"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256"><strong>라파</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 격파 딜러</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-rappa/index.html" data-party-member="1317:roster:1317"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d0272513ad024a9bde0c.webp"><strong>라파</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 격파 딜러</span>
 
         <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1321"><div class="roster-member" data-member-preview="1321">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-dahlia/index.html" data-party-member="1321:roster:1321"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>미격파 슈퍼 격파</span>
-        <div class="portrait-options" role="group" aria-label="달리아 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="달리아 자리 교체 · 개척자(화합)" aria-label="달리아 자리 교체 · 개척자(화합)" data-party-option="8006" data-slot="1321" aria-pressed="false" data-replacement-badge="1321"><img class="alternative-face" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256"></button><button type="button" class="replacement-badge" title="달리아 자리 교체 · 완·매" aria-label="달리아 자리 교체 · 완·매" data-party-option="1303" data-slot="1321" aria-pressed="false" data-replacement-badge="1321"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-dahlia/index.html" data-party-member="1321:roster:1321"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><strong>달리아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>미격파 슈퍼 격파</span>
+        <div class="portrait-options" role="group" aria-label="달리아 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="달리아 자리 교체 · 개척자(화합)" aria-label="달리아 자리 교체 · 개척자(화합)" data-party-option="8006" data-slot="1321" aria-pressed="false" data-replacement-badge="1321"><img class="alternative-face" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1def5c5e0cb3924edb89.webp"></button><button type="button" class="replacement-badge" title="달리아 자리 교체 · 완·매" aria-label="달리아 자리 교체 · 완·매" data-party-option="1303" data-slot="1321" aria-pressed="false" data-replacement-badge="1321"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"></button></div>
         </div><div class="roster-member" data-member-preview="8006" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-harmony/index.html" data-party-member="1321:roster:8006"><img class="member-face" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(화합)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>달리아 대체</span></div><div class="roster-member" data-member-preview="1303" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1321:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>달리아 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-harmony/index.html" data-party-member="1321:roster:8006"><img class="member-face" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1def5c5e0cb3924edb89.webp"><strong>개척자(화합)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>달리아 대체</span></div><div class="roster-member" data-member-preview="1303" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1321:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>달리아 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">달리아 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1321" data-slot="1321" aria-pressed="true">달리아로 복원</button>
           <ul><li data-replaces="1321">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-harmony/index.html" data-party-member="1321:candidate:8006"><img class="member-face" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256"><strong>개척자(화합)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-harmony/index.html" data-party-member="1321:candidate:8006"><img class="member-face" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1def5c5e0cb3924edb89.webp"><strong>개척자(화합)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="8006" data-slot="1321" aria-pressed="false" aria-label="달리아 자리 교체 · 개척자(화합)">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>적 약점이 허수에 잘 맞고 격파 이후 슈퍼 격파를 강화하려는 경우.</p></details>
           </li><li data-replaces="1321">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1321:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1321:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1303" data-slot="1321" aria-pressed="false" aria-label="달리아 자리 교체 · 완·매">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>격파 효율과 격파 상태 연장이 더 필요한 전투.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1225"><div class="roster-member" data-member-preview="1225">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun-fugue/index.html" data-party-member="1225:roster:1225"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256"><strong>망귀인</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>추가 강인성·약점 지원</span>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun-fugue/index.html" data-party-member="1225:roster:1225"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><strong>망귀인</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>추가 강인성·약점 지원</span>
 
         </div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1222"><div class="roster-member" data-member-preview="1222">
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1222:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·광역 격파</span>
-        <div class="portrait-options" role="group" aria-label="영사 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="영사 자리 교체 · 갤러거" aria-label="영사 자리 교체 · 갤러거" data-party-option="1301" data-slot="1222" aria-pressed="false" data-replacement-badge="1222"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"></button></div>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1222:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·광역 격파</span>
+        <div class="portrait-options" role="group" aria-label="영사 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="영사 자리 교체 · 갤러거" aria-label="영사 자리 교체 · 갤러거" data-party-option="1301" data-slot="1222" aria-pressed="false" data-replacement-badge="1222"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1301" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1222:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>영사 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1222:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>영사 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
           <summary data-alternative-summary><span class="sr-only">영사 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1222" data-slot="1222" aria-pressed="true">영사로 복원</button>
           <ul><li data-replaces="1222">
             <div class="replacement-actions">
-              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1222:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1222:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1301" data-slot="1222" aria-pressed="false" aria-label="영사 자리 교체 · 갤러거">교체</button>
             </div>
             <details><summary>교체 조건</summary><p>화염 약점 적 상대이며 전투 스킬 포인트 수급을 늘리고 싶을 때.</p></details>
@@ -382,14 +390,14 @@
 
       <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
-        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아 1돌</strong></summary>
-        <div class="cost-reason"><p>춤 파트너의 고정 강인성 감소를 더하고 슈퍼 격파 배율 지원을 파티 전체로 넓힙니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23033.png" alt="" loading="lazy" width="256" height="256"><strong>라파 전광</strong></summary>
-        <div class="cost-reason"><strong>인법첩•요란 파마 · 1재</strong><p>시작 에너지와 필살기 후 일반 공격에 따른 행동 당김으로 첫 결인과 강화 일반 공격을 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256"><strong>라파 1돌</strong></summary>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><strong>달리아 1돌</strong></summary>
+        <div class="cost-reason"><p>춤 파트너의 고정 강인성 감소를 더하고 슈퍼 격파 배율 지원을 파티 전체로 넓힙니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23033.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/779e1cebb7dfda5d60fe.webp"><strong>라파 전광</strong></summary>
+        <div class="cost-reason"><strong>인법첩•요란 파마 · 1재</strong><p>시작 에너지와 필살기 후 일반 공격에 따른 행동 당김으로 첫 결인과 강화 일반 공격을 지원합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d0272513ad024a9bde0c.webp"><strong>라파 1돌</strong></summary>
         <div class="cost-reason"><p>결인 중 방어력 무시와 해제 후 에너지 회복으로 다음 필살기를 보강합니다.</p></div></details></li></ol>
-        <details class="cost-more"><summary>이후 투자 4단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256"><strong>망귀인 1돌</strong></summary>
-        <div class="cost-reason"><p>기도를 라파에게 줄 때 약점 격파 효율을 높입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256"><strong>영사 1돌</strong></summary>
-        <div class="cost-reason"><p>영사의 강인성 감소를 높이고 격파된 적의 방어력을 낮춥니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256"><strong>라파 2돌</strong></summary>
-        <div class="cost-reason"><p>강화 일반 공격 첫 두 타격의 주 대상 강인성 감소가 늘어 높은 강인성의 적을 상대할 때 유용합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256"><strong>달리아 2돌</strong></summary>
+        <details class="cost-more"><summary>이후 투자 4단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><strong>망귀인 1돌</strong></summary>
+        <div class="cost-reason"><p>기도를 라파에게 줄 때 약점 격파 효율을 높입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사 1돌</strong></summary>
+        <div class="cost-reason"><p>영사의 강인성 감소를 높이고 격파된 적의 방어력을 낮춥니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/characters/1317.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d0272513ad024a9bde0c.webp"><strong>라파 2돌</strong></summary>
+        <div class="cost-reason"><p>강화 일반 공격 첫 두 타격의 주 대상 강인성 감소가 늘어 높은 강인성의 적을 상대할 때 유용합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">11코</span><img class="" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><strong>달리아 2돌</strong></summary>
         <div class="cost-reason"><p>적 저항을 낮추고 새로 등장한 적에게 영락을 바로 적용합니다.</p></div></details></li></ol></details>
         <p class="cost-note">새 적이 연속으로 등장하는 전투에서는 라파 2돌보다 달리아 2돌의 자동 영락을 앞당겨도 됩니다.</p></div></div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>

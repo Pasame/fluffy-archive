@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,18 +299,23 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f780aad0ce71">
+    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
-<script src="../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+
+<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -316,7 +326,7 @@
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../index.html#games" aria-current="page">게임</a>
-          <a href="../../tools/index.html">도구</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
           <a class="nav-search" aria-label="검색" href="../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -329,64 +339,91 @@
     </header>
     <main id="main" tabindex="-1" data-stat-page="guides/hsr-the-dahlia/index.html"><div class="character-guide">
       <a class="back-link" data-catalog-return href="../../games/hsr/index.html?view=character">← 캐릭터 목록</a>
-      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256">
+      <header class="profile-header"><img class="profile-portrait" src="../../site/assets/hsr/characters/1321.png" alt="" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1321">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1321" aria-label="달리아 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="달리아 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>달리아</h1>
-      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" loading="lazy" width="16" height="16"></span><span class="sr-only">운명의 길 </span><span>공허</span></span></span></span>
+      <span class="character-classification"><span class="character-rank"><span class="character-stars" role="img" aria-label="5성">★★★★★</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/element-fire.png" alt="" width="16" height="16" srcset="../../site/previews/71a798a1fddb1ed292e0.webp"></span><span class="sr-only">속성 </span><span>화염</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><img class="" src="../../site/assets/hsr/filters/path-nihility.png" alt="" width="16" height="16" srcset="../../site/previews/b626ad42848044cd2396.webp"></span><span class="sr-only">운명의 길 </span><span>공허</span></span></span></span>
 
       <p class="profile-release-date">출시일 <time datetime="2025-12-17">2025-12-17</time></p>
       <p class="profile-role">미격파 적에게도 슈퍼 격파를 부여하는 격파 지원입니다.</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../tools/materials/index.html?game=hsr&amp;member=1321">육성 재료 →</a><button type="button" hidden data-owner-game="hsr" data-owner-id="1321" aria-label="달리아 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="달리아 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#cones" aria-label="추천 광추">광추</a><a href="#relics" aria-label="추천 유물">유물</a><a href="#operations" aria-label="기본 운영">운용</a><a href="#eidolons" aria-label="성혼과 추천 돌파">성혼</a><a href="#parties" aria-label="추천 편성">편성</a></nav>
 
       <article class="visual-article character-guide-sections">
+        <section class="visual-section" id="targets">
+          <h2>목표 스탯(이잘키)</h2>
+<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="iron-cavalry" aria-controls="build-relic-iron-cavalry build-target-iron-cavalry" aria-pressed="true">철기군·연마궁 격파</button><button type="button" data-build-choice="eagle-rotation" aria-controls="build-relic-eagle-rotation build-target-eagle-rotation" aria-pressed="false">매 고속 순환</button><button type="button" data-build-choice="pearls-support" aria-controls="build-relic-pearls-support build-target-pearls-support" aria-pressed="false">땀방울 방어력 감소</button></div><div id="build-target-iron-cavalry" data-build-panel="iron-cavalry"><ul class="build-conditions" aria-label="세팅 조건"><li>화염 약점 적</li></ul>
+      <p class="build-summary">화염 약점 적을 공격해 연마궁 효과를 받습니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">달리아 철기군·연마궁 격파 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
+    <tbody><tr id="build-iron-cavalry-stat-row-1"><th scope="row" data-stat-name="속도" id="build-iron-cavalry-stat-row-1-label">속도</th><td id="build-iron-cavalry-stat-row-1-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-iron-cavalry-stat-row-1-final" data-stat-value="170" data-tier="종결">170</td></tr><tr id="build-iron-cavalry-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-iron-cavalry-stat-row-2-label" data-stat-trigger="210% · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다." data-stat-point="210%"><span class="stat-annotated">격파 특수효과<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-iron-cavalry-stat-ref-1" href="#build-iron-cavalry-stat-note-1" aria-label="격파 특수효과 각주 1" aria-describedby="build-iron-cavalry-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-iron-cavalry-stat-tooltip-1" role="tooltip">210% 기준 · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다.</span></span></span></th><td id="build-iron-cavalry-stat-row-2-value" data-stat-value="150%" data-tier="권장">150%</td><td id="build-iron-cavalry-stat-row-2-final" data-stat-value="220%" data-tier="종결">220%</td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
+    <ol><li id="build-iron-cavalry-stat-note-1" tabindex="-1"><strong>격파 특수효과</strong> 210% 기준 · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다. <a href="#build-iron-cavalry-stat-ref-1" aria-label="격파 특수효과 스탯으로 돌아가기">↑</a></li></ol></details>
+      <p class="profile-stat-condition">2돌 이상이면 격파 특수효과 매듭도 고려할 수 있습니다.</p></div><div id="build-target-eagle-rotation" data-build-panel="eagle-rotation">
+      <p class="build-summary">매로 필살기 직후 행동을 앞당기고 첫 행동은 바커 공으로 당깁니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">달리아 매 고속 순환 권장 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th></tr></thead>
+    <tbody><tr id="build-eagle-rotation-stat-row-1"><th scope="row" data-stat-name="속도" id="build-eagle-rotation-stat-row-1-label">속도</th><td id="build-eagle-rotation-stat-row-1-value" data-stat-value="166.7" data-tier="권장">166.7</td></tr></tbody>
+  </table>
+      </div><div id="build-target-pearls-support" data-build-panel="pearls-support"><ul class="build-conditions" aria-label="세팅 조건"><li>땀방울</li></ul>
+      <p class="build-summary">땀방울 디버프를 활용하는 격파 지원입니다.</p>
+      <table class="stat-tier-table">
+    <caption class="sr-only">달리아 땀방울 방어력 감소 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="build-pearls-support-stat-row-1"><th scope="row" data-stat-name="속도" id="build-pearls-support-stat-row-1-label">속도</th><td id="build-pearls-support-stat-row-1-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-pearls-support-stat-row-1-final" data-stat-value="160+" data-tier="종결"><span class="stat-annotated">160+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-1" href="#build-pearls-support-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-pearls-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-1" role="tooltip">땀방울의 효과 명중을 확보하고 속도를 맞춥니다. · 철기군 · 수용소</span></span></span></td></tr><tr id="build-pearls-support-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-pearls-support-stat-row-2-label">격파 특수효과</th><td id="build-pearls-support-stat-row-2-value" data-stat-value="150%" data-tier="권장">150%</td><td id="build-pearls-support-stat-row-2-final" data-stat-value="200~250%+" data-tier="종결">200 ~ 250%+</td></tr><tr id="build-pearls-support-stat-row-3"><th scope="row" data-stat-name="효과 명중" id="build-pearls-support-stat-row-3-label">효과 명중</th><td id="build-pearls-support-stat-row-3-value" data-stat-value="66.7%" data-tier="권장"><span class="stat-annotated">66.7%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-2" href="#build-pearls-support-stat-note-2" aria-label="효과 명중 · 권장 각주 2" aria-describedby="build-pearls-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-2" role="tooltip">같은 광추 효과 중복 불가.</span></span></span></td><td id="build-pearls-support-stat-row-3-final" data-stat-value="67%" data-tier="종결"><span class="stat-annotated">67%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-3" href="#build-pearls-support-stat-note-3" aria-label="효과 명중 · 종결 각주 3" aria-describedby="build-pearls-support-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-3" role="tooltip">땀방울의 방어력 감소 기준. 권장 66.7%의 정수 표기.</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
+    <ol><li id="build-pearls-support-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 땀방울의 효과 명중을 확보하고 속도를 맞춥니다. · 철기군 · 수용소 <a href="#build-pearls-support-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-pearls-support-stat-note-2" tabindex="-1"><strong>효과 명중 · 권장</strong> 같은 광추 효과 중복 불가. <a href="#build-pearls-support-stat-ref-2" aria-label="효과 명중 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-pearls-support-stat-note-3" tabindex="-1"><strong>효과 명중 · 종결</strong> 땀방울의 방어력 감소 기준. 권장 66.7%의 정수 표기. <a href="#build-pearls-support-stat-ref-3" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+      </div>
+        </section>
         <section class="visual-section" id="cones" data-choice-group data-cone-group>
           <h2>추천 광추</h2>
-          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23050" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23050.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+          <div class="weapon-grid" role="group" aria-label="광추 선택"><button class="weapon-choice" type="button" data-choice="cone-0" data-cone-id="23050" aria-controls="cone-0" aria-pressed="true"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23050.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/298ec3400464adb704e4.webp"><span class="weapon-copy">
     <span class="weapon-name">그녀의 불꽃을 잊지 말라</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">달리아 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23035" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23035.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-1" data-cone-id="23035" aria-controls="cone-1" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23035.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/e96949119455dcda612a.webp"><span class="weapon-copy">
     <span class="weapon-name">먼 길 끝의 귀로</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">망귀인 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23043" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23043.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-2" data-cone-id="23043" aria-controls="cone-2" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23043.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/003001393a31b0808f41.webp"><span class="weapon-copy">
     <span class="weapon-name">바람에 흩날리는 거짓말</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">사이퍼 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21015" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-3" data-cone-id="21015" aria-controls="cone-3" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/31d904aa5afd5dd5057a.webp"><span class="weapon-copy">
     <span class="weapon-name">땀방울처럼 빛나는 결심</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
-  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21061" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21061.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+  </span></span></button><button class="weapon-choice" type="button" data-choice="cone-4" data-cone-id="21061" aria-controls="cone-4" aria-pressed="false"><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21061.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/94c41064c8715cadeeb2.webp"><span class="weapon-copy">
     <span class="weapon-name">휴일의 목욕탕 대모험</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></button></div>
           <div class="weapon-panel" id="cone-0" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23050.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23050.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/298ec3400464adb704e4.webp"><span class="weapon-copy">
     <span class="weapon-name">그녀의 불꽃을 잊지 말라</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>전광</small></span>
     <span class="weapon-owner">달리아 광추</span>
   </span></span></h3><p>격파 특수효과·파트너 격파 피해·약점 부여 시 포인트</p><details><summary>효과 자세히</summary><p>격파 특수효과 +60%. 자신과 전투를 시작한 동료(없으면 격파 특수효과 최고)의 격파 피해 +32%. 약점 부여 → 포인트 +1pt(필살기당 1회).</p></details></div><div class="weapon-panel" id="cone-1" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23035.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23035.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/e96949119455dcda612a.webp"><span class="weapon-copy">
     <span class="weapon-name">먼 길 끝의 귀로</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">망귀인 광추</span>
   </span></span></h3><p>격파 특수효과, 격파 시 적 격파 취약 중첩</p><details><summary>효과 자세히</summary><p>격파 특수효과가 60% 증가. 적의 약점이 격파될 시 100%의 기본 확률로 대상을 타오름 상태에 빠트리고 받는 격파 피해를 18% 증가시킨다, 지속 2턴. 해당 효과는 2스택 중첩 가능하다</p></details></div><div class="weapon-panel" id="cone-2" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23043.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/23043.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/003001393a31b0808f41.webp"><span class="weapon-copy">
     <span class="weapon-name">바람에 흩날리는 거짓말</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="5성">★★★★★</span><small>대체</small></span>
     <span class="weapon-owner">사이퍼 광추</span>
   </span></span></h3><p>첫 행동 가속과 방어력 감소</p><details><summary>효과 자세히</summary><p>속도 +18%. 공격 시 기본 확률 120%로 방어력 −16%(2턴), 전투 속도 170 이상이면 별도 −8%(2턴).</p></details></div><div class="weapon-panel" id="cone-3" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21015.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/31d904aa5afd5dd5057a.webp"><span class="weapon-copy">
     <span class="weapon-name">땀방울처럼 빛나는 결심</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
   </span></span></h3><p>적 방어력 감소로 격파 딜러 화력 지원</p><details><summary>효과 자세히</summary><p>장착한 캐릭터는 적 명중 시 만일 해당 목표가 함락 상태가 아닐 경우 100%의 기본 확률로 대상을 함락 상태에 빠트린다. 함락 상태의 적은 방어력이 16% 감소. 지속 1턴</p></details></div><div class="weapon-panel" id="cone-4" data-choice-panel>
-      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21061.png" alt="" loading="lazy" width="80" height="80"><span class="weapon-copy">
+      <h3><span class="weapon-identity"><img class="" src="../../site/assets/hsr/cones/21061.png" alt="" loading="lazy" width="80" height="80" srcset="../../site/previews/94c41064c8715cadeeb2.webp"><span class="weapon-copy">
     <span class="weapon-name">휴일의 목욕탕 대모험</span>
     <span class="weapon-meta"><span class="cone-stars" role="img" aria-label="4성">★★★★</span><small>추천</small><small>5재</small></span>
     <span class="weapon-owner">공용 광추</span>
@@ -415,7 +452,7 @@
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
     <span class="profile-gear-slot-label">구체</span>
-    <img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/316_0.png" alt="겁화 연등의 연마궁 · 구체" width="128" height="128" loading="lazy" srcset="../../site/previews/8d4a5c3812e3f59ae1d9.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP% / 방어력%</strong>
   </li><li class="relic-piece" data-relic-slot="rope">
@@ -447,7 +484,7 @@
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>화염 약점 적을 공격해 연마궁 효과를 받습니다.</p></details></div><div id="build-relic-eagle-rotation" data-build-panel="eagle-rotation"><p class="set-names">밤낮의 경계를 나는 매 4 · 생명의 바커 공 2</p>
         <ul class="relic-grid profile-gear-slots" role="list" aria-label="유물 부위별 주옵션"><li class="relic-piece" data-relic-slot="head">
     <span class="profile-gear-slot-label">머리</span>
-    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/110_0.png" alt="밤낮의 경계를 나는 매 · 머리" width="128" height="128" loading="lazy" srcset="../../site/previews/5be3449c765481061a1a.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>HP</strong>
   </li><li class="relic-piece" data-relic-slot="hands">
@@ -462,7 +499,7 @@
     <strong data-relic-main-stat>HP% / 방어력% / 효과 명중</strong>
   </li><li class="relic-piece" data-relic-slot="feet">
     <span class="profile-gear-slot-label">다리</span>
-    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy">
+    <img src="../../site/assets/hsr/relics/110_3.png" alt="밤낮의 경계를 나는 매 · 다리" width="128" height="128" loading="lazy" srcset="../../site/previews/39fe322bdcf329e80c2b.webp">
     <span class="profile-gear-stat-label">주옵션</span>
     <strong data-relic-main-stat>속도</strong>
   </li><li class="relic-piece" data-relic-slot="sphere">
@@ -543,33 +580,6 @@
     </details>
   </div>
         <details class="equipment-reason"><summary>이 조합을 추천하는 이유</summary><p>땀방울 디버프를 활용하는 격파 지원입니다.</p></details></div></div></section>
-        <section class="visual-section" id="targets">
-          <h2>목표 스탯(이잘키)</h2>
-<div class="filter-chips build-choices" role="group" aria-label="스탯 육성 세팅"><button type="button" data-build-choice="iron-cavalry" aria-controls="build-relic-iron-cavalry build-target-iron-cavalry" aria-pressed="true">철기군·연마궁 격파</button><button type="button" data-build-choice="eagle-rotation" aria-controls="build-relic-eagle-rotation build-target-eagle-rotation" aria-pressed="false">매 고속 순환</button><button type="button" data-build-choice="pearls-support" aria-controls="build-relic-pearls-support build-target-pearls-support" aria-pressed="false">땀방울 방어력 감소</button></div><div id="build-target-iron-cavalry" data-build-panel="iron-cavalry"><ul class="build-conditions" aria-label="세팅 조건"><li>화염 약점 적</li></ul>
-      <p class="build-summary">화염 약점 적을 공격해 연마궁 효과를 받습니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">달리아 철기군·연마궁 격파 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결<small class="stat-value-context">명함 · 전용 광추</small></th></tr></thead>
-    <tbody><tr id="build-iron-cavalry-stat-row-1"><th scope="row" data-stat-name="속도" id="build-iron-cavalry-stat-row-1-label">속도</th><td id="build-iron-cavalry-stat-row-1-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-iron-cavalry-stat-row-1-final" data-stat-value="170" data-tier="종결">170</td></tr><tr id="build-iron-cavalry-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-iron-cavalry-stat-row-2-label" data-stat-trigger="210% · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다."><span class="stat-annotated">격파 특수효과<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-iron-cavalry-stat-ref-1" href="#build-iron-cavalry-stat-note-1" aria-label="격파 특수효과 각주 1" aria-describedby="build-iron-cavalry-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-iron-cavalry-stat-tooltip-1" role="tooltip">210% 기준 · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다.</span></span></span></th><td id="build-iron-cavalry-stat-row-2-value" data-stat-value="150%" data-tier="권장">150%</td><td id="build-iron-cavalry-stat-row-2-final" data-stat-value="220%" data-tier="종결">220%</td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
-    <ol><li id="build-iron-cavalry-stat-note-1" tabindex="-1"><strong>격파 특수효과</strong> 210% 기준 · 자체 계산. 다른 격파 버프 없이, 연마궁이 화염 약점 적 공격 후 부여하는 격파 특수효과 40%를 더하면 전투 중 250%가 되어 철기군의 슈퍼 격파 방어력 무시 15%가 켜집니다. <a href="#build-iron-cavalry-stat-ref-1" aria-label="격파 특수효과 스탯으로 돌아가기">↑</a></li></ol></details>
-      <p class="profile-stat-condition">2돌 이상이면 격파 특수효과 매듭도 고려할 수 있습니다.</p></div><div id="build-target-eagle-rotation" data-build-panel="eagle-rotation">
-      <p class="build-summary">매로 필살기 직후 행동을 앞당기고 첫 행동은 바커 공으로 당깁니다.</p>
-      <p class="stat-coverage">권장만 확인 · — 미확인</p><table class="stat-tier-table">
-    <caption class="sr-only">달리아 매 고속 순환 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-eagle-rotation-stat-row-1"><th scope="row" data-stat-name="속도" id="build-eagle-rotation-stat-row-1-label">속도</th><td id="build-eagle-rotation-stat-row-1-value" data-stat-value="166.7" data-tier="권장">166.7</td><td id="build-eagle-rotation-stat-row-1-final" data-tier="종결" class="stat-unlisted" aria-label="속도 종결 수치 미확인">—</td></tr></tbody>
-  </table>
-      </div><div id="build-target-pearls-support" data-build-panel="pearls-support"><ul class="build-conditions" aria-label="세팅 조건"><li>땀방울</li></ul>
-      <p class="build-summary">땀방울 디버프를 활용하는 격파 지원입니다.</p>
-      <table class="stat-tier-table">
-    <caption class="sr-only">달리아 땀방울 방어력 감소 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장</th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="build-pearls-support-stat-row-1"><th scope="row" data-stat-name="속도" id="build-pearls-support-stat-row-1-label">속도</th><td id="build-pearls-support-stat-row-1-value" data-stat-value="160+" data-tier="권장">160+</td><td id="build-pearls-support-stat-row-1-final" data-stat-value="160+" data-tier="종결"><span class="stat-annotated">160+<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-1" href="#build-pearls-support-stat-note-1" aria-label="속도 · 종결 각주 1" aria-describedby="build-pearls-support-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-1" role="tooltip">땀방울의 효과 명중을 확보하고 속도를 맞춥니다. · 철기군 · 수용소</span></span></span></td></tr><tr id="build-pearls-support-stat-row-2"><th scope="row" data-stat-name="격파 특수효과" id="build-pearls-support-stat-row-2-label">격파 특수효과</th><td id="build-pearls-support-stat-row-2-value" data-stat-value="150%" data-tier="권장">150%</td><td id="build-pearls-support-stat-row-2-final" data-stat-value="200~250%+" data-tier="종결">200 ~ 250%+</td></tr><tr id="build-pearls-support-stat-row-3"><th scope="row" data-stat-name="효과 명중" id="build-pearls-support-stat-row-3-label">효과 명중</th><td id="build-pearls-support-stat-row-3-value" data-stat-value="66.7%" data-tier="권장"><span class="stat-annotated">66.7%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-2" href="#build-pearls-support-stat-note-2" aria-label="효과 명중 · 권장 각주 2" aria-describedby="build-pearls-support-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-2" role="tooltip">같은 광추 효과 중복 불가.</span></span></span></td><td id="build-pearls-support-stat-row-3-final" data-stat-value="67%" data-tier="종결"><span class="stat-annotated">67%<span class="stat-note" data-stat-note><a class="stat-note-link" id="build-pearls-support-stat-ref-3" href="#build-pearls-support-stat-note-3" aria-label="효과 명중 · 종결 각주 3" aria-describedby="build-pearls-support-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="build-pearls-support-stat-tooltip-3" role="tooltip">땀방울의 방어력 감소 기준. 권장 66.7%의 정수 표기.</span></span></span></td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
-    <ol><li id="build-pearls-support-stat-note-1" tabindex="-1"><strong>속도 · 종결</strong> 땀방울의 효과 명중을 확보하고 속도를 맞춥니다. · 철기군 · 수용소 <a href="#build-pearls-support-stat-ref-1" aria-label="속도 · 종결 스탯으로 돌아가기">↑</a></li><li id="build-pearls-support-stat-note-2" tabindex="-1"><strong>효과 명중 · 권장</strong> 같은 광추 효과 중복 불가. <a href="#build-pearls-support-stat-ref-2" aria-label="효과 명중 · 권장 스탯으로 돌아가기">↑</a></li><li id="build-pearls-support-stat-note-3" tabindex="-1"><strong>효과 명중 · 종결</strong> 땀방울의 방어력 감소 기준. 권장 66.7%의 정수 표기. <a href="#build-pearls-support-stat-ref-3" aria-label="효과 명중 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
-      </div>
-        </section>
         <details open class="profile-operations" id="operations">
     <summary>기본 운영</summary>
 
@@ -587,23 +597,26 @@
           <p class="investment-note">성혼 1은 춤 파트너의 슈퍼 격파와 강인성 감소를 늘립니다. 성혼 2는 새 적에 영락을 자동 부여하고 저항을 낮춥니다.</p>
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>슈퍼 격파 배율 지원 전원 적용·춤 파트너 고정 강인성 감소</span><span class="recommend-tag">추천</span></summary><p>특성이 춤 파트너에게 제공하는 슈퍼 격파 피해 배율이 모든 아군 캐릭터에게 적용되며, 춤 파트너의 배율은 추가로 40% 증가. 춤 파트너가 공격 발동 후, 피격된 적에게 대상의 강인성 최대치의 25%만큼 고정 강인성 감소를 추가로 가한다(최소 10pt, 최대 300pt). 해당 효과는 각 적에게 1회만 발동할 수 있으며, 적이 치명적인 공격을 받으면 해당 목표의 발동 가능 횟수가 초기화된다</p></details><details><summary><span class="eidolon-number">2</span><span>적 저항 −20%·진입 적 영락 자동 부여</span><span class="recommend-tag">추천</span></summary><p>달리아가 필드에 있을 시 모든 적의 모든 속성 저항이 20% 감소. 적이 필드 입장 시 즉시 영락 상태에 빠진다, 지속 3턴</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">4</span><span>추가 공격 +5회·적 피해 취약 +12%</span></summary><p>특성의 추가 공격 피해 횟수가 5회 증가하며, 발동 시 모든 적이 받는 피해가 12% 증가, 지속 2턴</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">6</span><span>춤 파트너 격파 특수효과 +150%·추가 공격으로 행동 당김</span></summary><p>춤 파트너의 격파 특수효과가 150% 증가. 특성의 추가 공격 발동 시 모든 춤 파트너의 다음 행동 게이지가 20% 증가</p></details></div></section>
-        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>이 캐릭터로 가능한 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1321" data-finder-link>내 파티 찾기 →</a></div><p class="profile-stat-condition">이 캐릭터와 자리를 고정한 편성입니다.</p><h3 class="party-lead">라파</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-rappa-break/index.html?member=1321" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-rappa-break&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1317&quot;,&quot;name&quot;:&quot;라파&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1317.png&quot;,&quot;guide&quot;:&quot;hsr-rappa&quot;},{&quot;id&quot;:&quot;1321&quot;,&quot;name&quot;:&quot;달리아&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1321.png&quot;,&quot;guide&quot;:&quot;hsr-the-dahlia&quot;},{&quot;id&quot;:&quot;1225&quot;,&quot;name&quot;:&quot;망귀인&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1225.png&quot;,&quot;guide&quot;:&quot;hsr-tingyun-fugue&quot;},{&quot;id&quot;:&quot;1222&quot;,&quot;name&quot;:&quot;영사&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1222.png&quot;,&quot;guide&quot;:&quot;hsr-lingsha&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1301&quot;,&quot;name&quot;:&quot;갤러거&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1301.png&quot;,&quot;guide&quot;:&quot;hsr-gallagher&quot;,&quot;replaces&quot;:&quot;1222&quot;}]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="라파" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>광역 격파</strong><span>기본 멤버 · 대체 후보 1명</span>
+        <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1321" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
+      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-rappa-break/index.html?member=1321" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-rappa-break&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;lead&quot;:&quot;1317&quot;,&quot;tag&quot;:&quot;격파&quot;,&quot;members&quot;:[&quot;1317&quot;,&quot;1321&quot;,&quot;1225&quot;,&quot;1222&quot;],&quot;variants&quot;:[[&quot;1317&quot;,&quot;1321&quot;,&quot;1225&quot;,&quot;1301&quot;]]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1317.png" alt="라파" loading="lazy" width="256" height="256" srcset="../../site/previews/d0272513ad024a9bde0c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"></div>
+      <strong>라파 광역 격파 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">라파 · 달리아 · 망귀인 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div><h3 class="party-lead">반디</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-firefly-super-break/index.html?member=1321" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-firefly-super-break&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1310&quot;,&quot;name&quot;:&quot;반디&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1310.png&quot;,&quot;guide&quot;:&quot;hsr-firefly&quot;},{&quot;id&quot;:&quot;1321&quot;,&quot;name&quot;:&quot;달리아&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1321.png&quot;,&quot;guide&quot;:&quot;hsr-the-dahlia&quot;},{&quot;id&quot;:&quot;1225&quot;,&quot;name&quot;:&quot;망귀인&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1225.png&quot;,&quot;guide&quot;:&quot;hsr-tingyun-fugue&quot;},{&quot;id&quot;:&quot;1222&quot;,&quot;name&quot;:&quot;영사&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1222.png&quot;,&quot;guide&quot;:&quot;hsr-lingsha&quot;}],&quot;choices&quot;:[{&quot;id&quot;:&quot;1303&quot;,&quot;name&quot;:&quot;완·매&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1303.png&quot;,&quot;guide&quot;:&quot;hsr-ruan-mei&quot;,&quot;replaces&quot;:&quot;1225&quot;},{&quot;id&quot;:&quot;8006&quot;,&quot;name&quot;:&quot;개척자(화합)&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/8006.png&quot;,&quot;guide&quot;:&quot;hsr-trailblazer-harmony&quot;,&quot;replaces&quot;:&quot;1225&quot;},{&quot;id&quot;:&quot;1301&quot;,&quot;name&quot;:&quot;갤러거&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1301.png&quot;,&quot;guide&quot;:&quot;hsr-gallagher&quot;,&quot;replaces&quot;:&quot;1222&quot;}]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1310.png" alt="반디" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256"></div>
-      <strong>완전연소 슈퍼 격파</strong><span>기본 멤버 · 대체 후보 3명</span>
+    </a><a class="party-tile" href="../../guides/hsr-firefly-super-break/index.html?member=1321" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-firefly-super-break&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;lead&quot;:&quot;1310&quot;,&quot;tag&quot;:&quot;격파&quot;,&quot;members&quot;:[&quot;1310&quot;,&quot;1321&quot;,&quot;1225&quot;,&quot;1222&quot;],&quot;variants&quot;:[[&quot;1310&quot;,&quot;1321&quot;,&quot;1303&quot;,&quot;1222&quot;],[&quot;1310&quot;,&quot;1321&quot;,&quot;8006&quot;,&quot;1222&quot;],[&quot;1310&quot;,&quot;1321&quot;,&quot;1225&quot;,&quot;1301&quot;]]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1310.png" alt="반디" loading="lazy" width="256" height="256" srcset="../../site/previews/0317fa6910ec20fd83e2.webp"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="영사" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"></div>
+      <strong>반디 완전연소 슈퍼 격파 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">반디 · 달리아 · 망귀인 · 영사</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div><h3 class="party-lead">부트힐</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1321&amp;slot=1225" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-boothill-duel&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1315&quot;,&quot;name&quot;:&quot;부트힐&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1315.png&quot;,&quot;guide&quot;:&quot;hsr-boothill&quot;},{&quot;id&quot;:&quot;1321&quot;,&quot;name&quot;:&quot;달리아&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1321.png&quot;,&quot;guide&quot;:&quot;hsr-the-dahlia&quot;},{&quot;id&quot;:&quot;1313&quot;,&quot;name&quot;:&quot;선데이&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1313.png&quot;,&quot;guide&quot;:&quot;hsr-sunday&quot;},{&quot;id&quot;:&quot;1301&quot;,&quot;name&quot;:&quot;갤러거&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1301.png&quot;,&quot;guide&quot;:&quot;hsr-gallagher&quot;}],&quot;choices&quot;:[]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"></div>
-      <strong>대치 격파</strong><span>망귀인 대체</span>
+    </a><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1321&amp;slot=1225" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-boothill-duel&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;lead&quot;:&quot;1315&quot;,&quot;tag&quot;:&quot;격파&quot;,&quot;members&quot;:[&quot;1315&quot;,&quot;1321&quot;,&quot;1313&quot;,&quot;1301&quot;],&quot;variants&quot;:[]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256" srcset="../../site/previews/16f6d1ff2352ef9dad6f.webp"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></div>
+      <strong>부트힐 대치 격파 파티</strong><span>망귀인 대체</span>
       <span class="pinned-party-roster">부트힐 · 달리아 · 선데이 · 갤러거</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div><h3 class="party-lead">설의</h3><div class="party-grid"><a class="party-tile" href="../../guides/hsr-xueyi-karma/index.html?member=1321&amp;slot=1303" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-xueyi-karma&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;members&quot;:[{&quot;id&quot;:&quot;1214&quot;,&quot;name&quot;:&quot;설의&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1214.png&quot;,&quot;guide&quot;:&quot;hsr-xueyi&quot;},{&quot;id&quot;:&quot;1225&quot;,&quot;name&quot;:&quot;망귀인&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1225.png&quot;,&quot;guide&quot;:&quot;hsr-tingyun-fugue&quot;},{&quot;id&quot;:&quot;1321&quot;,&quot;name&quot;:&quot;달리아&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1321.png&quot;,&quot;guide&quot;:&quot;hsr-the-dahlia&quot;},{&quot;id&quot;:&quot;1301&quot;,&quot;name&quot;:&quot;갤러거&quot;,&quot;face&quot;:&quot;site/assets/hsr/characters/1301.png&quot;,&quot;guide&quot;:&quot;hsr-gallagher&quot;}],&quot;choices&quot;:[]}">
-      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1214.png" alt="설의" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256"></div>
-      <strong>업보·슈퍼 격파</strong><span>완·매 대체</span>
+    </a><a class="party-tile" href="../../guides/hsr-xueyi-karma/index.html?member=1321&amp;slot=1303" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-xueyi-karma&quot;,&quot;pinned&quot;:&quot;1321&quot;,&quot;lead&quot;:&quot;1214&quot;,&quot;tag&quot;:&quot;격파&quot;,&quot;members&quot;:[&quot;1214&quot;,&quot;1225&quot;,&quot;1321&quot;,&quot;1301&quot;],&quot;variants&quot;:[]}">
+      <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1214.png" alt="설의" loading="lazy" width="256" height="256" srcset="../../site/previews/298163de925d47afa2a4.webp"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="달리아" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></div>
+      <strong>설의 업보·슈퍼 격파 파티</strong><span>완·매 대체</span>
       <span class="pinned-party-roster">설의 · 망귀인 · 달리아 · 갤러거</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a></div></section>
+    </a></div>
+      <script type="application/json" data-guide-people>{"1214":{"name":"설의","face":"site/assets/hsr/characters/1214.png","guide":"hsr-xueyi","role":"파멸","icon":"site/assets/hsr/filters/path-destruction.png"},"1222":{"name":"영사","face":"site/assets/hsr/characters/1222.png","guide":"hsr-lingsha","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1225":{"name":"망귀인","face":"site/assets/hsr/characters/1225.png","guide":"hsr-tingyun-fugue","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"1301":{"name":"갤러거","face":"site/assets/hsr/characters/1301.png","guide":"hsr-gallagher","role":"풍요","icon":"site/assets/hsr/filters/path-abundance.png"},"1303":{"name":"완·매","face":"site/assets/hsr/characters/1303.png","guide":"hsr-ruan-mei","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1310":{"name":"반디","face":"site/assets/hsr/characters/1310.png","guide":"hsr-firefly","role":"파멸","icon":"site/assets/hsr/filters/path-destruction.png"},"1313":{"name":"선데이","face":"site/assets/hsr/characters/1313.png","guide":"hsr-sunday","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"},"1315":{"name":"부트힐","face":"site/assets/hsr/characters/1315.png","guide":"hsr-boothill","role":"수렵","icon":"site/assets/hsr/filters/path-hunt.png"},"1317":{"name":"라파","face":"site/assets/hsr/characters/1317.png","guide":"hsr-rappa","role":"지식","icon":"site/assets/hsr/filters/path-erudition.png"},"1321":{"name":"달리아","face":"site/assets/hsr/characters/1321.png","guide":"hsr-the-dahlia","role":"공허","icon":"site/assets/hsr/filters/path-nihility.png"},"8006":{"name":"개척자(화합)","face":"site/assets/hsr/characters/8006.png","guide":"hsr-trailblazer-harmony","role":"화합","icon":"site/assets/hsr/filters/path-harmony.png"}}</script>
+      <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1321">달리아 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/the-dahlia" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A278:P281" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A115:F118" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/dahlia" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
       </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-the-dahlia/index.html","events":[]}</script></main>

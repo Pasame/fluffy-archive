@@ -28,28 +28,42 @@ async function verifyPersonal(browser, base, width) {
   try {
     await p.clock.setFixedTime(stamp);
     await go('index.html?redeem=nte#redeem-codes');
-    assert.match(await $('[data-code-caption]').textContent(), /현재 없음/);
+    assert.match(await $('[data-code-caption]').textContent(), /이환/);
+    assert.equal(await $('.home-codes summary small').innerText(),'현재 없음');
+    assert.ok(await $('.home-codes [data-empty]').isVisible());
+    assert.match(await $('.home-codes [data-empty]').innerText(),/현재 안내할 코드가 없습니다/);
     await click($('[data-code-filter="hsr"]'));
-    const rows = $('.home-codes li:visible [data-code-used]');
+    const rows = $('.home-codes li:visible');
     const n = await rows.count();
     assert.ok(n>0);
-    for (let i=0; i<n; i++) await rows.nth(i).check();
-    assert.match(await $('[data-code-caption]').textContent(), /모두 사용/);
-    await $('[data-code-unused]').check();
-    assert.match(await $('.home-codes [data-empty]').innerText(),/모두 사용/);
+    const codes = await rows.locator('code').allTextContents();
+    // Seed old saved keys in this isolated context. Public lists do not consume
+    // them and a per-game export still round-trips every historical entry.
+    const legacyKeys = codes.map(code=>'fluffy-redeem-used-v1:hsr:'+code);
+    const done = 'fluffy-calendar-done-v1:hsr-47-fluffy-kitchen:claim';
+    await p.evaluate(keys=>{ for(const key of keys) localStorage.setItem(key,'1'); },[...legacyKeys,done,'fluffy-calendar-hide-done-v1']);
+    await p.reload();
+    assert.equal(await rows.count(),n);
+    assert.equal(await $('.home-codes summary small').innerText(),n+'개');
+    assert.equal(await $('[data-code-used],[data-code-unused]').count(),0);
     await fit();
     await go('index.html?schedule=hsr#calendar-title');
     assert.equal(await $('[data-calendar-game][aria-pressed=true]').count(),1);
     assert.equal(await $('[data-calendar-game=hsr]').getAttribute('aria-pressed'),'true');
+    assert.equal(await $('.calendar-scroll').getAttribute('data-mode'),width<681?'list':'chart');
+    assert.equal(await $('[data-check-event],[data-hide-completed]').count(),0);
     if (width === 320) {
+      await click($('[data-calendar-view=chart]'));
       const types = $('.calendar-categories');
       await click($('.calendar-strip > button'));
       await p.waitForFunction(()=>document.querySelector('.calendar-categories').scrollLeft>0);
       await types.locator('button').last().focus();
       assert.ok(await types.evaluate(el=>el.scrollWidth-el.clientWidth-el.scrollLeft < 8));
       const nav = $('.calendar-nav');
+      const before = await nav.locator('.calendar-visible-range').innerText();
       await click(nav.getByRole('button',{name:'다음 주'}));
       await p.waitForFunction(()=>document.querySelector('.calendar-scroll').scrollLeft>0);
+      await p.waitForFunction(range => document.querySelector('.calendar-visible-range').innerText !== range,before);
       await click(nav.getByRole('button',{name:'오늘로 이동'}));
       await p.waitForFunction(()=>document.querySelector('.calendar-scroll').scrollLeft===0);
     }
@@ -59,21 +73,45 @@ async function verifyPersonal(browser, base, width) {
     assert.ok((await ticks.count())>=2);
     await ticks.nth(0).check();
     await ticks.nth(1).check();
-    const save = $('.calendar-export-actions button');
+    const chosen = await $('.calendar-export-list input:checked').evaluateAll(els=>els.map(el=>el.dataset.exportEvent));
+    const save = $('.calendar-export-actions button[aria-label="선택 일정 달력 파일로 받기"]');
+    await click($('[data-calendar-game=hsr]'));
+    assert.match(await $('.calendar-export-count').innerText(),/선택 2건 중 숨김 2건/);
+    assert.equal(await save.isEnabled(),true);
     const ics = await download(save,'.ics');
+    await click($('[data-calendar-game=hsr]'));
+    assert.deepEqual(await $('.calendar-export-list input:checked').evaluateAll(els=>els.map(el=>el.dataset.exportEvent)),chosen);
     assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n'));
     const ids = ics.match(/^UID:.+$/gm);
     assert.ok(ids.length>=2 && ids.every(id=>id.startsWith('UID:hsr.')));
     assert.equal(new Set(ids).size,ids.length);
     assert.deepEqual((await download(save,'.ics')).match(/^UID:.+$/gm),ids);
     assert.ok(ics.split('\r\n').every(line=>Buffer.byteLength(line)<=75));
+    await click($('.calendar-revise > summary'));
+    const prior = $('.calendar-revise input');
+    const compare = content => prior.setInputFiles({name:'saved.ics',mimeType:'text/calendar',buffer:Buffer.from(content)});
+    await compare(ics);
+    await $('.calendar-revise [role=status]').filter({hasText:'변경 0건 · 취소 0건'}).waitFor();
+    assert.equal(await $('.calendar-revise button').isVisible(),false);
+    await compare(ics.replace(/(DTSTART(?:;VALUE=DATE)?:)\d{8}/,(_,label)=>label+'20260101'));
+    await $('.calendar-revise [role=status]').filter({hasText:'변경 1건 · 취소 0건'}).waitFor();
+    const patch = await download($('.calendar-revise button'),'.ics');
+    assert.match(patch,/SEQUENCE:1/);
+    const changedIds = patch.match(/^UID:.+$/gm);
+    assert.equal(changedIds.length,1);
+    assert.ok(ids.includes(changedIds[0]));
     await fit();
     await click($('.calendar-export > summary'));
     await click($('.calendar-weekly > summary'));
+    assert.equal(await $('[data-reward-scope=week]').getAttribute('aria-pressed'),'true');
+    assert.equal(await $('.calendar-weekly a').count(),0);
+    await click($('[data-reward-scope=active]'));
     const link = $('.calendar-weekly a');
     assert.equal(await link.count(),1);
-    assert.match(await link.innerText(), /성옥 × [1-9]/);
+    assert.match(await link.innerText(), /성옥 × 1,520/);
+    assert.match(await $('.calendar-kept').innerText(), /상시[\s\S]*성옥 × 200/);
     const query = new URL(await link.getAttribute('href'),p.url()).searchParams;
+    assert.equal(query.get('scope'),'limited');
     const events = query.get('events').split(',');
     assert.ok(events.length>1);
     await click(link);
@@ -107,7 +145,7 @@ async function verifyPersonal(browser, base, width) {
     const favorite = 'fluffy-favorite-guides-v1:hsr', people = 'fluffy-party-owned-v1:hsr';
     assert.ok(values.has(favorite) && values.has(people));
     assert.equal([...values.keys()].filter(k=>k.startsWith('fluffy.loadouts.v1:hsr:')).length,1);
-    assert.equal([...values.keys()].filter(k=>k.startsWith('fluffy-redeem-used-v1:hsr:')).length,n);
+    for (const key of [...legacyKeys,done]) assert.equal(values.get(key),'1',key);
     assert.ok(!values.has('fluffy-redeem-game-v1'));
     const importFile = obj => $('[data-backup-file]').setInputFiles({
       name:'check.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(obj)),
@@ -117,7 +155,7 @@ async function verifyPersonal(browser, base, width) {
     await importFile(backup);
     const preview = $('[data-backup-preview]');
     await preview.waitFor();
-    assert.match(await preview.locator('strong').innerText(),/추가 1 · 변경 1 · 동일 \d+ · 제외 1/);
+    assert.match(await preview.locator('strong').innerText(),/추가 1 · 덮어쓰기 1 · 동일 \d+ · 제외 1/);
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),people),null);
     const apply = preview.getByRole('button',{name:'선택한 항목 복원'});
     p.once('dialog',d=>d.dismiss());
@@ -133,7 +171,7 @@ async function verifyPersonal(browser, base, width) {
     await panel.locator('output').filter({hasText:'지원하지 않는 백업'}).waitFor();
     assert.equal(await preview.isVisible(),false);
     assert.deepEqual(errors,[]);
-    console.log('PASS',width,'일정·리딤, 달력 파일·미수령 보상, 스탯·세팅·백업 왕복');
+    console.log('PASS',width,'일정·리딤, 달력 변경분·기간 한정 보상, 스탯·세팅·백업 왕복');
   } finally { await context.close(); }
 }
 

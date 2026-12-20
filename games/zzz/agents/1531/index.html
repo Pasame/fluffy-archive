@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -37,6 +37,7 @@
   function route(url) {
     if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
     const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
     if (relative === 'tools/') return { game: 'tools', page: 'tools' };
     if (relative === 'search/') return { game: 'search', page: 'search' };
     if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
@@ -155,7 +156,7 @@
         original.href = back.href;
         back.after(original);
       }
-      if (current === 'calculator' || fromSection === 'search') back.setAttribute('data-internal-return', '');
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
       back.href = from.href;
       if (label) back.textContent = label;
       if (current.startsWith('boss') || current.startsWith('bangboo')) {
@@ -209,15 +210,16 @@
     const member = link.dataset.partyMember;
     const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
     const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
-      : current === 'catalog' && link.hasAttribute('data-squad-link') && dest.searchParams.has('formation') ? 'squad'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
       : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
     if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
     if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
     const sharedTool = (current === 'catalog' && next === 'draws' ||
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -232,6 +234,9 @@
       member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
       scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
     } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
     try {
       sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
         to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
@@ -294,750 +299,27 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f780aad0ce71"><style>
-.zzz-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 20px;
-  min-block-size: 22px;
-  padding: 1px 3px;
-  border-radius: 5px;
-  background: var(--soft);
-  color: var(--text);
-  font-size: .6875rem;
-  line-height: 1;
-  white-space: nowrap;
-}
-.zzz-icon img { display: block; width: 18px; height: 18px; object-fit: contain; }
-.zzz-icon--specialties:has(img), .zzz-icon--elements:has(img) { background: #393741; }
-.zzz-icon--ranks { background: var(--cream); color: var(--cream-text); font-weight: 750; }
-.zzz-icon--ranks[data-zzz-icon-value="A"] { background: var(--soft); color: var(--muted); }
-.zzz-icon--ranks[data-zzz-icon-value="∞"] { background: var(--pink); color: var(--accent); }
-.zzz-agent .character-portrait { object-fit: cover; object-position: center top; }
-.zzz-agent .character-rank .zzz-icon { min-block-size: 20px; }
-.character-facet-icon .zzz-icon {
-  inline-size: 100%;
-  block-size: 100%;
-  min-inline-size: 0;
-  min-block-size: 0;
-  padding: 0;
-  background: transparent;
-}
-.character-facet-icon .zzz-icon img { width: 100%; height: 100%; }
-.character-filter-icon .zzz-icon { min-inline-size: 24px; min-block-size: 24px; padding: 2px; }
-.character-filter-icon .zzz-icon img { width: 20px; height: 20px; }
-.character-filter-icon :is(.zzz-icon--elements, .zzz-icon--specialties) { border-radius: 50%; }
-@media (max-width: 600px) {
-  main { padding-top: 8px; }
-  .page-heading:not(.catalog-page-heading) { padding-bottom: 14px; }
-  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 4px; }
-  .game-title .eyebrow { display: none; }
-  .page-heading:not(.catalog-page-heading) .game-symbol { width: 48px; height: 48px; flex-basis: 48px; border-radius: 16px; }
-}
-@media (max-width: 400px) {
-  .header-inner { padding-block: 6px; row-gap: 4px; }
-  main { padding-top: 4px; }
-  .page-heading:not(.catalog-page-heading) { padding-bottom: 6px; }
-  .page-heading:not(.catalog-page-heading) .back-link { margin-bottom: 0; }
-}
-
-.zzz-team {
-  margin: 0 0 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-.zzz-team-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-block-end: 8px; }
-.zzz-team-heading h4 { flex: 1 1 7rem; min-inline-size: 0; margin: 0; font-size: .9375rem; }
-.zzz-team-scope { margin-inline-start: 8px; color: var(--muted); font-size: .8125rem; font-weight: normal; }
-.zzz-team-bangboo-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
-  max-inline-size: 100%;
-  margin-inline-start: auto;
-}
-.zzz-team-bangboo-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  box-sizing: border-box;
-  min-inline-size: 44px;
-  max-inline-size: 100%;
-  min-block-size: 44px;
-  padding: 3px 5px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--soft);
-  font-size: .8125rem;
-  line-height: 1.25;
-  text-decoration: none;
-}
-.zzz-team-bangboo-chip[data-zzz-bangboo-kind="fallback"] { border-style: dashed; }
-.zzz-team-bangboo-chip:hover { border-color: var(--accent); color: var(--accent); }
-.zzz-team-bangboo-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.zzz-team-bangboo-chip .zzz-team-bangboo-copy { display: grid; min-inline-size: 0; gap: 1px; }
-.zzz-team-bangboo-copy strong { text-decoration: underline; text-underline-offset: .14em; }
-.zzz-team-bangboo-copy small { color: var(--muted); font-size: .8125rem; font-weight: normal; }
-@media (max-width: 480px) {
-  .zzz-team-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .zzz-team-bangboo-chips { flex-wrap: nowrap; }
-  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
-    display: grid; justify-items: center; align-content: center; width: 4.5rem; text-align: center; padding-inline: 2px;
-  }
-  .zzz-team-bangboo-chips:has(> a:nth-child(2)) small { font-size: .75rem; }
-  .zzz-team-bangboo-chip:only-child { max-inline-size: 8rem; }
-}
-.zzz-team-members, .zzz-team-alternatives ul, .zzz-team-variants ul,
-.zzz-boss-links, .zzz-boss-index ul, .zzz-endgame-schedules {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.zzz-team-members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.zzz-team-member { min-width: 0; }
-.zzz-team-person {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 3px;
-  padding: 5px 1px;
-  border-radius: 10px;
-  text-align: center;
-  font-size: .8125rem;
-  line-height: 1.4;
-}
-.zzz-team img, .zzz-boss-title img {
-  display: block;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center top;
-  background: var(--soft);
-}
-.zzz-team .zzz-team-bangboo-chip img {
-  flex: none;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: 6px;
-  object-fit: contain;
-  object-position: center;
-}
-.zzz-team-role, .zzz-encounter-period, .zzz-team-source-condition, .zzz-team-position-status { color: var(--muted); }
-.zzz-team-current { background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.zzz-team-person-link { display: grid; justify-items: center; gap: 3px; min-width: 0; min-height: 44px; }
-.zzz-team-current-marker { color: var(--accent); font-size: .75rem; }
-.zzz-team a[data-party-member] strong { text-decoration: underline; text-underline-offset: .18em; }
-.zzz-team a[data-party-member]:hover { color: var(--accent); }
-.zzz-team summary, .zzz-other-battles > summary,
-.zzz-boss summary, .zzz-stage-index > summary {
-  display: list-item;
-  min-height: 44px;
-  padding: 10px 3px;
-  cursor: pointer;
-  color: var(--accent);
-  font-size: .8125rem;
-  font-weight: 650;
-}
-.zzz-team-alternatives ul { font-size: .8125rem; }
-.zzz-team-alternatives > summary { border-top: 1px solid var(--line); line-height: 1.4; word-break: keep-all; }
-.zzz-team-alternatives li {
-  margin-bottom: 5px;
-  padding: 6px;
-  border-radius: 8px;
-  background-color: var(--soft);
-}
-.zzz-team-alt-person { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; min-height: 44px; }
-.zzz-team-alt-person img { flex: none; }
-.zzz-team-alternative-option > summary { padding-block: 7px; }
-.zzz-team-alternatives .zzz-team-many-choices, .zzz-team-variants .zzz-team-many-choices {
-  max-height: min(22rem, 56vh);
-  max-height: min(22rem, 56dvh);
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  padding: 4px;
-  scroll-padding: 4px;
-}
-.zzz-team-alternatives p, .zzz-team-variants p { margin: 4px 0 0; }
-.zzz-team-reason, .zzz-formation-seat-note { margin: 8px 0 0; font-size: .875rem; }
-.zzz-team-variants { margin-top: 4px; }
-.zzz-team-variants > ul > li {
-  margin: 0 0 6px;
-  padding: 7px;
-  border-radius: 8px;
-  background-color: var(--soft);
-  font-size: .8125rem;
-}
-.zzz-team-changes li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 4px; border-radius: 6px; }
-.zzz-team-reorder { margin: 0; padding: 0; list-style: none; }
-@media (max-width: 520px) {
-  .zzz-team-members--with-alternatives { grid-template-columns: minmax(0, 1fr); }
-  .zzz-team-members--with-alternatives .zzz-team-person {
-    justify-items: start;
-    padding-inline: 4px;
-    text-align: start;
-  }
-  .zzz-team-members--with-alternatives .zzz-team-person-link {
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
-    column-gap: 8px;
-  }
-  .zzz-team-members--with-alternatives .zzz-team-person-link:has(.zzz-team-current-marker) > img { grid-row: span 2; }
-  .zzz-team-members--with-alternatives .zzz-team-role { padding-inline-start: 52px; }
-  .zzz-team-alternatives { margin-inline-start: 10px; }
-}
-.zzz-boss-links, .zzz-boss-index ul { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.zzz-boss-links a, .zzz-boss-index a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 5px;
-}
-.zzz-boss-page { max-width: 860px; margin: 0 auto; }
-.zzz-boss-index { margin: 0 0 14px; }
-.zzz-boss-index ul { gap: 8px; }
-.zzz-boss-index a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-.zzz-boss-index img { border-radius: 50%; object-fit: cover; }
-.zzz-boss-index .zzz-boss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(116px, 100%), 1fr)); gap: 8px; }
-.zzz-boss-index .zzz-boss-tile {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 6px;
-  height: 100%;
-  min-height: 60px;
-  padding: 9px 6px;
-  color: var(--text);
-  font-size: .8125rem;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.zzz-boss-index .zzz-boss-tile:hover { border-color: var(--accent); }
-.zzz-boss-variant, .zzz-boss-face-pending { color: var(--muted); font-size: .75rem; }
-.zzz-boss-variant { margin: 3px 0 0; line-height: 1.35; }
-.zzz-boss-face-pending { text-align: center; }
-.zzz-boss-index .result-count { margin: 6px 0 8px; color: var(--muted); }
-.zzz-boss-search { margin-bottom: 0; }
-.zzz-boss-cutoff { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
-.zzz-stage-index { margin-bottom: 8px; }
-.zzz-stage-attributes { color: var(--muted); font-size: .8125rem; }
-.zzz-boss, .zzz-endgame-schedules > li {
-  margin: 0 0 18px;
-  padding: clamp(12px, 4vw, 24px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-.zzz-boss { display: none; scroll-margin-top: 12px; }
-.zzz-boss:target { display: block; border-color: var(--accent); }
-.zzz-boss:has(.zzz-encounter:target) { display: block; }
-.zzz-boss-list-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; }
-.zzz-boss-title { display: flex; gap: 12px; align-items: center; }
-.zzz-boss-title h2, .zzz-endgame-schedules h2 { margin: 0; font-size: 1.25rem; }
-.zzz-boss-traits { display: grid; gap: 4px; margin: 12px 0; }
-.zzz-boss-traits div { display: grid; grid-template-columns: 6.25rem 1fr; gap: 6px; }
-.zzz-boss-traits dt, .zzz-boss-affinity-note { color: var(--muted); }
-.zzz-boss-traits dd { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
-.zzz-affinity-attribute { display: inline-flex; align-items: center; gap: 3px; }
-.zzz-affinity-attribute > span:empty { display: none; }
-.zzz-boss-traits dd, .zzz-boss-tips { margin: 0; }
-.zzz-boss-intel, .zzz-boss-counter, .zzz-boss-story { font-size: .875rem; }
-.zzz-boss-story p, .zzz-boss-affinity-note { margin: 6px 0; font-size: .875rem; }
-.zzz-boss-counter { margin-top: 12px; }
-.zzz-boss-counter h3 { margin: 0 0 4px; font-size: .875rem; }
-.zzz-boss-tips { padding-inline-start: 1.25rem; }
-.zzz-encounter { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); scroll-margin-top: 12px; }
-.zzz-encounter:target { border-color: var(--accent); }
-.zzz-encounter h3 { margin: 0; font-size: 1rem; }
-.zzz-encounter p, .zzz-endgame-schedules p { margin-block: 6px 10px; font-size: .875rem; }
-.zzz-encounter-effects > ul { margin: 0; padding-inline-start: 1.25rem; font-size: .875rem; }
-.zzz-encounter .zzz-team { background-color: var(--bg); }
-.zzz-encounter .zzz-team-members { max-width: 30rem; }
-.zzz-formation-selector { --formation-control: 44px; min-inline-size: 0; }
-.zzz-formation-selector [hidden] { display: none !important; }
-.zzz-formation-options {
-  display: flex;
-  align-items: stretch;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-[data-zzz-formation-groups] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  align-items: stretch;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-[data-zzz-formation-groups] > .zzz-formation-operation {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-inline-size: 0;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  text-align: start;
-}
-[data-zzz-formation-groups] > div.zzz-formation-operation { max-inline-size: max-content; }
-.zzz-formation-operation-title { display: grid; gap: 2px; font-size: .875rem; line-height: 1.3; }
-.zzz-formation-operation-title > small { color: var(--muted); font-size: .75rem; font-weight: 400; }
-.zzz-formation-preview-faces { display: flex; align-items: center; gap: 5px; padding-inline-end: 2px; }
-.zzz-formation-preview-face {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-inline-size: 0;
-  border-radius: 6px;
-}
-.zzz-formation-preview-face > img {
-  display: block;
-  max-inline-size: 100%;
-  block-size: auto;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--soft);
-}
-.zzz-formation-preview-role {
-  position: absolute;
-  inset-inline-end: -3px;
-  inset-block-end: -3px;
-  display: inline-flex;
-  min-inline-size: 16px;
-  block-size: 16px;
-  align-items: center;
-  justify-content: center;
-  padding: 1px;
-  border: 1px solid var(--surface);
-  border-radius: 50%;
-  background: #393741;
-  color: #fff;
-  font-size: .75rem;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.zzz-formation-preview-role > img { inline-size: 12px; block-size: 12px; }
-.zzz-formation-preview-placeholder {
-  display: inline-grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1px;
-  min-block-size: 25px;
-  max-inline-size: 4.25rem;
-  padding-inline: 4px;
-  border: 1px dashed var(--line);
-  border-radius: 6px;
-  color: var(--muted);
-  font-size: .75rem;
-  line-height: 1.2;
-  text-align: center;
-  white-space: nowrap;
-}
-.zzz-formation-note { margin: 0 0 8px; color: var(--muted); font-size: .875rem; }
-.zzz-formation-reason-more { margin: 3px 0 6px; font-size: .875rem; }
-.zzz-formation-button {
-  display: inline-flex;
-  min-block-size: var(--formation-control);
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  padding: 5px 9px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--text);
-  font-family: inherit;
-  font-size: .8125rem;
-  line-height: 1.3;
-  text-align: start;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-.zzz-formation-button[aria-expanded="true"], .zzz-formation-button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--soft);
-  color: var(--accent);
-  font-weight: 700;
-}
-.zzz-formation-finder-toggle { margin-block-end: 6px; }
-.zzz-formation-finder { margin-block: 0 8px; }
-.zzz-formation-seat-actions {
-  display: flex;
-  justify-content: center;
-  min-inline-size: 0;
-  margin-block-start: 4px;
-}
-.zzz-formation-seat-actions > button {
-  width: 100%;
-  justify-content: center;
-  padding: 5px 3px;
-  text-align: center;
-}
-.zzz-formation-seat-actions > button > img { flex: 0 0 auto; }
-.zzz-formation-seat-actions [data-zzz-formation-direct] > img { border-radius: 50%; object-fit: cover; }
-.zzz-formation-action-text { display: grid; gap: 2px; line-height: 1.2; }
-.zzz-formation-action-text small { color: var(--muted); font-size: .8rem; }
-.zzz-formation-gallery {
-  min-inline-size: 0;
-  margin: 0 0 8px;
-  padding: 0;
-  border: 0;
-}
-.zzz-formation-gallery legend { margin-block-end: 5px; padding: 0; color: var(--muted); font-size: .8125rem; }
-.zzz-formation-person-choice { padding-inline-start: 5px; }
-.zzz-formation-role-icon { flex: none; object-fit: contain; }
-.zzz-formation-person-choice img, .zzz-formation-pair-portraits img {
-  flex: none;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center top;
-  background: var(--soft);
-}
-.zzz-formation-panel {
-  margin: 7px 0;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-}
-.zzz-formation-panel .zzz-formation-gallery { margin: 0; }
-.zzz-formation-slot-panel { inline-size: min(68%, 28rem); }
-.zzz-formation-slot-panel[data-zzz-formation-slot-index="1"] { margin-inline: auto; }
-.zzz-formation-slot-panel[data-zzz-formation-slot-index="2"] { margin-inline-start: auto; }
-[data-zzz-formation-controls] { margin-block: 5px 0; }
-.zzz-formation-paired { display: grid; gap: 6px; }
-.zzz-formation-pair-choice {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 3px;
-  text-align: start;
-}
-.zzz-formation-pair-change, .zzz-formation-pair-move { grid-column: 1 / -1; }
-.zzz-formation-pair-move, .zzz-formation-pair-order small { color: var(--muted); }
-.zzz-formation-pair-order { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; }
-.zzz-formation-pair-portraits { display: flex; flex-wrap: wrap; gap: 2px; }
-.zzz-formation-pair-portraits img { inline-size: 23px; block-size: 23px; }
-.zzz-formation-manual > summary, .zzz-formation-static > summary {
-  min-block-size: var(--formation-control);
-  padding: 8px 3px;
-  cursor: pointer;
-  color: var(--accent);
-  font-size: .8125rem;
-  font-weight: 650;
-}
-.zzz-formation-manual { margin-top: 5px; }
-.zzz-formation-manual p { margin: 3px 0 6px; font-size: .8125rem; }
-.zzz-formation-manual-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.zzz-formation-manual-picks label { display: grid; gap: 3px; min-inline-size: 0; font-size: .8125rem; }
-.zzz-formation-manual-picks select { min-block-size: var(--formation-control); inline-size: 100%; }
-.zzz-formation-lumen { margin: 8px 0 0; font-size: .8125rem; }
-.zzz-formation-lumen span { color: var(--muted); }
-.zzz-team--current-formation .zzz-team-role { font-size: .75rem; }
-.zzz-team--current-formation .zzz-team-role > .zzz-icon { display: inline-flex; margin-inline-end: 2px; vertical-align: middle; }
-.zzz-team--current-formation .zzz-team-role > .zzz-icon img {
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 0;
-  background: transparent;
-}
-.zzz-boss-links [data-agent-boss-alternative] small { color: var(--muted); }
-.zzz-agent-encounters { margin-block-start: 16px; }
-.zzz-agent-encounters h3, .zzz-agent-encounters h4 { margin: 0 0 6px; }
-.zzz-agent-encounters > .zzz-other-battles { margin-block: 8px; }
-.zzz-agent-encounters [data-zzz-agent-no-current] { color: var(--muted); margin: 4px 0 8px; }
-.zzz-agent-encounters .zzz-boss-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  gap: 6px;
-  margin: 4px 0 8px;
-}
-.zzz-boss-links .zzz-agent-encounter-link {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-.zzz-agent-encounter-tag { padding: 2px 5px; background: var(--soft); border-radius: 6px; font-size: .75rem; }
-.zzz-agent-encounter-copy { display: grid; gap: 2px; line-height: 1.3; }
-.zzz-agent-encounter-copy small { color: var(--muted); font-size: .75rem; }
-.zzz-encounter [data-zzz-encounter-target] { outline: 2px solid var(--accent); outline-offset: 2px; }
-.zzz-encounter [data-zzz-encounter-target], .zzz-encounter [data-zzz-encounter-target] h4 { scroll-margin-top: 12px; }
-.zzz-manual-choice { display: flex; gap: 4px; align-items: center; min-width: 0; }
-.zzz-manual-choice img { border-radius: 50%; object-fit: cover; }
-.zzz-manual-choice select { flex: 1; min-width: 0; }
-@media (max-width: 520px) {
-  [data-zzz-formation-groups] { grid-template-columns: 1fr; }
-  .zzz-formation-operation-title { display: flex; align-items: baseline; gap: 5px 8px; flex-wrap: wrap; }
-  [data-zzz-formation-leads] .zzz-formation-options, .zzz-formation-panel .zzz-formation-options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .zzz-team--current-formation { padding: 8px; }
-  .zzz-team--current-formation .zzz-team-members { gap: 4px; }
-  .zzz-formation-slot-panel { inline-size: 100%; margin-inline: 0; }
-  .zzz-formation-seat-actions > [data-zzz-formation-direct] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px 4px;
-  }
-  .zzz-formation-seat-actions [data-zzz-formation-direct] > img { justify-self: end; }
-  .zzz-formation-action-text { display: contents; }
-  .zzz-formation-action-text > span { justify-self: start; }
-  .zzz-formation-action-text > small { grid-column: 1 / -1; line-height: 1.3; }
-}
-
-.zzz-formation-dealer-specialties {
-  max-inline-size: none;
-  border-style: solid;
-  background: #393741;
-  color: #fff;
-}
-.zzz-formation-dealer-icons {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: .6875rem;
-  line-height: 1;
-}
-.zzz-formation-dealer-icons > img { inline-size: 15px; block-size: 15px; }
-.zzz-formation-seat-actions img.zzz-formation-role-icon {
-  inline-size: 20px;
-  block-size: 20px;
-  padding: 3px;
-  border-radius: 50%;
-  background: #393741;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.zzz-formation-dealer-toggle {
-  justify-content: center;
-  margin: 1px 0;
-  min-width: min(100%, 72px);
-  padding-inline: 4px;
-  text-align: center;
-  word-break: keep-all;
-}
-.zzz-formation-pair-slot-change {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  line-height: 1.35;
-}
-[data-zzz-formation-manual-bangboo] { margin-block-start: 8px; }
-[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chips { justify-content: flex-start; }
-[data-zzz-formation-manual-bangboo] .zzz-team-bangboo-chip img { object-fit: contain; }
-@media (max-width: 480px) {
-  .zzz-team-bangboo-chips:has(> a:nth-child(2)) .zzz-team-bangboo-chip {
-    inline-size: auto;
-    max-inline-size: 6.75rem;
-  }
-  .zzz-team-bangboo-chip:only-child { max-inline-size: 10rem; }
-  .zzz-team-bangboo-copy small { overflow-wrap: normal; word-break: keep-all; }
-}
-@media (max-width: 350px) {
-  .zzz-team-heading:has(.zzz-team-bangboo-chip:only-child) {
-    grid-template-columns: minmax(0, 1fr) fit-content(7rem);
-    align-items: start;
-  }
-  .zzz-team-heading:has(.zzz-team-bangboo-chip:nth-child(2)) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .zzz-team-heading h4 { line-height: 1.35; word-break: keep-all; }
-  .zzz-team-heading h4 .zzz-team-scope {
-    display: inline-block;
-    margin-inline: 0 4px;
-    font-size: .75rem;
-  }
-  .zzz-team-heading h4 .zzz-squad-ability-count {
-    margin-inline-start: 0;
-    padding-inline: .3rem;
-  }
-  .zzz-team-heading .zzz-team-bangboo-chip:only-child {
-    display: grid;
-    grid-template-columns: 23px minmax(0, 1fr);
-    max-inline-size: 7rem;
-    padding-inline: 4px;
-  }
-  .zzz-team-heading .zzz-team-bangboo-chip:only-child > img {
-    inline-size: 23px;
-    block-size: 23px;
-  }
-  .zzz-team-heading .zzz-team-bangboo-chip:only-child small {
-    font-size: .75rem;
-    overflow-wrap: anywhere;
-  }
-}
-
-.zzz-profile-back { justify-self: start; margin: 0; }
-.zzz-profile-heading > .profile-portrait { object-fit: cover; }
-.zzz-profile-affiliation { display: flex; align-items: center; gap: .35em; min-inline-size: 0; }
-.zzz-profile-faction-mark {
-  display: block;
-  flex: none;
-  inline-size: 22px;
-  block-size: auto;
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  padding: 1px;
-  border-radius: 20%;
-  background: #36343d;
-  object-fit: contain;
-}
-.zzz-profile-facts {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 14px;
-  row-gap: 3px;
-  margin: 5px 0 0;
-  font-size: .875rem;
-}
-.zzz-profile-facts div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
-.zzz-profile-facts dt, .zzz-profile-condition, .zzz-profile-empty { color: var(--muted); }
-.zzz-profile-facts dd { margin: 0; }
-.zzz-profile-section > p { margin: 6px 0; }
-.zzz-profile-options[hidden], .zzz-profile-panel[hidden] { display: none; }
-.zzz-profile-panel + .zzz-profile-panel:not([hidden]) { margin-top: 10px; }
-.zzz-profile-panel h3, .zzz-profile-target h3 { margin: 0; font-size: 1rem; }
-.zzz-profile-options img, .zzz-profile-panel img {
-  display: block;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-.zzz-profile-set-names { margin-block: 6px; color: var(--muted); font-size: .875rem; }
-.zzz-profile-disclosure dl { font-size: .875rem; }
-.zzz-profile-disclosure dl { display: grid; gap: 6px; margin: 0 0 6px; }
-.zzz-profile-disclosure dl > div {
-  display: grid;
-  gap: 2px;
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: var(--soft);
-}
-.zzz-profile-disclosure dt { font-weight: 650; }
-.zzz-profile-disclosure dd { margin: 0; }
-.zzz-profile-disclosure > summary {
-  width: fit-content;
-  min-height: 44px;
-  padding: 10px 0;
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 650;
-}
-.zzz-profile-tips {
-  margin: 4px 0 0;
-  padding-inline-start: 1.2rem;
-}
-.zzz-profile-tips li { margin-bottom: 6px; }
-
-.zzz-mindscape-advice h3 { font-size: 1rem; }
-.zzz-mindscape-advice dl { display: grid; gap: 6px; margin: 6px 0 0; }
-.zzz-mindscape-advice dl > div {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-}
-.zzz-mindscape-advice dt { font-weight: 700; }
-.zzz-mindscape-advice dd { margin: 0; }
-.zzz-mindscape-step, .zzz-mindscape-missing { border-bottom: 1px solid var(--line); }
-.zzz-mindscape-step > summary, .zzz-mindscape-missing {
-  display: flex;
-  align-items: center;
-  gap: clamp(6px, 2vw, 12px);
-  min-height: 44px;
-  padding: 8px 0;
-  font-weight: 600;
-}
-.zzz-mindscape-step > summary { cursor: pointer; list-style: none; }
-.zzz-mindscape-step > summary::-webkit-details-marker { display: none; }
-.zzz-mindscape-status { color: var(--muted); font-size: .875rem; white-space: nowrap; }
-.zzz-mindscape-toggle { margin-inline-start: auto; font-size: 1.25rem; }
-.zzz-mindscape-toggle::after { content: '+'; }
-.zzz-mindscape-step[open] > summary .zzz-mindscape-toggle::after { content: '−'; }
-.zzz-mindscape-step > p { margin-block: 4px; }
-
-.zzz-bangboo-catalog { display: grid; gap: 16px; min-width: 0; }
-.zzz-bangboo-catalog :is(h1, h2, h3, p, dl, dd) { margin: 0; }
-.zzz-bangboo-catalog section { display: grid; align-content: start; gap: 10px; }
-.zzz-bangboo-catalog .page-heading, .zzz-bangboo-catalog .zzz-catalog-tabs { margin-bottom: 0; }
-.zzz-bangboo-list-group h2 small, .zzz-bangboo-condition, .zzz-bangboo-ability small { color: var(--muted); font-size: .875rem; font-weight: 500; }
-.zzz-bangboo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
-.zzz-bangboo-tile { display: grid; align-content: start; justify-items: center; gap: 7px; height: 100%; min-width: 0; padding: 11px 5px; text-align: center; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: inherit; text-decoration: none; }
-.zzz-bangboo-tile:hover, .zzz-bangboo-partner:hover { border-color: var(--accent); background: var(--soft); }
-.zzz-bangboo-tile h3 { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
-.zzz-bangboo-tile > img, .zzz-bangboo-detail-header > img { display: block; width: 70px; height: 70px; margin: 0; object-fit: contain; }
-.zzz-bangboo-meta { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px; font-size: .875rem; color: var(--muted); }
-.zzz-bangboo-meta .zzz-icon { flex: none; }
-.zzz-bangboo-detail-header { display: flex; gap: 14px; align-items: center; }
-.zzz-bangboo-detail-header > img { width: clamp(72px, 13vw, 98px); height: auto; aspect-ratio: 1; background: var(--soft); border-radius: 20px; }
-.zzz-bangboo-ability dl { display: grid; gap: 8px; }
-.zzz-bangboo-ability dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 10px; align-items: baseline; }
-.zzz-bangboo-ability dt { color: var(--muted); }
-.zzz-bangboo-ability dd small { display: block; }
-.zzz-bangboo-partners { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
-.zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
-.zzz-bangboo-partner-group h3 { display: flex; align-items: center; gap: 6px; font-size: 1rem; }
-.zzz-bangboo-partner-group .zzz-icon--factions { background: #36343d; }
-.zzz-bangboo-partner-group ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); max-inline-size: 22rem; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
-.zzz-bangboo-partner { display: grid; width: 100%; max-width: 74px; justify-items: center; text-align: center; padding: 3px 1px; gap: 4px; color: inherit; text-decoration: none; border-radius: 10px; font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
-.zzz-bangboo-partner span { word-break: keep-all; }
-.zzz-bangboo-partner img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; background: var(--soft); }
-.zzz-bangboo-notes summary { cursor: pointer; font-weight: 700; }
-.zzz-bangboo-notes[open] > :not(summary) { margin-top: 8px; }
-.zzz-bangboo-alt-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-.zzz-bangboo-tile-compact { align-items: center; grid-template-columns: auto minmax(0,1fr); justify-items: start; text-align: start; }
-.zzz-bangboo-tile-compact > img { width: 40px; height: 40px; }
-.zzz-bangboo-effect-hint { display: block; color: var(--muted); font-size: .75rem; }
-.zzz-bangboo-compare-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-.zzz-bangboo-compare-grid .zzz-bangboo-tile { align-items: start; padding: 10px; }
-.zzz-bangboo-compare-grid .zzz-bangboo-effect-hint { margin-block-start: 4px; }
-.zzz-bangboo-comparison-reason { display: block; margin-block-start: 6px; font-size: .8125rem; line-height: 1.45; }
-.zzz-bangboo-evidence { white-space: normal; font-size: .8125rem; }
-.zzz-bangboo-inline-condition { display: inline; overflow-wrap: anywhere; }
-small.zzz-bangboo-inline-condition { display: block; }
-.zzz-bangboo-inline-condition > img.zzz-bangboo-faction-icon {
-  display: inline-block;
-  inline-size: 14px;
-  block-size: 14px;
-  margin-inline-end: 3px;
-  vertical-align: -.15em;
-  border-radius: 3px;
-  background: #393741;
-  object-fit: contain;
-}
-.zzz-bangboo-filters { display: grid; grid-template-columns: minmax(0, 20rem) max-content; align-items: end; gap: 8px; }
-.zzz-bangboo-filters label { display: grid; gap: 3px; font-size: .875rem; }
-.zzz-bangboo-filters :is(input, select) { min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; color: inherit; background: var(--surface); padding: 5px 8px; font: inherit; font-size: 1rem; }
-.zzz-bangboo-catalog [hidden] { display: none !important; }
-@media (max-width: 480px) {
-  .zzz-bangboo-catalog { gap: 12px; }
-  .zzz-bangboo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .zzz-bangboo-ability dl > div { grid-template-columns: 4.4rem minmax(0, 1fr); gap: 6px; }
-  .zzz-bangboo-partner-group, .zzz-bangboo-notes { padding: 9px; }
-  .zzz-bangboo-tile-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .zzz-bangboo-compare-grid { grid-template-columns: 1fr; }
-  .zzz-bangboo-compare-grid .zzz-bangboo-tile-compact { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; }
-}
-</style>
+    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../../../site/zzz-agents.css?v=6b53ba681e34">
+    <link rel="stylesheet" href="../../../../site/zzz-recommendations.css?v=3639ed0030f3">
+    <link rel="stylesheet" href="../../../../site/zzz-lineup-choices.css?v=6d68361e929b">
+    <link rel="stylesheet" href="../../../../site/zzz-agent-profile.css?v=d166e73fb4c0">
+    <link rel="stylesheet" href="../../../../site/zzz-mindscape.css?v=d3b2ca829c1e">
+    <link rel="stylesheet" href="../../../../site/zzz-bangboo.css?v=fc5f32daa853">
     <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
 
-<script src="../../../../site/party-collection.js?v=2485ff56d1be" defer></script>
+<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
 
-<script src="../../../../site/catalog-personal.js?v=f389a634c518" defer></script><script src="../../../../site/app.js?v=bd68afb55e93" defer></script>
-<script src="../../../../site/stat-difference.js?v=5f4b03bcb41a" defer></script>
-<script src="../../../../site/stat-saves.js?v=ca45c4a87de2" defer></script>
-<script src="../../../../site/stat-compare.js?v=3d025675c988" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=235ded2f8398"><link rel="stylesheet" href="../../../../site/party-upgrades.css?v=e263ec70c10f">
-<script src="../../../../site/guide-loadouts.js?v=4cd9717d0f7d" defer></script>
-<script src="../../../../site/guide-parties.js?v=f3c18e23a959" defer></script>
+
+<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
+    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
+<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
+<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
+<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
+<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -1048,7 +330,7 @@ small.zzz-bangboo-inline-condition { display: block; }
         </a>
         <nav aria-label="주 메뉴">
           <a href="../../../../index.html#games" aria-current="page">게임</a>
-          <a href="../../../../tools/index.html">도구</a>
+          <a href="../../../../tools/index.html?game=zzz">도구</a>
           <a class="nav-search" aria-label="검색" href="../../../../search/index.html">
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="10" cy="10" r="6"></circle>
@@ -1063,7 +345,6 @@ small.zzz-bangboo-inline-condition { display: block; }
     <a class="back-link zzz-profile-back" data-zzz-catalog-return href="../../../../games/zzz/index.html">← 캐릭터 목록</a>
     <header class="profile-header zzz-profile-heading"><img class="profile-portrait" src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="100" height="100" decoding="async">
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=zzz&amp;member=1531">육성 재료 →</a><button type="button" hidden data-owner-game="zzz" data-owner-id="1531" aria-label="스타라이트·빌리 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="스타라이트·빌리 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
       <h1>스타라이트·빌리</h1>
       <span class="character-classification"><span class="character-rank"><span class="zzz-icon zzz-icon--ranks" data-zzz-icon-value="S" aria-hidden="true"><img src="../../../../site/assets/zzz/ranks/4.webp" alt="" width="20" height="20" decoding="async"></span><span class="character-rank-label">S급</span></span><span class="character-traits"><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--elements" data-zzz-icon-value="물리" aria-hidden="true"><img src="../../../../site/assets/zzz/elements/200.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">속성 </span><span>물리</span></span><span class="character-facet-label"><span class="character-facet-icon" aria-hidden="true"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" aria-hidden="true"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span></span><span class="sr-only">특성 </span><span>명파</span></span></span></span>
 
@@ -1072,12 +353,38 @@ small.zzz-bangboo-inline-condition { display: block; }
           <div><dt>출시일</dt><dd><time datetime="2026-05-27">2026-05-27</time></dd></div>
         </dl>
       <p class="profile-role zzz-profile-role">물리 관입 공격</p>
+      <p class="eyebrow profile-owner"><a class="text-link" data-material-link href="../../../../tools/materials/index.html?game=zzz&amp;member=1531">육성 재료 →</a><button type="button" hidden data-owner-game="zzz" data-owner-id="1531" aria-label="스타라이트·빌리 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small><button type="button" hidden data-favorite-guide aria-label="스타라이트·빌리 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small></p>
     </div>
   </header>
 
-    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#w-engines" aria-label="추천 W-엔진">W-엔진</a><a href="#drive-discs" aria-label="추천 드라이브 디스크">디스크</a><a href="#setup" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#zzz-profile-operations" aria-label="기본 운영">운용</a><a href="#mindscape" aria-label="형상 시네마">형상</a><a href="#recommended-teams" aria-label="추천 편성">편성</a></nav>
+    <nav class="profile-nav zzz-profile-nav" aria-label="육성 상세 바로가기"><a href="#setup" aria-label="목표 스탯(이잘키)">목표 스탯</a><a href="#w-engines" aria-label="추천 W-엔진">W-엔진</a><a href="#drive-discs" aria-label="추천 드라이브 디스크">디스크</a><a href="#zzz-profile-operations" aria-label="기본 운영">운용</a><a href="#mindscape" aria-label="형상 시네마">형상</a><a href="#recommended-teams" aria-label="추천 편성">편성</a></nav>
 
-    <section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
+    <section class="zzz-profile-section" id="setup" aria-labelledby="heading-setup">
+      <h2 id="heading-setup">목표 스탯(이잘키)</h2>
+      <div class="filter-chips build-choices zzz-profile-options" role="group" aria-label="목표 스탯 세팅 선택" data-profile-stat-options hidden>
+      <button type="button" data-profile-stat-option="default" aria-controls="disc-default target-default" aria-pressed="false">
+        기본 세팅
+      </button><button type="button" data-profile-stat-option="blade" aria-controls="disc-blade target-blade" aria-pressed="false">
+        관입 피해 · 치명타 피해
+      </button>
+    </div><div class="zzz-profile-target" id="target-default" data-profile-stat-panel="default">
+        <h3 class="sr-only">기본 세팅 목표 스탯</h3>
+         <table class="stat-tier-table zzz-stat-table">
+    <caption class="sr-only">기본 세팅 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="zzz-target-default-stat-row-1"><th scope="row" data-stat-name="관입력" id="zzz-target-default-stat-row-1-name">관입력</th><td id="zzz-target-default-stat-row-1-recommended" data-tier="권장" class="stat-unlisted" aria-label="관입력 권장 수치 미확인">—</td><td id="zzz-target-default-stat-row-1-final" data-stat-value="2,200+" data-tier="종결"><span class="stat-annotated">2,200+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-1" href="#zzz-target-default-stat-note-1" aria-label="관입력 · 종결 각주 1" aria-describedby="zzz-target-default-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-1" role="tooltip">60레벨</span></span></span></td></tr><tr id="zzz-target-default-stat-row-2"><th scope="row" data-stat-name="HP" id="zzz-target-default-stat-row-2-name">HP</th><td id="zzz-target-default-stat-row-2-recommended" data-stat-value="18,000" data-tier="권장">18,000</td><td id="zzz-target-default-stat-row-2-final" data-stat-value="18,000+" data-tier="종결"><span class="stat-annotated">18,000+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-2" href="#zzz-target-default-stat-note-2" aria-label="HP · 종결 각주 2" aria-describedby="zzz-target-default-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-2" role="tooltip">60레벨</span></span></span></td></tr><tr id="zzz-target-default-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="zzz-target-default-stat-row-3-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-3" href="#zzz-target-default-stat-note-3" aria-label="치명타 확률 각주 3" aria-describedby="zzz-target-default-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-3" role="tooltip">운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p를 받기 전의 권장치입니다.</span></span></span></th><td id="zzz-target-default-stat-row-3-recommended" data-stat-value="68%" data-tier="권장">68%</td><td id="zzz-target-default-stat-row-3-final" data-stat-value="90–100%" data-tier="종결"><span class="stat-annotated">90–100%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-4" href="#zzz-target-default-stat-note-4" aria-label="치명타 확률 · 종결 각주 4" aria-describedby="zzz-target-default-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-4" role="tooltip">60레벨 · 전투 중</span></span></span></td></tr><tr id="zzz-target-default-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="zzz-target-default-stat-row-4-name">치명타 피해</th><td id="zzz-target-default-stat-row-4-recommended" data-stat-value="130%" data-tier="권장">130%</td><td id="zzz-target-default-stat-row-4-final" data-stat-value="120–150%+" data-tier="종결"><span class="stat-annotated">120–150%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-5" href="#zzz-target-default-stat-note-5" aria-label="치명타 피해 · 종결 각주 5" aria-describedby="zzz-target-default-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-5" role="tooltip">60레벨</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
+    <ol><li id="zzz-target-default-stat-note-1" tabindex="-1"><strong>관입력 · 종결</strong> 60레벨 <a href="#zzz-target-default-stat-ref-1" aria-label="관입력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-2" tabindex="-1"><strong>HP · 종결</strong> 60레벨 <a href="#zzz-target-default-stat-ref-2" aria-label="HP · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-3" tabindex="-1"><strong>치명타 확률</strong> 운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p를 받기 전의 권장치입니다. <a href="#zzz-target-default-stat-ref-3" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-4" tabindex="-1"><strong>치명타 확률 · 종결</strong> 60레벨 · 전투 중 <a href="#zzz-target-default-stat-ref-4" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-5" tabindex="-1"><strong>치명타 피해 · 종결</strong> 60레벨 <a href="#zzz-target-default-stat-ref-5" aria-label="치명타 피해 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+       </div><div class="zzz-profile-target" id="target-blade" data-profile-stat-panel="blade">
+        <h3 class="sr-only">관입 피해 · 치명타 피해 목표 스탯</h3>
+         <table class="stat-tier-table zzz-stat-table">
+    <caption class="sr-only">관입 피해 · 치명타 피해 권장·종결 비교</caption>
+    <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결</th></tr></thead>
+    <tbody><tr id="zzz-target-blade-stat-row-1"><th scope="row" data-stat-name="HP" id="zzz-target-blade-stat-row-1-name">HP</th><td id="zzz-target-blade-stat-row-1-recommended" data-stat-value="18,000" data-tier="권장">18,000</td><td id="zzz-target-blade-stat-row-1-final" data-stat-value="18,000+" data-tier="종결"><span class="stat-annotated">18,000+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-1" href="#zzz-target-blade-stat-note-1" aria-label="HP · 종결 각주 1" aria-describedby="zzz-target-blade-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-1" role="tooltip">60레벨</span></span></span></td></tr><tr id="zzz-target-blade-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="zzz-target-blade-stat-row-2-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-2" href="#zzz-target-blade-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="zzz-target-blade-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-2" role="tooltip">운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p 적용 전입니다.</span></span></span></th><td id="zzz-target-blade-stat-row-2-recommended" data-stat-value="68%" data-tier="권장">68%</td><td id="zzz-target-blade-stat-row-2-final" data-stat-value="65%" data-tier="종결"><span class="stat-annotated">65%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-3" href="#zzz-target-blade-stat-note-3" aria-label="치명타 확률 · 종결 각주 3" aria-describedby="zzz-target-blade-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-3" role="tooltip">마을 · 명함 · 전용 W-엔진</span></span></span></td></tr><tr id="zzz-target-blade-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="zzz-target-blade-stat-row-3-name">치명타 피해</th><td id="zzz-target-blade-stat-row-3-recommended" data-stat-value="130%" data-tier="권장">130%</td><td id="zzz-target-blade-stat-row-3-final" data-stat-value="170%" data-tier="종결"><span class="stat-annotated">170%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-4" href="#zzz-target-blade-stat-note-4" aria-label="치명타 피해 · 종결 각주 4" aria-describedby="zzz-target-blade-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-4" role="tooltip">마을 · 명함 · 전용 W-엔진</span></span></span></td></tr><tr id="zzz-target-blade-stat-row-4"><th scope="row" data-stat-name="관입력" id="zzz-target-blade-stat-row-4-name">관입력</th><td id="zzz-target-blade-stat-row-4-recommended" data-tier="권장" class="stat-unlisted" aria-label="관입력 권장 수치 미확인">—</td><td id="zzz-target-blade-stat-row-4-final" data-stat-value="2,500" data-tier="종결"><span class="stat-annotated">2,500<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-5" href="#zzz-target-blade-stat-note-5" aria-label="관입력 · 종결 각주 5" aria-describedby="zzz-target-blade-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-5" role="tooltip">마을 · 명함 · 전용 W-엔진</span></span></span></td></tr></tbody>
+  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
+    <ol><li id="zzz-target-blade-stat-note-1" tabindex="-1"><strong>HP · 종결</strong> 60레벨 <a href="#zzz-target-blade-stat-ref-1" aria-label="HP · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p 적용 전입니다. <a href="#zzz-target-blade-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-3" tabindex="-1"><strong>치명타 확률 · 종결</strong> 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-blade-stat-ref-3" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-4" tabindex="-1"><strong>치명타 피해 · 종결</strong> 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-blade-stat-ref-4" aria-label="치명타 피해 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-5" tabindex="-1"><strong>관입력 · 종결</strong> 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-blade-stat-ref-5" aria-label="관입력 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+       </div>
+    </section><section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
       <h2 id="heading-w-engines">추천 W-엔진</h2>
       <div data-profile-choice="w-engine">
     <div class="weapon-grid" role="group" aria-label="W-엔진 선택" data-profile-options hidden>
@@ -1270,31 +577,6 @@ small.zzz-bangboo-inline-condition { display: block; }
     </details>
     </article></div>
   </div>
-    </section><section class="zzz-profile-section" id="setup" aria-labelledby="heading-setup">
-      <h2 id="heading-setup">목표 스탯(이잘키)</h2>
-      <div class="filter-chips build-choices zzz-profile-options" role="group" aria-label="목표 스탯 세팅 선택" data-profile-stat-options hidden>
-      <button type="button" data-profile-stat-option="default" aria-controls="disc-default target-default" aria-pressed="false">
-        기본 세팅
-      </button><button type="button" data-profile-stat-option="blade" aria-controls="disc-blade target-blade" aria-pressed="false">
-        관입 피해 · 치명타 피해
-      </button>
-    </div><div class="zzz-profile-target" id="target-default" data-profile-stat-panel="default">
-        <h3 class="sr-only">기본 세팅 목표 스탯</h3>
-         <table class="stat-tier-table zzz-stat-table">
-    <caption class="sr-only">기본 세팅 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="zzz-target-default-stat-row-1"><th scope="row" data-stat-name="관입력" id="zzz-target-default-stat-row-1-name">관입력</th><td id="zzz-target-default-stat-row-1-recommended" data-tier="권장" class="stat-unlisted" aria-label="관입력 권장 수치 미확인">—</td><td id="zzz-target-default-stat-row-1-final" data-stat-value="2,200+" data-tier="종결"><span class="stat-annotated">2,200+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-1" href="#zzz-target-default-stat-note-1" aria-label="관입력 · 종결 각주 1" aria-describedby="zzz-target-default-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-1" role="tooltip">60레벨</span></span></span></td></tr><tr id="zzz-target-default-stat-row-2"><th scope="row" data-stat-name="HP" id="zzz-target-default-stat-row-2-name">HP</th><td id="zzz-target-default-stat-row-2-recommended" data-stat-value="18,000" data-tier="권장">18,000</td><td id="zzz-target-default-stat-row-2-final" data-stat-value="18,000+" data-tier="종결"><span class="stat-annotated">18,000+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-2" href="#zzz-target-default-stat-note-2" aria-label="HP · 종결 각주 2" aria-describedby="zzz-target-default-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-2" role="tooltip">60레벨</span></span></span></td></tr><tr id="zzz-target-default-stat-row-3"><th scope="row" data-stat-name="치명타 확률" id="zzz-target-default-stat-row-3-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-3" href="#zzz-target-default-stat-note-3" aria-label="치명타 확률 각주 3" aria-describedby="zzz-target-default-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-3" role="tooltip">운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p를 받기 전의 권장치입니다.</span></span></span></th><td id="zzz-target-default-stat-row-3-recommended" data-stat-value="68%" data-tier="권장">68%</td><td id="zzz-target-default-stat-row-3-final" data-stat-value="90–100%" data-tier="종결"><span class="stat-annotated">90–100%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-4" href="#zzz-target-default-stat-note-4" aria-label="치명타 확률 · 종결 각주 4" aria-describedby="zzz-target-default-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-4" role="tooltip">60레벨 · 전투 중</span></span></span></td></tr><tr id="zzz-target-default-stat-row-4"><th scope="row" data-stat-name="치명타 피해" id="zzz-target-default-stat-row-4-name">치명타 피해</th><td id="zzz-target-default-stat-row-4-recommended" data-stat-value="130%" data-tier="권장">130%</td><td id="zzz-target-default-stat-row-4-final" data-stat-value="120–150%+" data-tier="종결"><span class="stat-annotated">120–150%+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-default-stat-ref-5" href="#zzz-target-default-stat-note-5" aria-label="치명타 피해 · 종결 각주 5" aria-describedby="zzz-target-default-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="zzz-target-default-stat-tooltip-5" role="tooltip">60레벨</span></span></span></td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
-    <ol><li id="zzz-target-default-stat-note-1" tabindex="-1"><strong>관입력 · 종결</strong> 60레벨 <a href="#zzz-target-default-stat-ref-1" aria-label="관입력 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-2" tabindex="-1"><strong>HP · 종결</strong> 60레벨 <a href="#zzz-target-default-stat-ref-2" aria-label="HP · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-3" tabindex="-1"><strong>치명타 확률</strong> 운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p를 받기 전의 권장치입니다. <a href="#zzz-target-default-stat-ref-3" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-4" tabindex="-1"><strong>치명타 확률 · 종결</strong> 60레벨 · 전투 중 <a href="#zzz-target-default-stat-ref-4" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-default-stat-note-5" tabindex="-1"><strong>치명타 피해 · 종결</strong> 60레벨 <a href="#zzz-target-default-stat-ref-5" aria-label="치명타 피해 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
-       </div><div class="zzz-profile-target" id="target-blade" data-profile-stat-panel="blade">
-        <h3 class="sr-only">관입 피해 · 치명타 피해 목표 스탯</h3>
-         <table class="stat-tier-table zzz-stat-table">
-    <caption class="sr-only">관입 피해 · 치명타 피해 권장·종결 비교</caption>
-    <thead><tr><th scope="col">스탯</th><th scope="col">권장<small class="stat-value-context">마을 · 명함 · 전용 W-엔진</small></th><th scope="col">종결</th></tr></thead>
-    <tbody><tr id="zzz-target-blade-stat-row-1"><th scope="row" data-stat-name="HP" id="zzz-target-blade-stat-row-1-name">HP</th><td id="zzz-target-blade-stat-row-1-recommended" data-stat-value="18,000" data-tier="권장">18,000</td><td id="zzz-target-blade-stat-row-1-final" data-stat-value="18,000+" data-tier="종결"><span class="stat-annotated">18,000+<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-1" href="#zzz-target-blade-stat-note-1" aria-label="HP · 종결 각주 1" aria-describedby="zzz-target-blade-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-1" role="tooltip">60레벨</span></span></span></td></tr><tr id="zzz-target-blade-stat-row-2"><th scope="row" data-stat-name="치명타 확률" id="zzz-target-blade-stat-row-2-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-2" href="#zzz-target-blade-stat-note-2" aria-label="치명타 확률 각주 2" aria-describedby="zzz-target-blade-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-2" role="tooltip">운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p 적용 전입니다.</span></span></span></th><td id="zzz-target-blade-stat-row-2-recommended" data-stat-value="68%" data-tier="권장">68%</td><td id="zzz-target-blade-stat-row-2-final" data-stat-value="65%" data-tier="종결"><span class="stat-annotated">65%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-3" href="#zzz-target-blade-stat-note-3" aria-label="치명타 확률 · 종결 각주 3" aria-describedby="zzz-target-blade-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-3" role="tooltip">마을 · 명함 · 전용 W-엔진</span></span></span></td></tr><tr id="zzz-target-blade-stat-row-3"><th scope="row" data-stat-name="치명타 피해" id="zzz-target-blade-stat-row-3-name">치명타 피해</th><td id="zzz-target-blade-stat-row-3-recommended" data-stat-value="130%" data-tier="권장">130%</td><td id="zzz-target-blade-stat-row-3-final" data-stat-value="170%" data-tier="종결"><span class="stat-annotated">170%<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-4" href="#zzz-target-blade-stat-note-4" aria-label="치명타 피해 · 종결 각주 4" aria-describedby="zzz-target-blade-stat-tooltip-4"><sup>[4]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-4" role="tooltip">마을 · 명함 · 전용 W-엔진</span></span></span></td></tr><tr id="zzz-target-blade-stat-row-4"><th scope="row" data-stat-name="관입력" id="zzz-target-blade-stat-row-4-name">관입력</th><td id="zzz-target-blade-stat-row-4-recommended" data-tier="권장" class="stat-unlisted" aria-label="관입력 권장 수치 미확인">—</td><td id="zzz-target-blade-stat-row-4-final" data-stat-value="2,500" data-tier="종결"><span class="stat-annotated">2,500<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-blade-stat-ref-5" href="#zzz-target-blade-stat-note-5" aria-label="관입력 · 종결 각주 5" aria-describedby="zzz-target-blade-stat-tooltip-5"><sup>[5]</sup></a><span class="stat-tooltip" id="zzz-target-blade-stat-tooltip-5" role="tooltip">마을 · 명함 · 전용 W-엔진</span></span></span></td></tr></tbody>
-  </table><details class="stat-footnotes"><summary>조건·각주 5</summary>
-    <ol><li id="zzz-target-blade-stat-note-1" tabindex="-1"><strong>HP · 종결</strong> 60레벨 <a href="#zzz-target-blade-stat-ref-1" aria-label="HP · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-2" tabindex="-1"><strong>치명타 확률</strong> 운규 이야기 3스택 +12%p와 전용 W-엔진 +20%p 적용 전입니다. <a href="#zzz-target-blade-stat-ref-2" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-3" tabindex="-1"><strong>치명타 확률 · 종결</strong> 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-blade-stat-ref-3" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-4" tabindex="-1"><strong>치명타 피해 · 종결</strong> 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-blade-stat-ref-4" aria-label="치명타 피해 · 종결 스탯으로 돌아가기">↑</a></li><li id="zzz-target-blade-stat-note-5" tabindex="-1"><strong>관입력 · 종결</strong> 마을 · 명함 · 전용 W-엔진 <a href="#zzz-target-blade-stat-ref-5" aria-label="관입력 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
-       </div>
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">
     <summary>기본 운영</summary>
     <div class="skill-guide"><div class="guide-flow"><h3>다짐을 오토바이 돌격에 사용</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/special.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>동력 제어로 HP를 써 치명타 피해 버프</strong><small>HP 여유</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/ex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>윌리 스턴트·가드로 다짐 축적</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/basic.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>다짐이 차면 일반 공격 홀드 → 최고 마력 별빛</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/ultimate.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>기사의 플라잉킥으로 관입 피해</strong><small>데시벨이 충분할 때</small></span></li></ol>
@@ -1369,27 +651,27 @@ small.zzz-bangboo-inline-condition { display: block; }
     </details></div>
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <div class="guide-party-heading"><h2 id="heading-recommended-teams">추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/zzz-parties/index.html?member=1531" data-finder-link>내 파티 찾기 →</a></div>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="12"><script type="application/json" data-zzz-formation-data>{"agent":"1531","roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"rupture-support","label":"명파 · 관입 지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1531"],"entries":[{"id":"guide-1421-1451-1531","picks":["1421","1451"],"flexible":true},{"id":"guide-1311-1451-1531","picks":["1311","1451"],"flexible":true},{"id":"guide-1351-1451-1531","picks":["1351","1451"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1351"}]}]},{"id":"guide-1361-1451-1531","picks":["1361","1451"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1361"}]}]},{"id":"guide-1451-1531-1571","picks":["1571","1451"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"노르마의 창조물로 격파하고 그로기 중 콤보 스킬을 한 번 더 연결한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1571"}]}]},{"id":"guide-1421-1481-1531","picks":["1421","1481"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 2번 반인호 · 3번 다이아린 순서로 배치한다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1481"}]}]},{"id":"guide-1391-1421-1531","picks":["1421","1391"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1391"}]}]},{"id":"guide-1351-1421-1531","picks":["1421","1351"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 펄크라가 대기 중 여진으로 그로기를 쌓는다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1351"}]}]},{"id":"guide-1031-1451-1531","picks":["1031","1451"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1451-1531","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1031"}]}]}]},{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1531"],"entries":[{"id":"starlight-rupture","picks":["1481","1451"],"flexible":false},{"id":"guide-1311-1481-1531","picks":["1481","1311"],"flexible":false},{"id":"starlight-fufu","picks":["1391","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","condition":"스타라이트·빌리의 필드 시간을 유지하며 궁극기를 강화할 때 선택한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1391"}]}]}]}],"teams":{"guide-1421-1451-1531":{"name":"스타라이트·빌리 이중 명파 지원","members":["1531","1421","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","방어","지원"]},"guide-1311-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1311","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","지원","지원"]},"guide-1351-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1351","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1361-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1361","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1451-1531-1571":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1571","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1421-1481-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1481"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"]},"guide-1391-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1391"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"]},"guide-1351-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1351"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"]},"guide-1031-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1031","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","지원","지원"]},"starlight-rupture":{"name":"스타라이트·빌리 관입","members":["1531","1481","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"guide-1311-1481-1531":{"name":"스타라이트·빌리 범용 지원·격파","members":["1531","1481","1311"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]},"starlight-fufu":{"name":"스타라이트·빌리와 귤복복","members":["1531","1391","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1421":{"name":"반인호","portrait":"../../../../site/assets/zzz/agents/1421.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1531":{"name":"스타라이트·빌리","portrait":"../../../../site/assets/zzz/agents/1531.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1421-1451-1531">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="12"><script type="application/json" data-zzz-formation-data>{"agent":"1531","buddies":{"54003":"데빌부","54005":"에밀리온","54009":"공명부","54017":"사야"},"roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"rupture-support","label":"명파 · 관입 지원","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1531"],"entries":[{"id":"guide-1421-1451-1531","picks":["1421","1451"],"flexible":true},{"id":"guide-1311-1451-1531","picks":["1311","1451"],"flexible":true},{"id":"guide-1351-1451-1531","picks":["1351","1451"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1351"}]}]},{"id":"guide-1361-1451-1531","picks":["1361","1451"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1361"}]}]},{"id":"guide-1451-1531-1571","picks":["1571","1451"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"노르마의 창조물로 격파하고 그로기 중 콤보 스킬을 한 번 더 연결한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1571"}]}]},{"id":"guide-1421-1481-1531","picks":["1421","1481"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 2번 반인호 · 3번 다이아린 순서로 배치한다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1481"}]}]},{"id":"guide-1391-1421-1531","picks":["1421","1391"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1391"}]}]},{"id":"guide-1351-1421-1531","picks":["1421","1351"],"flexible":true,"transitions":[{"fromTeamId":"starlight-rupture","condition":"반인호가 강화 특수 스킬로 바로 앞 동료를 불러 관입력을 높인다. 펄크라가 대기 중 여진으로 그로기를 쌓는다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1421"},{"slot":3,"fromAgentId":"1451","toAgentId":"1351"}]}]},{"id":"guide-1031-1451-1531","picks":["1031","1451"],"flexible":true,"transitions":[{"fromTeamId":"guide-1311-1451-1531","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1311","toAgentId":"1031"}]}]}]},{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1531"],"entries":[{"id":"starlight-rupture","picks":["1481","1451"],"flexible":false},{"id":"guide-1311-1481-1531","picks":["1481","1311"],"flexible":false},{"id":"starlight-fufu","picks":["1391","1451"],"flexible":false,"transitions":[{"fromTeamId":"starlight-rupture","condition":"스타라이트·빌리의 필드 시간을 유지하며 궁극기를 강화할 때 선택한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1391"}]}]}]}],"teams":{"guide-1421-1451-1531":{"name":"스타라이트·빌리 이중 명파 지원","members":["1531","1421","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","방어","지원"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1421","targetId":"1531","direction":"previous"}]},"guide-1311-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1311","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","지원","지원"],"recommended":[],"activeBuddies":["54009","54003"],"positions":[]},"guide-1351-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1351","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1351","targetId":"1531","direction":"previous"}]},"guide-1361-1451-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1361","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1361","targetId":"1531","direction":"previous"}]},"guide-1451-1531-1571":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1571","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1571","targetId":"1531","direction":"previous"}]},"guide-1421-1481-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1481"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1421","targetId":"1531","direction":"previous"},{"agentId":"1481","targetId":"1421","direction":"previous"}]},"guide-1391-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1391"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"],"recommended":["54017"],"activeBuddies":["54017"],"positions":[{"agentId":"1421","targetId":"1531","direction":"previous"}]},"guide-1351-1421-1531":{"name":"스타라이트·빌리 격파 후 관입","members":["1531","1421","1351"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1421","targetId":"1531","direction":"previous"},{"agentId":"1351","targetId":"1421","direction":"previous"}]},"guide-1031-1451-1531":{"name":"스타라이트·빌리 이중 지원 관입","members":["1531","1031","1451"],"roleKinds":["damage","support","support"],"specialties":["명파","지원","지원"],"recommended":["54009","54003","54005"],"activeBuddies":["54009","54003","54005"],"positions":[]},"starlight-rupture":{"name":"스타라이트·빌리 관입","members":["1531","1481","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1481","targetId":"1531","direction":"previous"}]},"guide-1311-1481-1531":{"name":"스타라이트·빌리 범용 지원·격파","members":["1531","1481","1311"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1481","targetId":"1531","direction":"previous"}]},"starlight-fufu":{"name":"스타라이트·빌리와 귤복복","members":["1531","1391","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"],"recommended":[],"activeBuddies":[],"positions":[]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1421":{"name":"반인호","portrait":"../../../../site/assets/zzz/agents/1421.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1531":{"name":"스타라이트·빌리","portrait":"../../../../site/assets/zzz/agents/1531.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1421-1451-1531">
       <header class="zzz-team-heading"><h4>스타라이트·빌리 이중 명파 지원</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1421-1451-1531" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53005/index.html?party=1531%2C1421%2C1451&amp;boos=53005%2C53012" data-zzz-bangboo-id="53005" data-zzz-bangboo-kind="fallback" aria-label="종이부 범용 방부 상세 · 실드·도발 · 방어 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53005.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>종이부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">방어 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1531">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>앞자리 관입력·절명 지원</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입 지원·에테르 장막</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입 지원·에테르 장막</span>
         </div>
 
       </li></ol>
@@ -1409,21 +691,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>앞자리 관입력·절명 지원</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입 지원·에테르 장막</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입 지원·에테르 장막</span>
         </div>
 
       </li></ol>
@@ -1443,21 +725,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1311">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1311/index.html" data-party-member="roster:2:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>교대·빠른 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>교대·빠른 지원</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입 지원·에테르 장막</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입 지원·에테르 장막</span>
         </div>
 
       </li></ol>
@@ -1472,21 +754,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1351">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1351/index.html" data-party-member="roster:2:1351"><img src="../../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>대기 중 격파</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입 지원·에테르 장막</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입 지원·에테르 장막</span>
         </div>
 
       </li></ol>
@@ -1506,21 +788,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1361">
         <div class="zzz-team-person" data-zzz-team-primary="1361">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1361/index.html" data-party-member="roster:2:1361"><img src="../../../../site/assets/zzz/agents/1361.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>「트리거」</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·여진</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>대기 중 격파·여진</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입 지원·에테르 장막</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입 지원·에테르 장막</span>
         </div>
 
       </li></ol>
@@ -1540,21 +822,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1571">
         <div class="zzz-team-person" data-zzz-team-primary="1571">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1571/index.html" data-party-member="roster:2:1571"><img src="../../../../site/assets/zzz/agents/1571.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>노르마·할로웰</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>창조물·격파</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>창조물·격파</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입 지원·에테르 장막</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입 지원·에테르 장막</span>
         </div>
 
       </li></ol>
@@ -1574,21 +856,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>앞자리 관입력·절명 지원</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:3:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>격파·궁극기 연결</span>
         </div>
 
       </li></ol>
@@ -1613,21 +895,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>앞자리 관입력·절명 지원</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1391">
         <div class="zzz-team-person" data-zzz-team-primary="1391">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1391/index.html" data-party-member="roster:3:1391"><img src="../../../../site/assets/zzz/agents/1391.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>귤복복</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·데시벨 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>격파·데시벨 지원</span>
         </div>
 
       </li></ol>
@@ -1647,21 +929,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1421">
         <div class="zzz-team-person" data-zzz-team-primary="1421">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1421/index.html" data-party-member="roster:2:1421"><img src="../../../../site/assets/zzz/agents/1421.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>반인호</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async"></span>앞자리 관입력·절명 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="방어" role="img" aria-label="특성 방어" title="특성 방어"><img src="../../../../site/assets/zzz/specialties/5.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>앞자리 관입력·절명 지원</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1351">
         <div class="zzz-team-person" data-zzz-team-primary="1351">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1351/index.html" data-party-member="roster:3:1351"><img src="../../../../site/assets/zzz/agents/1351.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>펄크라 페리니</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>대기 중 격파</span>
         </div>
 
       </li></ol>
@@ -1686,21 +968,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1031">
         <div class="zzz-team-person" data-zzz-team-primary="1031">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1031/index.html" data-party-member="roster:2:1031"><img src="../../../../site/assets/zzz/agents/1031.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>니콜 데마라</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>적 집결·방어력 감소</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>적 집결·방어력 감소</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입 지원·에테르 장막</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입 지원·에테르 장막</span>
         </div>
 
       </li></ol>
@@ -1715,21 +997,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>격파·궁극기 연결</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입·치명타 피해 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입·치명타 피해 지원</span>
         </div>
 
       </li></ol>
@@ -1749,21 +1031,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1481">
         <div class="zzz-team-person" data-zzz-team-primary="1481">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1481/index.html" data-party-member="roster:2:1481"><img src="../../../../site/assets/zzz/agents/1481.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>다이아린</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>격파·궁극기 연결</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>격파·궁극기 연결</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1311">
         <div class="zzz-team-person" data-zzz-team-primary="1311">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1311/index.html" data-party-member="roster:3:1311"><img src="../../../../site/assets/zzz/agents/1311.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>아스트라</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>교대·빠른 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>교대·빠른 지원</span>
         </div>
 
       </li></ol>
@@ -1783,21 +1065,21 @@ small.zzz-bangboo-inline-condition { display: block; }
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1531">
           <span class="zzz-team-person-link"><img src="../../../../site/assets/zzz/agents/1531.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>스타라이트·빌리</strong><small class="zzz-team-current-marker">현재 캐릭터</small></span>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async"></span>물리 관입 공격</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="명파" role="img" aria-label="특성 명파" title="특성 명파"><img src="../../../../site/assets/zzz/specialties/6.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>물리 관입 공격</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1391">
         <div class="zzz-team-person" data-zzz-team-primary="1391">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1391/index.html" data-party-member="roster:2:1391"><img src="../../../../site/assets/zzz/agents/1391.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>귤복복</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async"></span>대기 중 격파·데시벨 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="격파" role="img" aria-label="특성 격파" title="특성 격파"><img src="../../../../site/assets/zzz/specialties/2.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>대기 중 격파·데시벨 지원</span>
         </div>
 
       </li><li class="zzz-team-member" data-zzz-formation-seat="1451">
         <div class="zzz-team-person" data-zzz-team-primary="1451">
           <a class="zzz-team-person-link" href="../../../../games/zzz/agents/1451/index.html" data-party-member="roster:3:1451"><img src="../../../../site/assets/zzz/agents/1451.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><strong>루시아</strong><span class="sr-only"> 육성 보기</span></a>
 
-          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async"></span>관입·치명타 피해 지원</span>
+          <span class="zzz-team-role"><span class="zzz-icon zzz-icon--specialties" data-zzz-icon-value="지원" role="img" aria-label="특성 지원" title="특성 지원"><img src="../../../../site/assets/zzz/specialties/4.webp" alt="" width="20" height="20" decoding="async" loading="lazy"></span>관입·치명타 피해 지원</span>
         </div>
 
       </li></ol>
@@ -1814,7 +1096,7 @@ small.zzz-bangboo-inline-condition { display: block; }
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1531.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 ↗</a><small>육성 개요 · 스킬·운용 · 형상 시네마</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/billy-starlight" target="_blank" rel="noopener noreferrer">육성 공략 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 형상 시네마</small></li><li id="profile-source-3"><a href="https://www.ejk.gg/zzz/characters/s-billy" target="_blank" rel="noopener noreferrer">이잘키 · 권장 세팅과 장비 조건 ↗</a><small>목표 스탯</small></li></ul></details>
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=4e028018c29c" defer></script>
+<script src="../../../../site/zzz-formation-selector.js?v=6753f97b289d" defer></script>
 <script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1531/index.html","events":[]}</script>
 <script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
 <script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>

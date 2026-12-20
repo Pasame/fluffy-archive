@@ -125,13 +125,18 @@
 .zzz-atlas-page .zzz-atlas-toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 760px) {
   .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 6.5rem;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-inline: .3rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: .12rem;
+    gap: .35rem;
   }
+  .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip[data-rooms="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .zzz-atlas-page .zzz-boss-index .zzz-atlas-strip[data-rooms="7"] { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .zzz-atlas-strip[data-rooms="7"] .zzz-atlas-slot { grid-column: span 3; }
+  .zzz-atlas-strip[data-rooms="7"] .zzz-atlas-slot--shiyu { grid-column: span 4; }
+  .zzz-atlas-strip .zzz-atlas-slot .zzz-atlas-tile { padding: .3rem .14rem; justify-items: center; text-align: center; }
+  .zzz-atlas-strip .zzz-atlas-portrait { width: min(100%, 5.25rem); }
+  .zzz-atlas-strip .zzz-atlas-badge { justify-self: center; padding-inline: .2rem; }
+  .zzz-atlas-strip .zzz-boss-name { word-break: keep-all; font-size: .84rem; line-height: 1.35; }
 }
 @media (max-width: 520px) {
   .zzz-atlas-page .zzz-atlas-grid {

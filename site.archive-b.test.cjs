@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { file, rewardsThisWeek } = require('./site/calendar-tools.js');
+const { file, groupByGame } = require('./site/calendar-tools.js');
+const { rewardSummary, weekEnd } = require('./site/calendar.js');
 const { echoPairs, changes, valid } = require('./site/guide-loadouts.js');
 const { codec } = require('./site/archive-backup.js');
 const { validateMaterialBackup } = require('./site/material-backup.js');
@@ -47,15 +48,23 @@ test('calendar text stays a single escaped field and folds without splitting UTF
   assert.equal(result.split('\r\nBEGIN:VEVENT').length,2);
   assert.match(result.replace(/\r\n /g,''),/주간\\,확인\\;\\nBEGIN:VEVENT/);
 });
-test('reward summary only includes reviewed unclaimed items, once per currency and event',()=>{
+test('weekly public rewards use selected filters, exact cutoffs and one row per currency and event',()=>{
   const reward = (name,n)=>({name,quantity:n,drawPreview:true});
   const shared = {...example,drawPreview:true,rewards:[reward('성옥',160),reward('성옥',160),reward('전용',3),reward('일반',undefined),{name:'다른 재화',quantity:10}]};
-  const events = [shared,{...shared,id:'pass',type:'pass'}, {...shared,id:'next',start:example.end},
-    {...shared,id:'paid',game:'zzz'}, {...shared,id:'done'}, {...shared,id:'expired',end:example.start}];
-  const rows = rewardsThisWeek(events,new Set(['hsr']),now,id=>id==='done');
+  const saturday = {...shared,id:'saturday',end:'2026-12-20T00:00:00+09:00'};
+  const events = [shared,saturday,{...saturday,id:'pass',type:'pass'}, {...shared,id:'next',start:example.end},
+    {...saturday,id:'other',game:'zzz'}, {...saturday,id:'login',type:'login'}, {...shared,id:'expired',end:example.start}];
+  const filters = {games:new Set(['hsr']),types:new Set(['event']),now};
+  const weekly = rewardSummary(events,{...filters,until:weekEnd(now)});
+  const rows = groupByGame(weekly.limited);
   assert.deepEqual([...rows.keys()],['hsr']);
-  assert.deepEqual([...rows.get('hsr')].map(([k,v])=>[k,v.count]),[['성옥',160],['전용',3]]);
-  assert.equal(rewardsThisWeek(events,new Set(['hsr']),now,()=>true).size,0);
+  assert.deepEqual([...rows.get('hsr')].map(([k,v])=>[k,v.count,v.events]),[['성옥',160,['saturday']],['전용',3,['saturday']]]);
+  assert.deepEqual(weekly.unknown.map(r=>r.name),['일반']);
+  const all = groupByGame(rewardSummary(events,filters).limited).get('hsr');
+  assert.equal(all.get('성옥').count,320);
+  assert.deepEqual(all.get('전용').events,['example','saturday']);
+  assert.equal(rewardSummary(events,{...filters,types:new Set()}).limited.length,0);
+  assert.equal(rewardSummary(events,{...filters,games:new Set()}).limited.length,0);
 });
 
 test('echo suggestions require a complete reviewed layout, exact identity, harmony, cost and main stat',()=>{

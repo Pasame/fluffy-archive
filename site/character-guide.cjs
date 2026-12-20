@@ -1,17 +1,17 @@
 const commonSections = { stats: '목표 스탯(이잘키)', operations: '기본 운영', teams: '추천 편성' };
 const guideSections = {
   hsr: {
+    stats: { id: 'targets', label: commonSections.stats },
     weapons: { id: 'cones', label: '추천 광추' },
     equipment: { id: 'relics', label: '추천 유물' },
-    stats: { id: 'targets', label: commonSections.stats },
     operations: { id: 'operations', label: commonSections.operations },
     upgrades: { id: 'eidolons', label: '성혼과 추천 돌파' },
     teams: { id: 'parties', label: commonSections.teams },
   },
   zzz: {
+    stats: { id: 'setup', label: commonSections.stats },
     weapons: { id: 'w-engines', label: '추천 W-엔진' },
     equipment: { id: 'drive-discs', label: '추천 드라이브 디스크' },
-    stats: { id: 'setup', label: commonSections.stats },
     operations: { id: 'zzz-profile-operations', label: commonSections.operations },
     upgrades: { id: 'mindscape', label: '형상 시네마' },
     teams: { id: 'recommended-teams', label: commonSections.teams },
@@ -24,15 +24,18 @@ function partyFinderLink(prefix, game, member) {
 
 function profileHeading({ owner, prefix, name, portrait, classification, status = '', facts = '', role, extraClass = '', roleClass = '', preview = false }, escape) {
   const tag = preview ? 'div' : 'header';
+  // The catalogue and the heading share icon renderers. Only the first
+  // screen of an individual guide needs the full identity immediately.
+  const immediate = (html = '') => html.replaceAll(' loading="lazy"', '');
   const favorite = `<button type="button" hidden data-favorite-guide aria-label="${escape(name)} 즐겨찾기" aria-pressed="false">♡ 즐겨찾기</button><small role="status" hidden>이 화면에서만 유지</small>`;
-  return `<${tag} class="profile-header${extraClass ? ` ${extraClass}` : ''}">${portrait}
+  return `<${tag} class="profile-header${extraClass ? ` ${extraClass}` : ''}">${immediate(portrait)}
     <div class="profile-heading-copy">
-      <p class="eyebrow profile-owner">${owner ? `<a class="text-link" data-material-link href="${prefix}tools/materials/index.html?game=${owner.game}&amp;member=${encodeURIComponent(owner.id)}">육성 재료 →</a><button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small>` : '<span>캐릭터 육성</span>'}${favorite}</p>
       <h1>${escape(name)}</h1>
-      ${classification}
+      ${immediate(classification)}
       ${status}
       ${facts}
       ${role ? `<p class="profile-role${roleClass ? ` ${roleClass}` : ''}">${escape(role)}</p>` : ''}
+      <p class="eyebrow profile-owner">${owner ? `<a class="text-link" data-material-link href="${prefix}tools/materials/index.html?game=${owner.game}&amp;member=${encodeURIComponent(owner.id)}">육성 재료 →</a><button type="button" hidden data-owner-game="${escape(owner.game)}" data-owner-id="${escape(owner.id)}" aria-label="${escape(name)} 보유" aria-pressed="false">＋ 보유</button><small role="status" hidden>이 화면에서만 유지</small>` : '<span>캐릭터 육성</span>'}${favorite}</p>
     </div>
   </${tag}>`.replace(/^[ \t]+$/gm, '');
 }
@@ -105,8 +108,8 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
   });
   const triggerOnly = rows.every(row => row.breakpoint && !columns.some(({ key }) => row[key] && row[key] !== '—'));
   const present = columns.filter(column => column.present);
-  const coverage = !triggerOnly && present.length === 1 ? `<p class="stat-coverage">${present[0].title}만 확인 · — 미확인</p>` : '';
-  const headings = triggerOnly ? '<th scope="col" colspan="2">발동 조건</th>' : columns.map(({ title, common, shared }) => {
+  if (!present.length && !triggerOnly && !rows.some(row=>row.breakpoint)) return '';
+  const headings = triggerOnly ? '<th scope="col" colspan="2">발동 조건</th>' : present.map(({ title, common, shared }) => {
     const long = common.length > 18;
     const note = combine(long && common, shared);
     return `<th scope="col">${title}${annotate('', note, title + ' 공통')}${context(long ? '' : common)}</th>`;
@@ -120,11 +123,11 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
     const hasTarget = columns.some(({ key }) => row[key] && row[key] !== '—');
     // A trigger or rotation threshold is not a recommendation, even if it is the only published number.
     const tip = point && hasTarget ? combine(`${point.value} 기준`, point.note) : '';
-    const trigger = point ? ` data-stat-trigger="${escape(combine(point.value, point.note))}"` : '';
+    const trigger = point ? ` data-stat-trigger="${escape(combine(point.value, point.note))}" data-stat-point="${escape(point.value)}"` : '';
     const heading = `<th scope="row" data-stat-name="${escape(name)}" id="${id}-${row.label ? 'label' : 'name'}"${trigger}>${annotate(name, combine(condition, tip), name)}</th>`;
     const cells = !hasTarget && point
-      ? `<td colspan="2" class="stat-trigger">${annotate(point.value, point.note, name)}${context(upcoming ? '출시 전 자체 계산' : '발동 조건', 'calculated-stat')}</td>`
-      : columns.map(({ key, title, common, shared }) => {
+      ? `<td colspan="${present.length || 2}" class="stat-trigger">${annotate(point.value, point.note, name)}${context(upcoming ? '출시 전 자체 계산' : '발동 조건', 'calculated-stat')}</td>`
+      : present.map(({ key, title, common, shared }) => {
         const value = row[key] || '—';
         if (value === '—') return `<td id="${id}-${key}" data-tier="${title}" class="stat-unlisted" aria-label="${escape(name)} ${title} 수치 미확인">—</td>`;
         const calculation = row.calculated?.includes(key) ? (upcoming ? '출시 전 자체 계산' : '자체 계산') : '';
@@ -134,8 +137,8 @@ function targetTable({ rows, caption, prefix, finalCondition, upcoming = false, 
       }).join('');
     return `<tr id="${id}">${heading}${cells}</tr>`;
   }).join('');
-  return `${coverage}<table class="stat-tier-table${extraClass ? ' ' + extraClass : ''}">
-    <caption class="sr-only">${escape(caption)} ${triggerOnly ? '발동 조건' : '권장·종결 비교'}</caption>
+  return `<table class="stat-tier-table${extraClass ? ' ' + extraClass : ''}">
+    <caption class="sr-only">${escape(caption)} ${triggerOnly ? '발동 조건' : present.map(c=>c.title).join('·') + ' 비교'}</caption>
     <thead><tr><th scope="col">스탯</th>${headings}</tr></thead>
     <tbody>${contents}</tbody>
   </table>${notes.length ? `<details class="stat-footnotes"><summary>조건·각주 ${notes.length}</summary>

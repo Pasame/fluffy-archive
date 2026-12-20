@@ -27,6 +27,49 @@ test('현행 시유 마지막 세 방과 강습 시련·절망에만 배지를 �
   assert.equal(current.some(({ bossId }) => bossId === 'haytor' || bossId === 'airspace-sentinel'), false);
 });
 
+test('12월 18일 강습은 일정의 시작과 동시에 네 방이 바뀌고 기르타블리르 두 종류를 구별한다', () => {
+  const recommendations = load();
+  const id = 'zzz-34-deadly-assault-20261218';
+  const rotation = recommendations.rotations.find(row => row.id === id);
+  const event = require('./site/calendar.json').events.find(row => row.id === id);
+  assert.deepEqual([event.game, event.type, event.start, event.end],
+    ['zzz', 'endgame', '2026-12-18T05:00:00+09:00', '2027-01-01T05:00:00+09:00']);
+  assert.deepEqual([rotation.start, rotation.end], [event.start, event.end]);
+  assert.deepEqual(event.rewards.map(r => [r.id, r.quantity]), [['zzz-polychrome', 300]]);
+  const appearances = bossAtlasAppearances(recommendations);
+  const start = Date.parse(event.start);
+  const active = activeAppearances(appearances, start);
+  assert.equal(active.length, 7);
+  assert.deepEqual(active.filter(r => r.kind !== 'shiyu').map(r => [r.slot, r.bossId]), [
+    ['trial-1', 'newborn-chain'], ['trial-2', 'enemy-30042'], ['trial-3', 'enemy-40006'], ['despair-1', 'enemy-40014'],
+  ]);
+  assert.deepEqual(rotation.encounters.map(r => [r.bossAffinity.weaknesses, r.bossAffinity.resistances]), [
+    [['불'], ['얼음']], [['얼음', '물리', '바람'], ['전기']], [['바람'], []], [['불', '전기'], []],
+  ]);
+  const routes = bossAtlasRoutes(recommendations);
+  for (const fight of rotation.encounters) {
+    assert.equal(routes.get(fight.id), bossEncounterPath(fight.bossId, fight.id));
+    assert.ok(fight.affinityVerified && fight.affinitySources.length && fight.recommendations.length);
+    assert.ok(fight.effects.length === 3 && fight.effectMode === 'choose-one');
+    const shown = when => activeAppearances(appearances, when).some(row => row.encounterId === fight.id);
+    assert.ok(!shown(start - 1) && shown(start) && shown(Date.parse(event.end) - 1) && !shown(Date.parse(event.end)));
+  }
+});
+
+test('다른 회차 갱신으로 시유의 확인일이나 당시 교체 후보가 바뀌지 않는다', () => {
+  const atlasData = structuredClone(require('./site/zzz-boss-atlas-rotations.json'));
+  const id = 'zzz-34-shiyu-defense-20261211';
+  const shiyu = atlasData.rotations.find(r => r.id === id);
+  const snapshot = () => loadRecommendations({ atlasData }).rotations.find(r => r.id === id);
+  const before = snapshot();
+  atlasData.verifiedAt = '2027-01-01T05:00:00+09:00';
+  assert.deepEqual(snapshot(), before);
+  shiyu.sources.push('da34-2-guide');
+  assert.throws(snapshot, /확인 기준 이후 출처 da34-2-guide/);
+  shiyu.verifiedAt = '2027-01-01T05:00:01+09:00';
+  assert.throws(snapshot, /회차 확인 시각이 도감 확인 시각보다 늦습니다/);
+});
+
 test('개방 시각은 포함하고 종료 시각은 제외하며 겹치는 출현과 난이도를 보존한다', () => {
   const candidates = bossAtlasAppearances({
     rotations: [

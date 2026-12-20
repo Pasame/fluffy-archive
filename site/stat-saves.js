@@ -11,16 +11,17 @@
   function gaps(item, goals) {
     if (!goals || !diff) return '';
     const missing = [];
-    let valid = 0, above = 0;
+    let valid = 0, above = 0, references = 0;
     for (const row of item.rows) {
       if (!row.basis.startsWith(item.tier)) continue;
       const entry = goals[basisKey(row.id,row.basis)];
       if (!Array.isArray(entry)) continue;
       const [name,text] = entry;
-      const target = diff.targets(text)[row.index]?.target;
+      const target = diff.relativeGoal(diff.comparisons(text)[row.index]?.target,row.ally);
       const result = diff.compare(target,row.value);
       if (result.state === 'invalid' || result.state === 'empty') continue;
       valid++;
+      if (target.reference) { references++; continue; }
       if (result.state === 'above') above++;
       if (result.state !== 'below') continue;
       const unit = target.unit === '%p' ? '%p' : '';
@@ -30,7 +31,7 @@
     }
     if (missing.length) return missing[0] + (missing.length > 1 ? ' 외 ' + (missing.length-1) + '개' : '');
     if (valid !== item.rows.length) return '조건 재확인';
-    return above ? '기준 초과 ' + above + '개' : '입력한 항목 충족';
+    return above ? '기준 초과 ' + above + '개' : references ? '참고값 ' + references + '개 포함' : '입력한 항목 충족';
   }
   const prefix = 'fluffy-stat-v1:';
   const keyFor = ({ page, build, tier }) => prefix + JSON.stringify([page, build, tier]);
@@ -42,7 +43,8 @@
           keyFor(item) !== key || typeof item.label !== 'string' || !Number.isSafeInteger(item.time) ||
           !Array.isArray(item.rows) || !item.rows.length || !item.rows.every(row =>
             typeof row?.id === 'string' && typeof row.basis === 'string' && typeof row.value === 'string' &&
-            !!row.value.trim() && row.value.length <= 24 && Number.isInteger(row.index) && row.index >= 0)) return null;
+            !!row.value.trim() && row.value.length <= 24 && Number.isInteger(row.index) && row.index >= 0 &&
+            (row.ally === undefined || typeof row.ally === 'string' && row.ally.length <= 24 && /^\d+(\.\d+)?$/.test(row.ally)))) return null;
       return item;
     } catch { return null; }
   }

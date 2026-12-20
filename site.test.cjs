@@ -62,11 +62,13 @@ const finderPages = games.map(({id}) => `tools/${id}-parties/index.html`);
 const archiveToolPages = [...finderPages, 'tools/hsr-teams/index.html', ...equipmentGames.map(id => `tools/${id}-equipment/index.html`)];
 const registeredPages = [...registered.values()].flatMap(catalog => catalog.profiles.map(page => page.path));
 const pages = ['index.html', 'search/index.html', 'tools/index.html', 'tools/gacha/index.html', 'tools/materials/index.html', 'games/zzz/bosses/index.html', ...bossPages, bangbooCatalog, ...bangbooPages, ...archiveToolPages, ...games.map(game => `games/${game.id}/index.html`), ...zzzProfilePages, ...registeredPages, ...docs.map(doc => `guides/${doc.id}/index.html`), ...partyGroups.map(group => `guides/${group.id}/index.html`)];
+const checkedTargets = new Set();
+const expectedVersions = ['styles.css','app.js'].map(asset=>[asset,
+  require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'site', asset))).digest('hex').slice(0,12)]);
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(html.includes('lang="ko"'));
-  for (const asset of ['styles.css', 'app.js']) {
-    const version = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'site', asset))).digest('hex').slice(0, 12);
+  for (const [asset,version] of expectedVersions) {
     assert.ok(html.includes(`site/${asset}?v=${version}`), `${page} loads the matching ${asset} version`);
   }
   for (const [, link] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
@@ -74,7 +76,10 @@ for (const page of pages) {
     const relative = link.split(/[?#]/)[0];
     const target = path.resolve(root, path.dirname(page), relative);
     assert.ok(target.startsWith(root + path.sep), `${page} link stays in project`);
-    assert.ok(fs.existsSync(target), `${page} has existing relative target ${link}`);
+    if (!checkedTargets.has(target)) {
+      assert.ok(fs.existsSync(target), `${page} has existing relative target ${link}`);
+      checkedTargets.add(target);
+    }
   }
 }
 console.log('PASS generated pages have valid links and assets under a Pages project path');
@@ -156,7 +161,10 @@ for (const {game, code, sources, validFrom, validThrough, redeemUrl, deadlineNot
   }
   if (redeemUrl) assert.ok(content.includes(`href="${encodeHtml(redeemUrl)}"`), `${code} keeps its official redeem link`);
   const deadline = content.match(/<(\w+)\b([^>]*\bclass="(?:[^" ]+ )*code-deadline(?: [^"]+)?"[^>]*)>([^<]*)<\/\1>/);
-  assert.equal(deadline?.[3], '~' + date, `${code} distinguishes dated, permanent, and unannounced deadlines`);
+  const clock = time && !time.startsWith('23:59') ? ' ' + time.slice(0, 5) : '';
+  assert.equal(deadline?.[3], '~' + date + clock, `${code} distinguishes timed, dated, permanent, and unannounced deadlines`);
+  assert.ok(!content.includes('data-code-used') && !home.includes('data-code-unused'));
+  assert.ok(content.includes('class="code-expiry"'));
   const detail = htmlAttribute(deadline[2], 'title') || '';
   if (validThrough) {
     assert.ok(detail.includes(date) && detail.includes('까지'), `${code} has the full date in its deadline title`);
@@ -345,6 +353,14 @@ for (const doc of parties) {
   }
 }
 const hsr = fs.readFileSync(path.join(root, 'games/hsr/index.html'), 'utf8');
+const starRailFamilies = [...hsr.matchAll(/data-party-variants="([^"]+)"/g)].map(([,raw])=>
+  JSON.parse(raw.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&')));
+const publishedRows = starRailFamilies.flat();
+assert.equal(starRailFamilies.length,parties.length-partyGroups.reduce((n,g)=>n+g.variants.length-1,0));
+assert.equal(publishedRows.length,281);
+assert.equal(new Set(publishedRows.map(row=>row.id)).size,publishedRows.length);
+assert.ok(publishedRows.every(row=>row.members.length===4 && row.members.includes(row.lead) &&
+  row.id===row.members.join('-') && row.guide.startsWith('../../guides/')));
 for (const [newer, older] of [
   ['hsr-hysilens-dot', 'hsr-kafka-black-swan-dot'],
   ['hsr-aventurine-waveflair-team', 'hsr-jing-yuan-team'],
@@ -353,7 +369,10 @@ for (const [newer, older] of [
   assert.ok(hsr.indexOf(`guides/${newer}/index.html`) < hsr.indexOf(`guides/${older}/index.html`), `${newer} precedes older damage dealers`);
 }
 for (const group of partyGroups) {
-  assert.equal((hsr.match(new RegExp(`href="../../guides/${group.id}/index.html"`, 'g')) || []).length, 1, 'one catalog card per party group');
+  const linked = starRailFamilies.filter(rows=>rows.some(row=>row.guide.startsWith(`../../guides/${group.id}/index.html?`)));
+  assert.equal(linked.length,1,'one catalog card per party group');
+  assert.deepEqual(new Set(linked[0].map(row=>new URL(row.guide,'https://example.org/').searchParams.get('party'))),
+    new Set(group.variants),'all four dealer guides resolve from the same catalog card');
   const groupPage = fs.readFileSync(path.join(root, `guides/${group.id}/index.html`), 'utf8');
   assert.equal((groupPage.match(/data-choice="party-/g) || []).length, group.variants.length, 'every damage dealer has a selector');
   for (const id of group.variants) {
@@ -448,6 +467,20 @@ assert.ok(gallagherSearch.includes('태양과 번개의 여전사'));
 for (const profile of profiles) {
   const page = fs.readFileSync(path.join(root, `guides/${profile.id}/index.html`), 'utf8');
   const partyCards = page.match(/<section[^>]+id="parties"[\s\S]*?<\/section>/)[0];
+  const reachable = new Set();
+  for (const [,payload] of partyCards.matchAll(/data-guide-party="([^"]+)"/g)) {
+    const card = JSON.parse(payload.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&amp;','&'));
+    assert.equal(card.pinned,profile.characterId);
+    const fixed = card.members.indexOf(card.pinned);
+    assert.ok(fixed>=0);
+    for (const seats of [card.members,...card.variants]) {
+      assert.equal(seats[fixed],card.pinned,profile.id+' keeps the viewed member in that exact seat');
+      reachable.add(seats.join('-'));
+    }
+  }
+  for (const row of publishedRows.filter(t=>t.members.includes(profile.characterId))) {
+    assert.ok(reachable.has(row.id),profile.id+' opens the published formation '+row.id+' without reordering');
+  }
   const linkedSlots = new Set();
   for (const [, href, card] of partyCards.matchAll(/<a class="party-tile" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     assert.ok(card.includes('편성 보기'));
@@ -510,7 +543,9 @@ for (const profile of profiles) {
         assert.ok(panel.includes('class="stat-trigger"') && panel.includes(stat.breakpoint.value));
         fields.push(['trigger', stat.breakpoint.note]);
       } else {
-        for (const [column, key] of ['value', 'final'].entries()) {
+        const visible = ['value', 'final'].filter(k => build.targetStats.some(row => row[k] !== '—'));
+        assert.equal(headerCells.length, visible.length + 1);
+        for (const [column, key] of visible.entries()) {
           const basis = stat.basis?.[key]?.replace(/^(세팅표|Prydwen|게임 내 효과) · /, '');
           const details = [stat.notes?.[key], basis].filter(Boolean);
           const heading = headerCells[column + 1];
@@ -859,7 +894,7 @@ assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/tools/a
 assert.ok(sitemap.includes('<loc>https://pasame.github.io/fluffy-archive/games/zzz/bosses/index.html</loc>'));
 const siteUrl = 'https://pasame.github.io/fluffy-archive/';
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-const profileSections = ['w-engines', 'drive-discs', 'setup', 'mindscape', 'recommended-teams'];
+const profileSections = ['setup', 'w-engines', 'drive-discs', 'mindscape', 'recommended-teams'];
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'canonical sitemap URLs are unique');
 const atlasPath = 'games/zzz/bosses/index.html';
 const bossSitemapPaths = sitemapUrls.filter(url => url.startsWith(siteUrl + 'games/zzz/bosses/'));
@@ -892,7 +927,7 @@ for (const [index, page] of zzzProfilePages.entries()) {
   assert.ok(html.includes(`<meta property="og:url" content="${siteUrl}${page}">`), `${page} publishes its own URL`);
   assert.ok(html.includes(`<meta property="og:image" content="${siteUrl}${agent.portrait}">`), `${page} uses its own portrait`);
   const sections = [...html.matchAll(/<section class="zzz-profile-section" id="([^"]+)"/g)].map(match => match[1]);
-  const expectedSections = announcementIds.has(agent.id) ? [] : agent.releaseStatus === 'upcoming' ? ['w-engines', 'drive-discs', 'setup', 'mindscape'] : profileSections;
+  const expectedSections = announcementIds.has(agent.id) ? [] : agent.releaseStatus === 'upcoming' ? ['setup', 'w-engines', 'drive-discs', 'mindscape'] : profileSections;
   assert.deepEqual(sections, expectedSections, `${page} provides confirmed profile sections in order`);
   for (const section of expectedSections) assert.ok(html.includes(`href="#${section}"`), `${page} links to ${section}`);
   const teamCard = /<section[^>]+id="recommended-teams"[^>]*>[\s\S]*?<article[^>]+data-zzz-team=/;

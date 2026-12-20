@@ -97,6 +97,27 @@ function defaultRecord(game) {
   return { goal:'both',fields };
 }
 
+test('비활성 스택 빈칸만 그대로 백업하고 활성 입력은 검증한다', () => {
+  for (const [game,rule] of Object.entries(backup)) {
+    const value = defaultRecord(game);
+    value.fields['motive-count'] = '';
+    assert.equal(validateDrawBackup(rule,value),false,game);
+    value.goal = 'character';
+    assert.ok(validateDrawBackup(rule,value),game);
+    value.fields['motive-count'] = '-1';
+    assert.equal(validateDrawBackup(rule,value),false,game);
+    value.fields['motive-count'] = '0';
+    value.fields['character-count'] = '';
+    assert.equal(validateDrawBackup(rule,value),false,game);
+    value.goal = 'motive';
+    assert.ok(validateDrawBackup(rule,value),game);
+  }
+});
+
+test('백업은 한국 시각의 날짜와 시분초로 구별한다', () => {
+  assert.equal(require('./site/archive-backup.js').filenameDate('2026-12-19T15:02:03Z'),'2026-12-20-000203');
+});
+
 test('백업 허용 목록은 실제 게임별 저장 필드와 일치하며 비교·일정 가정은 저장하지 않는다', () => {
   const html = limitedDrawsPage({ ...options, prefix:'../../', escape:text=>String(text).replaceAll('"','&quot;') });
   for (const [game,rule] of Object.entries(backup)) {

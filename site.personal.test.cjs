@@ -6,7 +6,7 @@ const { collection, matchTeams } = require('./site/party-collection.js');
 const saves = require('./site/stat-saves.js');
 const { plan, rewardPlan } = require('./site/limited-draws.js');
 const { rewardChoices } = require('./site/limited-draws.cjs');
-const { taskDone, groupEvents, renderDetails, windowFor } = require('./site/calendar.js');
+const { rewardSummary, groupEvents, renderDetails, windowFor } = require('./site/calendar.js');
 const { calendarEvents } = require('./site/calendar.cjs');
 const { games } = require('./site/build.cjs');
 const rules = require('./site/draw-rules.json');
@@ -233,18 +233,18 @@ test('일정 보상은 별도 가정으로만 계산하며 전용 티켓·실제
     plan(rules.wuwa, input).shortfall - 5 * rules.wuwa.price);
 });
 
-test('숨긴 개별 일정은 재그룹하고 참여·수령과 다음 회차를 섞지 않는다', () => {
+test('공개 일정은 보상과 개별 공유 링크를 보존하고 종료 시 가챠 미리보기를 끈다', () => {
   const at = windowFor(Date.parse('2026-12-12T10:00:00+09:00'));
   const base = { id: 'eve', game: 'hsr', type: 'event', version: '4.7', start: '2026-12-10', end: '2026-12-18T05:00:00+09:00',
     title: '연습', rewards: [{ quantity: 10, name: '성옥', drawPreview: true }] };
-  const checked = (id, kind) => id === 'eve' && kind === 'participate';
-  assert.equal(taskDone(base, checked), false);
-  assert.equal(taskDone({ ...base, type: 'update' }, () => true), false);
-  assert.equal(taskDone({ ...base, rewards: [] }, checked), true);
   const events = [base, { ...base, id: 'two', title: '다음' }];
-  assert.equal(groupEvents(events, at.today).length, 1);
-  const pending = events.filter(e => !taskDone(e, id => id === 'eve'));
-  assert.deepEqual(groupEvents(pending, at.today).map(e => e.id), ['two']);
+  const grouped = groupEvents(events, at.today);
+  assert.equal(grouped.length,1);
+  const detail = renderDetails(grouped[0],games,at);
+  assert.deepEqual([...detail.matchAll(/data-calendar-share="([^"]+)"/g)].map(match=>match[1]),['eve','two']);
+  assert.doesNotMatch(detail,/data-check-event|type="checkbox"|참여 완료|수령 완료/);
+  assert.deepEqual(rewardSummary(events,{now:at.now}).limited.map(row=>row.id),['eve','two']);
+  assert.equal(rewardSummary(events,{now:Date.parse(base.end)}).limited.length,0);
   const item = calendarEvents([base])[0];
   assert.match(renderDetails(item, games, at), /tools\/gacha\/index.html\?game=hsr&amp;event=eve#draw-rewards/);
   assert.doesNotMatch(renderDetails(item, games, at), /calendar-battle-link/);
