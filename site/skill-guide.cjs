@@ -8,8 +8,14 @@ function skillGuide(book, entry, prefix, escape, { skills = entry?.skills, flows
   const condition = item => item.condition ? `<small>${escape(item.condition)}</small>` : '';
   const operations = (flows || []).map(flow => {
     const details = flow.steps.filter(step => step.detail);
-    const steps = flow.steps.map(step => `<li>${icon(step)}<span><strong>${escape(step.label)}</strong>${condition(step)}</span></li>`);
-    return `<div class="guide-flow"${flow.formation ? ` data-verified-flows="${escape(flow.formation)}"` : ''}><h3>${escape(flow.name || '운용 순서')}</h3><ol class="skill-flow">${steps.join('')}</ol>
+    const required = flow.requirement;
+    const anchor = required ? 'flow-' + escape(flow.formation) + '-step-' + (required.stepIndex + 1) : '';
+    const jump = required ? ` <small><a class="text-link" href="#${anchor}">${required.optional ? '추가 효과' : '이 순서 기준'} · ${escape(required.label)}<span class="sr-only"> · ${required.stepIndex + 1}번째 동작으로 이동</span></a></small>` : '';
+    const steps = flow.steps.map((step, index) => {
+      const target = index === required?.stepIndex ? ` id="${anchor}" tabindex="-1"` : '';
+      return `<li${target}>${icon(step)}<span><strong>${escape(step.label)}</strong>${condition(step)}</span></li>`;
+    });
+    return `<div class="guide-flow"${flow.formation ? ` data-verified-flows="${escape(flow.formation)}"` : ''}><h3>${escape(flow.name || '운용 순서')}${jump}</h3><ol class="skill-flow">${steps.join('')}</ol>
       ${details.length ? `<details class="equipment-reason"><summary>입력 조건 자세히</summary><dl>${details.map(step =>
         `<dt>${escape(step.label)}</dt><dd>${escape(step.detail)}</dd>`).join('')}</dl></details>` : ''}</div>`;
   }).join('');

@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,27 +299,28 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=720b850edb8a">
     <link rel="stylesheet" href="../../../../site/zzz-agents.css?v=6b53ba681e34">
-    <link rel="stylesheet" href="../../../../site/zzz-recommendations.css?v=3639ed0030f3">
+    <link rel="stylesheet" href="../../../../site/zzz-recommendations.css?v=2088cd2ab3b6">
     <link rel="stylesheet" href="../../../../site/zzz-lineup-choices.css?v=6d68361e929b">
     <link rel="stylesheet" href="../../../../site/zzz-agent-profile.css?v=d166e73fb4c0">
     <link rel="stylesheet" href="../../../../site/zzz-mindscape.css?v=d3b2ca829c1e">
     <link rel="stylesheet" href="../../../../site/zzz-bangboo.css?v=fc5f32daa853">
-    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=3f6238986e3b">
 
-<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -391,6 +392,7 @@
   </table><details class="stat-footnotes"><summary>조건·각주 1</summary>
     <ol><li id="zzz-target-armorer-stat-note-1" tabindex="-1"><strong>치명타 확률</strong> 강화 특수나 콤보 스킬 시전 시 치명타 확률이 50% 이상이어야 예리 피해가 증가합니다. <a href="#zzz-target-armorer-stat-ref-1" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li></ol></details>
        </div>
+
     </section><section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
       <h2 id="heading-w-engines">추천 W-엔진</h2>
       <div data-profile-choice="w-engine">
@@ -463,6 +465,7 @@
 
     </article>
   </div>
+
     </section><section class="zzz-profile-section" id="drive-discs" aria-labelledby="heading-drive-discs">
       <h2 id="heading-drive-discs">추천 드라이브 디스크</h2>
       <div data-profile-choice="disc">
@@ -591,6 +594,7 @@
     </details>
     </article></div>
   </div>
+
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">
     <summary>기본 운영</summary>
     <div class="operation-after"><div class="skill-guide"><div class="guide-flow"><h3>얼음의 춤에서 포위 사냥 연계</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/assist.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>복수의 반격·얼음의 춤</strong><small>패링 지원 뒤 일반 공격 홀드</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/assist.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>다른 에이전트로 빠른 지원</strong><small>얼음의 춤 도중 교체 입력</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/core.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>조작 캐릭터의 공격으로 협공</strong><small>아군 행동에 맞춰 자동 협공</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/assist.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>얼음의 춤 자동 마무리</strong><small>포위 사냥 종료 시 자동 시전</small></span></li></ol>
@@ -671,9 +675,10 @@
       <p><strong>냉혹한 사냥꾼</strong> · 차지 공격을 명중할수록 그 적에게 주는 리카온의 피해가 중첩된다.</p>
 
     </details></div>
+
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <div class="guide-party-heading"><h2 id="heading-recommended-teams">추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/zzz-parties/index.html?member=1141" data-finder-link>내 파티 찾기 →</a></div>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="30"><script type="application/json" data-zzz-formation-data>{"agent":"1141","buddies":{"53001":"펭귄부","53012":"압력부","54001":"샤크부","54003":"데빌부","54004":"버틀러","54008":"플러그부","54009":"공명부","54014":"걸리버 요원","54016":"로빈","54018":"에스메 양","54022":"울트라 제이크","54024":"몽유부"},"roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"rupture-support","label":"명파 · 관입 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1141"],"entries":[{"id":"guide-1051-1141-1451","picks":["1051","1451"],"flexible":false},{"id":"guide-1051-1141-1421","picks":["1051","1421"],"flexible":false}]},{"id":"finale-stun","label":"결산 · 이중 격파","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1141","1291"],"entries":[{"id":"hugo-stun","picks":["1291","1161"],"flexible":false},{"id":"guide-1141-1291-1481","picks":["1291","1481"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1481"}]}]},{"id":"guide-1141-1291-1361","picks":["1291","1361"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1361"}]}]},{"id":"guide-1141-1251-1291","picks":["1291","1251"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"청의가 필드를 맡아 그로기 전에 약체화 배율을 쌓는다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1251"}]}]},{"id":"guide-1141-1291-1351","picks":["1291","1351"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1351"}]}]},{"id":"guide-1141-1291-1391","picks":["1291","1391"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1391"}]}]}]},{"id":"stun-support","label":"격파 + 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1141"],"entries":[{"id":"corin-house","picks":["1061","1211"],"flexible":false},{"id":"ellen-ice","picks":["1191","1131"],"flexible":false},{"id":"miyabi-ice","picks":["1091","1131"],"flexible":false},{"id":"hugo-astra","picks":["1291","1311"],"flexible":false},{"id":"guide-1131-1141-1541","picks":["1541","1131"],"flexible":false},{"id":"guide-1141-1211-1631","picks":["1631","1211"],"flexible":false},{"id":"sigrid-lycaon","picks":["1591","1311"],"flexible":false},{"id":"claret-lycaon-rina","picks":["1611","1211"],"flexible":false},{"id":"sunbringer-lycaon-rina","picks":["1601","1211"],"flexible":false},{"id":"guide-1141-1301-1341","picks":["1301","1341"],"flexible":false},{"id":"guide-1031-1141-1501","picks":["1501","1031"],"flexible":false},{"id":"guide-1141-1211-1551","picks":["1551","1211"],"flexible":false},{"id":"guide-1061-1141-1341","picks":["1061","1341"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","condition":"장막과 피해 지원이 필요할 때 자오를 편성한다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1341"}]}]},{"id":"guide-1141-1191-1311","picks":["1191","1311"],"flexible":false,"transitions":[{"fromTeamId":"ellen-ice","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1311"}]}]},{"id":"guide-1141-1191-1211","picks":["1191","1211"],"flexible":false,"transitions":[{"fromTeamId":"ellen-ice","condition":"리나의 관통률이 필요할 때 인형을 내보내고 주력 요원으로 돌아온다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1211"}]}]},{"id":"guide-1091-1141-1411","picks":["1091","1411"],"flexible":false,"transitions":[{"fromTeamId":"miyabi-ice","condition":"이상 축적과 혼돈을 강화할 때 유즈하를 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1411"}]}]},{"id":"guide-1031-1141-1291","picks":["1291","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1131-1141-1291","picks":["1291","1131"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"얼음 피해를 강화할 때 소우카쿠의 깃발을 펼치고 빠른 지원으로 버프를 넘긴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1131"}]}]},{"id":"guide-1141-1411-1541","picks":["1541","1411"],"flexible":false,"transitions":[{"fromTeamId":"guide-1131-1141-1541","condition":"이상 축적과 혼돈을 강화할 때 유즈하를 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1411"}]}]},{"id":"guide-1141-1491-1591","picks":["1591","1491"],"flexible":false,"transitions":[{"fromTeamId":"sigrid-lycaon","condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.","sourceCondition":{"condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다."},"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1491"}]}]},{"id":"guide-1131-1141-1591","picks":["1591","1131"],"flexible":false,"transitions":[{"fromTeamId":"sigrid-lycaon","condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.","sourceCondition":{"condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다."},"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1131"}]}]},{"id":"claret-lycaon-nicole","picks":["1611","1031"],"flexible":false,"transitions":[{"fromTeamId":"claret-lycaon-rina","condition":"리카온이 격파를 담당하고 니콜이 적 방어력을 낮춘다. 니콜의 에너지 필드에 맞춰 클라렛의 파상을 발동한다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1031"}]}]}]}],"teams":{"guide-1051-1141-1451":{"name":"이드하리 격파 후 관입","members":["1051","1141","1451"],"roleKinds":["damage","stun","support"],"specialties":["명파","격파","지원"],"recommended":["54018","53012"],"activeBuddies":["54018","53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1051","direction":"previous","potential":6}]},"guide-1051-1141-1421":{"name":"이드하리 반인호 빠른 지원·격파","members":["1051","1421","1141"],"roleKinds":["damage","support","stun"],"specialties":["명파","방어","격파"],"recommended":[],"activeBuddies":["54001","53001"],"positions":[{"agentId":"1421","targetId":"1051","direction":"previous"},{"agentId":"1141","targetId":"1421","direction":"previous","potential":6}]},"hugo-stun":{"name":"휴고 이중 격파","members":["1291","1141","1161"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1141-1291-1481":{"name":"휴고 이중 격파 결산","members":["1291","1141","1481"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1481","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1361":{"name":"휴고 이중 격파 결산","members":["1291","1141","1361"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1361","targetId":"1141","direction":"previous"}]},"guide-1141-1251-1291":{"name":"휴고 이중 격파 결산","members":["1291","1141","1251"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1141-1291-1351":{"name":"휴고 이중 격파 결산","members":["1291","1141","1351"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1351","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1391":{"name":"휴고 이중 격파 결산","members":["1291","1141","1391"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"corin-house":{"name":"코린 그로기 집중","members":["1061","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004"],"positions":[{"agentId":"1141","targetId":"1061","direction":"previous","potential":6}]},"ellen-ice":{"name":"엘렌 얼음 편성","members":["1191","1141","1131"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1191","direction":"previous","potential":6},{"agentId":"1131","targetId":"1191","direction":"next"}]},"miyabi-ice":{"name":"미야비 얼음 격파","members":["1091","1141","1131"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"],"recommended":["54014","54001","53001"],"activeBuddies":["53012","54014","54001","53001"],"positions":[{"agentId":"1141","targetId":"1091","direction":"previous","potential":6},{"agentId":"1131","targetId":"1091","direction":"next"}]},"hugo-astra":{"name":"휴고 단독 격파","members":["1291","1141","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["53012","54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1131-1141-1541":{"name":"프로미아 격파 후 이상","members":["1541","1141","1131"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"],"recommended":["54001","53001"],"activeBuddies":["53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1541","direction":"previous","potential":6},{"agentId":"1131","targetId":"1541","direction":"next"}]},"guide-1141-1211-1631":{"name":"세베리안 하우스키핑·관통률","members":["1631","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004"],"positions":[{"agentId":"1141","targetId":"1631","direction":"previous","potential":6}]},"sigrid-lycaon":{"name":"시그리드 얼음 격파","members":["1591","1141","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012","54001","53001","54022"],"positions":[{"agentId":"1141","targetId":"1591","direction":"previous","potential":6}]},"claret-lycaon-rina":{"name":"클라렛 · 리카온 · 리나","members":["1611","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["단조","격파","지원"],"recommended":["54022","54008","54004"],"activeBuddies":["53012","54004","54022","54008"],"positions":[{"agentId":"1141","targetId":"1611","direction":"previous","potential":6}]},"sunbringer-lycaon-rina":{"name":"태양을 가져온 자 · 리카온 · 리나","members":["1601","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["단조","격파","지원"],"recommended":["54024","54004","54022"],"activeBuddies":["53012","54004","54022","54024"],"positions":[{"agentId":"1141","targetId":"1601","direction":"previous","potential":6}]},"guide-1141-1301-1341":{"name":"오피 그로기 집중","members":["1301","1141","1341"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"],"recommended":[],"activeBuddies":["54001","53001"],"positions":[{"agentId":"1141","targetId":"1301","direction":"previous","potential":6},{"agentId":"1341","targetId":"1301","direction":"next"}]},"guide-1031-1141-1501":{"name":"아리아 궁극기 선사용·격파","members":["1501","1141","1031"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"],"recommended":["54009","54003"],"activeBuddies":["53012","54009","54003"],"positions":[{"agentId":"1141","targetId":"1501","direction":"previous","potential":6}]},"guide-1141-1211-1551":{"name":"피로이스 그로기 집중","members":["1551","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004"],"positions":[{"agentId":"1141","targetId":"1551","direction":"previous","potential":6}]},"guide-1061-1141-1341":{"name":"코린 그로기 집중","members":["1061","1141","1341"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","방어"],"recommended":["54004"],"activeBuddies":["54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1061","direction":"previous","potential":6},{"agentId":"1341","targetId":"1061","direction":"next"}]},"guide-1141-1191-1311":{"name":"엘렌 그로기 집중","members":["1191","1141","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1191","direction":"previous","potential":6}]},"guide-1141-1191-1211":{"name":"엘렌 그로기 집중","members":["1191","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1191","direction":"previous","potential":6}]},"guide-1091-1141-1411":{"name":"미야비 격파 후 모아베기","members":["1091","1141","1411"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"],"recommended":["54001","53001"],"activeBuddies":["53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1091","direction":"previous","potential":6}]},"guide-1031-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["53012","54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1131-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1131"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["53012","54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1131","targetId":"1291","direction":"next"}]},"guide-1141-1411-1541":{"name":"프로미아 격파 후 이상","members":["1541","1141","1411"],"roleKinds":["damage","stun","support"],"specialties":["이상","격파","지원"],"recommended":["54001","53001"],"activeBuddies":["53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1541","direction":"previous","potential":6}]},"guide-1141-1491-1591":{"name":"시그리드 그로기 집중","members":["1591","1141","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012","54001","53001","54022"],"positions":[{"agentId":"1141","targetId":"1591","direction":"previous","potential":6}]},"guide-1131-1141-1591":{"name":"시그리드 그로기 집중","members":["1591","1141","1131"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012","54001","53001","54022"],"positions":[{"agentId":"1141","targetId":"1591","direction":"previous","potential":6},{"agentId":"1131","targetId":"1591","direction":"next"}]},"claret-lycaon-nicole":{"name":"클라렛 · 리카온 · 니콜","members":["1611","1141","1031"],"roleKinds":["damage","stun","support"],"specialties":["단조","격파","지원"],"recommended":[],"activeBuddies":["53012","54022"],"positions":[{"agentId":"1141","targetId":"1611","direction":"previous","potential":6}]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1051":{"name":"이드하리","portrait":"../../../../site/assets/zzz/agents/1051.webp"},"1061":{"name":"코린 위크스","portrait":"../../../../site/assets/zzz/agents/1061.webp"},"1091":{"name":"호시미 미야비","portrait":"../../../../site/assets/zzz/agents/1091.webp"},"1131":{"name":"소우카쿠","portrait":"../../../../site/assets/zzz/agents/1131.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1191":{"name":"엘렌 조","portrait":"../../../../site/assets/zzz/agents/1191.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1291":{"name":"휴고","portrait":"../../../../site/assets/zzz/agents/1291.webp"},"1301":{"name":"오피 & 「도깨비불」","portrait":"../../../../site/assets/zzz/agents/1301.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1411":{"name":"우키나미 유즈하","portrait":"../../../../site/assets/zzz/agents/1411.webp"},"1421":{"name":"반인호","portrait":"../../../../site/assets/zzz/agents/1421.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1501":{"name":"아리아","portrait":"../../../../site/assets/zzz/agents/1501.webp"},"1541":{"name":"프로미아","portrait":"../../../../site/assets/zzz/agents/1541.webp"},"1551":{"name":"피로이스","portrait":"../../../../site/assets/zzz/agents/1551.webp"},"1591":{"name":"시그리드·드라주르","portrait":"../../../../site/assets/zzz/agents/1591.webp"},"1601":{"name":"태양을 가져온 자","portrait":"../../../../site/assets/zzz/agents/1601.webp"},"1611":{"name":"클라렛·플린트","portrait":"../../../../site/assets/zzz/agents/1611.webp"},"1631":{"name":"세베리안 로웰","portrait":"../../../../site/assets/zzz/agents/1631.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1051-1141-1451">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="30"><script type="application/json" data-zzz-formation-data>{"agent":"1141","buddies":{"53001":"펭귄부","53012":"압력부","54001":"샤크부","54003":"데빌부","54004":"버틀러","54008":"플러그부","54009":"공명부","54014":"걸리버 요원","54016":"로빈","54018":"에스메 양","54022":"울트라 제이크","54024":"몽유부"},"roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","defense":"../../../../site/assets/zzz/specialties/5.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"rupture-support","label":"명파 · 관입 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1141"],"entries":[{"id":"guide-1051-1141-1451","picks":["1051","1451"],"flexible":false},{"id":"guide-1051-1141-1421","picks":["1051","1421"],"flexible":false}]},{"id":"finale-stun","label":"결산 · 이중 격파","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1141","1291"],"entries":[{"id":"hugo-stun","picks":["1291","1161"],"flexible":false},{"id":"guide-1141-1291-1481","picks":["1291","1481"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1481"}]}]},{"id":"guide-1141-1291-1361","picks":["1291","1361"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1361"}]}]},{"id":"guide-1141-1251-1291","picks":["1291","1251"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"청의가 필드를 맡아 그로기 전에 약체화 배율을 쌓는다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1251"}]}]},{"id":"guide-1141-1291-1351","picks":["1291","1351"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1351"}]}]},{"id":"guide-1141-1291-1391","picks":["1291","1391"],"flexible":false,"transitions":[{"fromTeamId":"hugo-stun","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1391"}]}]}]},{"id":"stun-support","label":"격파 + 지원","mode":"lead","axes":[{"id":"lead","label":"함께 쓸 딜러","kind":"damage"},{"id":"companion","label":"함께 쓸 동료","kind":"other"}],"fixedAgentIds":["1141"],"entries":[{"id":"corin-house","picks":["1061","1211"],"flexible":false},{"id":"ellen-ice","picks":["1191","1131"],"flexible":false},{"id":"miyabi-ice","picks":["1091","1131"],"flexible":false},{"id":"hugo-astra","picks":["1291","1311"],"flexible":false},{"id":"guide-1131-1141-1541","picks":["1541","1131"],"flexible":false},{"id":"guide-1141-1211-1631","picks":["1631","1211"],"flexible":false},{"id":"sigrid-lycaon","picks":["1591","1311"],"flexible":false},{"id":"claret-lycaon-rina","picks":["1611","1211"],"flexible":false},{"id":"sunbringer-lycaon-rina","picks":["1601","1211"],"flexible":false},{"id":"guide-1141-1301-1341","picks":["1301","1341"],"flexible":false},{"id":"guide-1031-1141-1501","picks":["1501","1031"],"flexible":false},{"id":"guide-1141-1211-1551","picks":["1551","1211"],"flexible":false},{"id":"guide-1061-1141-1341","picks":["1061","1341"],"flexible":false,"transitions":[{"fromTeamId":"corin-house","condition":"장막과 피해 지원이 필요할 때 자오를 편성한다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1341"}]}]},{"id":"guide-1141-1191-1311","picks":["1191","1311"],"flexible":false,"transitions":[{"fromTeamId":"ellen-ice","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1311"}]}]},{"id":"guide-1141-1191-1211","picks":["1191","1211"],"flexible":false,"transitions":[{"fromTeamId":"ellen-ice","condition":"리나의 관통률이 필요할 때 인형을 내보내고 주력 요원으로 돌아온다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1211"}]}]},{"id":"guide-1091-1141-1411","picks":["1091","1411"],"flexible":false,"transitions":[{"fromTeamId":"miyabi-ice","condition":"이상 축적과 혼돈을 강화할 때 유즈하를 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1411"}]}]},{"id":"guide-1031-1141-1291","picks":["1291","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1131-1141-1291","picks":["1291","1131"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"얼음 피해를 강화할 때 소우카쿠의 깃발을 펼치고 빠른 지원으로 버프를 넘긴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1131"}]}]},{"id":"guide-1141-1411-1541","picks":["1541","1411"],"flexible":false,"transitions":[{"fromTeamId":"guide-1131-1141-1541","condition":"이상 축적과 혼돈을 강화할 때 유즈하를 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1131","toAgentId":"1411"}]}]},{"id":"guide-1141-1491-1591","picks":["1591","1491"],"flexible":false,"transitions":[{"fromTeamId":"sigrid-lycaon","condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.","covered":true,"sourceCondition":{"condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 수나가 에테르 장막을 열고 동료의 공격을 지원한다.","covered":false},"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1491"}]}]},{"id":"guide-1131-1141-1591","picks":["1591","1131"],"flexible":false,"transitions":[{"fromTeamId":"sigrid-lycaon","condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.","covered":true,"sourceCondition":{"condition":"리카온이 그로기 중 적이 받는 피해를 늘린다. 소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다.","covered":false},"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1131"}]}]},{"id":"claret-lycaon-nicole","picks":["1611","1031"],"flexible":false,"transitions":[{"fromTeamId":"claret-lycaon-rina","condition":"리카온이 격파를 담당하고 니콜이 적 방어력을 낮춘다. 니콜의 에너지 필드에 맞춰 클라렛의 파상을 발동한다.","covered":true,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1031"}]}]}]}],"teams":{"guide-1051-1141-1451":{"name":"이드하리 격파 후 관입","members":["1051","1141","1451"],"roleKinds":["damage","stun","support"],"roles":["얼음 관입 공격","그로기 약체화","관입 지원·에테르 장막"],"specialties":["명파","격파","지원"],"recommended":["54018","53012"],"activeBuddies":["54018","53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1051","direction":"previous","potential":6}]},"guide-1051-1141-1421":{"name":"이드하리 반인호 빠른 지원·격파","members":["1051","1421","1141"],"roleKinds":["damage","support","stun"],"roles":["얼음 관입 공격","앞자리 관입력·절명 지원","그로기 약체화"],"specialties":["명파","방어","격파"],"recommended":[],"activeBuddies":["54001","53001"],"positions":[{"agentId":"1421","targetId":"1051","direction":"previous"},{"agentId":"1141","targetId":"1421","direction":"previous","potential":6}]},"hugo-stun":{"name":"휴고 이중 격파","members":["1291","1141","1161"],"roleKinds":["damage","stun","stun"],"roles":["결산","얼음 저항 감소·격파","얼음 지원·격파"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1141-1291-1481":{"name":"휴고 이중 격파 결산","members":["1291","1141","1481"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","격파·궁극기 연결"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1481","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1361":{"name":"휴고 이중 격파 결산","members":["1291","1141","1361"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","대기 중 격파·여진"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1361","targetId":"1141","direction":"previous"}]},"guide-1141-1251-1291":{"name":"휴고 이중 격파 결산","members":["1291","1141","1251"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","그로기 약체화"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1141-1291-1351":{"name":"휴고 이중 격파 결산","members":["1291","1141","1351"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","대기 중 격파"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1351","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1391":{"name":"휴고 이중 격파 결산","members":["1291","1141","1391"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","격파·데시벨 지원"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"corin-house":{"name":"코린 그로기 집중","members":["1061","1141","1211"],"roleKinds":["damage","stun","support"],"roles":["그로기 중 전기톱 공격","그로기 약체화","관통률 지원"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004"],"positions":[{"agentId":"1141","targetId":"1061","direction":"previous","potential":6}]},"ellen-ice":{"name":"엘렌 얼음 편성","members":["1191","1141","1131"],"roleKinds":["damage","stun","support"],"roles":["급랭 충전·얼음 공격","얼음 저항 감소·격파","얼음 피해·공격력 지원"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1191","direction":"previous","potential":6},{"agentId":"1131","targetId":"1191","direction":"next"}]},"miyabi-ice":{"name":"미야비 얼음 격파","members":["1091","1141","1131"],"roleKinds":["damage","stun","support"],"roles":["서리와 달","얼음 저항 감소·격파","깃발·빠른 지원"],"specialties":["이상","격파","지원"],"recommended":["54014","54001","53001"],"activeBuddies":["53012","54014","54001","53001"],"positions":[{"agentId":"1141","targetId":"1091","direction":"previous","potential":6},{"agentId":"1131","targetId":"1091","direction":"next"}]},"hugo-astra":{"name":"휴고 단독 격파","members":["1291","1141","1311"],"roleKinds":["damage","stun","support"],"roles":["결산","얼음 저항 감소·격파","공격력·교대 지원"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["53012","54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1131-1141-1541":{"name":"프로미아 격파 후 이상","members":["1541","1141","1131"],"roleKinds":["damage","stun","support"],"roles":["얼음 이상·난개 지원","그로기 약체화","얼음 피해·공격력 지원"],"specialties":["이상","격파","지원"],"recommended":["54001","53001"],"activeBuddies":["53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1541","direction":"previous","potential":6},{"agentId":"1131","targetId":"1541","direction":"next"}]},"guide-1141-1211-1631":{"name":"세베리안 하우스키핑·관통률","members":["1631","1141","1211"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","그로기 약체화","관통률 지원"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004"],"positions":[{"agentId":"1141","targetId":"1631","direction":"previous","potential":6}]},"sigrid-lycaon":{"name":"시그리드 얼음 격파","members":["1591","1141","1311"],"roleKinds":["damage","stun","support"],"roles":["얼음 강공","얼음 저항 감소·격파","공격력·빠른 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012","54001","53001","54022"],"positions":[{"agentId":"1141","targetId":"1591","direction":"previous","potential":6}]},"claret-lycaon-rina":{"name":"클라렛 · 리카온 · 리나","members":["1611","1141","1211"],"roleKinds":["damage","stun","support"],"roles":["잔흔 축적·파상 발동","얼음 속성 격파","관통률 지원·인형 버프 갱신"],"specialties":["단조","격파","지원"],"recommended":["54022","54008","54004"],"activeBuddies":["53012","54004","54022","54008"],"positions":[{"agentId":"1141","targetId":"1611","direction":"previous","potential":6}]},"sunbringer-lycaon-rina":{"name":"태양을 가져온 자 · 리카온 · 리나","members":["1601","1141","1211"],"roleKinds":["damage","stun","support"],"roles":["예리 피해·화형","얼음 속성 격파","관통률 지원·인형 버프 갱신"],"specialties":["단조","격파","지원"],"recommended":["54024","54004","54022"],"activeBuddies":["53012","54004","54022","54024"],"positions":[{"agentId":"1141","targetId":"1601","direction":"previous","potential":6}]},"guide-1141-1301-1341":{"name":"오피 그로기 집중","members":["1301","1141","1341"],"roleKinds":["damage","stun","support"],"roles":["대기 중 불 여진","그로기 약체화","에테르 장막·방어 지원"],"specialties":["강공","격파","방어"],"recommended":[],"activeBuddies":["54001","53001"],"positions":[{"agentId":"1141","targetId":"1301","direction":"previous","potential":6},{"agentId":"1341","targetId":"1301","direction":"next"}]},"guide-1031-1141-1501":{"name":"아리아 궁극기 선사용·격파","members":["1501","1141","1031"],"roleKinds":["damage","stun","support"],"roles":["응원 에너지·에테르 이상","그로기 약체화","적 집결·방어력 감소"],"specialties":["이상","격파","지원"],"recommended":["54009","54003"],"activeBuddies":["53012","54009","54003"],"positions":[{"agentId":"1141","targetId":"1501","direction":"previous","potential":6}]},"guide-1141-1211-1551":{"name":"피로이스 그로기 집중","members":["1551","1141","1211"],"roleKinds":["damage","stun","support"],"roles":["에테르 공격·데시벨 회복","그로기 약체화","관통률 지원"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004"],"positions":[{"agentId":"1141","targetId":"1551","direction":"previous","potential":6}]},"guide-1061-1141-1341":{"name":"코린 그로기 집중","members":["1061","1141","1341"],"roleKinds":["damage","stun","support"],"roles":["그로기 중 전기톱 공격","그로기 약체화","에테르 장막·방어 지원"],"specialties":["강공","격파","방어"],"recommended":["54004"],"activeBuddies":["54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1061","direction":"previous","potential":6},{"agentId":"1341","targetId":"1061","direction":"next"}]},"guide-1141-1191-1311":{"name":"엘렌 그로기 집중","members":["1191","1141","1311"],"roleKinds":["damage","stun","support"],"roles":["급랭 충전·얼음 공격","그로기 약체화","교대·빠른 지원"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1191","direction":"previous","potential":6}]},"guide-1141-1191-1211":{"name":"엘렌 그로기 집중","members":["1191","1141","1211"],"roleKinds":["damage","stun","support"],"roles":["급랭 충전·얼음 공격","그로기 약체화","관통률 지원"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["53012","54004","54001","53001"],"positions":[{"agentId":"1141","targetId":"1191","direction":"previous","potential":6}]},"guide-1091-1141-1411":{"name":"미야비 격파 후 모아베기","members":["1091","1141","1411"],"roleKinds":["damage","stun","support"],"roles":["서리와 달","그로기 약체화","혼돈·축적 지원"],"specialties":["이상","격파","지원"],"recommended":["54001","53001"],"activeBuddies":["53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1091","direction":"previous","potential":6}]},"guide-1031-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1031"],"roleKinds":["damage","stun","support"],"roles":["결산","그로기 약체화","적 집결·방어력 감소"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["53012","54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1131-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1131"],"roleKinds":["damage","stun","support"],"roles":["결산","그로기 약체화","얼음 피해·공격력 지원"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["53012","54016","54001","53001"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1131","targetId":"1291","direction":"next"}]},"guide-1141-1411-1541":{"name":"프로미아 격파 후 이상","members":["1541","1141","1411"],"roleKinds":["damage","stun","support"],"roles":["얼음 이상·난개 지원","그로기 약체화","혼돈·축적 지원"],"specialties":["이상","격파","지원"],"recommended":["54001","53001"],"activeBuddies":["53012","54001","53001"],"positions":[{"agentId":"1141","targetId":"1541","direction":"previous","potential":6}]},"guide-1141-1491-1591":{"name":"시그리드 그로기 집중","members":["1591","1141","1491"],"roleKinds":["damage","stun","support"],"roles":["얼음 강공","그로기 약체화","에테르 장막·공격력 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012","54001","53001","54022"],"positions":[{"agentId":"1141","targetId":"1591","direction":"previous","potential":6}]},"guide-1131-1141-1591":{"name":"시그리드 그로기 집중","members":["1591","1141","1131"],"roleKinds":["damage","stun","support"],"roles":["얼음 강공","그로기 약체화","얼음 피해·공격력 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012","54001","53001","54022"],"positions":[{"agentId":"1141","targetId":"1591","direction":"previous","potential":6},{"agentId":"1131","targetId":"1591","direction":"next"}]},"claret-lycaon-nicole":{"name":"클라렛 · 리카온 · 니콜","members":["1611","1141","1031"],"roleKinds":["damage","stun","support"],"roles":["잔흔 축적·파상 발동","얼음 속성 격파","적 방어력 감소"],"specialties":["단조","격파","지원"],"recommended":[],"activeBuddies":["53012","54022"],"positions":[{"agentId":"1141","targetId":"1611","direction":"previous","potential":6}]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1051":{"name":"이드하리","portrait":"../../../../site/assets/zzz/agents/1051.webp"},"1061":{"name":"코린 위크스","portrait":"../../../../site/assets/zzz/agents/1061.webp"},"1091":{"name":"호시미 미야비","portrait":"../../../../site/assets/zzz/agents/1091.webp"},"1131":{"name":"소우카쿠","portrait":"../../../../site/assets/zzz/agents/1131.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1191":{"name":"엘렌 조","portrait":"../../../../site/assets/zzz/agents/1191.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1291":{"name":"휴고","portrait":"../../../../site/assets/zzz/agents/1291.webp"},"1301":{"name":"오피 & 「도깨비불」","portrait":"../../../../site/assets/zzz/agents/1301.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1341":{"name":"자오","portrait":"../../../../site/assets/zzz/agents/1341.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1411":{"name":"우키나미 유즈하","portrait":"../../../../site/assets/zzz/agents/1411.webp"},"1421":{"name":"반인호","portrait":"../../../../site/assets/zzz/agents/1421.webp"},"1451":{"name":"루시아","portrait":"../../../../site/assets/zzz/agents/1451.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1501":{"name":"아리아","portrait":"../../../../site/assets/zzz/agents/1501.webp"},"1541":{"name":"프로미아","portrait":"../../../../site/assets/zzz/agents/1541.webp"},"1551":{"name":"피로이스","portrait":"../../../../site/assets/zzz/agents/1551.webp"},"1591":{"name":"시그리드·드라주르","portrait":"../../../../site/assets/zzz/agents/1591.webp"},"1601":{"name":"태양을 가져온 자","portrait":"../../../../site/assets/zzz/agents/1601.webp"},"1611":{"name":"클라렛·플린트","portrait":"../../../../site/assets/zzz/agents/1611.webp"},"1631":{"name":"세베리안 로웰","portrait":"../../../../site/assets/zzz/agents/1631.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1051-1141-1451">
       <header class="zzz-team-heading"><h4>이드하리 격파 후 관입</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1051-1141-1451" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54018/index.html?party=1051%2C1141%2C1451&amp;boos=54018%2C53012" data-zzz-bangboo-id="54018" data-zzz-bangboo-kind="tailored" aria-label="에스메 양 추천 방부 상세 · 에너지·회복 · 괴담방 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54018.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>에스메 양</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/spook-shack.webp" alt="" width="14" height="14" decoding="async">괴담방 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1051">
         <div class="zzz-team-person" data-zzz-team-primary="1051">
@@ -698,12 +703,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 이드하리</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 이드하리는 HP를 소모해 강화 공격을 연계하고 그로기 때 궁극기를 쓴다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 이드하리는 HP를 소모해 강화 공격을 연계하고 그로기 때 궁극기를 쓴다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -732,12 +737,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 이드하리</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 이드하리는 HP를 소모해 강화 공격을 연계하고 그로기 때 궁극기를 쓴다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">루시아가 장막을 열고 명파 요원의 관입 공격을 강화한다. 이드하리는 HP를 소모해 강화 공격을 연계하고 그로기 때 궁극기를 쓴다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -768,7 +773,7 @@
 
       <p class="zzz-formation-seat-note" data-zzz-slot-rule="1421" data-zzz-slot-from="2" data-zzz-slot-target="1">
           빠른 지원 · <strong>2번 반인호</strong> → 앞자리 <strong>1번 이드하리</strong>
-        </p><p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="3" data-zzz-slot-target="2">
+        </p><p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="3" data-zzz-slot-target="2" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>3번 본 리카온</strong> → 앞자리 <strong>2번 반인호</strong>
         </p>
       <p class="zzz-team-reason">반인호의 앞자리에 명파 요원을 둬 강화 특수 스킬의 지원을 받는다.</p>
@@ -776,7 +781,7 @@
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">이드하리는 HP를 소모해 강화 공격을 연계하고 그로기 때 궁극기를 쓴다.</p><div class="zzz-formation-seat-details">
         <p><strong>반인호</strong> · 첩산진맥고 적중 → 빠른 지원 · 출전 시 활혈로 관입력 증가.</p>
 
-        </div><div class="zzz-formation-seat-details operation-after">
+        </div><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -805,12 +810,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">두 격파 요원이 그로기를 만들어 휴고가 남은 시간을 결산 피해로 바꾼다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온과 라이터의 얼음 지원도 활용한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온과 라이터의 얼음 지원도 활용한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -839,14 +844,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="3" data-zzz-slot-target="2">
           빠른 지원 · <strong>3번 다이아린</strong> → 앞자리 <strong>2번 본 리카온</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -878,14 +883,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1361" data-zzz-slot-from="3" data-zzz-slot-target="2">
           빠른 지원 · <strong>3번 「트리거」</strong> → 앞자리 <strong>2번 본 리카온</strong>
         </p>
       <p class="zzz-team-reason">리카온이 출전해 그로기를 쌓고 트리거가 대기 중 기여하는 두 격파 선택지다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -917,12 +922,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">청의가 그로기 약체화 배율을 쌓아 격파한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">청의가 그로기 약체화 배율을 쌓아 격파한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -951,14 +956,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1351" data-zzz-slot-from="3" data-zzz-slot-target="2">
           빠른 지원 · <strong>3번 펄크라 페리니</strong> → 앞자리 <strong>2번 본 리카온</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">펄크라가 대기 중 여진으로 그로기를 쌓는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">펄크라가 대기 중 여진으로 그로기를 쌓는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -990,12 +995,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1024,12 +1029,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 코린 위크스</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 약체화 배율을 올리고, 리나가 인형을 내보낸 시간에 코린의 전기톱을 길게 누른다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1058,14 +1063,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 엘렌 조</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1131" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 소우카쿠</strong> → 뒷자리 <strong>1번 엘렌 조</strong> (순환)
         </p>
       <p class="zzz-team-reason">리카온이 얼음 저항을 낮추고 소우카쿠가 와류를 소모해 깃발을 펼친다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">빠른 지원으로 들어온 엘렌에게 공격력 효과를 넘긴다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">빠른 지원으로 들어온 엘렌에게 공격력 효과를 넘긴다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1097,14 +1102,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 호시미 미야비</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1131" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 소우카쿠</strong> → 뒷자리 <strong>1번 호시미 미야비</strong> (순환)
         </p>
       <p class="zzz-team-reason">리카온이 얼음 저항을 낮춘 뒤 소우카쿠의 깃발을 미야비에게 넘긴다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">소우카쿠가 지원 및 같은 진영 조건을 채운다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">소우카쿠가 지원 및 같은 진영 조건을 채운다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1136,12 +1141,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온 혼자 그로기를 맡고 아스트라의 공격력 지원을 받는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">휴고는 그로기가 시작된 직후 결산을 쓴다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">휴고는 그로기가 시작된 직후 결산을 쓴다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1170,14 +1175,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 프로미아</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1131" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 소우카쿠</strong> → 뒷자리 <strong>1번 프로미아</strong> (순환)
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다. 프로미아는 이상 반응으로 자원을 수급해 난개 피해를 낸다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다. 프로미아는 이상 반응으로 자원을 수급해 난개 피해를 낸다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1209,12 +1214,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 세베리안 로웰</strong>
         </p>
       <p class="zzz-team-reason">빅토리아 하우스키핑 편성에서 리카온이 그로기를 쌓고 리나는 관통률을 지원한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나 M1과 전용 W-엔진, 세베리안의 5번 관통률을 권한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나 M1과 전용 W-엔진, 세베리안의 5번 관통률을 권한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1243,12 +1248,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 시그리드·드라주르</strong>
         </p>
       <p class="zzz-team-reason">리카온이 얼음 저항을 낮추고 아스트라가 빠른 지원과 공격력을 주면 시그리드가 얼음 강공을 집중한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1277,12 +1282,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 클라렛·플린트</strong>
         </p>
       <p class="zzz-team-reason">같은 진영의 리나가 리카온의 추가 능력 조건을 채운다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온으로 그로기를 연 뒤 리나의 관통률 버프를 유지하며 클라렛으로 파상을 발동한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온으로 그로기를 연 뒤 리나의 관통률 버프를 유지하며 클라렛으로 파상을 발동한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1311,12 +1316,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 태양을 가져온 자</strong>
         </p>
       <p class="zzz-team-reason">리카온과 리나가 같은 진영으로 편성된다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온이 그로기를 열고 리나가 관통률을 지원한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온이 그로기를 열고 리나가 관통률을 지원한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1345,14 +1350,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 오피 &amp; 「도깨비불」</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1341" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 자오</strong> → 뒷자리 <strong>1번 오피 &amp; 「도깨비불」</strong> (순환)
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 오피는 응축열을 확보하고 강화 특수 스킬과 불 여진을 이어간다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 오피는 응축열을 확보하고 강화 특수 스킬과 불 여진을 이어간다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1384,12 +1389,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 아리아</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 약체화를 쌓고 니콜이 방어력을 낮춘다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">장막을 여는 동료가 없어 그로기 전에 아리아의 궁극기를 쓰고, 그로기 중 콤보 스킬을 두 번 연결해 응원 에너지를 채운다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">장막을 여는 동료가 없어 그로기 전에 아리아의 궁극기를 쓰고, 그로기 중 콤보 스킬을 두 번 연결해 응원 에너지를 채운다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1418,12 +1423,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 피로이스</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나가 인형을 내보내 동료의 관통률을 높인다. 피로이스는 콤보 스킬로 데시벨을 모으고 궁극기에 화력을 집중한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나가 인형을 내보내 동료의 관통률을 높인다. 피로이스는 콤보 스킬로 데시벨을 모으고 궁극기에 화력을 집중한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1452,14 +1457,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 코린 위크스</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1341" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 자오</strong> → 뒷자리 <strong>1번 코린 위크스</strong> (순환)
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">자오가 에테르 장막을 열고 동료의 피해를 높인다. 코린은 그로기가 시작되면 강화 특수 스킬을 길게 눌러 전기톱을 맞힌다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1491,12 +1496,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 엘렌 조</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 엘렌은 급랭 충전으로 일반 공격을 강화해 얼음 피해를 집중한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다. 엘렌은 급랭 충전으로 일반 공격을 강화해 얼음 피해를 집중한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1525,12 +1530,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 엘렌 조</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나가 인형을 내보내 동료의 관통률을 높인다. 엘렌은 급랭 충전으로 일반 공격을 강화해 얼음 피해를 집중한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나가 인형을 내보내 동료의 관통률을 높인다. 엘렌은 급랭 충전으로 일반 공격을 강화해 얼음 피해를 집중한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1559,12 +1564,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 호시미 미야비</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 미야비는 내리는 서리를 모아 일반 공격 「서리와 달」을 차지한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1593,12 +1598,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1627,14 +1632,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1131" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 소우카쿠</strong> → 뒷자리 <strong>1번 휴고</strong> (순환)
         </p>
       <p class="zzz-team-reason">두 번째 격파를 쓰기 어려울 때 소우카쿠와 리카온으로 휴고의 얼음 피해를 높이는 대안이다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1666,12 +1671,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 프로미아</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 프로미아는 이상 반응으로 자원을 수급해 난개 피해를 낸다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">유즈하가 동료의 이상 축적과 혼돈 피해를 높인다. 프로미아는 이상 반응으로 자원을 수급해 난개 피해를 낸다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1700,12 +1705,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 시그리드·드라주르</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">수나가 에테르 장막을 열고 동료의 공격을 지원한다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1734,14 +1739,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 시그리드·드라주르</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1131" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 소우카쿠</strong> → 뒷자리 <strong>1번 시그리드·드라주르</strong> (순환)
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">소우카쿠가 깃발을 펼쳐 빠른 지원을 부르고 공격력을 넘긴다. 시그리드는 콤보 스킬과 궁극기로 강화 일반 공격을 이어간다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1773,12 +1778,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note operation-after" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 클라렛·플린트</strong>
         </p>
       <p class="zzz-team-reason">리카온이 격파를 담당하고 니콜이 적 방어력을 낮춘다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜의 에너지 필드에 맞춰 클라렛의 파상을 발동한다.</p><div class="zzz-formation-seat-details operation-after">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜의 에너지 필드에 맞춰 클라렛의 파상을 발동한다.</p><div class="zzz-formation-seat-details operation-after" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1850,6 +1855,7 @@
       </a></li></ul></details>
     <details class="zzz-other-battles" data-zzz-agent-future hidden><summary>예정 회차</summary><ul class="zzz-boss-links"></ul></details>
   </section>
+      <a class="text-link party-browse-link" href="../../../../games/zzz/index.html?view=party&amp;with=1141">본 리카온 파티 모아보기 →</a>
     </section>
 
 
@@ -1857,11 +1863,11 @@
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 ↗</a><small>육성 개요 · 형상 시네마</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/lycaon" target="_blank" rel="noopener noreferrer">육성 공략 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 형상 시네마</small></li><li id="profile-source-3"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1141.json" target="_blank" rel="noopener noreferrer">기본 스킬 한국어 원문 ↗</a><small>스킬·운용 · 잠재력 전후</small></li><li id="profile-source-4"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1141-6.json" target="_blank" rel="noopener noreferrer">잠재력 6단계 한국어 원문 ↗</a><small>스킬·운용 · 잠재력 전후</small></li><li id="profile-source-5"><a href="https://mobalytics.gg/blog/zenless-zone-zero/von-lycaon-guide/" target="_blank" rel="noopener noreferrer">잠재력 미적용 육성 공략 ↗</a><small>스킬·운용</small></li><li id="profile-source-6"><a href="https://game8.jp/zenless/607802" target="_blank" rel="noopener noreferrer">Game8 · 장비별 육성 목표 ↗</a><small>목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/zzz/characters/lycaon" target="_blank" rel="noopener noreferrer">이잘키 · 세트와 주옵션별 목표 ↗</a><small>목표 스탯</small></li><li id="profile-source-8"><a href="https://gamewith.jp/zenless/455326" target="_blank" rel="noopener noreferrer">GameWith · 세트와 주옵션별 목표 ↗</a><small>목표 스탯</small></li><li id="profile-source-9"><a href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Suits/33200.json" target="_blank" rel="noopener noreferrer">산림의 왕 4세트 · 한국어 효과 ↗</a><small>목표 스탯</small></li><li id="profile-source-10"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Suits/34400.json" target="_blank" rel="noopener noreferrer">붉은 날개의 야상곡 4세트 · 한국어 효과 ↗</a><small>목표 스탯</small></li><li id="profile-source-11"><a href="https://www.hoyolab.com/article/43595696" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a><small>잠재력 전후</small></li></ul></details>
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=6753f97b289d" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1141/index.html","events":[]}</script>
-<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-formation-selector.js?v=e5457f0cd364" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1141/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../../../">{"game":"zzz","people":{"1101":["콜레다 벨로보그","site/assets/zzz/agents/1101.webp","games/zzz/agents/1101/index.html"],"1161":["라이터","site/assets/zzz/agents/1161.webp","games/zzz/agents/1161/index.html"],"1361":["「트리거」","site/assets/zzz/agents/1361.webp","games/zzz/agents/1361/index.html"],"1391":["귤복복","site/assets/zzz/agents/1391.webp","games/zzz/agents/1391/index.html"],"1481":["다이아린","site/assets/zzz/agents/1481.webp","games/zzz/agents/1481/index.html"],"1571":["노르마·할로웰","site/assets/zzz/agents/1571.webp","games/zzz/agents/1571/index.html"]},"items":[{"id":"engine-13006","name":"귀중한 화석 코어","builds":["?w-engine=13006#w-engines"],"faces":[["1391","?w-engine=13006#w-engines"],["1161","?w-engine=13006#w-engines"],["1101","?w-engine=13006#w-engines"]],"more":0},{"id":"disc-34400","name":"붉은 날개의 야상곡","builds":["?disc=armorer#drive-discs"],"faces":[["1361","?disc=armorer#drive-discs"],["1391","?disc=armorer#drive-discs"],["1571","?disc=armorer#drive-discs"]],"more":2},{"id":"disc-33200","name":"산림의 왕","builds":["?disc=default#drive-discs"],"faces":[["1361","?disc=default#drive-discs"],["1391","?disc=default#drive-discs"],["1571","?disc=default#drive-discs"]],"more":7},{"id":"disc-31200","name":"쇼크스타 디스코","builds":["?disc=default#drive-discs","?disc=armorer#drive-discs"],"faces":[["1361","?disc=default#drive-discs"],["1391","?disc=default#drive-discs"],["1161","?disc=default#drive-discs"]],"more":5},{"id":"engine-13005","name":"스팀오븐","builds":["?w-engine=13005#w-engines"],"faces":[["1361","?w-engine=13005#w-engines"],["1571","?w-engine=13005#w-engines"],["1481","?w-engine=13005#w-engines"]],"more":5},{"id":"engine-14116","name":"화염의 월계관","builds":["?w-engine=14116#w-engines"],"faces":[["1391","?w-engine=14116#w-engines"],["1161","?w-engine=14116#w-engines"]],"more":0}]}</script>
+<script src="../../../../site/zzz-additional-abilities.js?v=1beaf4f5fc5e" defer></script>
 <script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
-<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
+<script src="../../../../site/zzz-squad-badges.js?v=0472f8cdea8a" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

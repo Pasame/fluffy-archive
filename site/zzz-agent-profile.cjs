@@ -210,6 +210,8 @@ function agentProfilePage({ agent, profile, teamHtml = '', docs = [], hrefFor, p
         ? `<div class="guide-party-heading"><h2 id="heading-${id}">${label}</h2>${partyFinderLink(prefix, 'zzz', agent.id)}</div>`
         : `<h2 id="heading-${id}">${label}</h2>`}
       ${contents[key]}
+      ${key === 'teams' && !upcoming && teamHtml?.includes('data-zzz-formation-data')
+        ? `<a class="text-link party-browse-link" href="${prefix}games/zzz/index.html?view=party&amp;with=${escape(agent.id)}">${escape(agent.name)} 파티 모아보기 →</a>` : ''}
     </section>`).join('')}
     ${upcoming && !announcementOnly && Object.keys(visibleSections).length < Object.keys(sections).length ? `<p class="profile-stat-condition">공개 대기 · ${Object.entries(sections).filter(([key]) => !available[key]).map(([, section]) => section.label).join(' · ')}</p>` : ''}
     ${guide && hrefFor ? `<section class="zzz-profile-section" aria-labelledby="zzz-profile-related">

@@ -23,8 +23,30 @@ async function publicPages(page,width,height,theme) {
     assert.ok(overflow<=1,`${label} overflow ${overflow}px at ${width}px`);
   };
   await navigate(page,'index.html');
-  await find('[data-calendar-game]').first().waitFor();
+  await find('[data-calendar-row]').first().waitFor();
   await fit('메인');
+  const toggle = find('.calendar-filters-toggle');
+  const first = find('[data-calendar-row]').first();
+  const cutoff = first.locator('.calendar-bar-cutoff:visible,.calendar-bar-period:visible').first();
+  for (const line of [first.locator('.calendar-bar-title'), cutoff]) {
+    const rect = await line.boundingBox();
+    assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= height, '첫 일정과 마감 ' + JSON.stringify(rect));
+  }
+  await shot('home');
+  if (width <= 390) {
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await toggle.locator('img').count(),6);
+    assert.match(await toggle.innerText(), /분류 4개/);
+    assert.ok(await find('[data-calendar-game]').first().isHidden());
+    await toggle.tap();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(await find('.calendar-strip > button').isVisible());
+    assert.match(await find('.calendar-strip > button').innerText(), /✓ 방송·버전/);
+  } else {
+    assert.ok(await toggle.isHidden());
+    assert.ok(await find('[data-calendar-row]').nth(1).evaluate(row => row.getBoundingClientRect().bottom <= 720));
+  }
+  await find('[data-calendar-game]').first().waitFor();
   const summary = await page.evaluate(()=>{
     const box=document.querySelector('.home-codes > summary');
     const library=document.querySelector('#games').getBoundingClientRect();
@@ -58,10 +80,19 @@ async function publicPages(page,width,height,theme) {
     assert.ok(Math.max(...centers)-Math.min(...centers)<=4, 'PC 일정 도구 한 줄 '+JSON.stringify(toolbar));
   }
   assert.equal(await find('[data-calendar-view][aria-pressed=true]').getAttribute('data-calendar-view'),width<=390?'list':'chart');
-  await shot('home');
+  if (width <= 390) {
+    await toggle.press('Enter');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  }
   assert.equal(await find('[data-calendar-deadlines],.calendar-overview').count(),0);
   assert.equal(await find('[data-calendar-view]').count(),2);
   assert.ok(await find('.calendar-dday').count()>0);
+  await find('[data-calendar-jump]').press('Enter');
+  await page.waitForFunction(() => {
+    const track=document.querySelector('.calendar-scroll');
+    const box=track.getBoundingClientRect();
+    return document.activeElement === track && box.top >= 0 && box.top < 48 && box.bottom <= innerHeight;
+  });
   assert.equal(await find('.home-codes[open]').count(),0);
   await find('.home-codes > summary').press('Enter');
   assert.ok(await find('.code-game-filters').isVisible());
@@ -170,9 +201,15 @@ async function compareCases(page) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const orbit=find('[data-multi-planner="orbit"]');
   await navigate(page,'games/nte/endgame/index.html#orbit');
-  await orbit.locator(':scope > summary').press('Enter');
   const track=orbit.locator('[data-mp-track]');
-  await track.selectOption('split');
+  // Choose the number of parties before the browser delivers its queued toggle.
+  await orbit.evaluate(panel=>{
+    panel.querySelector(':scope > summary').click();
+    const field=panel.querySelector('[data-mp-track]');
+    field.value='split';
+    field.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  assert.equal(await track.inputValue(),'split');
   assert.equal(await orbit.locator('.mp-timer:visible').count(),3);
   await track.selectOption('shared');
   const timer=orbit.locator('.mp-timer:visible');

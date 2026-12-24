@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,23 +299,24 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 <script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
-<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -479,7 +480,7 @@
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>생명 종료 시 풀 HP 대상에게 에너지 +8pt</span><span class="recommend-tag">추천</span></summary><p>생명 효과 종료 시 아군의 현재 HP가 HP 최대치면, 추가로 해당 아군의 에너지를 8pt 회복</p></details><details><summary><span class="eidolon-number">2</span><span>필살기 → 치유량 +15%(2턴)</span></summary><p>필살기 발동 후 백로의 치유량이 15% 증가. 지속 2턴</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">4</span><span>전투 스킬 치유 → 대상 피해 +10%, 최대 3스택</span><span class="recommend-tag">추천</span></summary><p>전투 스킬이 제공하는 치유를 받을 때마다 치유를 받는 아군은 가하는 피해가 추가로 10% 증가. 최대 중첩수: 3스택. 지속 2턴</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">6</span><span>전투당 부활 +1회</span></summary><p>백로가 단일 전투에서 치명적인 공격을 받은 아군에게 제공하는 치유 효과 발동 횟수가 1회 증가</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1211" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
-      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-jingliu-hp/index.html?member=1211&amp;slot=1409" data-party="hp" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-jingliu-hp&quot;,&quot;pinned&quot;:&quot;1211&quot;,&quot;lead&quot;:&quot;1212&quot;,&quot;tag&quot;:&quot;HP 소모&quot;,&quot;members&quot;:[&quot;1212&quot;,&quot;1313&quot;,&quot;1403&quot;,&quot;1211&quot;],&quot;variants&quot;:[]}">
+      <div class="party-grid" data-guide-rows aria-label="추천 편성 선택"><a class="party-tile" href="../../guides/hsr-jingliu-hp/index.html?member=1211&amp;slot=1409" data-party="hp" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-jingliu-hp&quot;,&quot;pinned&quot;:&quot;1211&quot;,&quot;lead&quot;:&quot;1212&quot;,&quot;tag&quot;:&quot;HP 소모&quot;,&quot;members&quot;:[&quot;1212&quot;,&quot;1313&quot;,&quot;1403&quot;,&quot;1211&quot;],&quot;variants&quot;:[],&quot;roles&quot;:[{&quot;1212&quot;:&quot;HP 비례 얼음 딜러&quot;},{&quot;1313&quot;:&quot;행동 당김·에너지&quot;},{&quot;1403&quot;:&quot;저항 관통·광역 지원&quot;},{&quot;1211&quot;:&quot;치유·부활&quot;}],&quot;labels&quot;:{&quot;1212,1205,1106,1110&quot;:&quot;경류·블레이드 HP 소모&quot;}}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1212.png" alt="경류" loading="lazy" width="256" height="256" srcset="../../site/previews/bcefd2171a77d8142641.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="트리비" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><img class="member-face" src="../../site/assets/hsr/characters/1211.png" alt="백로" loading="lazy" width="256" height="256" srcset="../../site/previews/d4b49f7acda2e50ae9d8.webp"></div>
       <strong>경류 전백 HP 소모 파티</strong><span>히아킨 대체</span>
       <span class="pinned-party-roster">경류 · 선데이 · 트리비 · 백로</span><span>편성 보기 <span aria-hidden="true">→</span></span>
@@ -488,7 +489,7 @@
       <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1211">백로 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/bailu" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A70:P73" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/1971" target="_blank" rel="noopener noreferrer">영원한 주말 · 백로 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/bailu" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
-      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-bailu/index.html","events":[]}</script></main>
+      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-bailu/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../">{"game":"hsr","people":{"hsr-huohuo":["곽향","site/assets/hsr/characters/1217.png","guides/hsr-huohuo/index.html"],"hsr-luocha":["나찰","site/assets/hsr/characters/1203.png","guides/hsr-luocha/index.html"],"hsr-lingsha":["영사","site/assets/hsr/characters/1222.png","guides/hsr-lingsha/index.html"],"hsr-natasha":["나타샤","site/assets/hsr/characters/1105.png","guides/hsr-natasha/index.html"],"hsr-lynx":["링스","site/assets/hsr/characters/1110.png","guides/hsr-lynx/index.html"],"hsr-gallagher":["갤러거","site/assets/hsr/characters/1301.png","guides/hsr-gallagher/index.html"],"hsr-trailblazer-remembrance":["개척자(기억)","site/assets/hsr/characters/8008.png","guides/hsr-trailblazer-remembrance/index.html"]},"items":[{"id":"cone-21055","name":"내일의 내일이 올 때까지","builds":["?cone=21055#cones"],"faces":[["hsr-huohuo","?cone=21055#cones"],["hsr-luocha","?cone=21055#cones"],["hsr-lingsha","?cone=21055#cones"]],"more":0},{"id":"planar-320","name":"사색하는 거목","builds":["?build=main#relics"],"faces":[["hsr-huohuo","?build=sheet-fast#relics"],["hsr-luocha","?build=main#relics"],["hsr-natasha","?build=natasha-warrior#relics"]],"more":1},{"id":"cone-23017","name":"섬뜩한 밤","builds":["?cone=23017#cones"],"faces":[["hsr-huohuo","?cone=23017#cones"],["hsr-natasha","?cone=23017#cones"],["hsr-lynx","?cone=23017#cones"]],"more":0},{"id":"cone-23013","name":"세월은 흐를 뿐","builds":["?cone=23013#cones"],"faces":[["hsr-lynx","?cone=23013#cones"]],"more":0},{"id":"cone-21000","name":"수술 후의 대화","builds":["?cone=21000#cones"],"faces":[["hsr-gallagher","?cone=21000#cones"],["hsr-huohuo","?cone=21000#cones"],["hsr-natasha","?cone=21000#cones"]],"more":2},{"id":"cone-20015","name":"증식","builds":["?cone=20015#cones"],"faces":[["hsr-gallagher","?cone=20015#cones"],["hsr-luocha","?cone=20015#cones"],["hsr-natasha","?cone=20015#cones"]],"more":0},{"id":"cavern-125","name":"태양과 번개의 여전사","builds":["?build=main#relics"],"faces":[["hsr-trailblazer-remembrance","?build=trailblazer-remembrance-vonwacq#relics"],["hsr-gallagher","?build=general-heal#relics"],["hsr-huohuo","?build=sheet-fast#relics"]],"more":4}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

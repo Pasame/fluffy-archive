@@ -119,6 +119,11 @@ function prepareCatalogFixture() {
     const costs = JSON.parse(fs.readFileSync(costFile, 'utf8'));
     costs.wuwa = { caps:[20,40], characters:Object.fromEntries(data.characters.map(c=>[c.id,[['시험 재료',3]]])) };
     fs.writeFileSync(costFile, JSON.stringify(costs));
+    // Replacing the entire roster also removes its real pickup relationships.
+    const calendarFile = path.join(temporary.root, 'site', 'calendar.json');
+    const calendar = JSON.parse(fs.readFileSync(calendarFile, 'utf8'));
+    calendar.events = calendar.events.filter(e => !(e.game === 'wuwa' && e.type === 'gacha'));
+    fs.writeFileSync(calendarFile, JSON.stringify(calendar));
     const { buildArchive } = require('../../../site/build.cjs');
     const art = JSON.parse(fs.readFileSync(path.join(repository, 'art.json'), 'utf8'));
     buildArchive(temporary.root, art);

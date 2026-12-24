@@ -14,7 +14,7 @@ const render = (game, id) => catalogs.get(game).profiles.find(p => p.path.endsWi
   .render({ prefix: '../../../../', escape });
 
 test('파티 목록의 운용 링크는 실제 운용표가 있는 편성과 정확히 일치한다', () => {
-  for (const game of ['genshin', 'wuwa']) {
+  for (const game of ['genshin', 'wuwa', 'nte', 'silverpalace']) {
     const hub = catalogs.get(game).hub({ prefix: '../../', escape, guideCards: [] });
     const links = [...hub.matchAll(/data-squad-flow href="[^"]+\/characters\/([^/]+)\/index\.html\?formation=([^#"]+)#operations"/g)];
     assert.deepEqual(links.map(([, , team]) => team).sort(), Object.keys(rotations[game]).sort());
@@ -98,7 +98,8 @@ test('아크 이동에는 장착만 가능한 후보와 원래 아크, 다른 �
 test('원신 돌파는 여섯 효과·자료가 있는 캐릭터에만 표시하고 목표값은 세팅별로 구분한다', () => {
   const roster = catalogs.get('genshin').roster;
   const withStages = roster.filter(c => c.upgrades.length);
-  assert.ok(withStages.length >= 42);
+  assert.deepEqual(roster.filter(c => !c.upgrades.length).map(c => c.id), ['aloy']);
+  assert.ok(withStages.length >= 130);
   for (const person of withStages) {
     assert.deepEqual(person.upgrades.map(s => s.id), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
     assert.ok(person.upgrades.every(s => s.sources.length && s.name && s.summary));

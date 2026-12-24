@@ -20,6 +20,17 @@ const shiyu = activeRotation(data.rotations, 'shiyu', now);
 const trial = activeRotation(data.rotations, 'trial', now);
 const ids = picks => picks.map(({ team, bangboo }) => [team.id, bangboo.id]);
 
+test('같은 방에서 제목과 기록 분류가 같은 팀은 달라지는 멤버로 구분한다', () => {
+  const rooms = data.rotations.flatMap(round => [...round.rooms, round.despair].filter(Boolean));
+  const room = rooms.find(row => row.id === 'sd-20261211-5-3');
+  assert.deepEqual(room.teams.filter(team => team.name === '세베리안 그로기 집중' && !team.direct)
+    .map(team => team.choice).sort(), ['귤복복·아스트라','트리거·리나']);
+  for (const room of rooms) {
+    const labels = room.teams.map(team => [team.direct, team.choice || team.name].join(':'));
+    assert.equal(new Set(labels).size, labels.length, room.id);
+  }
+});
+
 test('12/09 실제 회차의 첫 추천 중복을 피하면서 9명과 서로 다른 방부 3마리를 배정한다', () => {
   assert.deepEqual(shiyu.rooms.map(room => room.id), ['sd-20261127-5-1', 'sd-20261127-5-2', 'sd-20261127-5-3']);
   assert.deepEqual(trial.rooms.map(room => room.id), ['da-20261202-trial-1', 'da-20261202-trial-2', 'da-20261202-trial-3']);

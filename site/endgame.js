@@ -76,8 +76,18 @@
     return { invalid, text: '합계 ' + fmt(total) + (rounds ? '라운드' : '점') + ' · ' + status };
   }
 
+  function progress(values, target, required=0, threshold=0) {
+    if (values.some(v=>v!=='' && !/^\d{1,7}$/.test(v))) return '점수는 0 이상의 정수로 입력하세요.';
+    const total = values.reduce((sum,n)=>sum+Number(n),0);
+    // The remaining teams' aggregate counts towards the target, not the
+    // number of separate teams over the individual threshold.
+    const qualified = required ? values.slice(0,required).filter(v=>+v>=threshold).length : 0;
+    const status = total<target ? fmt(target-total)+'점 필요' : qualified<required ? '합산 점수 충족' : '목표 충족';
+    return ['합계 '+fmt(total)+'점',required && fmt(threshold)+'점 이상 '+qualified+'/'+required+'팀',status].filter(Boolean).join(' · ');
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { budget, roundState, remaining, partitionRounds, plannerAction, targetRound, companionDiff };
+    module.exports = { budget, roundState, remaining, partitionRounds, plannerAction, targetRound, companionDiff, progress };
     return;
   }
   const page = document.querySelector('[data-endgame]');
@@ -145,7 +155,7 @@
         node.querySelector('[data-cycle-state]').textContent = state;
         if (pinned || fromLink || liveChanged || !same || initial) {
           node.open = pinned ? id === linked : state === '진행 중' ||
-            (!hasLive && main[0]?.id === id && !!node.querySelector('.eg-rooms, .eg-round-body > p + p'));
+            (!hasLive && main[0]?.id === id && !!node.querySelector('.eg-rooms, .eg-theater, .eg-round-body > p + p'));
         }
         node.dataset.pinned = String(id === linked);
       }
@@ -205,12 +215,63 @@
   }
 
   for (const {panel,rows} of groups) {
-    if (!panel.querySelector('[data-eg-rooms]')) continue;
-    for (const row of rows) row.node.querySelector('summary').addEventListener('click',()=>{
-      if (!row.node.open) panel.dataset.selectedRound = row.id;
-      else if (panel.dataset.selectedRound===row.id) delete panel.dataset.selectedRound;
-      roomLink(panel,rows,Date.now());
-    });
+    const planner = panel.querySelector('[data-multi-planner]');
+    const route = id => {
+      const url = new URL(location.href);
+      url.hash = panel.id;
+      if (id) url.searchParams.set('round',id);
+      else url.searchParams.delete('round');
+      try { history.replaceState(history.state, '', url); }
+      catch { panel.dataset.selectedRound=id; }
+    };
+    for (const row of rows) {
+      row.node.querySelector('summary').addEventListener('click',event=>{
+        if (panel.querySelector('[data-eg-rooms]')) {
+          if (!row.node.open) panel.dataset.selectedRound = row.id;
+          else if (panel.dataset.selectedRound===row.id) delete panel.dataset.selectedRound;
+          roomLink(panel,rows,Date.now());
+          return;
+        }
+        if (!row.node.open) {
+          // Match a direct calendar entry immediately. A different order on
+          // Back would restore the previous season's field values and links.
+          event.preventDefault();
+          route(row.id);
+          select();
+          row.node.open=true;
+          row.node.querySelector('summary').scrollIntoView({block:'nearest'});
+        } else if (row.id===linkedRound()) {
+          route('');
+          planner?.dispatchEvent(new Event('plan-update'));
+        }
+      });
+      if (!planner) continue;
+      for (const button of row.node.querySelectorAll('[data-eg-pin]')) {
+        button.hidden=false;
+        button.onclick=()=>{
+          route(row.id);
+          const index = +button.dataset.egPin;
+          const starward = planner.querySelector('[data-mp-starward]');
+          if (starward && index===2 && !starward.checked) {
+            starward.checked=true;
+            starward.dispatchEvent(new Event('change'));
+          }
+          planner.open=true;
+          planner.dispatchEvent(new CustomEvent('plan-update',{detail:{pinRoom:index}}));
+          const destination=planner.querySelectorAll('.mp-card .mp-heading button')[index] || planner.querySelector('summary');
+          destination.focus({preventScroll:true});
+          destination.scrollIntoView({block:'center'});
+        };
+      }
+    }
+  }
+
+  for (const row of page.querySelectorAll('[data-eg-points]')) {
+    const fields=[...row.querySelectorAll('input')];
+    const show=()=>{ row.querySelector('output').textContent=progress(fields.map(f=>f.value.trim()),
+      +row.dataset.egPoints,+row.dataset.required,+row.dataset.threshold); };
+    row.addEventListener('input',show);
+    show();
   }
 
   function collectPlans() {

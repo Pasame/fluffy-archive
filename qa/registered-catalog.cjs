@@ -138,7 +138,9 @@ async function verifyRegisteredCatalog(browser, { screenshots } = {}) {
         await press(page.locator(`#targets [data-build-choice="${alternateBuild.id}"]`));
         const alternateWeapon = testLead.weapons[1];
         await press(page.locator(`#weapons [data-choice-id="${alternateWeapon.id}"]`));
-        await press(page.locator(`#parties [data-choice-id="${scenario.id}"]`));
+        const tactic = page.locator('#parties .guide-selector select:visible');
+        await tactic.selectOption('조건부 편성');
+        assert.equal(await page.locator('#parties [data-choice-id][aria-pressed="true"]').getAttribute('data-choice-id'), scenario.id);
         await press(page.locator('.profile-nav [href="#parties"]'));
         await fitsSelection(page);
         await fit('선택 편성');

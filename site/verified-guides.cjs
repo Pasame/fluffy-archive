@@ -108,18 +108,28 @@ function verifiedPartyData(game, teams, prefix) {
 
 function verifiedFlows(game, character, icons, teams = []) {
   const original = character.skills.flows || [];
-  if (original.length || !['genshin', 'wuwa'].includes(game)) return original;
-  return teams.flatMap(team => {
-    const rotation = rotations[game][team.id];
+  const rotationsByTeam = rotations[game];
+  if (!rotationsByTeam) return original;
+  const examples = teams.flatMap(team => {
+    const rotation = rotationsByTeam[team.id];
     if (!rotation || !team.members.some(m => m.character.id === character.id)) return [];
-    const steps = rotation.steps.map(([id, key, condition]) => {
+    const requirement = rotation.condition;
+    const stepIndex = requirement ? rotation.steps.findIndex(([id]) => id === requirement.actor) : -1;
+    if (requirement && (stepIndex < 0 || !requirement.label?.trim() || !requirement.detail?.trim())) {
+      throw new Error(`편성 운용 조건 오류. ${game} ${team.id}`);
+    }
+    const steps = rotation.steps.map(([id, key, condition], index) => {
       const member = team.members.find(m => m.character.id === id)?.character;
       const ability = member?.skills?.skills.find(skill => skill.key === key);
       if (!ability || !icons[ability.icon]) throw new Error(`편성 운용 참조 오류. ${game} ${team.id} ${id} ${key}`);
-      return { key, icon: ability.icon, label: member.name, condition };
+      return { key, icon: ability.icon, label: member.name, condition,
+        ...(index === stepIndex && { detail: requirement.detail }) };
     });
-    return [{ formation: team.id, name: '운용 예시 · ' + team.name, steps }];
+    return [{ formation: team.id, name: '파티 운용 예시 · ' + team.name, steps,
+      ...(requirement && { requirement: { stepIndex, label: requirement.label, optional: requirement.optional } }) }];
   });
+  if (!examples.length) return original;
+  return [...examples, ...original.map(flow => ({ ...flow, name: '개인 운용 · ' + (flow.name || character.name) }))];
 }
 
 module.exports = { verifiedSetReason, verifiedEquipment, verifiedTriggerComparison, verifiedPartyData, verifiedFlows };

@@ -1,4 +1,33 @@
 /* Party browser, finder and endgame use the same guide and roster links. */
+.team-facets, .finder .finder-result-tools.team-facets {
+  display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);
+  align-items:end; gap:8px; margin:6px 0 12px;
+}
+.team-facets label, .finder .team-facets label {
+  min-width:0; display:grid; gap:5px; font-size:.875rem; font-weight:600; color:var(--muted);
+}
+.team-facets select, .finder .team-facets select {
+  width:100%; min-width:0; min-height:44px; padding:6px 8px; border-radius:12px;
+  font-size:1rem; font-weight:500; color:var(--text); background:var(--surface);
+  text-overflow:ellipsis; border:1px solid var(--field-border);
+}
+.team-facets select:has(option:checked:not([value=""])) { border-color:var(--accent); }
+.team-signature { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-top:6px; }
+.team-signature:empty { display:none; }
+.team-signature > span { border-radius:9px; background:var(--soft); padding:4px 7px; font-size:.875rem; color:var(--text); }
+.team-signature > strong, .squad-family li .seat-caution, .registered-team .seat-caution { font-size:.875rem; color:var(--accent); }
+.character-guide .registered-team-choices { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; padding:0; }
+.character-guide .registered-team-choices > button {
+  display:inline-flex; align-items:center; min-height:44px; width:auto; max-width:100%; gap:6px;
+  text-align:left; border-radius:14px; font-size:.875rem; padding:6px 9px;
+}
+.character-guide .registered-companions { display:inline-flex; flex:none; }
+.character-guide .registered-companions img { width:28px; height:28px; border-radius:50%; object-fit:cover; }
+.character-guide .registered-companions img + img { margin-left:-6px; }
+@media (max-width: 540px) {
+  .team-facets, .finder .finder-result-tools.team-facets { gap:5px; }
+  .team-facets select, .finder .team-facets select { padding-inline:4px; }
+}
 .squad-strategy {
   display: flex;
   align-items: center;

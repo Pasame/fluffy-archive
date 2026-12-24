@@ -20,11 +20,12 @@
   if (!root) return;
 
   const get = id => root.querySelector(`[data-equipment-${id}]`);
-  const { items, characters, categories, resultLabel = '추천 캐릭터' } = JSON.parse(get('data').textContent);
+  const { items, pickupPreviews = [], characters, categories, resultLabel = '추천 캐릭터' } = JSON.parse(get('data').textContent);
   const query = get('query');
   const filters = [...root.querySelectorAll('[data-equipment-filter]')];
   const buttons = new Map([...root.querySelectorAll('[data-equipment-item]')]
     .map(button => [button.dataset.equipmentItem, button]));
+  for (const preview of pickupPreviews) buttons.set(preview.id, get(`preview="${preview.id}"`));
   const title = get('results-title');
   const portrait = get('portrait');
   const list = get('matches');
@@ -63,7 +64,7 @@
   // released character and an upcoming one with a matching name.
   const recipientMatches = ({ character }, term) => (!recommended?.checked || !characters[character].status)
     && (!term || names.get(character).some(name => name.includes(term)));
-  const searchableItems = items.map(item => ({
+  const searchableItems = [...items, ...pickupPreviews].map(item => ({
     item,
     terms: keywords([item.name, ...(item.aliases || [])]),
     owners: item.owner ? keywords([item.owner, ...(item.ownerAliases || [])]) : [],
@@ -86,6 +87,7 @@
   let kind = '';
   let selected;
   let visible = [];
+  let previewId;
 
   function saveSelection() {
     if (!window.location?.href || !window.history?.replaceState) return;
@@ -110,6 +112,7 @@
       if (recommended) recommended.checked = params.get('recommended') === '1';
       if (byCharacter) byCharacter.checked = params.get('by') === 'character';
       const requestedKind = params.get('kind');
+      previewId = params.get('equipment');
       setKind(Object.hasOwn(categories, requestedKind) ? requestedKind : '');
       const item = visible.find(option => option.item.id === params.get('equipment'))?.item;
       show(item);
@@ -272,7 +275,7 @@
     const announced = matches.filter(row => characters[row.character].status);
     const count = get('result-count');
     count.textContent = item
-      ? [categories[item.kind], item.detail, released.length ? `${resultLabel} ${released.length}명` :
+      ? [categories[item.kind], item.detail, item.pickupOnly ? '' : released.length ? `${resultLabel} ${released.length}명` :
         announced.length ? '미출시 정보만 있음' : '확인된 추천 없음',
         item.effect].filter(Boolean).join(' · ')
       : '장비를 선택해 주세요.';
@@ -309,12 +312,22 @@
     }
     visible = [];
     const preferred = [];
+    let unreleased = 0, effectOnly = 0, pickupOnly = 0;
     for (const { item, terms, owners, button } of searchableItems) {
       const ownerMatch = !byCharacter?.checked && !!term && owners.some(name => name.includes(term));
-      const matches = (!kind || item.kind === kind) && (byCharacter?.checked
-        ? item.matches.some(row => recipientMatches(row, term))
-        : (ownerMatch || terms.some(name => name.includes(term))) &&
-          (!recommended?.checked || item.matches.some(row => recipientMatches(row, ''))));
+      // A pickup alone doesn't establish a gear recommendation. It can only be
+      // found by its explicit link or exact name, never by an inferred owner.
+      const recipients = byCharacter?.checked && term
+        ? item.matches.filter(row => names.get(row.character).some(name => name.includes(term))) : item.matches;
+      const found = (!kind || item.kind === kind) && (byCharacter?.checked ? !!recipients.length
+        : item.pickupOnly ? term ? normalize(item.name) === term : item.id === previewId
+        : ownerMatch || terms.some(name => name.includes(term)));
+      const matches = found && (!recommended?.checked || recipients.some(row => !characters[row.character].status));
+      if (found && !matches) {
+        if (recipients.length) unreleased++;
+        else if (item.pickupOnly) pickupOnly++;
+        else effectOnly++;
+      }
       button.parentElement.hidden = !matches;
       const tag = button.querySelector?.('.owner-tag');
       if (tag) tag.hidden = !ownerMatch;
@@ -330,7 +343,14 @@
     if (selected && buttons.get(selected.id).parentElement.hidden) show();
     else if (selected && (byCharacter?.checked || recipientsChanged)) show(selected);
     get('count').textContent = `장비 ${visible.length}개`;
-    get('empty').hidden = visible.length !== 0;
+    const excluded = get('excluded');
+    const explain = excluded && !visible.length && Boolean(unreleased || effectOnly || pickupOnly);
+    if (excluded) {
+      excluded.hidden = !explain;
+      get('reasons').textContent = explain ? [unreleased && `미출시 전용 ${unreleased}개`,
+        effectOnly && `효과만 ${effectOnly}개`, pickupOnly && `픽업 정보만 ${pickupOnly}개`].filter(Boolean).join(' · ') : '';
+    }
+    get('empty').hidden = Boolean(visible.length || explain);
     options.hidden = visible.length === 0;
     reset.hidden = !query.value && !kind && !recommended?.checked && !byCharacter?.checked;
   }
@@ -364,10 +384,17 @@
     });
   }
   query.addEventListener('input', () => {
+    previewId = '';
     filter();
     saveSelection();
   });
   recommended?.addEventListener('change', () => { filter(true); saveSelection(); });
+  get('unlimit')?.addEventListener('click', () => {
+    recommended.checked = false;
+    filter(true);
+    saveSelection();
+    (visible[0]?.button || query).focus();
+  });
   byCharacter?.addEventListener('change', () => {
     filter(true);
     saveSelection();
@@ -379,6 +406,7 @@
     else visible[0]?.button.focus();
   });
   reset.addEventListener('click', () => {
+    previewId = '';
     query.value = '';
     if (recommended) recommended.checked = false;
     if (byCharacter) byCharacter.checked = false;

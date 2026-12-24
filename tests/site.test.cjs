@@ -34,7 +34,8 @@ const squadProfile = fs.readFileSync(path.join(root, 'games/zzz/agents/1581/inde
 assert.ok(squadProfile.indexOf('site/zzz-bangboo.js?v=') > 0 &&
   squadProfile.indexOf('site/zzz-bangboo.js?v=') < squadProfile.indexOf('site/zzz-formation-selector.js?v='),
   'the manual picker can use the shared Bangboo rules on initial load');
-for (const page of ['games/zzz/agents/1581/index.html', 'games/zzz/bosses/index.html', 'games/zzz/bosses/integrated-kusarikku/index.html']) {
+for (const page of ['games/zzz/agents/1581/index.html', 'games/zzz/bosses/index.html', 'games/zzz/bosses/integrated-kusarikku/index.html',
+  'games/zzz/index.html', 'tools/zzz-parties/index.html']) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   let offset = -1;
   for (const asset of ['zzz-squad-badges.css', ...squadRuntime]) {
@@ -44,7 +45,7 @@ for (const page of ['games/zzz/agents/1581/index.html', 'games/zzz/bosses/index.
     offset = link;
   }
 }
-for (const page of [bangbooCatalog, 'games/zzz/index.html', 'games/zzz/agents/1651/index.html']) {
+for (const page of [bangbooCatalog, 'games/zzz/agents/1651/index.html']) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.ok(!html.includes(squadDataAsset), `${page} has no squad rules to load`);
 }
@@ -357,7 +358,7 @@ const starRailFamilies = [...hsr.matchAll(/data-party-variants="([^"]+)"/g)].map
   JSON.parse(raw.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&')));
 const publishedRows = starRailFamilies.flat();
 assert.equal(starRailFamilies.length,parties.length-partyGroups.reduce((n,g)=>n+g.variants.length-1,0));
-assert.equal(publishedRows.length,281);
+assert.equal(publishedRows.length,285);
 assert.equal(new Set(publishedRows.map(row=>row.id)).size,publishedRows.length);
 assert.ok(publishedRows.every(row=>row.members.length===4 && row.members.includes(row.lead) &&
   row.id===row.members.join('-') && row.guide.startsWith('../../guides/')));
@@ -460,7 +461,7 @@ for (const doc of previews) {
   for (const source of [cone.source, cone.identitySource]) assert.equal(new URL(source).protocol, 'https:');
   assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, cone.path))).digest('hex'), cone.sha256);
 }
-const searchPage = fs.readFileSync(path.join(root, 'search/index.html'), 'utf8');
+const searchPage = require('./helpers/search-page.cjs').searchPage(root);
 const gallagherSearch = searchPage.match(/<a class="doc-card"[^>]+href="[^\"]*hsr-gallagher[^>]+>/)[0];
 assert.ok(gallagherSearch.includes('알맞은 타이밍'));
 assert.ok(gallagherSearch.includes('태양과 번개의 여전사'));
@@ -491,7 +492,12 @@ for (const profile of profiles) {
     const slot = target.searchParams.get('slot') || viewed;
     assert.equal(viewed, profile.characterId, `${profile.id}/${teamId} links with the viewed member`);
     const team = parties.find(item => item.id === teamId).party;
-    const members = team.members.map(member => member.id === slot ? viewed : member.id);
+    const option = team.alternatives.find(candidate => candidate.replaces === slot && candidate.id === viewed);
+    const position = team.members.findIndex(member => member.id === slot);
+    const members = option?.lineupOnly
+      ? team.lineups.find(row => row.members[position] === viewed).members
+      : team.members.map(member => member.id === slot ? viewed : member.id);
+    if (option?.lineupOnly) assert.equal(target.searchParams.get('lineup'), members.join(','));
     assert.deepEqual([...card.matchAll(/<img class="member-face" src="([^"]+)"/g)].map(match => match[1]),
       members.map(id => '../../' + assets.characters[id].path), `${profile.id}/${teamId} has the four linked portraits`);
     assert.ok(members.includes(viewed));
@@ -771,7 +777,7 @@ for (const key of Object.keys(filterData.elements)) assert.ok(assets.filters['el
 for (const key of Object.keys(filterData.paths)) assert.ok(assets.filters['path-' + key]);
 console.log('PASS stat tiers have linked footnotes and dismissible keyboard tooltips; all filter icons exist');
 
-const searchPageHtml = fs.readFileSync(path.join(root, 'search/index.html'), 'utf8');
+const searchPageHtml = searchPage;
 assert.ok(!/fetch\(/.test(searchPageHtml), 'search page stays offline file:// compatible');
 const gallagherCard = searchPageHtml.slice(searchPageHtml.indexOf('href="../guides/hsr-gallagher/index.html"')).split('</a>')[0];
 assert.ok(gallagherCard.includes('알맞은 타이밍'), 'Gallagher search data keeps signature/recommended cone');

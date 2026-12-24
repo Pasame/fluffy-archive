@@ -51,7 +51,8 @@ async function assertCanonicalRoster(f, address, ids, viewed) {
       assert.equal(await profile.evaluate(node => node.closest('a, button')), null);
       assert.equal(await seat.locator('[data-zzz-formation-open], [data-zzz-formation-direct]').count(), 0, '현재 캐릭터는 교체하지 않는다');
     } else {
-      assert.equal(await profile.evaluate(node => node.href), address('games/zzz/agents/' + id + '/index.html'));
+      const selected = await f.current.getAttribute('data-zzz-team');
+      assert.equal(await profile.evaluate(node => node.href), address('games/zzz/agents/' + id + '/index.html?formation=' + selected));
       assert.equal(await profile.getAttribute('data-party-member'), ['roster', i + 1, id].join(':'));
       assert.equal(await profile.locator('button').count(), 0, '육성 링크 안에 교체가 들어가면 안 된다');
     }
@@ -142,10 +143,11 @@ async function verifySeverianSlots(page, address, activate, { touch = false, vis
       if (!touch) await link.focus();
       const original = await top();
       await Promise.all([
-        page.waitForURL(address('games/zzz/agents/' + id + '/index.html')),
+        page.waitForURL(address('games/zzz/agents/' + id + '/index.html?formation=' + team.norma)),
         touch ? link.locator(child).tap() : link.locator(child).click(),
       ]);
       assert.equal(await page.locator('h1').innerText(), atlas.get(id).name);
+      await f.expect(team.norma, norma);
       const back = page.locator('[data-zzz-catalog-return]');
       assert.match(await back.innerText(), /편성으로 돌아가기/);
       await activate(back);

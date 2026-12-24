@@ -117,6 +117,10 @@ test('등록된 편성의 자리·조건은 카드에 표시하고 해당 출처
   assert.equal(normaNote.guide, 'https://www.prydwen.gg/zenless/characters/norma');
   const dual = teamTemplate(severian, 'guide-1571-1621-1631');
   assert.match(dual, /data-zzz-slot-rule="1571" data-zzz-slot-from="3" data-zzz-slot-target="2"[\s\S]*?앞자리 <strong>2번 록시·이프리타·프라이스<\/strong>/);
+  assert.doesNotMatch(dual, /딜러에게 넘기려면/);
+  const relay = teamTemplate(agentContent('1571'), 'guide-1421-1471-1571');
+  assert.match(relay, /data-zzz-slot-rule="1571"[\s\S]*?data-zzz-slot-target="2"[\s\S]*?data-zzz-slot-rule="1421"[\s\S]*?data-zzz-slot-target="1"[\s\S]*?강화 특수 적중 후/);
+  assert.doesNotMatch(relay, /딜러에게 넘기려면/);
 
   const remielle = teamTemplate(agentContent('1581'), 'promeia-anomaly');
   assert.equal((remielle.match(/class="zzz-formation-lumen"/g) || []).length, 1);

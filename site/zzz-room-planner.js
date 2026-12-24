@@ -442,7 +442,10 @@
     select.append(new Option('자동 배정', ''));
     for (const team of room.teams) {
       if (state.only && team!==locked && team.id!==locked?.id && !inCollection(team,ownership.agents,ownership.boos)) continue;
-      select.append(new Option((team.direct ? '추천 · ' : '교체 · ') + team.name, team.id));
+      const label = (team.direct ? '추천 · ' : '교체 · ') + (team.choice || team.name);
+      const option = new Option(label, team.id);
+      if (team.choice) option.title = team.name + ' · ' + team.members.map(id => people[id].name).join(' · ');
+      select.append(option);
     }
     select.value = locked?.id || '';
     select.addEventListener('change', () => updatePin(key, select.value));

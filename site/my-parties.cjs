@@ -4,7 +4,8 @@ const { dates } = require('./hsr-release-order.json');
 const { guideLineups } = require('./zzz-formation-catalog.cjs');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
 const { guideSections } = require('./character-guide.cjs');
-const { hsrCategories: categories, partyKey, partyGroups: catalogGroups, roles, roleOptions } = require('./party-browser.cjs');
+const { hsrCategories: categories, partyGroups: catalogGroups } = require('./party-browser.cjs');
+const { facets, familyInfo, filterFields, displayTitle } = require('./party-facets.cjs');
 
 // Forms of the playable protagonist are unlocked in-game. Do not infer this
 // from rarity or from shared level costs (which also include March 7th).
@@ -14,7 +15,7 @@ const protagonistForms = {
   wuwa: /^rover-/,
   silverpalace: /^detective-/,
 };
-const trailNames = { '8002': '파척자', '8004': '보척자', '8006': '화척자', '8008': '기척자', '8010': '환척자' };
+const { hsrAliases } = require('./character-aliases.cjs');
 
 const pathFor = game => `tools/${game}-parties/index.html`;
 const sortRecent = (a, b) => (b.released || '').localeCompare(a.released || '') ||
@@ -25,7 +26,7 @@ function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
   const rarities = new Map(hsrRoster.characters.map(c => [c.id, c.rarity]));
   const roster = profiles.map(({ characterId: id, name, id: guide, released, path }) => ({
     id, name, path, portrait: assets.characters[id].path, detail: `guides/${guide}/index.html`, released: released || dates[id],
-    low: rarities.get(id) === 4, aliases: [...(byGuide.get(guide)?.tags || []), ...(trailNames[id] ? [trailNames[id]] : [])],
+    low: rarities.get(id) === 4, aliases: [...new Set([...(byGuide.get(guide)?.tags || []), ...hsrAliases(id)])],
   }));
   const names = new Map(roster.map(row => [row.id, row.name]));
   const grouped = new Map(partyGroups.flatMap(group => group.variants.map(id => [id, group.id])));
@@ -47,15 +48,18 @@ function starRail({ profiles, assets, hsrRoster, docs, partyGroups }) {
         ...(replacements.length > 1 && { condition: replacements.join(' · ') }),
         members, href: `guides/${guide}/index.html` + (query.length ? '?' + query.join('&') : ''),
         variant: changed, tag: categories[party.category], group: guide,
+        ...facets('hsr',members.join('-'),members,categories[party.category],[],id),
       });
     };
     add(base);
     // A single slot can use its authored alternatives. Multiple changes need a
     // published lineup. A cartesian product would invent unsupported teams.
     for (const option of party.alternatives || []) {
+      if (option.lineupOnly) continue;
       if (party.coreMemberIds.includes(option.replaces) || !base.includes(option.replaces)) continue;
       add(base.map(key => key === option.replaces ? option.id : key));
     }
+    for (const lineup of party.lineups || []) add(lineup.members);
     for (const variant of resolvePartyInvestments(party, parties[id]).variants) {
       add(variant.members.map(member => member.id));
     }
@@ -68,11 +72,15 @@ function zenless({ zzzRoster: { agents }, recommendations, lineups = guideLineup
   const roster = released.map(({ id, name, portrait, aliases, rank, released }) => ({
     id, name, portrait, detail: agentProfilePath(id), aliases, low: rank === 'A', released,
   }));
-  const teams = lineups.map(team => ({
-    name: team.name, members: team.members.map(member => member.agentId),
-    tag: team.tag, group: partyKey(team.tag, team.members[0].agentId),
-    href: agentProfilePath(team.guideAgent) + '?formation=' + team.id + '#' + guideSections.zzz.teams.id,
-  }));
+  const teams = lineups.map(team => {
+    const members = team.members.map(member => member.agentId);
+    const fields = facets('zzz',team.id,members,team.tag);
+    return {
+      ...fields, name:displayTitle('zzz',team.name,'',fields), members,
+      tag:team.tag, group:[team.tag, members[0], '', ''].join('/'),
+      href:agentProfilePath(team.guideAgent) + '?formation=' + team.id + '#' + guideSections.zzz.teams.id,
+    };
+  });
   return { roster, teams };
 }
 
@@ -87,8 +95,10 @@ function registered(game, { roster, teams, entries }) {
     teams: general.map(team => {
       const members = team.members.map(({ character }) => character.id);
       const tag = tags.get(team.id);
+      const { key, title, ...fields } = familyInfo(game,team,tag);
       return {
-        name: team.name, members, condition: team.condition, tag, group: partyKey(tag, members[0], team.condition),
+        ...fields, name:displayTitle(game,title || team.name,team.members[0].character.name,fields),
+        members, condition: team.condition, tag, group:key,
         href: paths.get(members[0]) + '?formation=' + team.id + '#parties',
       };
     }),
@@ -139,8 +149,7 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
     <img src="${prefix}${escape(row.portrait)}" alt="" width="52" height="52" loading="lazy"><span>${escape(row.name)}</span></button>`).join('');
   const data = JSON.stringify(teams).replace(/</g, '\\u003c');
   const tags = [...new Set(teams.map(team => team.tag).filter(Boolean))];
-  const roleFilter = game.id === 'zzz' ? `<label>분류<select data-find-role><option value="">전체</option>${roles(tags).map(role => `<option>${role}</option>`).join('')}</select></label>` : '';
-  const strategies = game.id === 'zzz' ? roleOptions(tags, escape) : tags.map(tag => `<option>${escape(tag)}</option>`).join('');
+  const filters = filterFields(teams, roster, escape, 'find');
   return `<div class="finder" data-party-finder="${game.id}" data-base="${prefix}">
     <header class="finder-title">
       <h1>내 파티 찾기</h1>
@@ -174,9 +183,7 @@ function renderFinder(game, { roster, teams }, games, escape, prefix) {
           <button type="button" data-finder-mode="slot" aria-pressed="false">한 자리</button>
           <button type="button" data-finder-mode="compare" aria-pressed="false">영입 비교</button>
         </div>
-        <div class="finder-result-tools finder-strategies"${tags.length < 2 ? ' hidden' : ''}>
-          ${roleFilter}<label>운용<select data-find-strategy><option value="">전체 운용</option>${strategies}</select></label>
-        </div>
+        <div class="finder-result-tools finder-strategies team-facets">${filters}</div>
         <div data-basic-finder>
         <div class="finder-result-tools">
           <label>필수 멤버<select data-find-with><option value="">지정 안 함</option></select></label>

@@ -114,9 +114,14 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     const result = page.locator('#catalog-party [data-squad-id]:visible').filter({ hasText: '환락 하이퍼캐리' });
     assert.equal(await result.locator('option:checked').textContent(), '펄 대체 · 곽향');
     await openLink(result.locator('[data-party-open]'));
-    assert.equal(new URL(page.url()).searchParams.get('member'), '1217');
-    assert.equal(new URL(page.url()).searchParams.get('slot'), '1503');
+    const preview = new URL(page.url()).searchParams;
+    assert.equal(preview.get('member'), null);
+    assert.equal(preview.get('slot'), null);
+    assert.equal(preview.get('lineup').split(',')[3], '1217');
     assert.equal(await page.locator('[data-member-id="1503"]:visible [data-member-preview]:visible').getAttribute('data-member-preview'), '1217');
+    await activate(page.locator('[data-member-id="1503"]:visible [data-alternative-summary]'));
+    await activate(page.locator('[data-member-id="1503"]:visible [data-party-option="1503"]'));
+    assert.equal(await page.locator('[data-member-id="1503"]:visible [data-member-preview]:visible').getAttribute('data-member-preview'), '1503');
   }
   await page.goto(address('guides/hsr-trailblazer-elation/index.html#parties'));
   const rail = await selectEvanescia();
@@ -218,7 +223,8 @@ async function verifyAnchoredParties(page, address, activate, touch) {
     await companion.scrollIntoViewIfNeeded();
     const originalTop = (await companion.boundingBox()).y;
     await activate(touch ? companion.locator('img') : companion);
-    await page.waitForURL(address('games/zzz/agents/1621/index.html'));
+    await page.waitForURL(address('games/zzz/agents/1621/index.html?formation=claret-roxy-robin'));
+    assert.deepEqual(await members(current), ['1611', '1621', '1661']);
     const back = page.locator('[data-zzz-catalog-return]');
     assert.match(await back.innerText(), /편성으로 돌아가기/);
     await activate(back);
@@ -251,7 +257,8 @@ async function verifyAnchoredParties(page, address, activate, touch) {
       companion.click({ modifiers: ['ControlOrMeta'] }),
     ]);
     try {
-      await newTab.waitForURL(address('games/zzz/agents/1621/index.html'));
+      await newTab.waitForURL(address('games/zzz/agents/1621/index.html?formation=claret-roxy-robin'));
+      assert.deepEqual(await members(newTab.locator('[data-zzz-formation-active] [data-zzz-team]')), ['1611', '1621', '1661']);
       assert.match(await newTab.locator('[data-zzz-catalog-return]').innerText(), /^← 캐릭터 목록$/);
       assert.equal(page.url(), sharedZzz);
       assert.deepEqual(await members(current), ['1611', '1621', '1661']);

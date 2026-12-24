@@ -81,6 +81,13 @@ window.ArchiveHomeSearch = (normalize, matches) => {
       const text = document.createElement('span');
       const kind = document.createElement('small');
       kind.textContent = item.info;
+      if (item.gameImage && item.image !== item.gameImage) {
+        const badge = document.createElement('img');
+        badge.src = item.gameImage;
+        badge.width = badge.height = 16;
+        badge.alt = '';
+        kind.prepend(badge,' ');
+      }
       text.append(item.title, kind);
       option.append(img, text);
       list.append(option);

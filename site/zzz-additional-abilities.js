@@ -132,5 +132,22 @@
     };
   }
 
-  return { evaluateSquad };
+  // The guide's default is potential level 6. A base-only exception follows
+  // the agent ID, not the current page or the order in which slots were filled.
+  function squadPotential(members, abilityData, baseIds = []) {
+    const disabled = new Set(baseIds);
+    const eligible = members.filter(id => abilityData.agents[id]?.enhanced);
+    const enhancedIds = eligible.filter(id => !disabled.has(id));
+    const result = evaluateSquad(members, abilityData, { enhancedIds });
+    if (!eligible.length) return { ...result, switches: [] };
+    // The alternate kit changes its owner's condition, not other agents'
+    // element, specialty or faction. Compare each owner, not just the total.
+    const opposite = evaluateSquad(members, abilityData, {
+      enhancedIds: eligible.filter(id => disabled.has(id)),
+    });
+    const switches = result.members.filter((entry, index) => entry.state !== opposite.members[index].state);
+    return { ...result, switches };
+  }
+
+  return { evaluateSquad, squadPotential };
 });

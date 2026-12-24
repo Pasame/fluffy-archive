@@ -23,7 +23,8 @@
       const old = before.activeBuddies.includes(id), next = after.activeBuddies.includes(id);
       if (old!==next) lines.push('방부 조건 · '+data.buddies[id]+' 1★ '+(next?'충족':'해제'));
     }
-    const targets = team => new Map(team.positions.filter(rule=>!rule.potential || rule.agentId!==data.agent || enhanced)
+    const potentialOn = id => typeof enhanced === 'function' ? enhanced(id) : id !== data.agent || enhanced;
+    const targets = team => new Map(team.positions.filter(rule=>!rule.potential || potentialOn(rule.agentId))
       .map(({agentId,targetId,direction,potential})=>[agentId,
         (potential?'잠재력 '+potential+'단계 · ':'')+(direction==='next'?'뒤 ':'앞 ')+name(targetId)]));
     const was = targets(before), now = targets(after);
@@ -71,7 +72,7 @@
     return { id: 'seat-' + (index + 1), label: (roleLabels[kind] || '동료') + ' 선택', kind };
   };
   const roleLabels = { damage: '딜러', stun: '격파', support: '지원', anomaly: '이상', other: '동료' };
-  const specialtyIcons = { 강공: 'damage', 이상: 'anomaly', 명파: 'rupture', 단조: 'shatter', 격파: 'stun', 지원: 'support' };
+  const specialtyIcons = { 강공: 'damage', 이상: 'anomaly', 명파: 'rupture', 단조: 'shatter', 격파: 'stun', 지원: 'support', 방어: 'defense' };
   const findable = family => family.mode === 'lead' || Boolean(family.findBy);
   const finderLabel = family => family.findBy || (family.id === 'lead-shatter' ? family.axes[0].label : '딜러 선택');
   const dealers = family => new Set(family.mode === 'lead' ? family.entries.map(option => option.picks[0]) : []);
@@ -88,9 +89,8 @@
     return axis.kind && axis.kind !== 'other' ? axis.kind : data.teams[item.id].roleKinds?.[seat];
   }
   function combatIcon(kind, item, seat) {
-    if (kind !== 'damage') return roleIcon(kind);
     const specialty = data.teams[item.id].specialties?.[seat];
-    return roleIcon(specialtyIcons[specialty]);
+    return roleIcon(specialtyIcons[specialty] || kind);
   }
   function tupleFor(item, axis, candidate) {
     const options = tuples(item);
@@ -206,7 +206,8 @@
         face.append(image, el('span', data.people[id].name, 'sr-only'));
         if (canChange) {
           const kind = combatKind(axis, formation, index, family) || 'other';
-          const role = roleLabels[kind] || '동료';
+          const specialty = data.teams[formation.id].specialties?.[index];
+          const role = specialty === '방어' && kind === 'support' ? '방어 · 지원 역할' : specialty || roleLabels[kind] || '동료';
           const tag = el('small', '', 'zzz-formation-preview-role');
           const icon = combatIcon(kind, formation, index);
           tag.dataset.zzzFormationPreviewRole = kind;
@@ -264,6 +265,11 @@
       image.width = image.height = 22;
       const label = el('span', '', 'zzz-formation-action-text');
       label.append(el('span', '교체'), el('small', data.people[id].name));
+      const detail = optionSummary(item, index);
+      if (detail) {
+        direct.setAttribute('aria-description', detail);
+        direct.title = detail;
+      }
       direct.append(image, label);
       actions.append(direct);
     } else {
@@ -278,6 +284,18 @@
     seat.append(actions);
   }
 
+  function optionSummary(item, ...indices) {
+    const next = data.teams[item.id];
+    const roles = indices.map(index => {
+      const role = next.roles?.[index];
+      const trait = next.specialties?.[index];
+      return trait && !role?.includes(trait) ? [trait,role].filter(Boolean).join(' · ') : role;
+    }).filter(Boolean);
+    const check = window.zzzSquadPotential?.evaluate(next.members);
+    const count = check?.verifiedCount === 3 ? '추가 능력 ' + check.metCount + '/3' : '';
+    return [roles.join(' / '), count].filter(Boolean).join(' · ');
+  }
+
   function slotPanel(index, axis, alternatives) {
     const who = members(entry)[index];
     const panel = el('div', '', 'zzz-formation-panel zzz-formation-slot-panel');
@@ -287,10 +305,13 @@
     panel.hidden = picker !== axis.id;
     if (!panel.hidden) {
       const options = alternatives.map(({ id, item, tuple }) => {
-        const action = button(data.people[id].name, 'pick:' + axis.id + ':' + id,
+        const action = button('', 'pick:' + axis.id + ':' + id,
           () => choose(item, tuple, 'seat:' + index));
         action.classList.add('zzz-formation-person-choice');
-        action.prepend(portrait(id));
+        const label = el('span', data.people[id].name, 'zzz-formation-option-label');
+        const detail = optionSummary(item, index);
+        if (detail) label.append(el('small', detail));
+        action.append(portrait(id), label);
         return action;
       });
       renderGallery(panel, data.people[who].name + ' 교체', options);
@@ -339,6 +360,8 @@
     if (changes.length > 1) row.append(el('small', changes.map(({ index, from, to }) =>
       (index + 1) + '번 ' + replaced(from) + ' → ' + replaced(to)).join(' · '), 'zzz-formation-pair-slot-change'));
     if (moved.length) row.append(el('small', moved.join(' · '), 'zzz-formation-pair-move'));
+    const comparison = optionSummary(item, ...changes.filter(change => !existing.includes(change.to)).map(change => change.index));
+    if (comparison) row.append(el('small', comparison, 'zzz-formation-pair-move'));
     if (changes.length) row.append(orderPreview(entry, '변경 전', 'zzzFormationPairBefore'));
     row.append(orderPreview(item, changes.length ? '변경 후' : '현재', 'zzzFormationPairAfter'));
     return row;
@@ -410,6 +433,13 @@
       renderedCard = entry.id;
     }
     const list = active.querySelector('.zzz-team-members');
+    // Every guide roster is registered on all three member pages. Carry the
+    // exact lineup to the other profile without using a rotation-only team ID.
+    for (const link of list.querySelectorAll('a[data-party-member]')) {
+      const url = new URL(link.href);
+      url.searchParams.set('formation', entry.id);
+      link.href = url.href;
+    }
     renderFinder(list);
     const title = active.querySelector('h4');
     title?.querySelector('[data-zzz-formation-default-example]')?.remove();
@@ -478,21 +508,24 @@
 
     const condition = active.querySelector('[data-zzz-formation-condition]');
     condition.replaceChildren();
-    const enhanced = !!document.querySelector('[data-zzz-agent-profile] .upgrade-switch input')?.checked;
-    const evaluate = ids => window.zzzSquadAbilityData?.agents &&
-      window.zzzAdditionalAbilities?.evaluateSquad(ids,window.zzzSquadAbilityData,{enhancedIds:enhanced ? [data.agent] : []});
-    const changes = exchangeEffects(data.teams[previousTeam],data.teams[entry.id],data,evaluate,enhanced);
-    condition.hidden = !transition?.condition && !changes.length;
+    const kits = window.zzzSquadPotential;
+    const changes = kits
+      ? exchangeEffects(data.teams[previousTeam],data.teams[entry.id],data,kits.evaluate,kits.enabled)
+      : [];
+    // Some one-seat links reuse the new team's whole rotation as the switch
+    // condition. Preserve that evidence, but only show additional guidance.
+    const notes = [...new Set([transition, transition?.sourceCondition]
+      .filter(item => item?.condition && !item.covered).map(item => item.condition))];
+    condition.hidden = !notes.length && !changes.length;
     if (changes.length) {
       const detail=el('details','','zzz-formation-transition');
       detail.dataset.slotChanges='';
       detail.append(el('summary','교체 전후 · '+changes.length+'개'),...changes.map(text=>el('p',text)));
       condition.append(detail);
     }
-    if (transition?.condition) {
+    if (notes.length) {
       const detail = el('details', '', 'zzz-formation-transition');
-      detail.append(el('summary', '교체 조건'), el('p', transition.condition));
-      if (transition.sourceCondition?.condition) detail.append(el('p', transition.sourceCondition.condition));
+      detail.append(el('summary', '교체 조건'), ...notes.map(text => el('p', text)));
       condition.append(detail);
     }
     root.dispatchEvent(new CustomEvent('zzz:formation-change', { bubbles: true, detail: { teamId: entry.id, members: members(entry) } }));
@@ -655,8 +688,8 @@
     options[(index + step + options.length) % options.length].focus();
   });
   window.addEventListener('popstate', readLocation);
-  document.querySelector('[data-zzz-agent-profile] .upgrade-switch input')?.addEventListener('change',()=>{
-    if (previousTeam) render();
+  document.addEventListener('zzz:squad-potential-change',()=>{
+    if (previousTeam || picker || active.querySelector('[data-zzz-formation-direct]')) render();
   });
   readLocation();
 })();

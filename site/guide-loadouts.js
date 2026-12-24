@@ -356,7 +356,9 @@
     }
   }
   box.append(summary, state, extra, controls, status, stored, compare, result);
-  nav.after(box);
+  const targetSection = document.querySelector('#targets, #setup');
+  if (targetSection) targetSection.append(box);
+  else nav.after(box);
   // Make A/B available where the player actually changes their build.
   for (const toolbar of all('.stat-compare')) {
     const jump = button('세팅 비교', () => { box.open = true; refreshText(); pins[0].focus(); });

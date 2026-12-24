@@ -4,7 +4,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 const roster = require('../site/zzz-agents.json').agents;
 const data = require('../site/zzz-additional-abilities.json');
-const { evaluateSquad } = require('../site/zzz-additional-abilities.js');
+const { evaluateSquad, squadPotential } = require('../site/zzz-additional-abilities.js');
 
 const team = (ids, options) => evaluateSquad(ids.map(id => roster.find(a => a.id === id) || id), data, options);
 const result = (t, id) => t.members.find(member => member.id === id);
@@ -166,4 +166,36 @@ test('same pure evaluator runs in the static build and the browser global', () =
   vm.runInContext(fs.readFileSync(require.resolve('../site/zzz-additional-abilities.js'), 'utf8'), ctx);
   const ids = ['1581','1511','1411'];
   assert.equal(JSON.stringify(ctx.zzzAdditionalAbilities.evaluateSquad(ids, data)), JSON.stringify(team(ids)));
+  assert.equal(JSON.stringify(ctx.zzzAdditionalAbilities.squadPotential(ids, data)), JSON.stringify(squadPotential(ids, data)));
+});
+
+test('멤버를 바꿔 읽어도 전원의 잠재력 상태가 같으면 추가 능력 판정이 같다', () => {
+  const { guideLineups } = require('../site/zzz-formation-catalog.cjs');
+  const { loadRecommendations } = require('../site/zzz-recommendation-data.cjs');
+  const rows = guideLineups(roster, loadRecommendations());
+  assert.equal(rows.length, 549);
+  const changed = {};
+  for (const row of rows) {
+    const ids = row.members.map(member => member.agentId);
+    const on = squadPotential(ids, data);
+    const off = squadPotential(ids, data, ids);
+    assert.deepEqual(on.members, team(ids, { enhancedIds: ids }).members, row.id);
+    assert.deepEqual(off.members, team(ids).members, row.id);
+    const affected = ids.filter((id, i) => on.members[i].state !== off.members[i].state);
+    assert.deepEqual(on.switches.map(m => m.id), affected, row.id);
+    assert.deepEqual(off.switches.map(m => m.id), affected, row.id);
+    if (!affected.length) continue;
+    const change = off.metCount + '→' + on.metCount;
+    changed[change] = (changed[change] || 0) + 1;
+    for (let i = 0; i < ids.length; i++) {
+      const order = [...ids.slice(i), ...ids.slice(0,i)];
+      assert.equal(squadPotential(order, data).metCount, on.metCount);
+      assert.equal(squadPotential(order, data, affected).metCount, off.metCount);
+    }
+  }
+  assert.deepEqual(changed, {'1→2':1, '2→3':24});
+  const claret = ['1611', '1101', '1661'];
+  assert.equal(squadPotential(claret, data).metCount, 3);
+  assert.equal(squadPotential(claret, data, ['1101']).metCount, 2);
+  assert.equal(squadPotential(claret, data, ['1611', '1661']).metCount, 3);
 });

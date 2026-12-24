@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hp">← HP 소모 파티</a>
       <article class="visual-article" data-party-preview="hsr-blade-team">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1205","name":"블레이드","role":"강화 평타·추가 공격","guideId":"hsr-blade"},{"id":"1101","name":"브로냐","role":"블레이드 즉시 행동","guideId":"hsr-bronya"},{"id":"1403","name":"트리비","role":"저항 관통·추가 피해","guideId":"hsr-tribbie"},{"id":"1409","name":"히아킨","role":"HP 기반 치유","guideId":"hsr-hyacine"}],"alternatives":[{"id":"1313","name":"선데이","replaces":"1101","reason":"브로냐 대신 행동 전진·필살기 에너지."},{"id":"1110","name":"링스","replaces":"1409","reason":"히아킨 대신 생존 반응으로 블레이드 피격 확률 및 최대 HP 증가."},{"id":"1406","name":"사이퍼","replaces":"1403","reason":"상시 받는 피해 증가. 전광·결심 장착 시 방어력 감소도 적용."},{"id":"1006","name":"은랑","replaces":"1403","reason":"블레이드를 1번에 두고 바람 약점 이식과 광역 방어력 감소."},{"id":"1303","name":"완·매","replaces":"1403","reason":"약점 격파 효율과 속성 저항 관통이 필요할 때."}],"coreMemberIds":["1205"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1205","name":"블레이드","role":"강화 평타·추가 공격","guideId":"hsr-blade"},{"id":"1101","name":"브로냐","role":"블레이드 즉시 행동","guideId":"hsr-bronya"},{"id":"1403","name":"트리비","role":"저항 관통·추가 피해","guideId":"hsr-tribbie"},{"id":"1409","name":"히아킨","role":"HP 기반 치유","guideId":"hsr-hyacine"}],"alternatives":[{"id":"1313","name":"선데이","replaces":"1101","reason":"브로냐 대신 행동 전진·필살기 에너지.","role":"행동 당김·에너지"},{"id":"1110","name":"링스","replaces":"1409","reason":"히아킨 대신 생존 반응으로 블레이드 피격 확률 및 최대 HP 증가.","role":"피격 확률·치유"},{"id":"1406","name":"사이퍼","replaces":"1403","reason":"상시 받는 피해 증가. 전광·결심 장착 시 방어력 감소도 적용.","role":"취약·피해 기록"},{"id":"1006","name":"은랑","replaces":"1403","reason":"블레이드를 1번에 두고 바람 약점 이식과 광역 방어력 감소.","role":"약점 부여·방어력 감소"},{"id":"1303","name":"완·매","replaces":"1403","reason":"약점 격파 효율과 속성 저항 관통이 필요할 때.","role":"격파 효율·저항 관통"}],"coreMemberIds":["1205"]}</script>
         <header class="party-header"><h1>블레이드</h1><p data-base-summary>블레이드 지옥변으로 HP 소모 시작</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,62 +342,69 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1101:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>블레이드 즉시 행동</span>
         <div class="portrait-options" role="group" aria-label="브로냐 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="브로냐 자리 교체 · 선데이" aria-label="브로냐 자리 교체 · 선데이" data-party-option="1313" data-slot="1101" aria-pressed="false" data-replacement-badge="1101"><img class="alternative-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1313" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1101:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>브로냐 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1101:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·에너지</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">브로냐 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">브로냐 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1101" data-slot="1101" aria-pressed="true">브로냐로 복원</button>
           <ul><li data-replaces="1101">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1101:candidate:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1313" data-slot="1101" aria-pressed="false" aria-label="브로냐 자리 교체 · 선데이">교체</button>
             </div>
+            <small>행동 당김·에너지</small>
             <details><summary>교체 조건</summary><p>브로냐 대신 행동 전진·필살기 에너지.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1403"><div class="roster-member" data-member-preview="1403">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1403:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>저항 관통·추가 피해</span>
         <div class="portrait-options" role="group" aria-label="트리비 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="트리비 자리 교체 · 사이퍼" aria-label="트리비 자리 교체 · 사이퍼" data-party-option="1406" data-slot="1403" aria-pressed="false" data-replacement-badge="1403"><img class="alternative-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"></button><button type="button" class="replacement-badge" title="트리비 자리 교체 · 은랑" aria-label="트리비 자리 교체 · 은랑" data-party-option="1006" data-slot="1403" aria-pressed="false" data-replacement-badge="1403"><img class="alternative-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"></button><button type="button" class="replacement-badge" title="트리비 자리 교체 · 완·매" aria-label="트리비 자리 교체 · 완·매" data-party-option="1303" data-slot="1403" aria-pressed="false" data-replacement-badge="1403"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1406" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1403:roster:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>트리비 대체</span></div><div class="roster-member" data-member-preview="1006" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1403:roster:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>트리비 대체</span></div><div class="roster-member" data-member-preview="1303" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1403:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>트리비 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1403:roster:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>취약·피해 기록</span></div><div class="roster-member" data-member-preview="1006" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1403:roster:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>약점 부여·방어력 감소</span></div><div class="roster-member" data-member-preview="1303" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1403:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>격파 효율·저항 관통</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">트리비 </span>대체 후보 3명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">트리비 </span><span data-choice-count>대체 후보 3명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1403" data-slot="1403" aria-pressed="true">트리비로 복원</button>
           <ul><li data-replaces="1403">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1403:candidate:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1406" data-slot="1403" aria-pressed="false" aria-label="트리비 자리 교체 · 사이퍼">교체</button>
             </div>
+            <small>취약·피해 기록</small>
             <details><summary>교체 조건</summary><p>상시 받는 피해 증가. 전광·결심 장착 시 방어력 감소도 적용.</p></details>
           </li><li data-replaces="1403">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-silver-wolf/index.html" data-party-member="1403:candidate:1006"><img class="member-face" src="../../site/assets/hsr/characters/1006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ad18bd7eac32da3a681.webp"><strong>은랑</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1006" data-slot="1403" aria-pressed="false" aria-label="트리비 자리 교체 · 은랑">교체</button>
             </div>
+            <small>약점 부여·방어력 감소</small>
             <details><summary>교체 조건</summary><p>블레이드를 1번에 두고 바람 약점 이식과 광역 방어력 감소.</p></details>
           </li><li data-replaces="1403">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1403:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1303" data-slot="1403" aria-pressed="false" aria-label="트리비 자리 교체 · 완·매">교체</button>
             </div>
+            <small>격파 효율·저항 관통</small>
             <details><summary>교체 조건</summary><p>약점 격파 효율과 속성 저항 관통이 필요할 때.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1409"><div class="roster-member" data-member-preview="1409">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1409:roster:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/6d806d538bba3cfc26f6.webp"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>HP 기반 치유</span>
         <div class="portrait-options" role="group" aria-label="히아킨 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="히아킨 자리 교체 · 링스" aria-label="히아킨 자리 교체 · 링스" data-party-option="1110" data-slot="1409" aria-pressed="false" data-replacement-badge="1409"><img class="alternative-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1110" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1409:roster:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>히아킨 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1409:roster:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>피격 확률·치유</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">히아킨 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">히아킨 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1409" data-slot="1409" aria-pressed="true">히아킨로 복원</button>
           <ul><li data-replaces="1409">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1409:candidate:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1110" data-slot="1409" aria-pressed="false" aria-label="히아킨 자리 교체 · 링스">교체</button>
             </div>
+            <small>피격 확률·치유</small>
             <details><summary>교체 조건</summary><p>히아킨 대신 생존 반응으로 블레이드 피격 확률 및 최대 HP 증가.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>행동 전진·치명타·최대 HP·저항 관통을 활용합니다.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1006&quot;:0,&quot;1101&quot;:0,&quot;1110&quot;:0,&quot;1205&quot;:0,&quot;1303&quot;:0,&quot;1313&quot;:1,&quot;1403&quot;:1,&quot;1406&quot;:1,&quot;1409&quot;:1}" data-party-goals="{&quot;1006&quot;:0,&quot;1101&quot;:0,&quot;1110&quot;:0,&quot;1205&quot;:0,&quot;1303&quot;:0,&quot;1313&quot;:4,&quot;1403&quot;:4,&quot;1406&quot;:4,&quot;1409&quot;:4}"><h2>파티 코스트</h2>
@@ -407,7 +414,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>블레이드 0 + 브로냐 0 + 트리비 4 + 히아킨 4</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/cones/23009.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b265b959eee3ea677e56.webp"><strong>블레이드 전광</strong><small>+0코</small></summary>
         <div class="cost-reason"><strong>닿을 수 없는 저편 · 1재</strong><p>HP와 치명타 확률을 확보하고 피격·HP 소모 뒤 블레이드의 다음 공격을 강화합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐 1돌</strong><small>+0코</small></summary>
@@ -428,7 +435,6 @@
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
           <div data-base-operation><ol class="rotation-steps"><li>블레이드 지옥변으로 HP 소모 시작</li><li>브로냐가 뒤에서 강화 평타 추가 행동 지원</li><li>히아킨 치유로 생존과 누적 손실 HP 관리</li></ol>
-          <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>행동 전진·치명타·최대 HP·저항 관통을 활용합니다.</p></details>
           </div>
         </section>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>

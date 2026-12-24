@@ -92,7 +92,7 @@ test('영입 비용에서 제외할 주인공 18형태를 확인하고 다른 5�
   }
 });
 
-test('붕스 43개 공략 묶음은 내 파티의 281개 실편성과 동일하고 동시 교체만 따로 꾸며내지 않는다', () => {
+test('붕스 43개 공략 묶음은 내 파티의 285개 실편성과 동일하고 동시 교체만 따로 꾸며내지 않는다', () => {
   const index = partyIndex('hsr',input);
   const group = input.partyGroups[0];
   const guides = [...input.docs.filter(d => d.party && !group.variants.includes(d.id)),
@@ -100,7 +100,7 @@ test('붕스 43개 공략 묶음은 내 파티의 281개 실편성과 동일하�
   const groups = starRailGroups(guides,input.docs,index,'../../');
   const rows = groups.flatMap(g => g.variants);
   assert.equal(groups.length,43);
-  assert.equal(rows.length,281);
+  assert.equal(rows.length,285);
   assert.equal(groupedMatches(matchTeams(index.teams,new Set()).matches.all).length,43);
   assert.deepEqual(new Set(rows.map(row => row.id)), new Set(index.teams.map(row => row.members.join('-'))));
   for (const row of rows) {

@@ -17,8 +17,31 @@
   min-width: 44px; min-height: 44px; border: 1px solid var(--line); padding: 6px 10px;
   border-radius: 12px; color: var(--accent); background: var(--surface); font-weight: 600;
 }
-.calendar-strip > button { min-width: 44px; padding-inline: 5px; font-size: .875rem; }
+.calendar-strip > button { flex: none; width: 7.25rem; padding-inline: 3px; font-size: .875rem; white-space: nowrap; }
 .calendar-strip > button:hover, .calendar-nav button:enabled:hover { background: var(--pink); }
+.calendar-options, .calendar-top .calendar-strip { min-width: 0; }
+.calendar-top .section-heading { margin-bottom: 6px; }
+[data-calendar-jump] {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0;
+  font: inherit; color: inherit; letter-spacing: inherit; background: transparent;
+}
+[data-calendar-jump]::after { content: "↓"; color: var(--accent); font-size: 1rem; }
+[data-calendar-jump]:hover { color: var(--accent); }
+.calendar-filters-toggle {
+  width: 100%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 7px 12px; margin-bottom: 8px;
+  font-weight: 650; font-size: .875rem; background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 14px;
+}
+.calendar-filters-toggle::after {
+  content: ""; width: 7px; height: 7px; margin: -3px 2px 0 4px; transform: rotate(45deg);
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+}
+.calendar-filters-toggle[aria-expanded=true]::after { transform: rotate(225deg); margin-block: 3px 0; }
+.calendar-selected-games { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-right: auto; }
+.calendar-selected-games img { width: 24px; height: 24px; border-radius: 7px; }
+.calendar-selected-games + span { flex: none; }
+.calendar-top .calendar-reset { min-height: 44px; white-space: nowrap; }
+.game-calendar .calendar-scroll { max-height: min(650px, max(19rem, 100dvh - 48px)); }
 .calendar-weekly, .calendar-export { color: var(--muted); font-size: .875rem; }
 .calendar-weekly summary, .calendar-export summary {
   min-height: 44px; align-content: center; font-weight: 650; cursor: pointer;
@@ -144,7 +167,7 @@
 }
 @media (max-width: 600px) {
   .calendar-strip .calendar-categories {
-    --visible-types: 5;
+    --visible-types: 4;
     gap: 5px; padding-inline: 0; scroll-snap-type: x mandatory; scrollbar-width: none;
   }
   .calendar-strip .calendar-categories button {
@@ -154,8 +177,32 @@
   }
 }
 @media (min-width: 481px) and (max-width: 600px) {
-  .calendar-strip .calendar-categories { --visible-types: 7; }
+  .calendar-strip .calendar-categories { --visible-types: 6; }
 }
-@media (max-width: 378px) {
-  .calendar-strip .calendar-categories { --visible-types: 4; }
+@media (max-width: 359px) {
+  .calendar-strip .calendar-categories { --visible-types: 3; }
+}
+@media (min-width: 1024px) {
+  .calendar-top {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "heading tools" "games types";
+    align-items: center; gap: 4px 14px; margin-bottom: 8px;
+  }
+  .calendar-options { display: contents; }
+  .calendar-top .section-heading { grid-area: heading; justify-content: start; }
+  .calendar-top .calendar-toolbar { grid-area: tools; justify-content: end; }
+  .calendar-top .calendar-controls { display: contents; }
+  .calendar-top .calendar-reset { grid-row: 1; grid-column: 1; justify-self: end; }
+  .calendar-top .calendar-strip { grid-area: types; }
+  .calendar-top :is(.calendar-controls,.calendar-strip,.calendar-toolbar,.section-heading) { margin-bottom: 0; }
+  .calendar-top .calendar-games { grid-area: games; flex-wrap: nowrap; gap: 5px; }
+  .calendar-top .game-full:has(+ .game-abbr) { display: none; }
+  .calendar-top .game-abbr { display: inline; }
+  .calendar-top .calendar-games button { font-size: .875rem; padding: 7px; gap: 4px; white-space: nowrap; }
+  .calendar-top .calendar-games img { width: 26px; height: 26px; }
+  .calendar-top .calendar-categories button { min-width: 44px; padding-inline: 6px; justify-content: center; }
+  .calendar-top .calendar-categories { gap: 3px; }
+  .calendar-top .calendar-toolbar > [data-weekly-tools] { flex-grow: 0; }
+  .calendar-top [data-calendar-actions] { margin-left: 0; }
+  .calendar-top:has(details[open]) { grid-template-areas: "heading heading" "games types" "tools tools"; }
 }

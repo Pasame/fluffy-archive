@@ -232,9 +232,10 @@ test('검색은 20건까지만 먼저 연결하고 홈의 게임 순서와 리�
   }
   assert.ok(home.indexOf('id="games"') < home.indexOf('id="calendar-title"'));
   assert.doesNotMatch(home,/오늘의 체크리스트|참여 완료|미사용만|수령 완료/);
-  const [head,more]=read('search/index.html').split('<template data-next-entries');
-  assert.ok(more);
+  const html=read('search/index.html');
+  const more=JSON.parse(html.match(/data-next-entries>(.*?)<\/script>/s)[1]);
   const count = html => (html.match(/<a [^>]*\bdata-entry\b/g)||[]).length;
-  assert.equal(count(head),20);
-  assert.ok(count(more)>20);
+  assert.equal(count(html),20);
+  assert.ok(more.length>20);
+  assert.equal(count(require('./helpers/search-page.cjs').searchPage()),20+more.length);
 });

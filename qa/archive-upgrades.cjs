@@ -21,7 +21,7 @@ async function checkSearch(p, go) {
   await go('games/hsr/index.html?view=party');
   const dot = p.locator('[data-hsr-category=dot]');
   assert.equal(await p.locator('[data-hsr-category][aria-pressed=true]').count(),0);
-  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 281편성');
+  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 285편성');
   await dot.click();
   assert.equal(await dot.getAttribute('aria-pressed'),'true');
   await dot.click();
@@ -35,7 +35,7 @@ async function checkSearch(p, go) {
   await p.locator('[data-squad-person="1217"]').click();
   assert.equal(await p.locator('[data-squad-count]').innerText(),'1묶음 · 2편성 · 3명 고정');
   await p.locator('[data-squad-clear]').click();
-  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 281편성');
+  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 285편성');
 }
 
 async function checkDraw(p, go) {

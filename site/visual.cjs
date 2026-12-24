@@ -145,12 +145,22 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     if (pinned) {
       params.set('member', pinned.character.id);
       if (pinned.slot.id !== pinned.character.id) params.set('slot', pinned.slot.id);
+      if (pinned.character.lineupOnly) params.set('lineup', partyRoster(doc.party, pinned).map(person => person.id).join(','));
     }
     return `${prefix}guides/${group?.id || doc.id}/index.html${params.size ? '?' + params : ''}`;
   }
 
   function partyRoster(party, pinned) {
+    if (pinned?.character.lineupOnly) {
+      const row = party.lineups.find(item => item.members[party.members.indexOf(pinned.slot)] === pinned.character.id);
+      return row.members.map((id, i) => slotMember(party, i, id));
+    }
     return party.members.map(member => pinned?.slot.id === member.id ? pinned.character : member);
+  }
+
+  function slotMember(party, index, id) {
+    const slot = party.members[index];
+    return id === slot.id ? slot : party.alternatives?.find(option => option.replaces === slot.id && option.id === id);
   }
 
   function allowedAlternative(party, roster, candidate) {
@@ -167,6 +177,9 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
     const preview = {
       id: doc.id, pinned: pinned.character.id, lead: doc.party.coreMemberIds[0], tag: categories[doc.party.category],
       members: roster.map(m => m.id), variants,
+      roles: roster.map((member, i) => Object.fromEntries([...new Set([member.id, ...variants.map(row => row[i])])]
+        .map(id => [id, slotMember(doc.party, i, id)?.role || '']))),
+      ...(doc.party.lineups && { labels: Object.fromEntries(doc.party.lineups.map(row => [row.members.join(','), row.label])) }),
     };
     return `<a class="party-tile" href="${escape(partyDestination(doc, prefix, pinned))}" data-party="${doc.party.category}" data-party-open data-guide-party="${escape(JSON.stringify(preview))}">
       <div class="party-faces">${roster.map(member => image('characters', member.id, prefix, 'member-face', member.name)).join('')}</div>
@@ -208,7 +221,7 @@ function createVisuals({ profiles, assets, docs, escape, partyGroups = [], skill
         icon:assets.filters['path-' + path].path }];
     }));
     return `<p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
-      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택">${tiles.join('')}</div>
+      <div class="party-grid" data-guide-rows aria-label="추천 편성 선택">${tiles.join('')}</div>
       <script type="application/json" data-guide-people>${JSON.stringify(people).replace(/</g, '\\u003c')}</script>
       <a class="text-link party-browse-link" href="${prefix}games/hsr/index.html?view=party&amp;with=${current}">${escape(profile.name)} 파티 모아보기 →</a>`;
   }
@@ -395,7 +408,7 @@ ${rows.length > 3 ? `        <details class="cost-more"><summary>이후 투자 $
         <p class="cost-breakdown" data-cost-goal-breakdown>${members.map(m => escape(m.name) + ' ' + goals[m.id]).join(' + ')}</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 ${variantChoices}
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default>${partyInvestmentPlan(base, prefix)}</div>${variants.length ? '<div data-cost-selected hidden></div>' : ''}</div>
       <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
         <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
@@ -521,6 +534,36 @@ ${targetPanels}
       </article></div>`.replace(/^[ \t]+$/gm, '');
   }
 
+  let peerGuides;
+  function equivalentGuides(doc, prefix) {
+    if (!peerGuides) {
+      // Index unordered sets for discovery only. Links keep the actual order,
+      // pinned seat, primary damage dealer and investment rules of each guide.
+      peerGuides = new Map();
+      const bySet = new Map();
+      const byId = new Map(docs.map(item => [item.id, item]));
+      for (const team of partyData()?.teams || []) {
+        const key = [...team.members].sort().join(',');
+        const id = new URLSearchParams(team.href.split('?')[1] || '').get('party') || team.group;
+        const target = byId.get(id);
+        if (!target?.party) continue;
+        const entry = { team, target };
+        const same = bySet.get(key) || [];
+        for (const other of same) {
+          if (other.target === target) continue;
+          for (const [from, to] of [[other, entry], [entry, other]]) {
+            if (!peerGuides.has(from.target.id)) peerGuides.set(from.target.id, []);
+            peerGuides.get(from.target.id).push({ key: from.team.members.join(','), ...to });
+          }
+        }
+        same.push(entry);
+        bySet.set(key, same);
+      }
+    }
+    return (peerGuides.get(doc.id) || []).map(({ key, team, target }) =>
+      `<a class="text-link" data-peer-lineup="${key}" data-peer-members="${team.members.join(',')}" data-peer-slots="${target.party.members.map(m => m.id).join(',')}" hidden href="${prefix}${escape(team.href)}">같은 멤버, 다른 운용 · ${escape(target.party.lead)} →</a>`).join('');
+  }
+
   function partyDetail(doc, prefix) {
     const party = doc.party;
     const memberIds = new Set(party.members.map(member => member.id));
@@ -551,23 +594,59 @@ ${targetPanels}
       }
       replacementPairs.add(pair);
     }
+    // A published multi-seat rotation can have evidence without a cost plan.
+    // Its members may only be offered together unless verified independently.
+    const lineups = party.lineups || [];
+    const linked = new Map();
+    const keys = new Set([party.members.map(member => member.id).join(',')]);
+    for (const row of lineups) {
+      const ids = row.members;
+      if (!Array.isArray(ids) || ids.length !== 4 || new Set(ids).size !== 4 ||
+        ids.filter(id => Number(id) >= 8000).length > 1 || ids.filter(id => ['1001','1224'].includes(id)).length > 1 ||
+        ids.some((id, i) => !slotMember(party, i, id)) || keys.has(ids.join(',')) ||
+        !row.label?.trim() || !row.note?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(row.checked) ||
+        !doc.sources.some(source => source.url === row.source)) {
+        throw new Error(`Invalid published lineup: ${doc.id}/${row.label}`);
+      }
+      keys.add(ids.join(','));
+      ids.forEach((id, i) => {
+        const choice = slotMember(party, i, id);
+        if (choice.lineupOnly && !linked.has(choice)) linked.set(choice, ids.join(','));
+      });
+    }
+    if (party.alternatives?.some(option => option.lineupOnly && !linked.has(option))) {
+      throw new Error(`Missing published lineup: ${doc.id}`);
+    }
+    const presets = lineups.flatMap(row => {
+      const changes = row.members.flatMap((id, i) => id === party.members[i].id ? [] : [slotMember(party, i, id).name]);
+      return changes.length < 2 ? [] : [`<li><button type="button" data-preset-lineup="${escape(row.members.join(','))}" aria-pressed="false">함께 교체 · ${escape(changes.join(' · '))}</button></li>`];
+    });
+    const known = new Set([doc.summary, party.note, ...party.steps]);
+    const details = doc.sections.map(section => ({
+      title: section.title,
+      paragraphs: (section.paragraphs || []).filter(text => !known.has(text)),
+      bullets: (section.bullets || []).filter(text => !known.has(text)),
+    })).filter(section => section.paragraphs.length || section.bullets.length);
     const roster = party.members.map(member => {
       const alternatives = (party.alternatives || []).filter(alternative => alternative.replaces === member.id);
       const card = `<div class="roster-member" data-member-preview="${member.id}">
         ${partyMemberProfile(member, prefix, member.id, 'roster')}<span>${escape(member.role)}</span>
-        ${partyReplacementBadges(member, alternatives, prefix)}
+        ${partyReplacementBadges(member, alternatives.filter(option => !option.lineupOnly), prefix)}
         ${coreIds.has(member.id) ? '<small>메인 고정</small>' : ''}</div>`;
       const previewCards = alternatives.map(alternative => `<div class="roster-member" data-member-preview="${alternative.id}" hidden>
-        ${partyMemberProfile(alternative, prefix, member.id, 'roster')}<span>${escape(member.name)} 대체</span></div>`).join('');
+        ${partyMemberProfile(alternative, prefix, member.id, 'roster')}<span>${escape(alternative.role || member.name + ' 대체')}</span></div>`).join('');
       const alternativesHtml = alternatives.length ? `
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">${escape(member.name)} </span>대체 후보 ${alternatives.length}명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">${escape(member.name)} </span><span data-choice-count>대체 후보 ${alternatives.length}명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="${member.id}" data-slot="${member.id}" aria-pressed="true">${escape(member.name)}로 복원</button>
           <ul${alternatives.length >= 5 ? ` class="many-alternatives" tabindex="0" aria-label="${escape(member.name)} 대체 후보 목록"` : ''}>${alternatives.map(alternative => `<li data-replaces="${member.id}">
             <div class="replacement-actions">
               ${partyMemberProfile(alternative, prefix, member.id, 'candidate')}
-              <button type="button" class="replacement-character" data-party-option="${alternative.id}" data-slot="${member.id}" aria-pressed="false" aria-label="${escape(member.name)} 자리 교체 · ${escape(alternative.name)}">교체</button>
+              ${alternative.lineupOnly
+                ? `<button type="button" class="replacement-character" data-preset-lineup="${escape(linked.get(alternative))}" aria-pressed="false" aria-label="${escape(alternative.name)} 포함 편성으로 함께 교체">함께 교체</button>`
+                : `<button type="button" class="replacement-character" data-party-option="${alternative.id}" data-slot="${member.id}" aria-pressed="false" aria-label="${escape(member.name)} 자리 교체 · ${escape(alternative.name)}">교체</button>`}
             </div>
+            ${alternative.role ? `<small>${escape(alternative.role)}</small>` : ''}
             <details><summary>교체 조건</summary><p>${escape(alternative.reason)}</p></details>
           </li>`).join('')}</ul>
         </details>` : '';
@@ -575,7 +654,9 @@ ${targetPanels}
     }).join('');
     const cost = partyCostGuide(doc, prefix);
     const calculator = calculatorForParty(party, prefix);
-    const previewData = JSON.stringify({ members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds, ...(calculator && { calculator }) }).replace(/</g, '\\u003c');
+    const previewData = JSON.stringify({ members: party.members, alternatives: party.alternatives || [], coreMemberIds: party.coreMemberIds,
+      ...(lineups.length && { lineups: lineups.map(({ members, label, note }) => ({ members, label, note })) }),
+      ...(calculator && { calculator }) }).replace(/</g, '\\u003c');
     const unsupported = calculator ? party.members.filter(member => !calculator.slots[member.id]) : [];
     const calculatorCta = calculator ? `<div class="party-calc-cta">
       <p>아하 속도 계산기에서 현재 편성의 행동 순서를 확인해 보세요. 마을 속도는 예시값입니다.</p>
@@ -592,14 +673,16 @@ ${targetPanels}
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
           <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
           <div class="roster-grid">${roster}</div>
+          ${presets.length ? `<div class="cost-variant-choices"><ul>${presets.join('')}</ul></div>` : ''}
+          ${equivalentGuides(doc, prefix)}
           <p class="party-note" data-base-note>${escape(party.note)}</p>${calculatorCta}
         </section>
         ${cost.html}
         <section class="visual-section">
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
-          <div data-base-operation><ol class="rotation-steps">${party.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>${doc.sections.length ? `
-          <details class="equipment-reason"><summary>편성과 운영 자세히</summary>${detailedSections(doc.sections)}</details>` : ''}
+          <div data-base-operation><ol class="rotation-steps">${party.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>${details.length ? `
+          <details class="equipment-reason"><summary>편성과 운영 자세히</summary>${detailedSections(details)}</details>` : ''}
           </div>
         </section>
         ${partyReferences(doc, cost.references)}

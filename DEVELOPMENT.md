@@ -94,6 +94,7 @@ npm test
 ## 검색·편성·장비 연결
 
 - [홈 검색](site/home-search.js)과 [통합 검색](site/archive-search.js)은 [이름·목적지 판정](site/archive-finder.js)을 공유합니다. [빌드](site/build.cjs)는 실제 도감 목차, 육성 재료 대상, 도구와 장비 ID에서 [검색 목록](site/search-directory.cjs)을 만듭니다. 생성된 `site/search-directory.generated.js`도 커밋에 포함하세요. 홈은 검색창에 초점이 들어올 때 목록을 읽습니다.
+- [검색 별칭](site/character-aliases.cjs), [검색 카드](site/search-card.js), [픽업 장비 연결](site/calendar-gear.cjs), [장비별 추천 인물](site/gear-recipients.cjs)은 원본 도감과 장비 ID를 공유합니다. [검색 성능 검사](qa/search-performance.cjs)는 초기 렌더링과 결과 복귀를 검사합니다.
 - 검색어로 만든 링크는 등록된 경로와 목차만 사용합니다. `?kind=schedule`에서 [일정 기간 판정](site/calendar-window.js)을 사용해 진행 중이거나 6주 안에 열리는 개별 일정을 정렬합니다. 일정 원본의 확인일을 기준으로 이미 끝난 항목만 빌드에서 제외하고, 화면은 한국 시간으로 종료 시각과 수령 기한을 다시 확인합니다.
 - `node --test tests/site.findability.test.cjs`에서 캐릭터별 목차·재료와 장비 경로를 대조합니다. `node qa/findability.cjs`는 로컬 파일, `node qa/findability.cjs http://127.0.0.1:8767/fluffy-archive/`는 로컬 서버의 배포 하위 경로를 확인합니다. 검색 결과의 시간 전환과 브라우저 뒤로 가기도 포함합니다.
 - `node ui.qa.test.cjs`에서 도감 첫 초상의 자연 로딩을 먼저 확인합니다. 화면 밖 이미지 전수 검사에서는 해당 테스트 안에서만 `loading="eager"`로 바꾼 다음 디코딩하세요. 개별 공략 머리글의 초상과 분류 아이콘은 처음부터 로드합니다. 보스 이미지는 원본 경로와 브라우저가 선택한 미리보기를 각각 비교합니다.
@@ -121,8 +122,9 @@ Fluffy Archive는 Node.js로 로컬 JSON과 이미지를 읽어 GitHub Pages용 
 - `site/draw-rules.json`에서 한정 종류·천장·재화·교환 상한·중복 획득량과 출처를 함께 갱신합니다. 실팰의 가격·탄환·상한은 `site/silver-palace.json`에 있습니다. 미확인 유료 교환 비율과 환급은 추정하지 않습니다. 게임별 입력은 브라우저의 `fluffy.draws.v1.<게임 ID>`로 분리합니다.
 - 확정 예산에서는 보유분만 사용합니다. 예상 환급은 캐릭터 → 장비 순서로, 마지막 결제에 필요한 1회 또는 10연을 제외합니다. 낮은 등급은 대상 전체 수와 풀돌·미보유 수의 비율을 고정합니다. 지정 픽뚫 후보는 같은 캐릭터를 다시 얻을 때 돌파가 오릅니다. 픽업 표기 필터로 환급 후보를 줄이지 않습니다.
 - [일정 보상](site/calendar.README.md)의 `rewards[].drawPreview`는 무료·수량·기한을 확인하고 중복 지급이 없는 경우에만 `true`로 둡니다. 홈과 계산기는 `rewardChoices`를 공유합니다. 미리 보기는 선택한 보상 중 수령 시점과 호환 티켓을 확인합니다. 수령 여부는 계정에서 가져오지 않습니다. 일정에서 연 티켓이 현재 목표와 다를 때는 사용자 선택으로만 목표를 바꿉니다. 선택과 수량은 보유량이나 저장값에 쓰지 않습니다.
-- `?view=party`에서 `strategy`는 운용, `with`는 동시 편성할 ID들, `pq`는 검색어, `squad`는 선택한 조합입니다. 분류 원본은 실제 `teams[].id`를 한 번씩 참조합니다. 장비 색인과 편성은 같은 도감 원본에서 만듭니다. 새 에코는 이미지 목록의 코스트·화음과 모든 세팅을 대조합니다.
+- `?view=party`에서 `structure`는 구성, `strategy`는 전투 방식, `exclude`는 일시 제외 한 명, `with`는 고정할 멤버, `pq`는 검색어, `squad`는 선택한 편성입니다. [분류 기준](site/party-facets.json)과 [분류 함수](site/party-facets.cjs)를 목록과 내 파티 찾기에서 공유합니다. [편성 등록 기준](docs/character-guides.md#편성-이동과-검수)을 확인하고 `node --test tests/site.party-facets.test.cjs tests/site.registered-teams.test.cjs tests/site.hsr-party-lineups.test.cjs`와 `node qa/formation-journeys.cjs`로 확인합니다. 새 에코는 이미지 목록의 코스트·화음과 모든 세팅을 대조합니다.
 - `games/<게임 ID>/endgame/index.html#<모드 ID>`에서 회차가 연결된 경우 일정의 ID를 그대로 씁니다. 진행 여부는 한국 시간 시작 포함·종료 제외로 판정합니다. 젠레스는 기존 보스 도감의 회차별 전투로 연결합니다. 예고·예상 회차에 미공개 정보나 확정 상태를 보충하지 않습니다.
+- 일정과 자료실에서 `?round=<일정 ID>#<모드 ID>`로 같은 회차에 진입합니다. [환상극](site/endgame-theater.js)과 [회차 편성](site/multi-planner.js)의 선택·이동·복귀는 [회차 검증](qa/endgame-journeys.cjs)에서 확인합니다. `node --test tests/site.endgame-journeys.test.cjs` 후 `node ui.qa.test.cjs`를 실행합니다.
 - 엔드 탭은 스크립트 실행 전에는 주소의 해시, 실행 후에는 선택한 탭을 따릅니다. `qa/game-extras.cjs`에서 스크립트를 지연시켜 첫 화면·키보드 전환·뒤로 가기를 검증합니다. 점수 계산은 `[data-eg-ready]`가 표시된 뒤 확인합니다.
 - 캐릭터 도감·통합 검색·장비 역검색은 처음 로드하는 동안 입력한 값이 있으면 먼저 적용하고, 뒤로 가기와 앞으로 가기에서는 주소의 검색 조건을 복원합니다. `qa/game-extras.cjs`는 응답이 오기 전 검색어 입력과 새로 고침도 검사합니다.
 - 일정 픽업은 [일정 규칙](site/calendar.README.md)에 따라 5성·S급만 등록합니다. 스타레일 예고는 `site/content.json`과 `site/skill-guides/hsr.json`, `site/assets-manifest.json`을 함께 확인합니다. 새 운명의 길은 `site/character-filters.json`에도 등록하세요.

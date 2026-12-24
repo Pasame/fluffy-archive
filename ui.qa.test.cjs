@@ -377,6 +377,8 @@ async function verifyDecemberCalendar(page, home) {
     await page.goto(home);
   };
   await visit('2026-12-01T12:00:00');
+  const filters = page.locator('.calendar-filters-toggle');
+  if (await filters.isVisible()) await filters.click();
   for (const type of ['pass', 'login', 'claim']) {
     const toggle = page.locator('[data-calendar-type="' + type + '"]');
     if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
@@ -714,6 +716,7 @@ if (require.main===module) (async()=>{
   await verifyGameAtlas(browser, testUrl('index.html'));
   await verifyFieldGuide(browser, qaContext, testUrl);
   await require('./qa/endgame-upgrades.cjs').verifyEndgameUpgrades(browser, qaContext, testUrl);
+  await require('./qa/endgame-journeys.cjs').verifyEndgameJourneys(browser, qaContext, testUrl);
   await require('./qa/material-upgrades.cjs').verifyMaterialUpgrades(browser, qaContext, testUrl);
   console.log('PASS ZZZ party slots, boss matchups, mobile return state and schedule-only entry');
   await verifyGuidePreview(browser);

@@ -366,7 +366,7 @@ test('격리된 실제 빌드에서 가상 허브·상세·검색·사이트맵�
   const read = name => fs.readFileSync(path.join(root, name), 'utf8');
   const hub = read('games/wuwa/index.html');
   const detail = read('games/wuwa/characters/test-needle/index.html');
-  const search = read('search/index.html');
+  const search = require('./helpers/search-page.cjs').searchPage(root);
   const sitemap = read('sitemap.xml');
   assert.match(hub, /data-catalog-game="wuwa"/);
   assert.match(hub, /id="catalog-character"[\s\S]+test-needle\/index\.html/);

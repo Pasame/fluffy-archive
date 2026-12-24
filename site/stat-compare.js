@@ -6,6 +6,7 @@
   const archive = window.ArchiveStatSaves;
   const page = document.querySelector('[data-stat-page]')?.dataset.statPage;
   const params = new URLSearchParams(location.search);
+  const comparisonBars = new WeakMap();
   function describe(target, { state, delta }) {
     if (state === 'empty') return '';
     if (state === 'invalid') return '숫자 확인';
@@ -369,6 +370,7 @@
       },
     };
     toolbar.addEventListener('toggle', update);
+    comparisonBars.set(table, toolbar);
     table.before(toolbar);
     markSaved();
     if (linkedCol && ['#setup', '#targets'].includes(location.hash)) {
@@ -378,10 +380,43 @@
   }
 
   for (const table of document.querySelectorAll('.stat-tier-table')) enable(table);
+  // Keep one control row per section and one independent comparison per set.
+  // The guide remains responsible for the selected build (also on history
+  // navigation and when a relic/disc is changed further down the page).
+  for (const section of document.querySelectorAll('#targets, #setup')) {
+    const tables = [...section.querySelectorAll('.stat-tier-table')].filter(table => comparisonBars.has(table));
+    if (!tables.length) continue;
+    const choices = section.querySelector('.build-choices');
+    const first = choices || section.querySelector('h2');
+    if (!first) continue;
+    const row = document.createElement('div');
+    row.className = 'stat-controls';
+    first.before(row);
+    row.append(first);
+    for (const table of tables) {
+      const toolbar = comparisonBars.get(table);
+      const panel = table.closest('[data-build-panel], [data-profile-stat-panel]');
+      row.append(toolbar);
+      if (panel) {
+        const sync = () => {
+          toolbar.hidden = panel.hidden;
+          if (panel.hidden || !choices) return;
+          const chosen = choices.querySelector('[aria-pressed="true"]');
+          if (!chosen || choices.scrollWidth <= choices.clientWidth) return;
+          const bounds = choices.getBoundingClientRect(), chip = chosen.getBoundingClientRect();
+          if (chip.left < bounds.left || chip.right > bounds.right) choices.scrollLeft += chip.left - bounds.left;
+        };
+        new MutationObserver(sync).observe(panel, { attributes:true, attributeFilter:['hidden'] });
+        sync();
+      }
+      const note = table.parentElement.querySelector(':scope > .build-summary');
+      if (note) table.parentElement.append(note);
+    }
+  }
   function revealLinkedTarget() {
     const ref = document.getElementById(location.hash.slice(1));
     const hidden = ref?.closest('.stat-tier-table [hidden]');
-    const toolbar = hidden?.closest('table')?.previousElementSibling;
+    const toolbar = comparisonBars.get(hidden?.closest('table'));
     if (toolbar?.matches('.stat-compare[open]')) {
       toolbar.addEventListener('toggle', () => {
         ref.scrollIntoView({ block: 'center' });

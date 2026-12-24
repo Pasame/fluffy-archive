@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,21 +299,22 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=720b850edb8a">
 
 
-<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -348,7 +349,7 @@
     </div>
   </header>
 
-      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets">목표 스탯</a><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#operations" aria-label="특성 우선순위">운용</a><a href="#parties" aria-label="추천 편성">편성</a></nav><article class="visual-article character-guide-sections">
+      <nav class="profile-nav" aria-label="육성 상세 바로가기"><a href="#targets">목표 스탯</a><a href="#weapons" aria-label="추천 무기">무기</a><a href="#equipment" aria-label="추천 성유물">성유물</a><a href="#operations" aria-label="특성 우선순위">운용</a><a href="#upgrades" aria-label="운명의 자리">운명의 자리</a><a href="#parties" aria-label="추천 편성">편성</a></nav><article class="visual-article character-guide-sections">
       <section class="visual-section" id="targets"><h2>목표 스탯</h2><div class="filter-chips build-choices" role="group" aria-label="목표 스탯 세팅"><button type="button" data-build-choice="viridescentvenerer" aria-controls="build-equipment-viridescentvenerer build-target-viridescentvenerer" aria-pressed="true"><span>청록색 그림자 4세트</span></button><button type="button" data-build-choice="silkenmoonsserenade" aria-controls="build-equipment-silkenmoonsserenade build-target-silkenmoonsserenade" aria-pressed="false"><span>달을 엮는 밤노래 4세트</span></button></div><div id="build-target-viridescentvenerer" data-build-panel="viridescentvenerer">
         <h3 class="sr-only">청록색 그림자 4세트 목표 스탯</h3>
         <table class="stat-tier-table">
@@ -455,12 +456,25 @@
       <small>비기·사냥꾼의 일곱 도구</small></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-jahoda-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소전투 스킬
       <small>기책·부의 재분배</small></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-02.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       <small>틈새 사격</small></span></li></ul></li></ol></div></div>
-  </details><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=jahoda" data-finder-link>내 파티 찾기 →</a></div><article class="registered-team" data-registered-team="party-jahoda" data-formation-scope="general" data-team-strategy="달 반응">
+  </details><section class="visual-section" id="upgrades"><h2>운명의 자리</h2><div class="eidolon-list"><details><summary><span class="eidolon-number">1돌</span>
+      <span>냥냥볼 명중 → 50% 확률로 1회 튕겨 주변 적 추가 공격</span></summary>
+      <p><strong>한 병 더!</strong></p></details><details><summary><span class="eidolon-number">2돌</span>
+      <span>보름 → 수금 기술이 인원수 상위 두 원소까지 적용</span></summary>
+      <p><strong>도적의 임기응변</strong></p></details><details><summary><span class="eidolon-number">3돌</span>
+      <span>원소폭발 비기·사냥꾼의 일곱 도구 +3레벨</span></summary>
+      <p><strong>퇴로가 없는 도박수</strong></p></details><details><summary><span class="eidolon-number">4돌</span>
+      <span>원소폭발 협동기 원소 전환 → 에너지 4pt 회복</span></summary>
+      <p><strong>야생의 딸기</strong></p></details><details><summary><span class="eidolon-number">5돌</span>
+      <span>원소전투 스킬 기책·부의 재분배 +3레벨</span></summary>
+      <p><strong>가장 위대한 보물</strong></p></details><details><summary><span class="eidolon-number">6돌</span>
+      <span>보름·냥냥병 완충 → 치명타 확률 +5%·피해 +40%</span></summary>
+      <p><strong>가장 사소한 행운</strong> · 주변의 달빛 징조 캐릭터에게 20초 동안 적용됩니다.</p></details></div></section><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=jahoda" data-finder-link>내 파티 찾기 →</a></div><article class="registered-team" data-registered-team="party-jahoda" data-formation-scope="general" data-team-strategy="달 감전" data-seat-family="달 반응/flins//">
       <h3>플린스 · 모나 달 감전</h3>
+      <div class="team-signature"><span>반응 중심</span><span>달 반응</span><span>원소폭발</span></div>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="flins"><a class="text-link" href="../../../../games/genshin/characters/flins/index.html?formation=party-jahoda" data-party-member="party-jahoda:1:flins"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/flins.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>플린스</strong><span class="sr-only"> 육성 보기</span></a><p>메인 딜러</p></li><li data-registered-member="fischl"><a class="text-link" href="../../../../games/genshin/characters/fischl/index.html?formation=party-jahoda" data-party-member="party-jahoda:2:fischl"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/fischl.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>피슬</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="mona"><a class="text-link" href="../../../../games/genshin/characters/mona/index.html?formation=party-jahoda" data-party-member="party-jahoda:3:mona"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/mona.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>모나</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="jahoda" data-formation-current><span><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/jahoda.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>야호다</strong><small>현재 캐릭터</small></span><p>서포터</p></li></ol><p>피슬의 오즈를 소환하고 모나의 성이 효과가 유지되는 동안 플린스의 원소폭발을 사용합니다.</p>
       </article><a class="text-link party-browse-link" href="../../../../games/genshin/index.html?view=party&amp;with=jahoda">야호다 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/jahoda.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/jahoda/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://genshin.build/ko/characters/jahoda/#teams" target="_blank" rel="noopener noreferrer">야호다 추천 파티 ↗</a><small>추천 편성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/jahoda/index.html","events":[]}</script></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/jahoda.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin.build/ko/characters/jahoda/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-4"><a href="https://github.com/theBowja/genshin-db/blob/6745b4628688eae45343dcaeec51e5ebe24c4159/src/data/Korean/constellations/jahoda.json" target="_blank" rel="noopener noreferrer">운명의 자리 · 야호다 ↗</a><small>운명의 자리</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/jahoda/#teams" target="_blank" rel="noopener noreferrer">야호다 추천 파티 ↗</a><small>추천 편성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/jahoda/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../../../">{"game":"genshin","people":{"gorou":["고로","site/assets/genshin/portraits/gorou.webp","games/genshin/characters/gorou/index.html"],"diona":["디오나","site/assets/genshin/portraits/diona.webp","games/genshin/characters/diona/index.html"],"sigewinne":["시그윈","site/assets/genshin/portraits/sigewinne.webp","games/genshin/characters/sigewinne/index.html"],"lauma":["라우마","site/assets/genshin/portraits/lauma.webp","games/genshin/characters/lauma/index.html"],"aino":["아이노","site/assets/genshin/portraits/aino.webp","games/genshin/characters/aino/index.html"],"ineffa":["이네파","site/assets/genshin/portraits/ineffa.webp","games/genshin/characters/ineffa/index.html"],"lan-yan":["남연","site/assets/genshin/portraits/lan-yan.webp","games/genshin/characters/lan-yan/index.html"],"lynette":["리넷","site/assets/genshin/portraits/lynette.webp","games/genshin/characters/lynette/index.html"],"venti":["벤티","site/assets/genshin/portraits/venti.webp","games/genshin/characters/venti/index.html"]},"items":[{"id":"weapon-favoniuswarbow","name":"페보니우스 활","builds":["?weapon=favoniuswarbow#weapons"],"faces":[["gorou","?weapon=favoniuswarbow#weapons"],["diona","?weapon=favoniuswarbow#weapons"],["sigewinne","?weapon=favoniuswarbow#weapons"]],"more":7},{"id":"set-15042","name":"달을 엮는 밤노래","builds":["?build=silkenmoonsserenade#equipment"],"faces":[["lauma","?build=silkenmoonsserenade#equipment"],["aino","?build=silkenmoonsserenade#equipment"],["ineffa","?build=silkenmoonsserenade#equipment"]],"more":2},{"id":"set-15002","name":"청록색 그림자","builds":["?build=viridescentvenerer#equipment"],"faces":[["lan-yan","?build=viridescentvenerer#equipment"],["lynette","?build=viridescentvenerer#equipment"],["venti","?build=viridescentvenerer#equipment"]],"more":10}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

@@ -128,14 +128,20 @@ function teamViews({ agents, prefix, escape, catalogAssets }) {
       const seatNotes = formationSeatNotes(team.members);
       const potentialClass = ({ agentId, potential }) => potential && agentId === viewedAgent ? ' operation-after' : '';
       const potentialLabel = ({ potential }) => potential ? `잠재력 ${potential}단계면 · ` : '';
-      const notes = seatNotes.map(note =>
-        `<p class="zzz-formation-seat-note${potentialClass(note)}" data-zzz-slot-rule="${escape(note.agentId)}" data-zzz-slot-from="${note.from}" data-zzz-slot-target="${note.target}">
-          ${potentialLabel(note)}빠른 지원 · <strong>${note.from}번 ${name(note.agentId)}</strong> → ${note.direction === 'previous' ? '앞자리' : '뒷자리'} <strong>${note.target}번 ${name(note.targetId)}</strong>${note.wraps ? ' (순환)' : ''}
+      const potentialAttr = note => note.potential ? ` data-zzz-seat-potential="${escape(note.agentId)}"` : '';
+      const norma = seatNotes.find(note => note.agentId === '1571');
+      const handoff = norma?.targetId === '1421' && seatNotes.find(note => note.agentId === '1421');
+      // A support can itself call another agent. This requires a second
+      // action; it is not one automatic assist or a request to reorder.
+      const ordered = handoff ? [norma, ...seatNotes.filter(note => note !== norma)] : seatNotes;
+      const notes = ordered.map(note =>
+        `<p class="zzz-formation-seat-note${potentialClass(note)}" data-zzz-slot-rule="${escape(note.agentId)}" data-zzz-slot-from="${note.from}" data-zzz-slot-target="${note.target}"${potentialAttr(note)}>
+          ${potentialLabel(note)}${note === handoff ? '강화 특수 적중 후' : '빠른 지원'} · <strong>${note.from}번 ${note.agentId === '1571' ? '노르마' : name(note.agentId)}</strong> → ${note.direction === 'previous' ? '앞자리' : '뒷자리'} <strong>${note.target}번 ${name(note.targetId)}</strong>${note.wraps ? ' (순환)' : ''}
         </p>`).join('');
-      const seatDetails = seatNotes.map(note => `<div class="zzz-formation-seat-details${potentialClass(note)}">
+      const seatDetails = ordered.map(note => `<div class="zzz-formation-seat-details${potentialClass(note)}"${potentialAttr(note)}>
         <p><strong>${name(note.agentId)}</strong> · ${potentialLabel(note)}${escape(note.trigger)} → ${escape(note.effect)}.</p>
         ${note.detail ? `<p class="zzz-formation-seat-condition">${escape(note.detail)}</p>` : ''}
-        ${note.placement ? `<p class="zzz-formation-seat-placement">${escape(note.placement)}</p>` : ''}</div>`).join('');
+        ${note.placement && !['1421', '1621'].includes(note.targetId) ? `<p class="zzz-formation-seat-placement">${escape(note.placement)}</p>` : ''}</div>`).join('');
       return `<article class="zzz-team zzz-team--current-formation" data-zzz-team="${escape(team.id)}">
       ${heading}
       <ol class="zzz-team-members" aria-label="실제 편성 순서">${team.members.map((member, index) => memberTile(member, viewedAgent, index, true, fixedAgentIds)).join('')}</ol>

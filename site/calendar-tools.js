@@ -179,7 +179,7 @@
     return { ...event, end, endUnknown:false, instant:false, tailLabel:first.label + ' ' + short(first.start) + time };
   }
 
-  function mount(section, data, { period, types, matchesFilters, rewardSummary, weekEnd, compareRows }) {
+  function mount(section, data, { period, types, matchesFilters, rewardSummary, weekEnd, compareRows, filteredLink }) {
     const $ = s => section.querySelector(s);
     const make = (tag, label = '', cls = '') => {
       const node = document.createElement(tag);
@@ -196,15 +196,89 @@
     };
     const categories = $('.calendar-categories');
     const track = $('.calendar-scroll');
-    const strip = make('div','','calendar-strip');
-    const tail = btn('›','일정 유형 더 보기',() => {
-      const bounds = categories.getBoundingClientRect();
-      const firstHidden = [...categories.children].find(el => el.getBoundingClientRect().right > bounds.right + 1);
-      if (!firstHidden) categories.scrollLeft = 0;
-      else categories.scrollLeft += firstHidden.getBoundingClientRect().left - bounds.left;
+    const heading = $('.game-calendar .section-heading');
+    const title = $('#calendar-title');
+    const skip = btn(title.textContent,'지금부터 6주 · 일정표로 이동',() => {
+      track.focus({ preventScroll: true });
+      track.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
-    categories.before(strip);
+    skip.dataset.calendarJump = '';
+    title.replaceChildren(skip);
+
+    const compact = global.matchMedia('(max-width: 1023px)');
+    const toolbar = $('.calendar-toolbar');
+    let expanded = Boolean(filteredLink);
+    const top = make('div','','calendar-top');
+    const options = make('div','','calendar-options');
+    const toggle = btn('','일정 필터',() => {
+      expanded = !expanded;
+      showControls();
+    });
+    options.id = 'calendar-options';
+    toggle.className = 'calendar-filters-toggle';
+    toggle.setAttribute('aria-controls',options.id);
+    const icons = make('span','','calendar-selected-games');
+    const summary = make('span');
+    toggle.append(icons,summary);
+    function showControls() {
+      const open = expanded || !compact.matches;
+      const focus = document.activeElement;
+      if (compact.matches && options.lastElementChild !== toolbar) options.append(toolbar);
+      if (!compact.matches && options.firstElementChild !== toolbar) options.prepend(toolbar);
+      options.hidden = !open;
+      toggle.hidden = !compact.matches;
+      toggle.setAttribute('aria-expanded',String(open));
+      if (!open && options.contains(focus)) toggle.focus({ preventScroll:true });
+      else if (toggle.hidden && focus === toggle) skip.focus({ preventScroll:true });
+      else if (toolbar.contains(focus) && document.activeElement !== focus) focus.focus({ preventScroll:true });
+      if (open) {
+        measure();
+        if (filters?.selectedTypes.size === 1) reveal(categories.querySelector('[aria-pressed="true"]'));
+      }
+    }
+    function summarize(games, selectedTypes) {
+      const active = data.games.filter(g => games.has(g.id));
+      icons.replaceChildren(...active.map(game => {
+        const icon = make('img');
+        icon.src = game.image;
+        icon.alt = '';
+        return icon;
+      }));
+      if (!active.length) icons.textContent = '게임 미선택';
+      summary.textContent = '분류 ' + selectedTypes.size + '개';
+      toggle.setAttribute('aria-label','일정 필터 · ' + (active.map(g => g.name).join(', ') || '게임 미선택') +
+        ' · ' + summary.textContent + ' ' + [...selectedTypes].map(type => types[type]).join(', '));
+    }
+    compact.addEventListener('change', showControls);
+    const strip = make('div','','calendar-strip');
+    let backwards = false;
+    function hiddenTypes() {
+      const bounds = categories.getBoundingClientRect();
+      const all = [...categories.children];
+      const before = all.filter(el => el.getBoundingClientRect().left < bounds.left - 1);
+      const after = all.filter(el => el.getBoundingClientRect().right > bounds.right + 1);
+      if (!before.length) backwards = false;
+      else if (!after.length) backwards = true;
+      const outside = backwards ? before : after;
+      const selected = outside.filter(el => el.getAttribute('aria-pressed') === 'true');
+      // Show the selected categories first. On the way back, visit the
+      // intermediate pages too, including any skipped, unselected filters.
+      const next = backwards ? outside.slice(-2) : (selected.length ? selected : outside).slice(0,2);
+      if (next.length > 1 && next[1].offsetLeft + next[1].offsetWidth - next[0].offsetLeft > bounds.width + 1) {
+        next.pop();
+      }
+      return { bounds, next, outside };
+    }
+    const tail = btn('›','일정 유형 더 보기',() => {
+      const { bounds, next } = hiddenTypes();
+      if (!next.length) return;
+      categories.scrollLeft += backwards ? next.at(-1).getBoundingClientRect().right - bounds.right
+        : next[0].getBoundingClientRect().left - bounds.left;
+    });
     strip.append(categories,tail);
+    heading.before(top);
+    top.append(heading,toggle,options);
+    options.append($('.calendar-controls'),strip,toolbar);
     const nav = make('div','','calendar-nav');
     const jump = n => {
       track.scrollLeft = n ? track.scrollLeft + n * $('[data-calendar-axis]').scrollWidth * 7 / 43 : 0;
@@ -213,19 +287,20 @@
     const next = btn('›','다음 주',() => jump(1));
     const range = make('span','','calendar-visible-range');
     nav.append(prev,btn('오늘','오늘로 이동',() => jump(0)),next,range);
-    function measure() {
-      const over = categories.scrollWidth > categories.clientWidth + 1;
+    function measureFilters() {
+      const over = !options.hidden && categories.scrollWidth > strip.clientWidth + 1;
       tail.hidden = !over;
       if (over) {
-        const bounds = categories.getBoundingClientRect();
-        const more = [...categories.children].filter(el => {
-          const rect = el.getBoundingClientRect();
-          return (rect.left < bounds.left - 1 || rect.right > bounds.right + 1) && el.getAttribute('aria-pressed') === 'true';
-        }).length;
-        const right = categories.scrollLeft + categories.clientWidth + 1 < categories.scrollWidth;
-        tail.textContent = (more ? '+' + more + ' ' : '') + (right ? '›' : '‹');
-        tail.setAttribute('aria-label', (right ? '뒤' : '앞')+' 항목 보기 · 화면 밖 선택 '+more+'개');
+        const { next, outside } = hiddenTypes();
+        const selected = el => el.getAttribute('aria-pressed') === 'true';
+        const allSelected = next.every(selected);
+        const labels = next.map(el => (!allSelected && selected(el) ? '✓' : '') + el.textContent).join('·');
+        tail.textContent = (backwards ? '‹ ' : '') + (allSelected ? '✓ ' : '') + labels + (backwards ? '' : ' ›');
+        tail.title = outside.map(el => el.title + (selected(el) ? ' 선택' : ' 미선택')).join(', ');
+        tail.setAttribute('aria-label', (backwards ? '앞' : '뒤') + ' 항목 보기 · ' + tail.title);
       }
+    }
+    function measureTrack() {
       const width = track.clientWidth;
       const pan = track.scrollLeft;
       track.style.setProperty('--chart-view',width+'px');
@@ -242,7 +317,11 @@
       prev.disabled = track.scrollLeft < 1;
       next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
     }
-    categories.addEventListener('scroll', measure, {passive:true});
+    function measure() {
+      measureFilters();
+      measureTrack();
+    }
+    categories.addEventListener('scroll', measureFilters, {passive:true});
     function reveal(button) {
       if (!button) return;
       const bounds = categories.getBoundingClientRect();
@@ -250,7 +329,7 @@
       categories.scrollLeft += Math.min(0, rect.left - bounds.left) + Math.max(0, rect.right - bounds.right);
     }
     categories.addEventListener('focusin', e => reveal(e.target));
-    track.addEventListener('scroll', measure, {passive:true});
+    track.addEventListener('scroll', measureTrack, {passive:true});
     if (global.ResizeObserver) {
       const observer = new ResizeObserver(measure);
       for (const box of [section, categories, track]) observer.observe(box);
@@ -441,9 +520,11 @@
     panel.append(tools,list,revise);
     exporter.append(make('summary','달력에 추가'),panel);
     $('[data-calendar-actions]').append(nav,exporter);
+    showControls();
     return { measure, update(nextEvents,selected,window,selectedTypes) {
       const revealType = !filters && selectedTypes.size === 1;
       filters = {selected,window,selectedTypes};
+      summarize(selected,selectedTypes);
       // The participation window may be over while a separate code or
       // purchase deadline is still live. Export only the outstanding parts.
       const visible = new Set(nextEvents.map(item => item.id));

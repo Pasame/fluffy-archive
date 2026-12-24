@@ -97,6 +97,20 @@
       }
       const target = document.getElementById(hash.slice(1));
       if (target?.matches('details.profile-operations')) target.open = true;
+      if (['#eidolons','#mindscape','#upgrades'].includes(hash)) {
+        const step = new URLSearchParams(location.search).get('upgrade');
+        if (step && target) {
+          const selected = [...target.querySelectorAll('.eidolon-number')].find(node =>
+            !node.textContent.startsWith('선택 ') && node.textContent.match(/\d+/)?.[0] === step);
+          const panel = selected?.closest('details');
+          if (panel) {
+            panel.open = true;
+            requestAnimationFrame(() => {
+              if (location.hash === hash) panel.scrollIntoView({ block:'center', behavior:'instant' });
+            });
+          }
+        }
+      }
       const notes = target?.closest?.('.stat-footnotes');
       if (notes) notes.open = true;
     };
@@ -256,7 +270,10 @@
   for (const preview of document.querySelectorAll('[data-party-preview]')) {
     const data = JSON.parse(preview.querySelector('[data-preview-data]').textContent);
     const pinned = guideMemberSlot(data, new URLSearchParams(location.search));
-    const initial = new Map(data.members.map(member => [member.id, member.id]));
+    const pinnedRow = pinned && data.alternatives.some(choice =>
+      choice.id === pinned.id && choice.replaces === pinned.slot && choice.lineupOnly)
+      ? data.lineups?.find(row => row.members[data.members.findIndex(member => member.id === pinned.slot)] === pinned.id) : null;
+    const initial = new Map(data.members.map((member, i) => [member.id, pinnedRow?.members[i] || member.id]));
     if (pinned) initial.set(pinned.slot, pinned.id);
     let selected = new Map(initial);
     const costPanel = preview.querySelector('[data-party-costs]');
@@ -267,6 +284,9 @@
     const defaultCostReferences = preview.querySelector('[data-cost-default-references]');
     const selectedCostReferences = preview.querySelector('[data-cost-selected-references]');
     const variantChoices = preview.querySelectorAll('[data-cost-variant-choice]');
+    const lineupChoices = [...variantChoices, ...preview.querySelectorAll('[data-preset-lineup]')];
+    const lineupKey = button => button.dataset.costVariantChoice || button.dataset.presetLineup;
+    const peerLinks = preview.querySelectorAll('[data-peer-lineup]');
     let activeCostVariant = null;
     const slots = [...preview.querySelectorAll('[data-member-id]')];
     const buttons = [...preview.querySelectorAll('[data-party-option]')];
@@ -292,7 +312,28 @@
         person.querySelector('[data-current-party-member]').hidden = false;
       }
       const position = data.members.findIndex(member => member.id === pinned.slot);
-      for (const button of variantChoices) button.hidden = button.dataset.costVariantChoice.split(',')[position] !== pinned.id;
+      for (const link of peerLinks) {
+        const index = link.dataset.peerMembers.split(',').indexOf(pinned.id);
+        if (index < 0) continue;
+        const slot = link.dataset.peerSlots.split(',')[index];
+        const target = new URL(link.href);
+        target.searchParams.set('member', pinned.id);
+        if (slot !== pinned.id) target.searchParams.set('slot', slot);
+        link.href = target.href;
+      }
+      for (const button of lineupChoices) {
+        button.hidden = lineupKey(button).split(',')[position] !== pinned.id;
+        if (button.hidden && button.dataset.presetLineup) {
+          const item = button.closest('[data-replaces]');
+          if (item) {
+            const list = item.closest('[data-slot-alternatives]');
+            item.hidden = true;
+            const remaining = list.querySelectorAll('[data-replaces]:not([hidden])').length;
+            if (!remaining) list.hidden = true;
+            else list.querySelector('[data-choice-count]').textContent = `대체 후보 ${remaining}명`;
+          }
+        }
+      }
       const costChoices = preview.querySelector('[data-cost-variant-choices]');
       if (costChoices) {
         const count = [...variantChoices].filter(button => !button.hidden).length;
@@ -343,6 +384,9 @@
       const changes = data.members.filter(member => selected.get(member.id) !== member.id);
       const rosterIds = data.members.map(member => selected.get(member.id));
       const key = rosterIds.join(',');
+      const published = data.lineups?.find(row => row.members.join(',') === key);
+      const splitPreset = !published && data.alternatives.some(choice =>
+        choice.lineupOnly && selected.get(choice.replaces) === choice.id);
       if (data.calculator && calculatorLink && calculatorUnavailable) {
         const unsupported = rosterIds.filter(id => !data.calculator.slots[id]);
         calculatorLink.hidden = unsupported.length > 0;
@@ -369,7 +413,8 @@
         if (blocked) button.setAttribute('title', blocked);
         else button.removeAttribute('title');
       }
-      for (const button of variantChoices) button.setAttribute('aria-pressed', String(button.dataset.costVariantChoice === key));
+      for (const button of lineupChoices) button.setAttribute('aria-pressed', String(lineupKey(button) === key));
+      for (const link of peerLinks) link.hidden = link.dataset.peerLineup !== key;
       if (costs) {
         const roster = data.members.map(member => selected.get(member.id) === member.id ? member :
           data.alternatives.find(candidate => candidate.id === selected.get(member.id) && candidate.replaces === member.id));
@@ -400,14 +445,18 @@
       preview.querySelector('[data-base-summary]').hidden = Boolean(changes.length);
       preview.querySelector('[data-base-note]').hidden = Boolean(changes.length);
       preview.querySelector('[data-base-operation]').hidden = Boolean(changes.length);
-      preview.querySelector('[data-operation-heading]').textContent = changes.length > 1 ? '후보별 교체 조건' : changes.length ? '교체 후 운영·주의사항' : '이렇게 운영하세요';
-      preview.querySelector('[data-preview-scope]').textContent = changes.length > 1 && activeCostVariant
+      preview.querySelector('[data-operation-heading]').textContent = published?.label || (changes.length > 1 ? '후보별 교체 조건' : changes.length ? '교체 후 운영·주의사항' : '이렇게 운영하세요');
+      preview.querySelector('[data-preview-scope]').textContent = published ? published.note
+        : splitPreset ? '함께 교체할 때의 조건입니다. 현재 구성의 운용은 미검증입니다.'
+        : changes.length > 1 && activeCostVariant
         ? '선택한 편성의 자리별 교체 효과입니다.'
         : changes.length > 1
         ? '아래는 각 후보를 한 자리만 바꿀 때의 조건입니다. 여러 자리를 바꾼 조합 전체의 운영은 미검증입니다.'
         : '기본 편성에서 이 자리만 바꿀 때의 조건입니다.';
       operation.hidden = !changes.length;
       operations.replaceChildren();
+      operations.hidden = Boolean(published);
+      if (published) return;
       for (const member of changes) {
         const replacement = data.alternatives.find(item => item.replaces === member.id && item.id === selected.get(member.id));
         const item = document.createElement('li');
@@ -433,8 +482,8 @@
       status.textContent = id === slot ? `${member.name} 기본 편성으로 복원했습니다.` : `${member.name} 대신 ${name} 편성`;
       if (button.closest('[hidden]')) button.closest('[data-member-id]')?.querySelector('[data-alternative-summary]')?.focus();
     });
-    for (const button of variantChoices) button.addEventListener('click', () => {
-      const ids = button.dataset.costVariantChoice.split(',');
+    for (const button of lineupChoices) button.addEventListener('click', () => {
+      const ids = lineupKey(button).split(',');
       if (ids.length !== data.members.length) return;
       const lineup = new Map(data.members.map((member, index) => [member.id, ids[index]]));
       for (const [slot, id] of lineup) {
@@ -444,7 +493,9 @@
       selected = lineup;
       renderPreview();
       updatePartyLineup();
-      status.textContent = '대체 편성으로 변경했습니다.';
+      status.textContent = button.dataset.presetLineup
+        ? ids.map(id => characterNames.get(id)).join(' · ') + ' 편성'
+        : '대체 편성으로 변경했습니다.';
     });
     reset.addEventListener('click', () => {
       selected = new Map(initial);
@@ -552,6 +603,29 @@
     let selectedRarity = '';
     let selectedSort = defaultSort;
     let renderedSort = defaultSort;
+    const releaseJump = gameCatalog.querySelector('[data-release-jump]');
+    let firstReleased;
+    function updateReleaseJump() {
+      if (!releaseJump) return;
+      // Use the actual rendered row. A narrow mobile viewport, text zoom or a
+      // filter can change which previews occupy the first row.
+      firstReleased = undefined;
+      let wraps = false;
+      if (view === 'character' && selectedSort === 'release-desc') {
+        const visible = [...characterGrid.children].filter(el => !el.hidden && el.hasAttribute('data-character'));
+        const start = visible.findIndex(el => !el.hasAttribute('data-upcoming'));
+        if (start > 1 && visible[start - 1].offsetTop > visible[0].offsetTop) {
+          firstReleased = visible[start];
+          wraps = true;
+        }
+      }
+      releaseJump.hidden = !wraps;
+    }
+    releaseJump?.addEventListener('click', () => {
+      firstReleased?.focus({ preventScroll:true });
+      firstReleased?.scrollIntoView({ block:'start' });
+    });
+    if (releaseJump && typeof ResizeObserver !== 'undefined') new ResizeObserver(updateReleaseJump).observe(characterGrid);
 
     function renderCatalog(writeLocation = false) {
       if (view === 'party') squad?.render();
@@ -619,11 +693,14 @@
       if (search) {
         gameCatalog.querySelector('[data-character-count]').textContent = `${count}명`;
         gameCatalog.querySelector('[data-character-empty]').hidden = count !== 0;
+        updateReleaseJump();
         clear.hidden = !search.value.trim() && !selectedElement && !selectedPath && !selectedRarity && !hideUpcoming && !ownedOnly;
       }
       if (writeLocation) {
         const params = new URLSearchParams();
         params.set('view', view);
+        const potential = new URLSearchParams(location.search).get('zzzBase');
+        if (potential && squadRoot?.dataset.squadGame === 'zzz') params.set('zzzBase', potential);
         if (category && explicitCategory) params.set('category', category);
         if (search?.value.trim()) params.set('q', search.value.trim());
         squad?.write(params);
@@ -841,30 +918,41 @@
   const query = catalog.querySelector('[data-query]');
   const game = catalog.querySelector('[data-game-filter]');
   const type = catalog.querySelector('[data-type-filter]');
-  const entries = [...catalog.querySelectorAll('[data-entry]'),
-    ...(catalog.querySelector('[data-next-entries]')?.content.querySelectorAll('[data-entry]') || [])];
+  const entries = [...catalog.querySelectorAll('[data-entry]')];
+  const cards = window.ArchiveDirectory && window.ArchiveSearchCards?.(window.ArchiveDirectory, window.ArchivePreview);
+  // Search entries are already trimmed and whitespace-normalized at build
+  // time. A query is split into words, so folding spaces a second time on
+  // hundreds of guide bodies is unnecessary.
+  const searchText = value => value.normalize('NFKC').toLowerCase().replace(/[·•・★☆「」『』]/g, '');
+  const searchName = value => value.normalize('NFKC').toLowerCase().replace(/[·•・★☆「」『』\s.()&]/g,'');
   const chips = [...catalog.querySelectorAll('[data-kind-filter]')];
   let selectedKind = '';
   const partyIndex = JSON.parse(catalog.querySelector('[data-search-parties]')?.textContent || '{}');
   const gearTokens = JSON.parse(catalog.querySelector('[data-search-gear-tokens]')?.textContent || '[]');
   const gearNames = new Map();
   const gearName = token => {
-    if (!gearNames.has(token)) gearNames.set(token, normalizeName(gearTokens[token] ?? token));
+    if (!gearNames.has(token)) gearNames.set(token, searchName(gearTokens[token] ?? token));
     return gearNames.get(token);
   };
-  const indexedEntries = entries.map(entry => ({
-    teams: entry.dataset.kind === 'party' && partyIndex[entry.dataset.game],
-    entry,
-    originalHref: entry.getAttribute('href'),
+  const indexItem = (dataset, originalHref, entry, source) => ({
+    teams: dataset.kind === 'party' && partyIndex[dataset.game],
+    entry, dataset, originalHref, source,
     gearMatch: '',
     compact: null,
     chosung: null,
     compactChosung: null,
-  }));
+  });
+  const indexedEntries = entries.map(entry => indexItem(entry.dataset,entry.getAttribute('href'),entry));
+  if (cards) {
+    const pending = catalog.querySelector('[data-next-entries]');
+    for (const row of JSON.parse(pending?.textContent || '[]')) {
+      const source = cards.record(row);
+      if (source) indexedEntries.push(indexItem(source.dataset,source.href,null,source));
+    }
+  }
   const grid = catalog.querySelector('.doc-grid');
-  const experience = window.ArchiveSearch?.(catalog, normalizeName, () => { limit=20; update(true); }, entries, matchesQueryText);
+  const experience = window.ArchiveSearch?.(catalog, searchName, () => { limit=20; update(true); }, matchesQueryText);
   const more = experience && catalog.querySelector('[data-search-more]');
-  const records = new Map(indexedEntries.map(item => [item.entry, item]));
   let limit = 20;
   let renderedOrder = entries;
 
@@ -872,23 +960,25 @@
   // decode individual weapon links. Index a visible game once on first query.
   function indexForQuery(item) {
     if (item.text !== undefined) return;
-    const {dataset} = item.entry;
-    item.text = normalize(dataset.search);
-    item.name = normalizeName(dataset.searchName || '');
-    item.aliases = (dataset.searchAliases || '').split('|').filter(Boolean).map(normalizeName);
-    item.related = dataset.searchRelated?.split('|').filter(Boolean).map(normalizeName);
-    item.gear = dataset.searchGear && JSON.parse(dataset.searchGear).map(([name, suffix]) =>
+    const {dataset} = item;
+    item.text = searchText(dataset.search);
+    item.name = searchName(dataset.searchName || '');
+    item.aliases = (dataset.searchAliases || '').split('|').filter(Boolean).map(searchName);
+    item.related = dataset.searchRelated?.split('|').filter(Boolean).map(searchName);
+    const gear = dataset.searchGear;
+    item.gear = gear && (Array.isArray(gear) ? gear : JSON.parse(gear)).map(([name, suffix]) =>
       [gearName(name), gearTokens[suffix] ?? suffix]);
     if (item.teams && !item.teams.index) {
-      item.teams.labels = new Set(item.teams.labels.map(normalizeName));
+      item.teams.labels = new Set(item.teams.labels.map(searchName));
+      const names = new Map(Object.entries(item.teams.people).map(([id, name]) => [id,searchName(name)]));
       item.teams.index = item.teams.entries.map(([title, ...members]) =>
-        [title, ...members.map(id => item.teams.people[id])].map(normalizeName));
+        [searchName(title), ...members.map(id => names.get(String(id)))]);
     }
   }
 
   function excerpt(item, words) {
     const terms = words.map(t => t.namePart).sort((a,b) => b.length-a.length);
-    const phrases = [item.originalSummary, ...item.entry.dataset.search.split(' · ')].filter(Boolean);
+    const phrases = [item.originalSummary, ...item.dataset.search.split(' · ')].filter(Boolean);
     let best = '', score = 0, offset = 0;
     for (const phrase of phrases) {
       const compact = normalizeName(phrase);
@@ -909,6 +999,26 @@
     return (begin ? '…' : '') + best.slice(begin,end) + (end < best.length ? '…' : '');
   }
 
+  function showCard(item, words) {
+    if (!item.entry) {
+      const template = document.createElement('template');
+      // Only generated, escaped metadata enters the template. Typed input
+      // affects links and excerpts via DOM setters below.
+      template.innerHTML = cards.markup(item.source);
+      item.entry = template.content.firstElementChild;
+    }
+    const entry = item.entry;
+    const paragraph = entry.querySelector('p');
+    item.originalSummary ??= paragraph.textContent;
+    const preview = item.teams ? item.squadSummary : words && item.dataset.kind !== 'party'
+      ? excerpt(item,words) : item.originalSummary;
+    if (paragraph.textContent !== preview) paragraph.textContent = preview;
+    if (entry.getAttribute('href') !== item.href) entry.setAttribute('href',item.href);
+    entry.toggleAttribute('data-gear-hit',Boolean(item.gearMatch));
+    if (item.teams || item.gear) entry.querySelector('.doc-more').firstChild.textContent =
+      item.teams ? '편성 보기 ' : item.gearMatch ? '세팅 열기 ' : '읽어보기 ';
+    return entry;
+  }
   function readLocation(initial = false) {
     const params = new URLSearchParams(location.search);
     const saved = history.state?.searchLimit;
@@ -929,13 +1039,13 @@
     const ranked = [[], [], [], []];
     let count = 0;
     for (const item of indexedEntries) {
-      const {entry} = item;
-      const sharedTool = entry.dataset.game === 'all';
+      const {entry, dataset} = item;
+      const sharedTool = dataset.game === 'all';
       const href = sharedTool && selectedGame ? item.originalHref + '?game=' + encodeURIComponent(selectedGame) : item.originalHref;
       const relevant = !lookup?.conflict && !lookup?.direct.has(href) &&
-        (!selectedGame || sharedTool || entry.dataset.game === selectedGame) && (!kind || entry.dataset.kind === kind);
+        (!selectedGame || sharedTool || dataset.game === selectedGame) && (!kind || dataset.kind === kind);
       if (!relevant) {
-        entry.hidden = true;
+        if (!experience && entry) entry.hidden = true;
         continue;
       }
       if (words.length) indexForQuery(item);
@@ -943,13 +1053,8 @@
       const nameMatch = term && item.name && [item.name, ...item.aliases].some(name => matchesQueryText(name, term));
       const gear = term && !nameMatch && (!initialsOnly || term.length > 2) &&
         (item.gear?.find(([name]) => name === term) || item.gear?.find(([name]) => matchesQueryText(name, term)));
-      if (item.gear && item.gearMatch !== (gear?.[1] || '')) {
-        item.gearMatch = gear?.[1] || '';
-        entry.setAttribute('href', item.originalHref + item.gearMatch);
-        entry.toggleAttribute('data-gear-hit', Boolean(gear));
-        entry.querySelector('.doc-more').firstChild.textContent = gear ? '세팅 열기 ' : '읽어보기 ';
-      }
-      if (sharedTool) entry.setAttribute('href', href);
+      item.gearMatch = gear?.[1] || '';
+      item.href = item.gearMatch ? item.originalHref + item.gearMatch : href;
       let squadMatches = 0;
       if (item.teams) {
         const terms = words.filter(({ namePart }) => !item.teams.labels.has(namePart));
@@ -960,9 +1065,8 @@
           groups.add(item.teams.groups?.[i] ?? i);
           squadMatches++;
         }
-        entry.setAttribute('href', item.originalHref + (needle ? '&pq=' + encodeURIComponent(needle) : ''));
-        entry.querySelector('p').textContent = groups.size + '묶음 · ' + squadMatches + '편성';
-        entry.querySelector('.doc-more').firstChild.textContent = '편성 보기 ';
+        item.href = item.originalHref + (needle ? '&pq=' + encodeURIComponent(needle) : '');
+        item.squadSummary = groups.size + '묶음 · ' + squadMatches + '편성';
       }
       const matches = item.teams ? squadMatches : gear || words.every(({ word, namePart }) => {
         if (text.includes(word)) return true;
@@ -983,15 +1087,15 @@
         }
         return item.compactChosung.includes(word);
       });
-      entry.hidden = !matches;
+      if (!experience && entry) entry.hidden = !matches;
       if (matches) {
         count++;
-        let rank = gear || item.teams ? 2 : 3;
+        let rank = !term ? 0 : gear || item.teams ? 2 : 3;
         if (term && item.name) {
           if (item.name === term) rank = 0;
           else if (nameMatch) rank = 1;
         }
-        ranked[rank].push(entry);
+        ranked[rank].push(experience ? item : entry);
       }
     }
     if (grid && query && !experience) {
@@ -1004,7 +1108,7 @@
     if (more) {
       const first = !normalized && !selectedGame && !kind;
       const { results, shortcuts } = experience.render(lookup, first, count);
-      const primary = term ? [...ranked[0], ...ranked[1]] : entries.filter(row=>!row.hidden);
+      const primary = term ? [...ranked[0], ...ranked[1]] : ranked[0];
       const sections = [[term && '이름·별칭',primary],[kind === 'schedule' ? '일정' : '장비 일치',results],['관련 편성·세팅',term ? ranked[2] : []],
         ['설명에서 찾은 자료',term ? ranked[3] : []]];
       const nodes = [];
@@ -1018,14 +1122,7 @@
           nodes.push(title);
         }
         for (const item of items.slice(0,limit-renderedOrder.length)) {
-          const node = items === results ? experience.resultCard(item) : item;
-          if (items !== results && item.dataset.kind !== 'party') {
-            const record = records.get(item);
-            const paragraph = item.querySelector('p');
-            record.originalSummary ??= paragraph.textContent;
-            const preview = items === ranked[3] ? excerpt(record,words) : record.originalSummary;
-            if (paragraph.textContent !== preview) paragraph.textContent = preview;
-          }
+          const node = items === results ? experience.resultCard(item) : showCard(item,items === ranked[3] && words);
           nodes.push(node);
           renderedOrder.push(node.matches('a') ? node : node.querySelector('a'));
         }
@@ -1053,8 +1150,16 @@
     firstNew?.focus({ preventScroll: true });
     firstNew?.scrollIntoView({ block: 'nearest' });
   });
-  for (const field of [query, game, type].filter(Boolean)) field.addEventListener(field === query ? 'input' : 'change', () => { limit = 20; update(true); });
-  catalog.querySelector('[data-search-form]')?.addEventListener('submit', event => { event.preventDefault(); update(true); });
+  let composing = false;
+  function searchInput(event) {
+    if (event?.isComposing || composing) return;
+    limit = 20;
+    update(true);
+  }
+  query?.addEventListener('compositionstart', () => { composing = true; });
+  query?.addEventListener('compositionend', () => { composing = false; searchInput(); });
+  for (const field of [query, game, type].filter(Boolean)) field.addEventListener(field === query ? 'input' : 'change', searchInput);
+  catalog.querySelector('[data-search-form]')?.addEventListener('submit', event => { event.preventDefault(); if (!composing) update(true); });
   for (const chip of chips) chip.addEventListener('click', () => {
     selectedKind = chip.dataset.kindFilter;
     for (const item of chips) item.setAttribute('aria-pressed', String(item === chip));

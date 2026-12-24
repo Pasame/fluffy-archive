@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=break">← 격파 파티</a>
       <article class="visual-article" data-party-preview="hsr-boothill-duel">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1315","name":"부트힐","role":"단일 물리 격파","guideId":"hsr-boothill"},{"id":"1225","name":"망귀인","role":"추가 강인성·기도","guideId":"hsr-tingyun-fugue"},{"id":"1313","name":"선데이","role":"행동 당김·에너지","guideId":"hsr-sunday"},{"id":"1301","name":"갤러거","role":"치유·화염 강인성 감소","guideId":"hsr-gallagher"}],"alternatives":[{"id":"1321","name":"달리아","replaces":"1225","reason":"미격파 대상에 슈퍼 격파가 필요하거나 춤 파트너를 부트힐로 배치할 때."},{"id":"1303","name":"완·매","replaces":"1313","reason":"행동 당김 대신 약점 격파 효율과 격파 상태 연장을 우선할 때."},{"id":"1101","name":"브로냐","replaces":"1313","reason":"부트힐보다 느리게 세팅해 연속 강화 일반 공격 기회를 늘립니다."},{"id":"1222","name":"영사","replaces":"1301","reason":"화염 약점과 포인트 여유가 있는 전투에서 광역 강인성을 깎습니다."}],"coreMemberIds":["1315"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1315","name":"부트힐","role":"단일 물리 격파","guideId":"hsr-boothill"},{"id":"1225","name":"망귀인","role":"추가 강인성·기도","guideId":"hsr-tingyun-fugue"},{"id":"1313","name":"선데이","role":"행동 당김·에너지","guideId":"hsr-sunday"},{"id":"1301","name":"갤러거","role":"치유·화염 강인성 감소","guideId":"hsr-gallagher"}],"alternatives":[{"id":"1321","name":"달리아","replaces":"1225","reason":"미격파 대상에 슈퍼 격파가 필요하거나 춤 파트너를 부트힐로 배치할 때.","role":"춤 파트너·슈퍼 격파"},{"id":"1303","name":"완·매","replaces":"1313","reason":"행동 당김 대신 약점 격파 효율과 격파 상태 연장을 우선할 때.","role":"격파 효율·저항 관통"},{"id":"1101","name":"브로냐","replaces":"1313","reason":"부트힐보다 느리게 세팅해 연속 강화 일반 공격 기회를 늘립니다.","role":"행동 당김·정화"},{"id":"1222","name":"영사","replaces":"1301","reason":"화염 약점과 포인트 여유가 있는 전투에서 광역 강인성을 깎습니다.","role":"광역 치유·화염 격파"}],"coreMemberIds":["1315"]}</script>
         <header class="party-header"><h1>부트힐</h1><p data-base-summary>추가 강인성과 행동 당김으로 첫 포켓 스택과 보스 격파를 앞당깁니다.</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,55 +342,61 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun-fugue/index.html" data-party-member="1225:roster:1225"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><strong>망귀인</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>추가 강인성·기도</span>
         <div class="portrait-options" role="group" aria-label="망귀인 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="망귀인 자리 교체 · 달리아" aria-label="망귀인 자리 교체 · 달리아" data-party-option="1321" data-slot="1225" aria-pressed="false" data-replacement-badge="1225"><img class="alternative-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1321" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-dahlia/index.html" data-party-member="1225:roster:1321"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><strong>달리아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>망귀인 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-dahlia/index.html" data-party-member="1225:roster:1321"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><strong>달리아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>춤 파트너·슈퍼 격파</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">망귀인 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">망귀인 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1225" data-slot="1225" aria-pressed="true">망귀인로 복원</button>
           <ul><li data-replaces="1225">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-dahlia/index.html" data-party-member="1225:candidate:1321"><img class="member-face" src="../../site/assets/hsr/characters/1321.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/2f5b17ae65f4e07a4d49.webp"><strong>달리아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1321" data-slot="1225" aria-pressed="false" aria-label="망귀인 자리 교체 · 달리아">교체</button>
             </div>
+            <small>춤 파트너·슈퍼 격파</small>
             <details><summary>교체 조건</summary><p>미격파 대상에 슈퍼 격파가 필요하거나 춤 파트너를 부트힐로 배치할 때.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1313"><div class="roster-member" data-member-preview="1313">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1313:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·에너지</span>
         <div class="portrait-options" role="group" aria-label="선데이 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="선데이 자리 교체 · 완·매" aria-label="선데이 자리 교체 · 완·매" data-party-option="1303" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"></button><button type="button" class="replacement-badge" title="선데이 자리 교체 · 브로냐" aria-label="선데이 자리 교체 · 브로냐" data-party-option="1101" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1303" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1313:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>선데이 대체</span></div><div class="roster-member" data-member-preview="1101" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>선데이 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1313:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>격파 효율·저항 관통</span></div><div class="roster-member" data-member-preview="1101" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·정화</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">선데이 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">선데이 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1313" data-slot="1313" aria-pressed="true">선데이로 복원</button>
           <ul><li data-replaces="1313">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1313:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1303" data-slot="1313" aria-pressed="false" aria-label="선데이 자리 교체 · 완·매">교체</button>
             </div>
+            <small>격파 효율·저항 관통</small>
             <details><summary>교체 조건</summary><p>행동 당김 대신 약점 격파 효율과 격파 상태 연장을 우선할 때.</p></details>
           </li><li data-replaces="1313">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:candidate:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1101" data-slot="1313" aria-pressed="false" aria-label="선데이 자리 교체 · 브로냐">교체</button>
             </div>
+            <small>행동 당김·정화</small>
             <details><summary>교체 조건</summary><p>부트힐보다 느리게 세팅해 연속 강화 일반 공격 기회를 늘립니다.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1301"><div class="roster-member" data-member-preview="1301">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1301:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·화염 강인성 감소</span>
         <div class="portrait-options" role="group" aria-label="갤러거 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="갤러거 자리 교체 · 영사" aria-label="갤러거 자리 교체 · 영사" data-party-option="1222" data-slot="1301" aria-pressed="false" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1222" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>갤러거 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 치유·화염 격파</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">갤러거 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">갤러거 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1301" data-slot="1301" aria-pressed="true">갤러거로 복원</button>
           <ul><li data-replaces="1301">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:candidate:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1222" data-slot="1301" aria-pressed="false" aria-label="갤러거 자리 교체 · 영사">교체</button>
             </div>
+            <small>광역 치유·화염 격파</small>
             <details><summary>교체 조건</summary><p>화염 약점과 포인트 여유가 있는 전투에서 광역 강인성을 깎습니다.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>선데이 턴을 부트힐 바로 뒤에 배치하면 대치가 끝나기 전 공격 횟수를 늘릴 수 있습니다.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1101&quot;:0,&quot;1222&quot;:1,&quot;1225&quot;:1,&quot;1301&quot;:0,&quot;1303&quot;:0,&quot;1313&quot;:1,&quot;1315&quot;:1,&quot;1321&quot;:1}" data-party-goals="{&quot;1101&quot;:0,&quot;1222&quot;:4,&quot;1225&quot;:4,&quot;1301&quot;:0,&quot;1303&quot;:0,&quot;1313&quot;:4,&quot;1315&quot;:4,&quot;1321&quot;:4}"><h2>파티 코스트</h2>
@@ -400,7 +406,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>부트힐 4 + 망귀인 4 + 선데이 4 + 갤러거 0</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><strong>망귀인 1돌</strong></summary>
         <div class="cost-reason"><p>여우의 기도를 받은 부트힐의 약점 격파 효율이 올라 대치 대상을 빠르게 격파합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/cones/23027.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/75ee6ec969b94ff98323.webp"><strong>부트힐 전광</strong></summary>

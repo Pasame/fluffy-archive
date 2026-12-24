@@ -1,4 +1,4 @@
-const { TYPES, DEFAULT_TYPES } = require('./calendar.js');
+const { TYPES, DEFAULT_TYPES, drawDeadline } = require('./calendar.js');
 const pickups = require('./calendar-pickups.json');
 const { rewardChoices } = require('./limited-draws.cjs');
 const drawRules = require('./draw-rules.json');
@@ -73,14 +73,16 @@ function compactEvent(event, featured, catalogs) {
       let guideHref = profile?.href;
       if (event.game === 'hsr') guideHref = hsrGuideByImage.get(pickup.image);
       if (agentPortrait) guideHref = `games/zzz/agents/${pickup.agentId}/index.html`;
+      const kind = pickup.kind || (guideHref || pickup.characterId || pickup.agentId || /\/characters\//.test(image) ? 'character' :
+        /^genshin-72-(?:polyphonic-harmony|frosty-court)-ode$/.test(event.id) ? 'outfit' : 'weapon');
       return {
-        name: pickup.name,
-        kind: pickup.kind || (guideHref || pickup.characterId || pickup.agentId || /\/characters\//.test(image) ? 'character' :
-          /^genshin-72-(?:polyphonic-harmony|frosty-court)-ode$/.test(event.id) ? 'outfit' : 'weapon'),
+        name: pickup.name, kind,
+        ...(kind === 'weapon' && pickup.equipmentId ? { equipmentId: pickup.equipmentId } : {}),
         ...(image ? { image } : {}),
         ...(guideHref ? { guideHref } : {}),
       };
     });
+    if (drawRules[event.game] && drawDeadline(event)) entry.drawBanner = event.drawBanner;
   }
   return entry;
 }

@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,23 +299,24 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 <script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
-<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -530,7 +531,7 @@
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>포켓 어드벤티지 +1 시작·방어력 16% 무시</span><span class="recommend-tag">추천</span></summary><p>전투 시작 시 포켓 어드벤티지를 1스택 획득. 부트힐이 피해를 가할 시 적의 방어력을 16% 무시한다</p></details><details><summary><span class="eidolon-number">2</span><span>대치에서 스택 획득 → 포인트 +1·격파 특수효과 +30%</span><span class="recommend-tag">추천</span></summary><p>목숨 건 대치 상태에서 포켓 어드벤티지 획득 시, 전투 스킬 포인트를 1개 회복하고 격파 특수효과가 30% 증가. 지속 2턴. 해당 효과는 1턴 내에 중복 발동할 수 없으며, 포켓 어드벤티지를 초과해 획득할 때도 발동된다</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">4</span><span>대치 적이 받는 피해 증가·자신이 받는 피해 증가 완화</span></summary><p>목숨 건 대치 상태의 적이 부트힐에게 피격 시 받는 피해가 추가로 12% 증가. 부트힐이 목숨 건 대치 상태의 적에게 피격 시 받는 피해 증가 효과가 12% 감소</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">6</span><span>특성 격파의 주 대상 +40%·인접 대상 +70% 추가 피해</span></summary><p>특성을 발동하여 격파 피해를 가할 시, 목표에게 추가로 기존 피해 배율의 40%만큼 격파 피해를 가하고, 인접한 목표에게 추가로 기존 피해 배율의 70%만큼 격파 피해를 가한다</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1315" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
-      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1315" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-boothill-duel&quot;,&quot;pinned&quot;:&quot;1315&quot;,&quot;lead&quot;:&quot;1315&quot;,&quot;tag&quot;:&quot;격파&quot;,&quot;members&quot;:[&quot;1315&quot;,&quot;1225&quot;,&quot;1313&quot;,&quot;1301&quot;],&quot;variants&quot;:[[&quot;1315&quot;,&quot;1321&quot;,&quot;1313&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1303&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1101&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1313&quot;,&quot;1222&quot;]]}">
+      <div class="party-grid" data-guide-rows aria-label="추천 편성 선택"><a class="party-tile" href="../../guides/hsr-boothill-duel/index.html?member=1315" data-party="break" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-boothill-duel&quot;,&quot;pinned&quot;:&quot;1315&quot;,&quot;lead&quot;:&quot;1315&quot;,&quot;tag&quot;:&quot;격파&quot;,&quot;members&quot;:[&quot;1315&quot;,&quot;1225&quot;,&quot;1313&quot;,&quot;1301&quot;],&quot;variants&quot;:[[&quot;1315&quot;,&quot;1321&quot;,&quot;1313&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1303&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1101&quot;,&quot;1301&quot;],[&quot;1315&quot;,&quot;1225&quot;,&quot;1313&quot;,&quot;1222&quot;]],&quot;roles&quot;:[{&quot;1315&quot;:&quot;단일 물리 격파&quot;},{&quot;1225&quot;:&quot;추가 강인성·기도&quot;,&quot;1321&quot;:&quot;춤 파트너·슈퍼 격파&quot;},{&quot;1101&quot;:&quot;행동 당김·정화&quot;,&quot;1303&quot;:&quot;격파 효율·저항 관통&quot;,&quot;1313&quot;:&quot;행동 당김·에너지&quot;},{&quot;1222&quot;:&quot;광역 치유·화염 격파&quot;,&quot;1301&quot;:&quot;치유·화염 강인성 감소&quot;}]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1315.png" alt="부트힐" loading="lazy" width="256" height="256" srcset="../../site/previews/16f6d1ff2352ef9dad6f.webp"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="망귀인" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="갤러거" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></div>
       <strong>부트힐 대치 격파 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">부트힐 · 망귀인 · 선데이 · 갤러거</span><span>편성 보기 <span aria-hidden="true">→</span></span>
@@ -539,7 +540,7 @@
       <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1315">부트힐 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/boothill" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A206:P209" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A79:F82" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://hsr-navigator.github.io/star-rail-builds/en/boothill/" target="_blank" rel="noopener noreferrer">Star Rail Builds · 부트힐 권장 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://www.ejk.gg/hsr/characters/boothill" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
-      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-boothill/index.html","events":[]}</script></main>
+      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-boothill/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../">{"game":"hsr","people":{"hsr-trailblazer-harmony":["개척자(화합)","site/assets/hsr/characters/8006.png","guides/hsr-trailblazer-harmony/index.html"],"hsr-gallagher":["갤러거","site/assets/hsr/characters/1301.png","guides/hsr-gallagher/index.html"],"hsr-the-dahlia":["달리아","site/assets/hsr/characters/1321.png","guides/hsr-the-dahlia/index.html"],"hsr-rappa":["라파","site/assets/hsr/characters/1317.png","guides/hsr-rappa/index.html"],"hsr-march-7th-swordmaster":["Mar. 7th · 수렵","site/assets/hsr/characters/1224.png","guides/hsr-march-7th-swordmaster/index.html"],"hsr-luka":["루카","site/assets/hsr/characters/1111.png","guides/hsr-luka/index.html"],"hsr-xueyi":["설의","site/assets/hsr/characters/1214.png","guides/hsr-xueyi/index.html"],"hsr-sushang":["소상","site/assets/hsr/characters/1206.png","guides/hsr-sushang/index.html"]},"items":[{"id":"planar-316","name":"겁화 연등의 연마궁","builds":["?build=dahlia-three-actions#relics"],"faces":[["hsr-trailblazer-harmony","?build=trailblazer-harmony-lantern#relics"],["hsr-gallagher","?build=break-team#relics"],["hsr-the-dahlia","?build=iron-cavalry#relics"]],"more":6},{"id":"cavern-119","name":"곤충 재앙을 잠재우는 철기군","builds":["?build=dahlia-three-actions#relics","?build=talia-standard#relics"],"faces":[["hsr-gallagher","?build=break-team#relics"],["hsr-the-dahlia","?build=iron-cavalry#relics"],["hsr-rappa","?build=signature-break#relics"]],"more":6},{"id":"cone-21047","name":"그림자처럼 뒤따르는 밤","builds":["?cone=21047#cones"],"faces":[["hsr-march-7th-swordmaster","?cone=21047#cones"]],"more":0},{"id":"planar-307","name":"도적국 탈리아","builds":["?build=talia-standard#relics"],"faces":[["hsr-trailblazer-harmony","?build=trailblazer-harmony-talia#relics"],["hsr-luka","?build=luka-break#relics"],["hsr-xueyi","?build=break#relics"]],"more":1},{"id":"cone-23027","name":"두 번째 생명을 향해","builds":["?cone=23027#cones"],"faces":[["hsr-sushang","?cone=23027#cones"]],"more":0}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hp">← HP 소모 파티</a>
       <article class="visual-article" data-party-preview="hsr-castorice-hp">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1407","name":"카스토리스","role":"HP·기억 정령 딜러","guideId":"hsr-castorice"},{"id":"1413","name":"에버나이트","role":"기억 정령·지원","guideId":"hsr-evernight"},{"id":"1415","name":"키레네","role":"황금의 후예 지원","guideId":"hsr-cyrene"},{"id":"1409","name":"히아킨","role":"최대 HP·광역 치유","guideId":"hsr-hyacine"}],"alternatives":[{"id":"8008","name":"개척자(기억)","replaces":"1413","reason":"기억 개척자로 카스토리스의 행동·확정 피해를 지원할 수 있을 때."},{"id":"1403","name":"트리비","replaces":"1415","reason":"여러 적을 상대하며 저항 관통·결계와 광역 추가 공격이 유리할 때."},{"id":"1406","name":"사이퍼","replaces":"1415","reason":"피해 취약을 유지하고 기록한 피해로 정예를 마무리할 때."},{"id":"1303","name":"완·매","replaces":"1415","reason":"격파 효율과 약점 격파 상태 연장이 필요한 전투."},{"id":"1301","name":"갤러거","replaces":"1409","reason":"화염 약점이 있고 자주 공격해 자가 치유를 발동할 수 있는 전투."},{"id":"1203","name":"나찰","replaces":"1409","reason":"잦은 공격으로 결계 치유를 발동할 수 있고 최대 HP 보너스보다 회복이 우선일 때."},{"id":"1512","name":"로빈•서머레토","replaces":"1415","reason":"정령 편성을 유지하며 Fever 결계와 행동 당김을 사용."},{"id":"8008","name":"개척자(기억)","replaces":"1415","reason":"카스토리스 행동 전 미미의 응원으로 확정 피해·행동 지원. 키레네 첫 필살기 활성화·황금의 후예 강화 상실."}],"coreMemberIds":["1407"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1407","name":"카스토리스","role":"HP·기억 정령 딜러","guideId":"hsr-castorice"},{"id":"1413","name":"에버나이트","role":"기억 정령·지원","guideId":"hsr-evernight"},{"id":"1415","name":"키레네","role":"황금의 후예 지원","guideId":"hsr-cyrene"},{"id":"1409","name":"히아킨","role":"최대 HP·광역 치유","guideId":"hsr-hyacine"}],"alternatives":[{"id":"8008","name":"개척자(기억)","replaces":"1413","reason":"기억 개척자로 카스토리스의 행동·확정 피해를 지원할 수 있을 때.","role":"행동 당김·확정 피해"},{"id":"1403","name":"트리비","replaces":"1415","reason":"여러 적을 상대하며 저항 관통·결계와 광역 추가 공격이 유리할 때.","role":"저항 관통·광역 공격"},{"id":"1406","name":"사이퍼","replaces":"1415","reason":"피해 취약을 유지하고 기록한 피해로 정예를 마무리할 때.","role":"취약·피해 기록"},{"id":"1303","name":"완·매","replaces":"1415","reason":"격파 효율과 약점 격파 상태 연장이 필요한 전투.","role":"격파 효율·저항 관통"},{"id":"1301","name":"갤러거","replaces":"1409","reason":"화염 약점이 있고 자주 공격해 자가 치유를 발동할 수 있는 전투.","role":"만취 치유·SP 수급"},{"id":"1203","name":"나찰","replaces":"1409","reason":"잦은 공격으로 결계 치유를 발동할 수 있고 최대 HP 보너스보다 회복이 우선일 때.","role":"결계·공격 시 치유"},{"id":"1512","name":"로빈•서머레토","replaces":"1415","reason":"정령 편성을 유지하며 Fever 결계와 행동 당김을 사용.","role":"행동 당김·Fever"},{"id":"8008","name":"개척자(기억)","replaces":"1415","reason":"카스토리스 행동 전 미미의 응원으로 확정 피해·행동 지원. 키레네 첫 필살기 활성화·황금의 후예 강화 상실.","role":"행동 당김·확정 피해"}],"coreMemberIds":["1407"]}</script>
         <header class="party-header"><h1>카스토리스</h1><p data-base-summary>아군 HP 소모와 치유로 새로운 꽃술을 모아 죽음의 용을 계속 소환합니다.</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,83 +342,93 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-evernight/index.html" data-party-member="1413:roster:1413"><img class="member-face" src="../../site/assets/hsr/characters/1413.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cc985c93221f0aca3bad.webp"><strong>에버나이트</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>기억 정령·지원</span>
         <div class="portrait-options" role="group" aria-label="에버나이트 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="에버나이트 자리 교체 · 개척자(기억)" aria-label="에버나이트 자리 교체 · 개척자(기억)" data-party-option="8008" data-slot="1413" aria-pressed="false" data-replacement-badge="1413"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"></button></div>
         </div><div class="roster-member" data-member-preview="8008" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1413:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에버나이트 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1413:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·확정 피해</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">에버나이트 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">에버나이트 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1413" data-slot="1413" aria-pressed="true">에버나이트로 복원</button>
           <ul><li data-replaces="1413">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1413:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="8008" data-slot="1413" aria-pressed="false" aria-label="에버나이트 자리 교체 · 개척자(기억)">교체</button>
             </div>
+            <small>행동 당김·확정 피해</small>
             <details><summary>교체 조건</summary><p>기억 개척자로 카스토리스의 행동·확정 피해를 지원할 수 있을 때.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1415"><div class="roster-member" data-member-preview="1415">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1415:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>황금의 후예 지원</span>
         <div class="portrait-options" role="group" aria-label="키레네 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="키레네 자리 교체 · 트리비" aria-label="키레네 자리 교체 · 트리비" data-party-option="1403" data-slot="1415" aria-pressed="false" data-replacement-badge="1415"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"></button><button type="button" class="replacement-badge" title="키레네 자리 교체 · 사이퍼" aria-label="키레네 자리 교체 · 사이퍼" data-party-option="1406" data-slot="1415" aria-pressed="false" data-replacement-badge="1415"><img class="alternative-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"></button><button type="button" class="replacement-badge" title="키레네 자리 교체 · 완·매" aria-label="키레네 자리 교체 · 완·매" data-party-option="1303" data-slot="1415" aria-pressed="false" data-replacement-badge="1415"><img class="alternative-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"></button><button type="button" class="replacement-badge" title="키레네 자리 교체 · 로빈•서머레토" aria-label="키레네 자리 교체 · 로빈•서머레토" data-party-option="1512" data-slot="1415" aria-pressed="false" data-replacement-badge="1415"><img class="alternative-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"></button><button type="button" class="replacement-badge" title="키레네 자리 교체 · 개척자(기억)" aria-label="키레네 자리 교체 · 개척자(기억)" data-party-option="8008" data-slot="1415" aria-pressed="false" data-replacement-badge="1415"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1403" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1415:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>키레네 대체</span></div><div class="roster-member" data-member-preview="1406" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1415:roster:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>키레네 대체</span></div><div class="roster-member" data-member-preview="1303" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1415:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>키레네 대체</span></div><div class="roster-member" data-member-preview="1512" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1415:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>키레네 대체</span></div><div class="roster-member" data-member-preview="8008" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1415:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>키레네 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1415:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>저항 관통·광역 공격</span></div><div class="roster-member" data-member-preview="1406" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1415:roster:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>취약·피해 기록</span></div><div class="roster-member" data-member-preview="1303" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1415:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>격파 효율·저항 관통</span></div><div class="roster-member" data-member-preview="1512" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1415:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·Fever</span></div><div class="roster-member" data-member-preview="8008" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1415:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·확정 피해</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">키레네 </span>대체 후보 5명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">키레네 </span><span data-choice-count>대체 후보 5명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1415" data-slot="1415" aria-pressed="true">키레네로 복원</button>
           <ul class="many-alternatives" tabindex="0" aria-label="키레네 대체 후보 목록"><li data-replaces="1415">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1415:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1403" data-slot="1415" aria-pressed="false" aria-label="키레네 자리 교체 · 트리비">교체</button>
             </div>
+            <small>저항 관통·광역 공격</small>
             <details><summary>교체 조건</summary><p>여러 적을 상대하며 저항 관통·결계와 광역 추가 공격이 유리할 때.</p></details>
           </li><li data-replaces="1415">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cipher/index.html" data-party-member="1415:candidate:1406"><img class="member-face" src="../../site/assets/hsr/characters/1406.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d5060c250e26a9fa79f9.webp"><strong>사이퍼</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1406" data-slot="1415" aria-pressed="false" aria-label="키레네 자리 교체 · 사이퍼">교체</button>
             </div>
+            <small>취약·피해 기록</small>
             <details><summary>교체 조건</summary><p>피해 취약을 유지하고 기록한 피해로 정예를 마무리할 때.</p></details>
           </li><li data-replaces="1415">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1415:candidate:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1303" data-slot="1415" aria-pressed="false" aria-label="키레네 자리 교체 · 완·매">교체</button>
             </div>
+            <small>격파 효율·저항 관통</small>
             <details><summary>교체 조건</summary><p>격파 효율과 약점 격파 상태 연장이 필요한 전투.</p></details>
           </li><li data-replaces="1415">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1415:candidate:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1512" data-slot="1415" aria-pressed="false" aria-label="키레네 자리 교체 · 로빈•서머레토">교체</button>
             </div>
+            <small>행동 당김·Fever</small>
             <details><summary>교체 조건</summary><p>정령 편성을 유지하며 Fever 결계와 행동 당김을 사용.</p></details>
           </li><li data-replaces="1415">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1415:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="8008" data-slot="1415" aria-pressed="false" aria-label="키레네 자리 교체 · 개척자(기억)">교체</button>
             </div>
+            <small>행동 당김·확정 피해</small>
             <details><summary>교체 조건</summary><p>카스토리스 행동 전 미미의 응원으로 확정 피해·행동 지원. 키레네 첫 필살기 활성화·황금의 후예 강화 상실.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1409"><div class="roster-member" data-member-preview="1409">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1409:roster:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/6d806d538bba3cfc26f6.webp"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>최대 HP·광역 치유</span>
         <div class="portrait-options" role="group" aria-label="히아킨 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="히아킨 자리 교체 · 갤러거" aria-label="히아킨 자리 교체 · 갤러거" data-party-option="1301" data-slot="1409" aria-pressed="false" data-replacement-badge="1409"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></button><button type="button" class="replacement-badge" title="히아킨 자리 교체 · 나찰" aria-label="히아킨 자리 교체 · 나찰" data-party-option="1203" data-slot="1409" aria-pressed="false" data-replacement-badge="1409"><img class="alternative-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1301" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1409:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>히아킨 대체</span></div><div class="roster-member" data-member-preview="1203" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1409:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>히아킨 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1409:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>만취 치유·SP 수급</span></div><div class="roster-member" data-member-preview="1203" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1409:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>결계·공격 시 치유</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">히아킨 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">히아킨 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1409" data-slot="1409" aria-pressed="true">히아킨로 복원</button>
           <ul><li data-replaces="1409">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1409:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1301" data-slot="1409" aria-pressed="false" aria-label="히아킨 자리 교체 · 갤러거">교체</button>
             </div>
+            <small>만취 치유·SP 수급</small>
             <details><summary>교체 조건</summary><p>화염 약점이 있고 자주 공격해 자가 치유를 발동할 수 있는 전투.</p></details>
           </li><li data-replaces="1409">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1409:candidate:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1203" data-slot="1409" aria-pressed="false" aria-label="히아킨 자리 교체 · 나찰">교체</button>
             </div>
+            <small>결계·공격 시 치유</small>
             <details><summary>교체 조건</summary><p>잦은 공격으로 결계 치유를 발동할 수 있고 최대 HP 보너스보다 회복이 우선일 때.</p></details>
           </li></ul>
         </details></div></div>
+
+          <a class="text-link" data-peer-lineup="1407,1413,1415,1409" data-peer-members="1413,1415,1407,1409" data-peer-slots="1413,1415,1512,1409" hidden href="../../guides/hsr-evernight-team/index.html?lineup=1413,1415,1407,1409">같은 멤버, 다른 운용 · 에버나이트 →</a>
           <p class="party-note" data-base-note>습골지는 안정적인 HP·치명타 세팅, 요정의 낙원은 여러 기억 정령이 필드에 남는 동안 피해를 늘립니다.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1203&quot;:0,&quot;1301&quot;:0,&quot;1303&quot;:0,&quot;1403&quot;:1,&quot;1406&quot;:1,&quot;1407&quot;:1,&quot;1409&quot;:1,&quot;1413&quot;:1,&quot;1415&quot;:1,&quot;1512&quot;:1,&quot;8008&quot;:0}" data-party-goals="{&quot;1203&quot;:0,&quot;1301&quot;:0,&quot;1303&quot;:0,&quot;1403&quot;:4,&quot;1406&quot;:4,&quot;1407&quot;:4,&quot;1409&quot;:4,&quot;1413&quot;:4,&quot;1415&quot;:4,&quot;1512&quot;:4,&quot;8008&quot;:0}"><h2>파티 코스트</h2>
@@ -428,7 +438,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>카스토리스 4 + 에버나이트 4 + 키레네 4 + 히아킨 4</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 <details class="cost-variant-choices" data-cost-variant-choices><summary>투자 순서가 있는 대체 편성 2개</summary><ul><li><button type="button" data-cost-variant-choice="1407,1413,1403,1409" aria-pressed="false">키레네 → 트리비</button></li><li><button type="button" data-cost-variant-choice="1407,8008,1415,1409" aria-pressed="false">에버나이트 → 개척자(기억)</button></li></ul></details>
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/cones/23040.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/82bf7ea1b2799d52f6de.webp"><strong>카스토리스 전광</strong></summary>
         <div class="cost-reason"><strong>이별이 더 아름답도록 · 1재</strong><p>최대 HP와 HP 소모 후 본체·죽음의 용의 방어력 무시를 늘리고 용 퇴장 시 본체를 당깁니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23042.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/4fa4cfbdb8c423149016.webp"><strong>히아킨 전광</strong></summary>
