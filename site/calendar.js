@@ -1032,7 +1032,11 @@
           delete state.calendarReturn;
           root.history.replaceState(state, '');
         } catch { /* file: */ }
-      } else if (linkedId && !activeTrigger) openLinked();
+      } else if (linkedId && !sticky) {
+        // A stationary pointer can preview an unrelated row during navigation.
+        // Only an explicitly pinned detail takes priority over a shared link.
+        openLinked();
+      }
     });
     watchTimes(data.events, render);
     return { render };

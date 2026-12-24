@@ -220,10 +220,13 @@
         tabSaved = true;
       } catch { tabSaved = false; }
     }
-    function draw(event) {
+    function draw(event, clearPins = false) {
       if (!box.open && event?.type !== 'plan-preview') return;
       if (typeof window.ArchivePartyCollection.normalizeName!=='function') return;
-      if (event?.type==='toggle' && grid.contains(document.activeElement)) return;
+      // A control can change before the queued <details> toggle. Restore the
+      // rest of the round before saving, without overwriting that first input.
+      const changed = event?.type === 'change' ? event.target : null;
+      const ownershipChanged = changed === own || changed === strict;
       const now = Date.now();
       const linked = box.closest('[data-mode]')?.dataset.selectedRound || new URLSearchParams(location.search).get('round');
       const active = chooseCycle(sources[mode], now, linked);
@@ -232,11 +235,9 @@
         selectedId = active?.id || 'guide';
         const restored = history.state?.egPlanner?.[mode];
         const back = restored?.id===selectedId ? restored : null;
-        if (starward && back && event?.detail?.pinRoom!==2) starward.checked=!!back.star;
+        if (starward && back && changed !== starward && event?.detail?.pinRoom!==2) starward.checked=!!back.star;
         if (track) {
-          // A change can arrive before the queued toggle when the panel opens.
-          // Preserve that choice, but apply the new default on a cycle change.
-          if (!firstLoad || event?.target !== track) track.value = back?.track || active?.track || 'shared';
+          if (changed !== track) track.value = back?.track || active?.track || 'shared';
           for (const field of box.querySelectorAll('[data-clock]')) {
             field.hidden=field.dataset.clock!==track.value;
             for (const input of field.querySelectorAll('[data-sec]')) {
@@ -259,9 +260,11 @@
         try { saved = JSON.parse(sessionStorage.getItem(key)); } catch { tabSaved = false; }
         pins.length = 0;
         filters.length = 0;
-        strict.checked = saved?.only === true;
-        own.checked = !strict.checked && saved?.owned !== false;
-        if (difficulty) difficulty.value = [...difficulty.options].some(o=>o.value===saved?.difficulty) ? saved.difficulty : 'menacing';
+        if (!ownershipChanged) {
+          strict.checked = saved?.only === true;
+          own.checked = !strict.checked && saved?.owned !== false;
+        }
+        if (difficulty && changed !== difficulty) difficulty.value = [...difficulty.options].some(o=>o.value===saved?.difficulty) ? saved.difficulty : 'menacing';
         if (track) for (const timer of box.querySelectorAll('[data-clock]')) {
           if (timer.querySelector('[data-sec=front]').value) timer.dispatchEvent(new Event('input'));
         }
@@ -273,6 +276,10 @@
             saved?.floors?.[i]?.[j] === 0 ? 0 : i<2 ? j+1 : 5);
         }
       }
+      if (changed === own && own.checked) strict.checked = false;
+      if (changed === strict && strict.checked) own.checked = false;
+      if (clearPins) pins.fill('');
+      if (clearPins || ownershipChanged || (difficulty && changed === difficulty)) save();
       const slot = event?.detail?.pinRoom;
       if (Number.isInteger(slot) && cycle?.rooms[slot]?.members.length && slot<size) {
         pins[slot]=cycle.rooms[slot].members.join(',');
@@ -487,7 +494,7 @@
       draw(event);
     });
     starward?.addEventListener('change',draw);
-    difficulty?.addEventListener('change',()=>{save();draw();});
+    difficulty?.addEventListener('change',draw);
     if (mode!=='manual') box.addEventListener('click',event=>{
       if (!event.target.closest('a[href]')) return;
       const view={id:selectedId, key:planKey, track:track?.value, star:starward?.checked, filters,
@@ -496,10 +503,14 @@
       try { history.replaceState({...history.state,egPlanner:{...history.state?.egPlanner,[mode]:view}},''); }
       catch { /* A restricted file viewer can still retain the tab's pins. */ }
     });
-    own.addEventListener('change',()=>{if(own.checked) strict.checked=false;save();draw()});
-    strict.addEventListener('change',()=>{if(strict.checked) own.checked=false;save();draw()});
-    box.querySelector('[data-mp-reset]').onclick=()=>{pins.fill('');save();draw()};
-    box.addEventListener('toggle',draw);
+    own.addEventListener('change',draw);
+    strict.addEventListener('change',draw);
+    box.querySelector('[data-mp-reset]').onclick=event=>draw(event,true);
+    // Initialize before the first paint. Waiting for the queued toggle can
+    // expose the default track for a different round in the meantime.
+    new MutationObserver(()=>{
+      if (box.open && !grid.contains(document.activeElement)) draw();
+    }).observe(box,{attributes:true,attributeFilter:['open']});
     box.addEventListener('plan-update',draw);
     box.addEventListener('plan-preview',draw);
     if (apply) apply.onclick = () => {

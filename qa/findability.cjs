@@ -285,12 +285,22 @@ async function journeys(page, width, scheme) {
   await go('index.html');
   await input.fill('붕스 엘렌 픽업');
   assert.match(await options.first().innerText(), /12\/23.*종료 미공개/);
+  if (width===1280) await page.addInitScript(()=>{
+    if (new URLSearchParams(location.search).get('calendarEvent')!=='hsr-48-ellen') return;
+    // A stationary desktop pointer can enter a different row before pageshow.
+    window.addEventListener('load',()=>{
+      const other=document.querySelector('button[data-calendar-event]:not([data-calendar-event="hsr-48-ellen"])');
+      other.scrollIntoView({block:'center',behavior:'instant'});
+      other.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+    },{once:true});
+  });
   await visit(options.first(), /calendarEvent=hsr-48-ellen/);
   await find('[data-calendar-tooltip]').waitFor();
   assert.match(await find('[data-calendar-tooltip]').innerText(), /엘렌/);
   await fit('일정 상세');
   const member = id => find(`[data-calendar-tooltip] [data-calendar-member="${id}"]`);
   const ellen = member('hsr-48-ellen');
+  assert.equal(await ellen.getAttribute('data-highlighted'),'');
   assert.equal(await ellen.locator('[data-draw-for]').count(),0,'미확정 기한은 계산하지 않는다');
   await visit(ellen.locator('[href*="equipment=cone-23066"]'), /hsr-equipment\/index.html\?equipment=cone-23066/);
   assert.match(await find('[data-equipment-result-count]').innerText(), /픽업 정보만/);

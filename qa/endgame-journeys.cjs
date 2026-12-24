@@ -81,8 +81,20 @@ async function verifyEndgameJourneys(browser, qaContext, testUrl) {
       await fit();
       await go('games/genshin/endgame/index.html?round=genshin-73-stygian-onslaught#stygian');
       const sty=find('[data-multi-planner=stygian]');
-      await activate(sty.locator(':scope > summary'));
-      await sty.locator('[data-mp-difficulty]').selectOption('hard');
+      if (width===320) {
+        // Change the field in the same turn, before the queued details toggle.
+        await sty.evaluate(box=>{
+          box.querySelector(':scope > summary').click();
+          const field=box.querySelector('[data-mp-difficulty]');
+          field.value='hard';
+          field.dispatchEvent(new Event('change',{bubbles:true}));
+        });
+      } else {
+        await activate(sty.locator(':scope > summary'));
+        await sty.locator('[data-mp-difficulty]').selectOption('hard');
+      }
+      assert.equal(await sty.locator('[data-mp-difficulty]').inputValue(),'hard');
+      assert.equal(await p.evaluate(()=>sessionStorage.getItem('undefined')),null);
       const teams=sty.locator('.mp-card select');
       const pin=await teams.first().locator('option').nth(1).getAttribute('value');
       await teams.first().selectOption(pin);await teams.nth(1).selectOption(pin);
