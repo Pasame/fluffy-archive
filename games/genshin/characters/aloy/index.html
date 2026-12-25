@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,21 +299,22 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=720b850edb8a">
 
 
-<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -455,12 +456,13 @@
       <small>서광의 예언</small></span></li></ul></li><li><span class="skill-tier">2순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-s-aloy-01.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">원소전투 스킬
       <small>빙결의 설야</small></span></li></ul></li><li><span class="skill-tier">3순위</span><ul><li><span class="skill-icon"><img src="../../../../site/assets/genshin/skills/skill-a-02.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span class="skill-caption">일반 공격
       <small>고속 사격</small></span></li></ul></li></ol></div></div>
-  </details><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=aloy" data-finder-link>내 파티 찾기 →</a></div><article class="registered-team" data-registered-team="party-aloy" data-formation-scope="general" data-team-strategy="빙결·초전도">
+  </details><section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/genshin-parties/index.html?member=aloy" data-finder-link>내 파티 찾기 →</a></div><article class="registered-team" data-registered-team="party-aloy" data-formation-scope="general" data-team-strategy="빙결" data-seat-family="빙결·초전도/aloy//">
       <h3>에일로이 빙결</h3>
+      <div class="team-signature"><span>주력 + 보조 딜</span><span>일반 공격</span></div>
       <ol class="registered-team-members" style="--registered-team-size:4"><li data-registered-member="aloy" data-formation-current><span><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/aloy.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>에일로이</strong><small>현재 캐릭터</small></span><p>메인 딜러</p></li><li data-registered-member="xingqiu"><a class="text-link" href="../../../../games/genshin/characters/xingqiu/index.html?formation=party-aloy" data-party-member="party-aloy:2:xingqiu"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/xingqiu.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>행추</strong><span class="sr-only"> 육성 보기</span></a><p>서브 딜러</p></li><li data-registered-member="kaedehara-kazuha"><a class="text-link" href="../../../../games/genshin/characters/kaedehara-kazuha/index.html?formation=party-aloy" data-party-member="party-aloy:3:kaedehara-kazuha"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/kaedehara-kazuha.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>카에데하라 카즈하</strong><span class="sr-only"> 육성 보기</span></a><p>서포터</p></li><li data-registered-member="diona"><a class="text-link" href="../../../../games/genshin/characters/diona/index.html?formation=party-aloy" data-party-member="party-aloy:4:diona"><span class="formation-portrait" data-portrait-game="genshin"><img src="../../../../site/assets/genshin/portraits/diona.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><strong>디오나</strong><span class="sr-only"> 육성 보기</span></a><p>힐러</p></li></ol><p>행추의 검의 비를 켜고 에일로이의 일반 공격으로 물을 묻혀 얼음 공격과 함께 적을 얼립니다.</p>
       </article><a class="text-link party-browse-link" href="../../../../games/genshin/index.html?view=party&amp;with=aloy">에일로이 파티 모아보기 →</a></section>
       <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처</summary>
-      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/aloy.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin-impact.fandom.com/wiki/Aloy" target="_blank" rel="noopener noreferrer">에일로이 플랫폼별 지급 일정 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://genshin.build/ko/characters/aloy/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/aloy/#teams" target="_blank" rel="noopener noreferrer">에일로이 추천 파티 ↗</a><small>추천 편성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/aloy/index.html","events":[]}</script></main>
+      <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/theBowja/genshin-db/blob/8e5badd60b5d894284ccc927a56c9683529d2592/src/data/Korean/talents/aloy.json" target="_blank" rel="noopener noreferrer">한국어 특성·효과 ↗</a><small>프로필</small></li><li id="profile-source-2"><a href="https://chars.remls.io/characters" target="_blank" rel="noopener noreferrer">캐릭터 출시일 ↗</a><small>프로필</small></li><li id="profile-source-3"><a href="https://genshin-impact.fandom.com/wiki/Aloy" target="_blank" rel="noopener noreferrer">에일로이 플랫폼별 지급 일정 ↗</a><small>프로필</small></li><li id="profile-source-4"><a href="https://genshin.build/ko/characters/aloy/#build" target="_blank" rel="noopener noreferrer">추천 성유물과 옵션 ↗</a><small>목표 스탯 · 특성 우선순위</small></li><li id="profile-source-5"><a href="https://genshin.build/ko/characters/aloy/#teams" target="_blank" rel="noopener noreferrer">에일로이 추천 파티 ↗</a><small>추천 편성</small></li></ul></details></article></div><script type="application/json" data-catalog-context>{"game":"genshin","path":"games/genshin/characters/aloy/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../../../">{"game":"genshin","people":{"anastasya":["아나스타샤","site/assets/genshin/portraits/anastasya.png","games/genshin/characters/anastasya/index.html"],"ganyu":["감우","site/assets/genshin/portraits/ganyu.webp","games/genshin/characters/ganyu/index.html"],"wriothesley":["라이오슬리","site/assets/genshin/portraits/wriothesley.webp","games/genshin/characters/wriothesley/index.html"],"chongyun":["중운","site/assets/genshin/portraits/chongyun.webp","games/genshin/characters/chongyun/index.html"],"gorou":["고로","site/assets/genshin/portraits/gorou.webp","games/genshin/characters/gorou/index.html"],"danica":["다니카","site/assets/genshin/portraits/danica.png","games/genshin/characters/danica/index.html"],"dahlia":["달리아","site/assets/genshin/portraits/dahlia.webp","games/genshin/characters/dahlia/index.html"]},"items":[{"id":"weapon-skywardharp","name":"천공의 날개","builds":["?weapon=skywardharp#weapons"],"faces":[["anastasya","?weapon=skywardharp#weapons"]],"more":0},{"id":"set-14001","name":"얼음바람 속에서 길잃은 용사","builds":["?build=blizzardstrayer#equipment"],"faces":[["ganyu","?build=blizzardstrayer#equipment"],["wriothesley","?build=blizzardstrayer#equipment"],["chongyun","?build=blizzardstrayer#equipment"]],"more":1},{"id":"set-15007","name":"옛 왕실의 의식","builds":["?build=noblesseoblige#equipment"],"faces":[["gorou","?build=noblesseoblige#equipment"],["danica","?build=noblesseoblige#equipment"],["dahlia","?build=noblesseoblige#equipment"]],"more":28}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=followup">← 추가 공격 파티</a>
       <article class="visual-article" data-party-preview="hsr-jade-pure-fiction">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1314","name":"제이드","role":"광역 추가 공격","guideId":"hsr-jade"},{"id":"1013","name":"헤르타","role":"수금업자·광역 추가 공격","guideId":"hsr-herta"},{"id":"1403","name":"트리비","role":"광역 추가 피해·저항 관통","guideId":"hsr-tribbie"},{"id":"1222","name":"영사","role":"치유·광역 공격","guideId":"hsr-lingsha"}],"alternatives":[{"id":"1401","name":"더 헤르타","replaces":"1013","reason":"더 헤르타를 수금업자로 지정해 두 지식 캐릭터 보너스와 치명타 피해를 활성화합니다."},{"id":"1205","name":"블레이드","replaces":"1013","reason":"피격·HP 감소로 광역 추가 공격을 자주 발동할 수 있는 전투."},{"id":"1309","name":"로빈","replaces":"1403","reason":"전체 행동과 공격력 지원이 더 필요한 공격력 딜러 편성."},{"id":"1304","name":"어벤츄린","replaces":"1222","reason":"광역 치유 대신 실드와 추가 공격을 원하고 적 디버프 해제가 덜 필요할 때."}],"coreMemberIds":["1314"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1314","name":"제이드","role":"광역 추가 공격","guideId":"hsr-jade"},{"id":"1013","name":"헤르타","role":"수금업자·광역 추가 공격","guideId":"hsr-herta"},{"id":"1403","name":"트리비","role":"광역 추가 피해·저항 관통","guideId":"hsr-tribbie"},{"id":"1222","name":"영사","role":"치유·광역 공격","guideId":"hsr-lingsha"}],"alternatives":[{"id":"1401","name":"더 헤르타","replaces":"1013","reason":"더 헤르타를 수금업자로 지정해 두 지식 캐릭터 보너스와 치명타 피해를 활성화합니다.","role":"광역 딜러·치명타 피해"},{"id":"1205","name":"블레이드","replaces":"1013","reason":"피격·HP 감소로 광역 추가 공격을 자주 발동할 수 있는 전투.","role":"HP 소모·추가 공격"},{"id":"1309","name":"로빈","replaces":"1403","reason":"전체 행동과 공격력 지원이 더 필요한 공격력 딜러 편성.","role":"전원 행동·공격력"},{"id":"1304","name":"어벤츄린","replaces":"1222","reason":"광역 치유 대신 실드와 추가 공격을 원하고 적 디버프 해제가 덜 필요할 때.","role":"실드·추가 공격"}],"coreMemberIds":["1314"]}</script>
         <header class="party-header"><h1>제이드</h1><p data-base-summary>광역 공격을 자주 쓰는 수금업자가 제이드의 추가 공격을 충전합니다.</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,55 +342,61 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-herta/index.html" data-party-member="1013:roster:1013"><img class="member-face" src="../../site/assets/hsr/characters/1013.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/4372650c4c90c634263c.webp"><strong>헤르타</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>수금업자·광역 추가 공격</span>
         <div class="portrait-options" role="group" aria-label="헤르타 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="헤르타 자리 교체 · 더 헤르타" aria-label="헤르타 자리 교체 · 더 헤르타" data-party-option="1401" data-slot="1013" aria-pressed="false" data-replacement-badge="1013"><img class="alternative-face" src="../../site/assets/hsr/characters/1401.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ed2109d4c839688be9d.webp"></button><button type="button" class="replacement-badge" title="헤르타 자리 교체 · 블레이드" aria-label="헤르타 자리 교체 · 블레이드" data-party-option="1205" data-slot="1013" aria-pressed="false" data-replacement-badge="1013"><img class="alternative-face" src="../../site/assets/hsr/characters/1205.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/ec8c78358e5b39c67766.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1401" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-herta/index.html" data-party-member="1013:roster:1401"><img class="member-face" src="../../site/assets/hsr/characters/1401.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ed2109d4c839688be9d.webp"><strong>더 헤르타</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>헤르타 대체</span></div><div class="roster-member" data-member-preview="1205" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade/index.html" data-party-member="1013:roster:1205"><img class="member-face" src="../../site/assets/hsr/characters/1205.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/ec8c78358e5b39c67766.webp"><strong>블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>헤르타 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-herta/index.html" data-party-member="1013:roster:1401"><img class="member-face" src="../../site/assets/hsr/characters/1401.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ed2109d4c839688be9d.webp"><strong>더 헤르타</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 딜러·치명타 피해</span></div><div class="roster-member" data-member-preview="1205" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade/index.html" data-party-member="1013:roster:1205"><img class="member-face" src="../../site/assets/hsr/characters/1205.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/ec8c78358e5b39c67766.webp"><strong>블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>HP 소모·추가 공격</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">헤르타 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">헤르타 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1013" data-slot="1013" aria-pressed="true">헤르타로 복원</button>
           <ul><li data-replaces="1013">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-the-herta/index.html" data-party-member="1013:candidate:1401"><img class="member-face" src="../../site/assets/hsr/characters/1401.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0ed2109d4c839688be9d.webp"><strong>더 헤르타</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1401" data-slot="1013" aria-pressed="false" aria-label="헤르타 자리 교체 · 더 헤르타">교체</button>
             </div>
+            <small>광역 딜러·치명타 피해</small>
             <details><summary>교체 조건</summary><p>더 헤르타를 수금업자로 지정해 두 지식 캐릭터 보너스와 치명타 피해를 활성화합니다.</p></details>
           </li><li data-replaces="1013">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade/index.html" data-party-member="1013:candidate:1205"><img class="member-face" src="../../site/assets/hsr/characters/1205.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/ec8c78358e5b39c67766.webp"><strong>블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1205" data-slot="1013" aria-pressed="false" aria-label="헤르타 자리 교체 · 블레이드">교체</button>
             </div>
+            <small>HP 소모·추가 공격</small>
             <details><summary>교체 조건</summary><p>피격·HP 감소로 광역 추가 공격을 자주 발동할 수 있는 전투.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1403"><div class="roster-member" data-member-preview="1403">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1403:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 추가 피해·저항 관통</span>
         <div class="portrait-options" role="group" aria-label="트리비 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="트리비 자리 교체 · 로빈" aria-label="트리비 자리 교체 · 로빈" data-party-option="1309" data-slot="1403" aria-pressed="false" data-replacement-badge="1403"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1309" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1403:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>트리비 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1403:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>전원 행동·공격력</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">트리비 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">트리비 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1403" data-slot="1403" aria-pressed="true">트리비로 복원</button>
           <ul><li data-replaces="1403">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1403:candidate:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1309" data-slot="1403" aria-pressed="false" aria-label="트리비 자리 교체 · 로빈">교체</button>
             </div>
+            <small>전원 행동·공격력</small>
             <details><summary>교체 조건</summary><p>전체 행동과 공격력 지원이 더 필요한 공격력 딜러 편성.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1222"><div class="roster-member" data-member-preview="1222">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1222:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·광역 공격</span>
         <div class="portrait-options" role="group" aria-label="영사 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="영사 자리 교체 · 어벤츄린" aria-label="영사 자리 교체 · 어벤츄린" data-party-option="1304" data-slot="1222" aria-pressed="false" data-replacement-badge="1222"><img class="alternative-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1304" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1222:roster:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>영사 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1222:roster:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·추가 공격</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">영사 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">영사 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1222" data-slot="1222" aria-pressed="true">영사로 복원</button>
           <ul><li data-replaces="1222">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1222:candidate:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1304" data-slot="1222" aria-pressed="false" aria-label="영사 자리 교체 · 어벤츄린">교체</button>
             </div>
+            <small>실드·추가 공격</small>
             <details><summary>교체 조건</summary><p>광역 치유 대신 실드와 추가 공격을 원하고 적 디버프 해제가 덜 필요할 때.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>수금업자의 HP 소모는 치유로 복구하세요.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1013&quot;:0,&quot;1205&quot;:0,&quot;1222&quot;:1,&quot;1304&quot;:1,&quot;1309&quot;:0,&quot;1314&quot;:1,&quot;1401&quot;:1,&quot;1403&quot;:1}" data-party-goals="{&quot;1013&quot;:0,&quot;1205&quot;:0,&quot;1222&quot;:4,&quot;1304&quot;:4,&quot;1309&quot;:0,&quot;1314&quot;:4,&quot;1401&quot;:4,&quot;1403&quot;:4}"><h2>파티 코스트</h2>
@@ -400,7 +406,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>제이드 4 + 헤르타 0 + 트리비 4 + 영사 4</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1013.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/4372650c4c90c634263c.webp"><strong>헤르타 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>체력 절반 이하인 적에 대한 일반 공격에 얼음 추가 피해가 붙습니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1013.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/4372650c4c90c634263c.webp"><strong>헤르타 2돌</strong><small>+0코</small></summary>

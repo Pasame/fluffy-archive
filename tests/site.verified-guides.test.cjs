@@ -26,7 +26,7 @@ test('직접 링크와 목록 복귀에서 선택한 파티에만 일치하는 �
   assert.equal(flowChoice([], examples, null), null);
 });
 
-for (const game of ['genshin', 'wuwa']) {
+for (const [game, minimum] of Object.entries({ genshin: 73, wuwa: 51, nte: 11, silverpalace: 11 })) {
   test(`${game} 운용 예시는 해당 편성과 실제 스킬 아이콘을 사용하고 기존 육성 순서를 보존한다`, () => {
     const catalog = require('../site/game-catalogs/' + game + '.json');
     const roster = new Map(catalog.characters.map(c => [c.id, c]));
@@ -34,7 +34,7 @@ for (const game of ['genshin', 'wuwa']) {
       ...team, members: team.members.map(({ id }) => ({ character: roster.get(id) })),
     }));
     const seen = new Set();
-    for (const [id, { sources, steps }] of Object.entries(rotations[game])) {
+    for (const [id, { sources, steps, condition }] of Object.entries(rotations[game])) {
       const team = teams.find(row => row.id === id);
       assert.ok(team, id);
       assert.ok(sources.length && sources.every(url => new URL(url).protocol === 'https:'), id);
@@ -50,6 +50,20 @@ for (const game of ['genshin', 'wuwa']) {
         const html = skillGuide(catalog, character.skills, '../../../../', esc, { flows });
         assert.ok(html.includes('data-verified-flows="' + id + '"'));
         assert.ok(html.includes('class="skill-priority"'));
+        if (character.skills.flows?.length) {
+          const personal = flows.filter(row => !row.formation);
+          assert.deepEqual(personal.map(row => row.steps), character.skills.flows.map(row => row.steps));
+          assert.ok(html.includes('개인 운용 · '), id);
+        }
+        if (condition) {
+          const step = steps.findIndex(([actor]) => actor === condition.actor);
+          const anchor = 'flow-' + id + '-step-' + (step + 1);
+          assert.equal(flow.requirement.stepIndex, step, id);
+          assert.equal(flow.steps[step].detail, condition.detail, id);
+          const caption = condition.optional ? '추가 효과' : '이 순서 기준';
+          assert.ok(html.includes('href="#' + anchor + '">' + caption + ' · ' + condition.label), id);
+          assert.equal(html.split('id="' + anchor + '" tabindex="-1"').length, 2, id);
+        } else assert.equal(flow.requirement, undefined, id);
         assert.deepEqual(character.skills.skills, previous);
         for (const [index, [actor, key, caption]] of steps.entries()) {
           const hero = roster.get(actor);
@@ -61,12 +75,25 @@ for (const game of ['genshin', 'wuwa']) {
         }
       }
     }
-    assert.ok(seen.size >= (game === 'wuwa' ? 48 : 65));
+    assert.ok(seen.size >= minimum);
     assert.deepEqual(verifiedFlows(game, { id: 'unknown', skills: {} }, catalog.icons, teams), []);
     const own = [{ name: '기존 운용' }];
     assert.equal(verifiedFlows(game, { skills: { flows: own } }, catalog.icons, teams), own);
   });
 }
+
+test('베넷 돌파와 엘림의 아크 조건은 해당 운용과 해당 동작에만 붙는다', () => {
+  const order = rotations.genshin['party-diluc'];
+  assert.equal(order.condition.actor, 'bennett');
+  assert.equal(order.condition.label, '베넷 6돌');
+  assert.match(order.condition.detail, /5돌 이하.*원소폭발/);
+  const arc = rotations.nte['team-shinku-akane-rin-elyms-iroi'].condition;
+  assert.equal(arc.optional, true);
+  assert.match(arc.detail, /추가 공격 피해를 3회.*아크 없이도/);
+  const character = characters.get('cinderella');
+  const single = parties.filter(row => row.id === 'team-cinderella-susan-cynthia-ii-feys');
+  assert.equal(verifiedFlows('silverpalace', character, silver.icons, single), character.skills.flows);
+});
 
 test('실팰 16세트의 64부위는 강화 전 원본과 일치하고 레벨·강화 단계별 표가 있다', () => {
   const sources = new Set();

@@ -158,6 +158,70 @@ async function journeys(page, width, scheme) {
   console.log('PASS', width, '홈 지연 로드·한국어 조합·목차·검색 복귀·재료·계산기·엔드 콘텐츠');
 
   await go('index.html');
+  await input.fill('ㅇㅎ 재료');
+  await options.first().waitFor();
+  for (const id of ['nte','hsr']) {
+    const option = page.locator('#home-results a[href*="game=' + id + '"]');
+    assert.equal(await option.count(),1,id);
+    assert.ok(await option.locator('img').count() >= 1,id);
+  }
+  await input.fill('STARRAILGIFT');
+  assert.match(await options.first().getAttribute('href'),/^https:\/\/hsr\.hoyoverse\.com\/gift\?code=STARRAILGIFT/);
+  assert.match(await options.first().innerText(),/~영구/);
+  await fit('리딤 기한');
+  await input.fill('금희 44111');
+  await visit(options.first(),/jinhsi\/index.html\?build=sonata-5-44111#equipment$/);
+  await find('#equipment [data-echo-pattern="44111"]:visible').first().waitFor();
+  await fit('고돌파 에코');
+  await go('search/index.html');
+  const cards = find('.doc-grid [data-entry]');
+  assert.equal(await cards.count(),20);
+  const initialTotal = await find('[data-count]').innerText();
+  await find('[data-search-more]').click();
+  assert.equal(await cards.count(),40);
+  assert.equal(await cards.nth(20).evaluate(link=>link===document.activeElement),true);
+  const href = await cards.nth(20).evaluate(link=>link.href);
+  await visit(cards.nth(20),href);
+  await visit(back,/\/search\/index.html$/);
+  await page.waitForFunction(value=>document.activeElement?.href===value,href);
+  assert.equal(await cards.count(),40);
+  assert.equal(await find('[data-count]').innerText(),initialTotal);
+  await query.dispatchEvent('compositionstart');
+  await query.fill('아하 2돌');
+  assert.equal(await cards.count(),40);
+  await query.dispatchEvent('compositionend');
+  await visit(lead.first(),/hsr-aha\/index.html\?upgrade=2#eidolons$/);
+  const stage = find('#eidolons details[open] .eidolon-number').filter({ hasText:/^2$/ }).first();
+  await stage.waitFor();
+  await page.waitForFunction(el => {
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.bottom < innerHeight;
+  },await stage.elementHandle());
+  await go('search/index.html?q='+encodeURIComponent('휴대용 베어링'));
+  await visit(lead.first(),/materials\/index.html\?game=genshin&material=/);
+  const users = find('[data-material-user]');
+  const add = find('[data-material-add-selected]');
+  assert.equal(await users.count(),2);
+  assert.equal(await users.locator('img').count(),2);
+  for (const name of ['아이노','야호다']) {
+    const btn = users.filter({hasText:name});
+    assert.match(await btn.innerText(),/168/);
+    await btn.click();
+  }
+  assert.equal(await find('[data-goal]').count(),0);
+  assert.match(await add.innerText(),/2명.*336/);
+  await fit('사용처 선택');
+  await add.click();
+  assert.equal(await find('[data-goal]').count(),2);
+  assert.match(await find('[data-material-results]').innerText(),/336/);
+  await page.reload();
+  assert.equal(await find('[data-goal]').count(),2);
+  assert.equal(await find('[data-material-user]:visible').count(),2);
+  assert.equal(await find('[data-material-user]:disabled').count(),2);
+  await fit('재료 합산');
+  console.log('PASS', width,'초성·리딤 기한·세팅·돌파·더 보기 복귀·재료 역검색과 합산');
+
+  await go('index.html');
   await input.fill('원신 픽업');
   await visit(options.first(), /index.html\?schedule=genshin&category=pickup#calendar-title$/);
   assert.equal(await game('calendar').getAttribute('data-calendar-game'), 'genshin');
@@ -202,6 +266,8 @@ async function journeys(page, width, scheme) {
     assert.match(await popup.innerText(), /글라이더 리버리 「Y의 손」 × 1/);
     await page.keyboard.press('Escape');
     await popup.waitFor({state:'hidden'});
+    const filters = find('.calendar-filters-toggle');
+    if (await filters.getAttribute('aria-expanded') === 'false') await filters.tap();
     const arrow = find('.calendar-strip > button');
     await arrow.waitFor();
     const reached = new Set();
@@ -219,10 +285,45 @@ async function journeys(page, width, scheme) {
   await go('index.html');
   await input.fill('붕스 엘렌 픽업');
   assert.match(await options.first().innerText(), /12\/23.*종료 미공개/);
+  if (width===1280) await page.addInitScript(()=>{
+    if (new URLSearchParams(location.search).get('calendarEvent')!=='hsr-48-ellen') return;
+    // A stationary desktop pointer can enter a different row before pageshow.
+    window.addEventListener('load',()=>{
+      const other=document.querySelector('button[data-calendar-event]:not([data-calendar-event="hsr-48-ellen"])');
+      other.scrollIntoView({block:'center',behavior:'instant'});
+      other.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+    },{once:true});
+  });
   await visit(options.first(), /calendarEvent=hsr-48-ellen/);
   await find('[data-calendar-tooltip]').waitFor();
   assert.match(await find('[data-calendar-tooltip]').innerText(), /엘렌/);
   await fit('일정 상세');
+  const member = id => find(`[data-calendar-tooltip] [data-calendar-member="${id}"]`);
+  const ellen = member('hsr-48-ellen');
+  assert.equal(await ellen.getAttribute('data-highlighted'),'');
+  assert.equal(await ellen.locator('[data-draw-for]').count(),0,'미확정 기한은 계산하지 않는다');
+  await visit(ellen.locator('[href*="equipment=cone-23066"]'), /hsr-equipment\/index.html\?equipment=cone-23066/);
+  assert.match(await find('[data-equipment-result-count]').innerText(), /픽업 정보만/);
+  assert.equal(await find('[data-equipment-matches] .equipment-character').count(),0);
+  await go('index.html?calendarEvent=hsr-47-aha#calendar-title');
+  await visit(member('hsr-47-aha').locator('[href*="equipment=cone-23065"]'), /hsr-equipment\/index.html\?equipment=cone-23065/);
+  await visit(find('[data-equipment-matches] .equipment-character').first(), /hsr-aha\/index.html\?cone=23065#cones/);
+  await find('#cones').waitFor();
+  await go('index.html?calendarEvent=nte-16-endgame-arc#calendar-title');
+  const previousNtePlan = await page.evaluate(()=>localStorage.getItem('fluffy.draws.v1.nte'));
+  await visit(member('nte-16-endgame-arc').locator('[data-draw-for]'), /gacha\/index.html\?game=nte&pickup=nte-16-endgame-arc#draw-rewards/);
+  const panel = find('[data-reward-panel]');
+  assert.equal(await panel.evaluate(node => node.open),true);
+  assert.equal(await panel.locator('[data-pickup-cutoff]').inputValue(),'nte-16-endgame-arc');
+  assert.equal(await panel.locator('option:checked').getAttribute('data-until'),String(Date.parse('2027-01-13T07:00:00+09:00')));
+  assert.equal(await panel.locator('input[type=checkbox]:checked').count(),0);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('fluffy.draws.v1.nte')),previousNtePlan);
+  const goal = panel.locator('[data-pickup-goal]');
+  assert.match(await goal.innerText(),/삼중 열쇠 · 아크 계산으로 전환/);
+  await goal.press('Enter');
+  assert.equal(await find('[data-draw-goal="motive"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await goal.isVisible(),false);
+  await fit('일정 → 픽업 종료 기준');
   await go('guides/hsr-aha/index.html');
   assert.ok(await find('.profile-header img').evaluateAll(images =>
     images.length > 0 && images.every(img => img.loading !== 'lazy' && img.complete && img.naturalWidth > 0)));

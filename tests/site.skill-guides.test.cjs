@@ -139,12 +139,13 @@ test('스타레일 목록 검색과 상세에서 실제 기본 멤버와 교체 
   assert.equal(grouped.slice(0, group.variants.length).filter(row => !row.label).length, group.variants.length);
   const searchable = grouped.find(row => row.label === '펄 대체 · 곽향' && row.href.includes(firstVariant.id));
   assert.ok(searchable, firstVariant.id);
-  assert.match(searchable.href, /member=1217&slot=1503$/);
+  assert.match(searchable.href, /lineup=1505,1502,1511,1217$/);
+  assert.doesNotMatch(searchable.href, /(?:member|slot)=/);
   assert.match(searchable.search, /곽향/);
   assert.doesNotMatch(searchable.search, /펄/);
   assert.equal((catalog.match(/data-party-match/g) || []).length, 2);
   const profile = visual.characterDetail(docs.find(doc => doc.id === 'hsr-huohuo'), '../../');
-  assert.match(profile, /메인 딜러 선택/);
+  assert.match(profile, /data-guide-rows aria-label="추천 편성 선택"/);
   assert.match(profile, /이 캐릭터와 자리를 고정한 편성/);
   assert.match(profile, /기본 멤버/);
   assert.match(profile, /펄 대체/);

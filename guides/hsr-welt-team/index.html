@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hypercarry">← 하이퍼캐리 파티</a>
       <article class="visual-article" data-party-preview="hsr-welt-team">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1004","name":"웰트","role":"광역 무중력·허수 바운스","guideId":"hsr-welt"},{"id":"1313","name":"선데이","role":"턴·에너지 지원","guideId":"hsr-sunday"},{"id":"1106","name":"페라","role":"방어력 감소·적 버프 해제","guideId":"hsr-pela"},{"id":"1304","name":"어벤츄린","role":"팀 실드·치피","guideId":"hsr-aventurine"}],"alternatives":[{"id":"1207","name":"어공","replaces":"1106","reason":"페라 대신 허수 딜러의 공격력과 치명타 강화. 웰트 직전에 행동."},{"id":"1202","name":"정운","replaces":"1106","reason":"필살기 회전을 자주 열어야 할 때 페라 교체."},{"id":"1507","name":"천야•블레이드","replaces":"1106","reason":"방깎·취약을 무중력에 겹침. 웰트의 적 행동 지연이 길면 천야의 피격 충전 기회가 줄어듦."},{"id":"1203","name":"나찰","replaces":"1304","reason":"어벤츄린 대신 평타로 SP 확보와 적 버프 해제."},{"id":"1414","name":"단항•등황","replaces":"1304","reason":"등황의 누적 실드와 용령 정화. 웰트를 전우 지정."}],"coreMemberIds":["1004"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1004","name":"웰트","role":"광역 무중력·허수 바운스","guideId":"hsr-welt"},{"id":"1313","name":"선데이","role":"턴·에너지 지원","guideId":"hsr-sunday"},{"id":"1106","name":"페라","role":"방어력 감소·적 버프 해제","guideId":"hsr-pela"},{"id":"1304","name":"어벤츄린","role":"팀 실드·치피","guideId":"hsr-aventurine"}],"alternatives":[{"id":"1207","name":"어공","replaces":"1106","reason":"페라 대신 허수 딜러의 공격력과 치명타 강화. 웰트 직전에 행동.","role":"공격력·치명타 지원"},{"id":"1202","name":"정운","replaces":"1106","reason":"필살기 회전을 자주 열어야 할 때 페라 교체.","role":"에너지·공격력 지원"},{"id":"1507","name":"천야•블레이드","replaces":"1106","reason":"방깎·취약을 무중력에 겹침. 웰트의 적 행동 지연이 길면 천야의 피격 충전 기회가 줄어듦.","role":"결계·방어력 감소"},{"id":"1203","name":"나찰","replaces":"1304","reason":"어벤츄린 대신 평타로 SP 확보와 적 버프 해제.","role":"자동 치유·SP 수급"},{"id":"1414","name":"단항•등황","replaces":"1304","reason":"등황의 누적 실드와 용령 정화. 웰트를 전우 지정.","role":"실드·용령"}],"coreMemberIds":["1004"]}</script>
         <header class="party-header"><h1>웰트</h1><p data-base-summary>페라와 웰트가 방어력 감소를 적용</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -345,54 +345,61 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1106:roster:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>방어력 감소·적 버프 해제</span>
         <div class="portrait-options" role="group" aria-label="페라 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="페라 자리 교체 · 어공" aria-label="페라 자리 교체 · 어공" data-party-option="1207" data-slot="1106" aria-pressed="false" data-replacement-badge="1106"><img class="alternative-face" src="../../site/assets/hsr/characters/1207.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/230cb118f9697a7b7a6a.webp"></button><button type="button" class="replacement-badge" title="페라 자리 교체 · 정운" aria-label="페라 자리 교체 · 정운" data-party-option="1202" data-slot="1106" aria-pressed="false" data-replacement-badge="1106"><img class="alternative-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"></button><button type="button" class="replacement-badge" title="페라 자리 교체 · 천야•블레이드" aria-label="페라 자리 교체 · 천야•블레이드" data-party-option="1507" data-slot="1106" aria-pressed="false" data-replacement-badge="1106"><img class="alternative-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1207" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yukong/index.html" data-party-member="1106:roster:1207"><img class="member-face" src="../../site/assets/hsr/characters/1207.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/230cb118f9697a7b7a6a.webp"><strong>어공</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>페라 대체</span></div><div class="roster-member" data-member-preview="1202" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1106:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>페라 대체</span></div><div class="roster-member" data-member-preview="1507" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1106:roster:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>페라 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yukong/index.html" data-party-member="1106:roster:1207"><img class="member-face" src="../../site/assets/hsr/characters/1207.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/230cb118f9697a7b7a6a.webp"><strong>어공</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>공격력·치명타 지원</span></div><div class="roster-member" data-member-preview="1202" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1106:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에너지·공격력 지원</span></div><div class="roster-member" data-member-preview="1507" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1106:roster:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>결계·방어력 감소</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">페라 </span>대체 후보 3명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">페라 </span><span data-choice-count>대체 후보 3명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1106" data-slot="1106" aria-pressed="true">페라로 복원</button>
           <ul><li data-replaces="1106">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-yukong/index.html" data-party-member="1106:candidate:1207"><img class="member-face" src="../../site/assets/hsr/characters/1207.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/230cb118f9697a7b7a6a.webp"><strong>어공</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1207" data-slot="1106" aria-pressed="false" aria-label="페라 자리 교체 · 어공">교체</button>
             </div>
+            <small>공격력·치명타 지원</small>
             <details><summary>교체 조건</summary><p>페라 대신 허수 딜러의 공격력과 치명타 강화. 웰트 직전에 행동.</p></details>
           </li><li data-replaces="1106">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1106:candidate:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1202" data-slot="1106" aria-pressed="false" aria-label="페라 자리 교체 · 정운">교체</button>
             </div>
+            <small>에너지·공격력 지원</small>
             <details><summary>교체 조건</summary><p>필살기 회전을 자주 열어야 할 때 페라 교체.</p></details>
           </li><li data-replaces="1106">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-blade-mortenax/index.html" data-party-member="1106:candidate:1507"><img class="member-face" src="../../site/assets/hsr/characters/1507.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c406d2785f1ce92f3556.webp"><strong>천야•블레이드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1507" data-slot="1106" aria-pressed="false" aria-label="페라 자리 교체 · 천야•블레이드">교체</button>
             </div>
+            <small>결계·방어력 감소</small>
             <details><summary>교체 조건</summary><p>방깎·취약을 무중력에 겹침. 웰트의 적 행동 지연이 길면 천야의 피격 충전 기회가 줄어듦.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1304"><div class="roster-member" data-member-preview="1304">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1304:roster:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>팀 실드·치피</span>
         <div class="portrait-options" role="group" aria-label="어벤츄린 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="어벤츄린 자리 교체 · 나찰" aria-label="어벤츄린 자리 교체 · 나찰" data-party-option="1203" data-slot="1304" aria-pressed="false" data-replacement-badge="1304"><img class="alternative-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"></button><button type="button" class="replacement-badge" title="어벤츄린 자리 교체 · 단항•등황" aria-label="어벤츄린 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1304" aria-pressed="false" data-replacement-badge="1304"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1203" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1304:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>어벤츄린 대체</span></div><div class="roster-member" data-member-preview="1414" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1304:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>어벤츄린 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1304:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>자동 치유·SP 수급</span></div><div class="roster-member" data-member-preview="1414" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1304:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·용령</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">어벤츄린 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">어벤츄린 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1304" data-slot="1304" aria-pressed="true">어벤츄린로 복원</button>
           <ul><li data-replaces="1304">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1304:candidate:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1203" data-slot="1304" aria-pressed="false" aria-label="어벤츄린 자리 교체 · 나찰">교체</button>
             </div>
+            <small>자동 치유·SP 수급</small>
             <details><summary>교체 조건</summary><p>어벤츄린 대신 평타로 SP 확보와 적 버프 해제.</p></details>
           </li><li data-replaces="1304">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1304:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1414" data-slot="1304" aria-pressed="false" aria-label="어벤츄린 자리 교체 · 단항•등황">교체</button>
             </div>
+            <small>실드·용령</small>
             <details><summary>교체 조건</summary><p>등황의 누적 실드와 용령 정화. 웰트를 전우 지정.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>웰트를 딜러로 육성한 경우. 적 지연 덕에 실드 강제 갱신이 줄어드는지 확인.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1004&quot;:0,&quot;1106&quot;:0,&quot;1202&quot;:0,&quot;1203&quot;:0,&quot;1207&quot;:0,&quot;1304&quot;:1,&quot;1313&quot;:1,&quot;1414&quot;:1,&quot;1507&quot;:1}" data-party-goals="{&quot;1004&quot;:0,&quot;1106&quot;:0,&quot;1202&quot;:0,&quot;1203&quot;:0,&quot;1207&quot;:0,&quot;1304&quot;:4,&quot;1313&quot;:4,&quot;1414&quot;:4,&quot;1507&quot;:4}"><h2>파티 코스트</h2>
@@ -402,7 +409,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>웰트 0 + 선데이 4 + 페라 0 + 어벤츄린 4</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp"><strong>웰트 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>스킬과 필살기로 무중력 적을 맞힐 때 추가 허수 피해가 생깁니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1004.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e958e68f6d4b23e2a4a3.webp"><strong>웰트 2돌</strong><small>+0코</small></summary>
@@ -421,7 +428,6 @@
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
           <div data-base-operation><ol class="rotation-steps"><li>페라와 웰트가 방어력 감소를 적용</li><li>선데이로 웰트 행동을 당겨 감속 대상 전투 스킬</li><li>무중력 대상에 연속 공격해 행동을 지연</li></ol>
-          <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>웰트를 딜러로 육성한 경우. 적 지연 덕에 실드 강제 갱신이 줄어드는지 확인.</p></details>
           </div>
         </section>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>

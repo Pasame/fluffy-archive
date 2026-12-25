@@ -8,6 +8,19 @@ const local = date => date.replace('T', ' ').replace('+09:00', '').replace(/(\d{
 const sourceLinks = sources => (sources || []).filter(source => /^https:\/\//i.test(source?.url || ''))
   .map(({ url, label }) => ({ url, label }));
 
+// Use only changed positions when same-name guides occur in the same room.
+// Keep the stable team ID and full title for the selected card and links.
+function roomChoiceLabels(teams, people) {
+  const short = id => id === '1211' ? '리나' : people.get(id).name.replace(/[「」]/g, '');
+  return teams.map(team => {
+    const same = teams.filter(row => row.name === team.name && row.direct === team.direct);
+    if (same.length < 2) return team;
+    const changed = team.members.filter((id, i) => same.some(row => row.members[i] !== id));
+    const choice = changed.length ? changed.map(short).join('·') : team.name + ' ' + (same.indexOf(team) + 1);
+    return { ...team, choice };
+  });
+}
+
 function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encounterHref = () => '' }) {
   const people = new Map(agents.map(agent => [agent.id, agent]));
   const teams = new Map((recommendations?.teams || []).map(team => [team.id, team]));
@@ -61,7 +74,7 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
         boss: boss?.name || '', href: room ? encounterHref(room.bossId, room.id) : '',
         affinity: room?.affinityVerified ? room.bossAffinity : null,
         fixed: { weaknesses: boss?.weaknesses, resistances: boss?.resistances },
-        teams: [...direct.values(), ...[...linked.values()].filter(team => !direct.has(team.id))] };
+        teams: roomChoiceLabels([...direct.values(), ...[...linked.values()].filter(team => !direct.has(team.id))], people) };
     }
     const rooms = [1, 2, 3].map(number => {
       const room = rotation.encounters.find(encounter => mode === 'shiyu'

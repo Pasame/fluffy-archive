@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,23 +299,24 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 <script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
-<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -539,7 +540,7 @@
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>강화 전투 스킬 피해 +20%</span></summary><p>건강한 수면 사이클</p></details><details><summary><span class="eidolon-number">2</span><span>스킬이 적용하는 연소 +1턴</span></summary><p>건강한 식습관</p></details><details><summary><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1</span></summary><p>스킬·일반 공격 레벨 상한 각각 15·10.</p></details><details><summary><span class="eidolon-number">4</span><span>특성 발동 → 인접 적 연소</span><span class="recommend-tag">추천</span></summary><p>기본 확률 100%로 스킬과 같은 연소 부여.</p></details><details><summary><span class="eidolon-number">5</span><span>필살기·특성 +2</span></summary><p>필살기·특성 레벨 상한 각각 15.</p></details><details><summary><span class="eidolon-number">6</span><span>연소 적에게 본인 피해 +20%</span><span class="recommend-tag">추천</span></summary><p>항시 악에 맞설 준비</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1109" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
-      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-hook-team/index.html?member=1109" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-hook-team&quot;,&quot;pinned&quot;:&quot;1109&quot;,&quot;lead&quot;:&quot;1109&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1109&quot;,&quot;1009&quot;,&quot;1202&quot;,&quot;1105&quot;],&quot;variants&quot;:[[&quot;1109&quot;,&quot;1009&quot;,&quot;1202&quot;,&quot;1222&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1218&quot;,&quot;1105&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1202&quot;,&quot;1301&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1210&quot;,&quot;1105&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1101&quot;,&quot;1105&quot;]]}">
+      <div class="party-grid" data-guide-rows aria-label="추천 편성 선택"><a class="party-tile" href="../../guides/hsr-hook-team/index.html?member=1109" data-party="hypercarry" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-hook-team&quot;,&quot;pinned&quot;:&quot;1109&quot;,&quot;lead&quot;:&quot;1109&quot;,&quot;tag&quot;:&quot;하이퍼캐리&quot;,&quot;members&quot;:[&quot;1109&quot;,&quot;1009&quot;,&quot;1202&quot;,&quot;1105&quot;],&quot;variants&quot;:[[&quot;1109&quot;,&quot;1009&quot;,&quot;1202&quot;,&quot;1222&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1218&quot;,&quot;1105&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1202&quot;,&quot;1301&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1210&quot;,&quot;1105&quot;],[&quot;1109&quot;,&quot;1009&quot;,&quot;1101&quot;,&quot;1105&quot;]],&quot;roles&quot;:[{&quot;1109&quot;:&quot;연소·강화 스킬&quot;},{&quot;1009&quot;:&quot;화염 피해·속도&quot;},{&quot;1101&quot;:&quot;행동 당김·정화&quot;,&quot;1202&quot;:&quot;공격력·필살기 회전&quot;,&quot;1210&quot;:&quot;연소·취약&quot;,&quot;1218&quot;:&quot;훈작·필살기 취약&quot;},{&quot;1105&quot;:&quot;정화·치유&quot;,&quot;1222&quot;:&quot;광역 치유·화염 격파&quot;,&quot;1301&quot;:&quot;만취 치유·SP 수급&quot;}]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1109.png" alt="후크" loading="lazy" width="256" height="256" srcset="../../site/previews/33b5b636ae03bc4d7225.webp"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="아스타" loading="lazy" width="256" height="256" srcset="../../site/previews/b2cd367ba0c2426fe5f1.webp"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="정운" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><img class="member-face" src="../../site/assets/hsr/characters/1105.png" alt="나타샤" loading="lazy" width="256" height="256" srcset="../../site/previews/de53da4ddb52ea300912.webp"></div>
       <strong>후크 연소·화염 피해 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">후크 · 아스타 · 정운 · 나타샤</span><span>편성 보기 <span aria-hidden="true">→</span></span>
@@ -548,7 +549,7 @@
       <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1109">후크 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 데이터 · Prydwen 장비 참고 · 자료실 편성 예시</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/hook" target="_blank" rel="noopener noreferrer">Prydwen · 장비와 운용 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬과 추가 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 추가 행적 효과 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://riragamehub.com/gallery/hsr/character/hook/guide" target="_blank" rel="noopener noreferrer">RIRA ARCHIVE · 목표 육성 수치 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A234:P237" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 성혼 효과 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-7"><a href="https://hsr-navigator.github.io/star-rail-builds/en/hook/" target="_blank" rel="noopener noreferrer">Star Rail Builds · 후크 권장 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://www.ejk.gg/hsr/characters/hook" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
-      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-hook/index.html","events":[]}</script></main>
+      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-hook/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../">{"game":"hsr","people":{"hsr-trailblazer-destruction":["개척자(파멸)","site/assets/hsr/characters/8002.png","guides/hsr-trailblazer-destruction/index.html"],"hsr-jingliu":["경류","site/assets/hsr/characters/1212.png","guides/hsr-jingliu/index.html"],"hsr-gilgamesh":["길가메시","site/assets/hsr/characters/1509.png","guides/hsr-gilgamesh/index.html"],"hsr-imbibitor-lunae":["단항·음월","site/assets/hsr/characters/1213.png","guides/hsr-imbibitor-lunae/index.html"],"hsr-arlan":["아를란","site/assets/hsr/characters/1008.png","guides/hsr-arlan/index.html"],"hsr-dan-heng":["단항","site/assets/hsr/characters/1002.png","guides/hsr-dan-heng/index.html"],"hsr-mydei":["마이데이","site/assets/hsr/characters/1404.png","guides/hsr-mydei/index.html"],"hsr-moze":["맥택","site/assets/hsr/characters/1223.png","guides/hsr-moze/index.html"],"hsr-acheron":["아케론","site/assets/hsr/characters/1308.png","guides/hsr-acheron/index.html"],"hsr-guinaifen":["계네빈","site/assets/hsr/characters/1210.png","guides/hsr-guinaifen/index.html"]},"items":[{"id":"cone-21058","name":"과거의 핏자국","builds":["?cone=21058#cones"],"faces":[["hsr-trailblazer-destruction","?cone=21058#cones"],["hsr-jingliu","?cone=21058#cones"],["hsr-gilgamesh","?cone=21058#cones"]],"more":4},{"id":"cone-23002","name":"대체할 수 없는 것","builds":["?cone=23002#cones"],"faces":[["hsr-trailblazer-destruction","?cone=23002#cones"],["hsr-imbibitor-lunae","?cone=23002#cones"],["hsr-arlan","?cone=23002#cones"]],"more":2},{"id":"planar-309","name":"뭇별 경기장","builds":["?build=hook-scholar#relics"],"faces":[["hsr-trailblazer-destruction","?build=trailblazer-destruction-scholar#relics"],["hsr-dan-heng","?build=dan-heng-debuff#relics"],["hsr-imbibitor-lunae","?build=arena-final#relics"]],"more":9},{"id":"cone-21012","name":"비밀 맹세","builds":["?cone=21012#cones"],"faces":[["hsr-trailblazer-destruction","?cone=21012#cones"],["hsr-jingliu","?cone=21012#cones"],["hsr-mydei","?cone=21012#cones"]],"more":3},{"id":"cavern-117","name":"사수에 잠수한 선구자","builds":["?build=hook-pioneer#relics"],"faces":[["hsr-dan-heng","?build=dan-heng-debuff#relics"],["hsr-moze","?build=lightning-orb#relics"],["hsr-acheron","?build=pioneer-recommendation#relics"]],"more":5},{"id":"cone-24000","name":"어떤 에이언즈의 몰락","builds":["?cone=24000#cones"],"faces":[["hsr-trailblazer-destruction","?cone=24000#cones"],["hsr-gilgamesh","?cone=24000#cones"],["hsr-imbibitor-lunae","?cone=24000#cones"]],"more":8},{"id":"cavern-122","name":"지식의 바다에 빠진 학자","builds":["?build=hook-scholar#relics"],"faces":[["hsr-trailblazer-destruction","?build=trailblazer-destruction-scholar#relics"],["hsr-jingliu","?build=hp-orb#relics"],["hsr-gilgamesh","?build=saber-linked#relics"]],"more":12},{"id":"planar-311","name":"창공 전선 그라모스","builds":["?build=hook-pioneer#relics"],"faces":[["hsr-trailblazer-destruction","?build=trailblazer-destruction-glamoth#relics"],["hsr-guinaifen","?build=e0#relics"],["hsr-dan-heng","?build=dan-heng-glamoth#relics"]],"more":6}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

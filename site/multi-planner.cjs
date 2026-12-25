@@ -4,12 +4,14 @@ const { stamp } = require('./calendar.js');
 const { characterCost } = require('./party-costs.cjs');
 
 const starward = new Set(['memory','fiction','shadow']);
-const supported = { manual: 2, memory: 2, fiction: 2, shadow: 2, arbitration: 3, abyss: 2, toa: 4, whiwa: 2, orbit: 2 };
+const supported = { manual: 2, memory: 2, fiction: 2, shadow: 2, arbitration: 3, abyss: 2, stygian: 3, toa: 4, whiwa: 2, orbit: 2, brainstorm: 2 };
 
 function plannerIndex(game, data, modes, calendar, profiles, prefix) {
   if (!data || !modes.length) return '';
+  const elements = game === 'genshin' ? new Map(require('./game-catalogs/genshin.json').characters.map(c=>[c.id,c.element])) : null;
   const people = Object.fromEntries(data.roster.map(p => [p.id, { name:p.name, img:prefix + p.portrait,
     href: p.detail && prefix + p.detail, aliases: p.aliases,
+    element: elements?.get(p.id),
     cost: game === 'hsr' ? characterCost(p.id) : undefined }]));
   const lookup = new Map(profiles.map(p => [p.id, p.characterId]));
   const teams = data.teams.map(t => ({ members: t.members, href: prefix + t.href }));
@@ -20,13 +22,16 @@ function plannerIndex(game, data, modes, calendar, profiles, prefix) {
     sources[mode.id] = (mode.cycles || []).map(cycle => {
       const e = events.get(cycle.event);
       if (!e || !e.end || e.endUnknown || e.endPrecision) return null;
-      const rooms = (cycle.rooms || []).slice(0, starward.has(mode.id) ? 3 : supported[mode.id]).map(room => {
+      // A single pair of teams clears all chambers. A chamber is not a party.
+      const rooms = (cycle.sides || cycle.rooms || []).slice(0, starward.has(mode.id) ? 3 : supported[mode.id]).map(room => {
         const members = (room.party || []).map(id => game === 'hsr' ? lookup.get(id) : id);
         const complete = members.length === (data.teams[0].members.length) && members.every(id => people[id]);
-        return { label:room.name, tip:game === 'wuwa' ? room.tip : undefined, boss:room.boss,
+        return { label:room.name, tip:game === 'wuwa' || cycle.sides ? room.tip : undefined, boss:room.boss,
+          side:room.side, check:room.check, general:room.general,
           members: complete ? members : [] };
       });
       return { id:cycle.event, start:stamp(e.start), end:stamp(e.end),
+        track:cycle.track, time:cycle.time,
         estimated: !!(e.endEstimated || e.startEstimated), rooms };
     }).filter(Boolean);
   }
@@ -51,11 +56,12 @@ function orbitTimer() {
 
 function plannerPanel(id, prefix, game) {
   if (!supported[id]) return '';
-  const label = { toa:'탑별 편성·피로도', abyss:'나선 전·후반 편성', orbit:'구간별 편성·남은 시간', manual:'보유 캐릭터로 자동 편성' }[id] || '보유 우선 편성';
+  const label = { toa:'탑별 편성·피로도', abyss:'나선 전·후반 편성', stygian:'난이도별 3라운드 편성', brainstorm:'가설별 두 팀 편성', orbit:'구간별 편성·남은 시간', manual:'보유 캐릭터로 자동 편성' }[id] || '보유 우선 편성';
   const num = supported[id];
   return `<details class="multi-plan" data-multi-planner="${id}" data-size="${num}" hidden>
     <summary>${label}</summary>
     ${id === 'orbit' ? orbitTimer() : ''}
+    ${id === 'stygian' ? '<label class="mp-track">난이도<select data-mp-difficulty><option value="easy">보통</option><option value="trained">숙련</option><option value="hard">어려움</option><option value="menacing" selected>위험</option><option value="fearless">극한</option><option value="dire">절망</option></select></label>' : ''}
     <div class="mp-tools">
       ${starward.has(id) ? '<label><input type="checkbox" data-mp-starward> 스타라이즈 3파티</label>' : ''}
       <label><input type="checkbox" data-mp-own checked> 보유 우선</label>

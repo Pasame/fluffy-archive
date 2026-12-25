@@ -1,5 +1,5 @@
 // Supplements the static search list. All destinations come from the build, never from a query URL.
-window.ArchiveSearch = (catalog, normalize, onChange, entries, matchesQueryText) => {
+window.ArchiveSearch = (catalog, normalize, onChange, matchesQueryText) => {
   const get = name => catalog.querySelector('[data-' + name + ']');
   if (!window.ArchiveDirectory || !window.ArchiveFinder) return;
   const { games, gear } = window.ArchiveDirectory;
@@ -57,14 +57,14 @@ window.ArchiveSearch = (catalog, normalize, onChange, entries, matchesQueryText)
     let visits;
     try { visits = JSON.parse(localStorage.getItem('fluffy-recent-guides-v1')); } catch { return; }
     if (!Array.isArray(visits)) return;
-    const people = new Map(entries.filter(card=>card.dataset.kind === 'character')
-      .map(card => [card.getAttribute('href').slice(3).split(/[?#]/)[0], card]));
+    const people = new Map(window.ArchiveDirectory.pages.filter(row=>row[1] === 'character')
+      .map(row => [row[3], row]));
     for (const path of visits.slice(0, 6)) {
       const card = people.get(path);
       if (!card) continue;
-      const title = card.dataset.searchName;
-      const link = source(title, '../' + path, card.querySelector('.doc-avatar').getAttribute('src').slice(3));
-      link.append(node('small', '', lookup.get(card.dataset.game).label));
+      const [game,,title,,picture] = card;
+      const link = source(title, '../' + path, picture);
+      link.append(node('small', '', lookup.get(game).label));
       recent.append(link);
     }
     if (recent.childElementCount) recent.prepend(node('h2', '', '최근 본 캐릭터'));
@@ -78,7 +78,7 @@ window.ArchiveSearch = (catalog, normalize, onChange, entries, matchesQueryText)
     }
     const query = directory().parse(input, selected, kind);
     const actions = finder.find(query);
-    const direct = new Set(actions.map(item => '../' + item.href.split('#')[0]));
+    const direct = new Set(actions.filter(item => !item.external).map(item => '../' + item.href.split('#')[0]));
     return { ...query, actions, direct };
   }
   function offer(label, act, focus) {
@@ -94,8 +94,18 @@ window.ArchiveSearch = (catalog, normalize, onChange, entries, matchesQueryText)
     recovery.replaceChildren();
     const term = normalize(remaining);
     for (const item of actions) {
-      const link = source(item.title, '../' + item.href, item.image, 'search-action');
-      if (item.info) link.lastElementChild.append(node('small', '', item.info));
+      const link = source(item.title, item.external ? item.href : '../' + item.href, item.image, 'search-action');
+      if (item.info) {
+        const info = node('small', '', item.info);
+        if (item.gameImage && item.image !== item.gameImage) {
+          const badge = node('img');
+          badge.src = '../' + item.gameImage;
+          badge.alt = '';
+          badge.width = badge.height = 16;
+          info.prepend(badge, ' ');
+        }
+        link.lastElementChild.append(info);
+      }
       leading.append(link);
     }
     const results = kind === 'schedule' ? directory().schedules(state) : [];
@@ -123,9 +133,9 @@ window.ArchiveSearch = (catalog, normalize, onChange, entries, matchesQueryText)
       link.classList.add('schedule-hit');
       return link;
     }
-    const [game, name, key, image, category, matches, previews] = item.row;
+    const [game, name, key, image, category, matches, previews, pickupOnly] = item.row;
     const href = 'tools/' + game + '-equipment/index.html?equipment=' + encodeURIComponent(key);
-    const status = matches ? '추천 캐릭터 ' + matches + '명' : previews ? '미출시 정보만' : '장비 효과';
+    const status = matches ? '추천 캐릭터 ' + matches + '명' : previews ? '미출시 정보만' : pickupOnly ? '픽업 정보만' : '장비 효과';
     const row = node('div', 'gear-hit');
     row.append(mediaCard(href, image, game, category, name, status));
     return row;

@@ -592,7 +592,7 @@ assert.match(renderDetails(embeddedPass, games), /구매 마감.*웹 구매/, 'p
 assert.ok(embeddedCalendar.events.every(event => !('verificationUrls' in event) && !('sourceUrl' in event)), 'embedded calendar strips verification provenance URLs');
 assert.ok(embeddedCalendar.events.every(event => (event.rewards || []).every(reward => !('imageUrl' in reward) && !('verificationUrls' in reward))), 'embedded rewards strip remote image and verification URLs');
 
-// P1-2: Verified HSR pickup character links in individual and grouped details, while external/non-guide links remain forbidden.
+// Only confirmed guides, equipment IDs and supported pickup deadlines become internal links.
 const embeddedAha = embeddedCalendar.events.find(event => event.id === 'hsr-47-aha');
 const ahaDetails = renderDetails(embeddedAha, games, window);
 assert.deepEqual(embeddedAha.pickups.map(p => p.name), ['에이언즈★아하', '『아하』가 처음 울리는 순간']);
@@ -613,7 +613,8 @@ assert.deepEqual(compactEvent({ type: 'gacha' }, [
   { name: '5성', rarity: 5 }, { name: 'S급', rarity: 'S' },
 ]).pickups.map(p => p.name), ['5성', 'S급']);
 assert.match(ahaDetails, /href="guides\/hsr-aha\/index\.html"[^>]*>(?:(?!<\/a>).)*에이언즈★아하<\/span><\/a>/, 'individual HSR pickup links verified character guide');
-assert.match(ahaDetails, /<span class="calendar-pickup"><img src="site\/assets\/hsr\/cones\/23065\.png"[^>]*><span>『아하』가 처음 울리는 순간<\/span><\/span>/, 'light cone pickup stays a plain span without a character guide link');
+assert.match(ahaDetails, /href="tools\/hsr-equipment\/index\.html\?equipment=cone-23065"><img src="site\/assets\/hsr\/cones\/23065\.png"[^>]*><span>『아하』가 처음 울리는 순간<\/span><\/a>/, 'light cone opens the matching item, not a character guide');
+assert.match(ahaDetails, /href="tools\/gacha\/index\.html\?game=hsr&amp;pickup=hsr-47-aha#draw-rewards"/);
 assert.doesNotMatch(ahaDetails, /href="https?:/, 'external source links remain excluded from details');
 for (const [id, character, guide, cone] of [
   ['hsr-48-ellen', '엘렌', 'hsr-ellen-joe', '비 오는 날엔 근무 배정 금지'],
@@ -638,9 +639,19 @@ const groupedHsr = groupEvents([
 const groupedHsrDetails = renderDetails(groupedHsr, games, window);
 assert.match(groupedHsrDetails, /href="guides\/hsr-aha\/index\.html"/, 'grouped HSR pickup preserves verified character guide link');
 assert.match(groupedHsrDetails, /href="guides\/hsr-sparxie\/index\.html"/);
+for (const item of groupedHsr.members) assert.ok(groupedHsrDetails.includes('data-draw-for="' + item.id + '"'), '묶음 안에서 개별 픽업 기한을 선택한다');
 assert.doesNotMatch(renderRow(embeddedAha, window, games), /<a\b/, 'calendar bar button never nests anchor links');
 const forgedPickupDetails = renderDetails({ ...ongoing, pickups: [{ name: '외부', image: 'site/assets/test.png', guideHref: 'https://evil.example/guide' }] }, games, window);
 assert.doesNotMatch(forgedPickupDetails, /href=/, 'external or forged guideHref values are rejected');
+for (const id of ['engine-14163', 'weapon-arc-47', 'cone-23065&game=zzz', '../cone-23065', 'javascript:alert(1)']) {
+  const pickup = { name: '광추', kind: 'weapon', equipmentId: id, guideHref: 'guides/hsr-aha/index.html' };
+  assert.doesNotMatch(renderDetails({ ...embeddedAha, drawBanner: undefined, pickups: [pickup] }, games, window), /href=/, id);
+}
+for (const state of [
+  { endUnknown: true }, { endEstimated: true }, { startEstimated: true }, { end: '2026-12-22' },
+  { endPrecision: 'rotation' }, { endPrecision: 'server' }, { cancelled: true }, { instant: true },
+  { drawBanner: 'separate' }, { id: 'zzz-34-kafka' }, { id: 'hsr-47-aha&event=abc' },
+]) assert.doesNotMatch(renderDetails({ ...embeddedAha, ...state }, games, window), /data-draw-for=/, JSON.stringify(state));
 const zzzPortraits = new Map(require('../site/zzz-agents.json').agents.map(agent => [agent.id, agent.portrait]));
 for (const event of embeddedCalendar.events.filter(row => row.game === 'zzz' && row.pickups?.length)) {
   for (const [index, pickup] of (pickups[event.id] || []).entries()) {
@@ -650,7 +661,25 @@ for (const event of embeddedCalendar.events.filter(row => row.game === 'zzz' && 
 }
 const zzzPickupDetails = renderDetails(embeddedCalendar.events.find(event => event.id === 'zzz-33-severian'), games, window);
 assert.match(zzzPickupDetails, /href="games\/zzz\/agents\/1631\/index\.html"/);
-assert.equal((zzzPickupDetails.match(/href=/g) || []).length, 1, '세베리안만 도감에 연결한다');
+assert.equal((zzzPickupDetails.match(/href="games\/zzz\/agents\//g) || []).length, 1, '세베리안만 도감에 연결한다');
+assert.match(zzzPickupDetails, /href="tools\/zzz-equipment\/index\.html\?equipment=engine-14163"/);
+assert.match(zzzPickupDetails, /href="tools\/gacha\/index\.html\?game=zzz&amp;pickup=zzz-33-severian#draw-rewards"/);
+{
+  const limitedDraws = fs.readFileSync('tools/gacha/index.html', 'utf8');
+  const tools = new Map();
+  for (const event of embeddedCalendar.events.filter(row => row.type === 'gacha')) {
+    const option = '<option value="' + event.id + '" data-until=';
+    assert.equal(limitedDraws.includes(option), !!event.drawBanner, event.id);
+    if (event.drawBanner) assert.ok(limitedDraws.includes(option + '"' + stamp(event.end) + '" data-goal="' + event.drawBanner + '"'), event.id);
+    for (const item of event.pickups || []) {
+      if (!item.equipmentId) continue;
+      const path = 'tools/' + event.game + '-equipment/index.html';
+      if (!tools.has(path)) tools.set(path, fs.readFileSync(path, 'utf8'));
+      const mode = pickups[event.id].find(row => row.equipmentId === item.equipmentId).pickupOnly ? 'preview' : 'item';
+      assert.ok(tools.get(path).includes('data-equipment-' + mode + '="' + item.equipmentId + '"'), path + ' ' + item.name);
+    }
+  }
+}
 const crossGame = compactEvent({ game: 'genshin', pickups: [{ name: '동명이인', agentId: '1631' }] });
 assert.equal(crossGame.pickups[0].guideHref, undefined);
 for (const [id, game, character] of [

@@ -164,6 +164,8 @@ async function decisions(page) {
   assert.match(await announced.innerText(),/56,000점/);
   assert.doesNotMatch(await announced.innerText(),/21,000점|Infinity|NaN/);
   await go('index.html');
+  const filters=find('.calendar-filters-toggle');
+  if (await filters.isVisible()) await filters.press('Enter');
   const endgame=find('[data-calendar-type="endgame"]');
   if (await endgame.getAttribute('aria-pressed')!=='true') await endgame.click();
   const round = find('[data-calendar-rows] button').filter({hasText:'악몽의 끝 1단계'});

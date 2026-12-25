@@ -91,6 +91,8 @@ node -p "require('./site/game-catalogs/wuwa.json').characters.find(c => c.id ===
 
 ## 완료 전 검증
 
+픽업 장비는 일러스트와 같은 게임의 역검색 ID·이름, 계산기의 목표와 마감 시각을 확인합니다. 신규 별칭은 [공통 별칭](../site/character-aliases.cjs)에 등록하고 초성 충돌과 재료 검색을 같이 확인합니다. 엔드 콘텐츠 일정은 [회차](../site/endgame.json)와 ID·기간을 맞춰 홈 일정에서 같은 회차·모드로 열리는지 검사합니다.
+
 저장소 루트에서 아래 순서로 실행합니다. 한 단계가 실패하면 원인을 고치고 다시 실행합니다. Node.js 22가 CI 기준입니다.
 
 ```sh

@@ -96,7 +96,7 @@ function publishedTeams(cards, agent, roster) {
 }
 
 function remielleHypercarry(viewed) {
-  return entryGroup('remielle-hypercarry', '레미엘 하이퍼캐리', 'fixed', [], [], {
+  return entryGroup('remielle-hypercarry', '레미엘 휘광 집중', 'fixed', [], [], {
     fixedMates: ['1411', '1511', '1581'].filter(id => id !== viewed), operation: '고투자 실전 예시',
     note: '남궁우·유즈하를 쓴 고투자 실전 예시입니다. 다른 이상이나 같은 진영 동료가 없어 레미엘의 추가 능력이 발동하지 않습니다.',
   });
@@ -170,8 +170,9 @@ function mechanicsGroup(team, viewed, mates, primary, canPickLead, specialists) 
   if (team.id === 'angels' || team.id === 'aria-yuzuha') {
     const fixedMates = fixed(['1501', '1511']);
     const selectable = mates.filter(({ agentId }) => !fixedMates.includes(agentId));
-    return entryGroup('aod-aria', 'AOD · 응원 에너지', selectable.length ? 'companions' : 'fixed',
+    return entryGroup('aod-aria', '응원 에너지', selectable.length ? 'companions' : 'fixed',
       selectable.length ? [companion] : [], selectable.map(m => m.agentId), {
+        operation: team.id === 'angels' ? 'AOD 3인' : '유즈하 교체',
         fixedMates, note: '아리아·남궁우를 유지합니다. 등록된 수나·유즈하 편성마다 장막을 여는 요원이 다릅니다.',
       });
   }

@@ -64,6 +64,21 @@ test('mixed contexts, choices, approximate and malformed targets are not compara
   ]) assert.equal(parse(source), null, String(source));
 });
 
+test('브로냐의 후행 범위는 딜러 기준의 선행 목표와 분리한다', () => {
+  const { comparisons, relativeGoal } = require('../site/stat-difference.js');
+  const behind = comparisons('딜러보다 1~2 느리게')[0].target;
+  assert.equal(behind.relative, '딜러');
+  for (const [ally, low, high] of [['135',133,134], ['135.6',133.6,134.6]]) {
+    const value = relativeGoal(behind, ally);
+    assert.deepEqual(value, { kind:'range', unit:'', low, high, reference:true });
+    assert.deepEqual(compare(value, String(high)), { state:'within', delta:0 });
+  }
+  for (const invalid of ['', '  ', '0', '-1', '2', 'a', '135%', '13.5.6']) {
+    assert.equal(relativeGoal(behind, invalid), null);
+  }
+  assert.deepEqual(comparisons('딜러보다 1~2 느리게 (임의 버프)'), []);
+});
+
 test('signed differences preserve strict boundaries and the displayed upper end of a range', () => {
   for (const [target, input, state, delta] of [
     ['마을 131.3+', '130.9', 'below', -0.4],

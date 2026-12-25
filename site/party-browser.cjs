@@ -2,6 +2,7 @@ const categories = require('./party-categories.json');
 const { squadRows } = require('./party-browser.js');
 const { partyFilters } = require('./game-catalog.cjs');
 const rotations = require('./verified-rotations.json');
+const { facets, familyInfo, filterFields, displayTitle } = require('./party-facets.cjs');
 
 const hsrCategories = {
   dot: '지속 피해', followup: '추가 공격', elation: '환락', remembrance: '기억',
@@ -33,9 +34,6 @@ function starRailGroups(guides, docs, index, prefix) {
         let label = team.condition || '';
         if (swaps.length === 1) {
           const { slot, member } = swaps[0];
-          params.delete('lineup');
-          params.set('member', member);
-          params.set('slot', slot.id);
           label = slot.name + ' 대체 · ' + people.get(member).name;
         }
         variants.push({
@@ -43,11 +41,13 @@ function starRailGroups(guides, docs, index, prefix) {
           name: doc.partyGroup ? party.lead + ' · ' + doc.title : doc.title,
           roles: team.members.map((member, i) => {
             const original = party.members[i];
-            return original.id === member ? original.role : original.name + ' 대체';
+            return original.id === member ? original.role :
+              party.alternatives?.find(option => option.id === member && option.replaces === original.id)?.role || original.name + ' 대체';
           }),
           search: [doc.title, party.lead, ...names].join(' '), label,
-          href: swaps.length === 1 ? guide.split('?')[0] + '?' + params : guide,
-          guide,
+          // Only a character guide pins a member. A chosen catalog lineup
+          // must stay editable, including a single substitution.
+          href: guide, guide, ...facets('hsr',team.members.join('-'),team.members,team.tag,[],id),
         });
       }
     }
@@ -65,7 +65,7 @@ function partyKey(tag, lead, condition) {
 // and its complete lineup intact, including hybrids such as 격파 + 지원.
 const roleTags = {
   '격파': ['격파 + 지원', '이중 격파', '격파 연계', '결산 · 이중 격파'],
-  '이상': ['3이상', '이상 연계', '풍화·난류', '레미엘 하이퍼캐리'],
+  '이상': ['3이상', '이상 연계', '풍화·난류', '레미엘 휘광 집중'],
   '지원': ['격파 + 지원', '무격파 2지원', '장막 공급', '피해 지원 연계', '명파 · 관입 지원'],
   '단조': ['단조 · 예리·절상 지원', '더블 단조'],
 };
@@ -93,9 +93,13 @@ function partyGroups(game, teams) {
   const newest = team => team.members.reduce((date, row) => row.character.released > date ? row.character.released : date, '');
   for (const team of [...teams].sort((a, b) => newest(b).localeCompare(newest(a)))) {
     const tag = team.tag || labels.get(team.id) || '추천 편성';
-    const key = partyKey(tag, team.members[0].character.id, team.condition);
-    if (!groups.has(key)) groups.set(key, { tag, variants: [] });
+    const { key } = familyInfo(game, team, tag);
+    if (!groups.has(key)) groups.set(key, { key, tag, variants: [] });
     groups.get(key).variants.push(team);
+  }
+  for (const group of groups.values()) {
+    const priority = team => familyInfo(game,team,group.tag).priority;
+    group.variants.sort((a,b) => priority(a) - priority(b));
   }
   return [...groups.values()];
 }
@@ -103,9 +107,6 @@ function partyGroups(game, teams) {
 function partyBrowser(game, teams, prefix, escape, profilePath, section = 'parties', beforeFilters = '', starRail = null) {
   if (!teams.length) return '';
   const groups = starRail ? starRailGroups(starRail.guides, starRail.docs, starRail.index, prefix) : partyGroups(game, teams);
-  const tags = starRail ? Object.values(hsrCategories).filter(tag => groups.some(g => g.tag === tag))
-    : categories[game] ? Object.keys(categories[game]).filter(tag => groups.some(g => g.tag === tag))
-    : [...new Set(groups.map(group => group.tag))];
   const faces = new Map(), frequency = new Map();
   const roster = starRail && new Map(starRail.index.roster.map(row => [row.id, row]));
   for (const team of teams) for (const slot of team.members) {
@@ -122,22 +123,33 @@ function partyBrowser(game, teams, prefix, escape, profilePath, section = 'parti
     name: person.name, portrait: prefix + person.portrait, href: prefix + (starRail ? person.detail : profilePath(game, id)),
   }]));
   const rows = starRail ? groups : groups.map(group => ({
-    tag: group.tag, variants: group.variants.map(({ id, name, members, reason, condition }) => ({
-      id, name, members: members.map(m => m.character.id), roles: members.map(m => m.role), reason, condition,
-      ...(Object.hasOwn(rotations[game] || {}, id) && members[0].character.skills?.skills?.length
-        && !members[0].character.skills.flows?.length && { flow: true }),
-    })),
+    tag: group.tag, variants: group.variants.map(team => {
+      const { id, name, members, reason, condition } = team;
+      const { key, priority, title, ...fields } = familyInfo(game,team,group.tag);
+      const display = displayTitle(game,title || name,members[0].character.name,fields);
+      return {
+      id, name:display, ...(display !== name && { original:name }), ...fields,
+      members: members.map(m => m.character.id), roles: members.map(m => m.role), reason, condition,
+      ...(game === 'zzz' && { traits:members.map(m => m.character.specialty) }),
+      ...(Object.hasOwn(rotations[game] || {}, id) && members[0].character.skills?.skills?.length && { flow: true }),
+      };
+    }),
   }));
   // Hundreds of Zenless formations would duplicate thousands of portraits on the character page.
   const deferred = game === 'zzz' || !!starRail;
-  const filters = game === 'zzz' ? roles(tags).map(role =>
-    `<button type="button" data-squad-role="${role}" aria-pressed="false">${role}</button>`) : tags.map(tag =>
+  const all = rows.flatMap(group => group.variants);
+  const common = {
+    hsr:Object.values(hsrCategories), zzz:['그로기 연계','혼돈·변이','풍화·난류','여진 연계','예리·절상','응원 에너지','관입 피해'],
+    genshin:['증발','융해','빙결','달 반응','낙하 공격','개화','확산','초전도','만개'],
+    wuwa:['공명 스킬','강공격','공명 해방','협동 공격','풍식','에코'],
+    nte:['레모라','스테인','노바','스코치','협공','추격'], silverpalace:['연소','전격','응결','정화','중력'],
+  };
+  const filters = (common[game] || []).filter(tag => all.some(v => v.methods.includes(tag) || v.structures.includes(tag))).map(tag =>
     `<button type="button" data-squad-type="${escape(tag)}"${starRail ? ` data-hsr-category="${Object.keys(hsrCategories).find(key => hsrCategories[key] === tag)}"` : ''} aria-pressed="false">${escape(tag)}</button>`);
-  const strategy = game === 'zzz' ? `<label class="squad-strategy">세부 운용<select data-squad-strategy>
-    <option value="">전체 운용</option>${roleOptions(tags,escape)}</select></label>` : '';
+  const strategy = `<div class="team-facets">${filterFields(all,faces.values(),escape,'squad')}</div>`;
   const listings = rows.map(group => `<div class="squad-family" data-squad-tag="${escape(group.tag)}"${starRail ? ` data-party-variants="${escape(JSON.stringify(group.variants))}"` : ''}>${starRail ? '<small data-party-match hidden></small>' : deferred ? '' : squadRows(group, people, section)}</div>`).join('');
   const index = deferred ? `<script type="application/json" data-squad-rows>${JSON.stringify({ people, ...(!starRail && { rows }), section }).replace(/</g, '\\u003c')}</script>` : '';
-  return `<section id="catalog-party" data-view-panel="party" data-squad-explorer="${teams[0].members.length}" aria-label="추천 파티"${deferred ? ' hidden' : ''}>
+  return `<section id="catalog-party" data-view-panel="party" data-squad-explorer="${teams[0].members.length}" data-squad-game="${game}" aria-label="추천 파티"${deferred ? ' hidden' : ''}>
     ${beforeFilters}${partyFilters(filters.join(''), 'data-squad-query')}${strategy}
     <div class="squad-picks">
       <div class="squad-members" id="squad-members" role="group" aria-label="함께할 캐릭터 선택">${options}</div>
@@ -155,18 +167,21 @@ function partyBrowser(game, teams, prefix, escape, profilePath, section = 'parti
 // never match just because they belong to the same team or the same game.
 function searchParties(game, teams) {
   const people = {};
-  const entries = [], groups = [];
+  const entries = [], groups = [], aliases = new Set();
   for (const [group, { tag, variants }] of partyGroups(game.id, teams).entries()) {
-    for (const { name, members } of variants) {
+    for (const team of variants) {
+      const { name, members } = team;
+      const fields = familyInfo(game.id,team,tag);
+      for (const alias of fields.aliases || []) aliases.add(alias);
       const ids = members.map(({ character }) => {
         people[character.id] = [character.name, ...(character.aliases || [])].join('|');
         return character.id;
       });
-      entries.push([tag + '|' + name, ...ids]);
+      entries.push([[tag,name,fields.title,...fields.structures,...fields.methods,...(fields.aliases || [])].filter(Boolean).join('|'), ...ids]);
       groups.push(group);
     }
   }
-  return { people, entries, groups, labels: [...(game.searchNames || [game.name]), '파티', '편성'] };
+  return { people, entries, groups, aliases:[...aliases], labels: [...(game.searchNames || [game.name]), '파티', '편성'] };
 }
 
 module.exports = { partyBrowser, partyGroups, partyKey, rolesFor, roles, roleOptions, searchParties, hsrCategories, starRailGroups };

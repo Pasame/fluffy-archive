@@ -9,27 +9,31 @@ function squadRows({ tag, variants }, people, section) {
     const preview = small ? ` srcset="${escape(small)}"` : '';
     return `<img src="${escape(m.portrait)}"${preview} alt="" loading="lazy" width="${size}" height="${size}">`;
   };
-  const shared = variants[0].members.filter((id, index) => variants.every(t => t.members[index] === id));
-  const controls = variants.length === 1 ? '' : `<div class="squad-choices" role="group" aria-label="${escape(tag)} 조합 선택">
-    ${variants.map((team, i) => {
-      const swaps = team.members.filter(id => !shared.includes(id)).map(id => people[id]);
-      const label = swaps.map(m => m.name).join(' · ') || team.name;
-      return `<button type="button" data-squad-choice="${escape(team.id)}" aria-controls="squad-${escape(team.id)}" aria-pressed="${i === 0}" title="${escape(label)}" aria-label="${escape(label)} 편성">
-        ${swaps.map(m => portrait(m, 28)).join('')}</button>`;
-    }).join('')}</div>`;
-  const rows = variants.map(team => `<article id="squad-${escape(team.id)}" data-squad-id="${escape(team.id)}" data-members="${escape(team.members.join(' '))}" data-title="${escape(team.name)}">
+  const rows = variants.map(team => {
+    const { methods = [], structures = [], aliases, original, legacy } = team;
+    const labels = [structures[0], ...methods.filter(name => !methods.some(other =>
+      name !== other && other.includes(name)))].filter(Boolean);
+    const summary = [...new Set(labels)].filter(name => !team.name.includes(name)).slice(0, 3);
+    const info = !team.traits && !team.guide
+      ? ' data-squad-facets="' + escape(JSON.stringify({ methods, structures, aliases, original, legacy, note:team.note })) + '"' : '';
+    const badges = team.traits ? ' data-zzz-squad-members="' + team.members.join(',') + '"' : '';
+    return `<article id="squad-${escape(team.id)}" data-squad-id="${escape(team.id)}" data-members="${escape(team.members.join(' '))}" data-title="${escape(team.name)}"${info}${badges}>
     <h3>${escape(team.name)}</h3>
+    <div class="team-signature">${summary.map(t => '<span>' + escape(t) + '</span>').join('')}${team.note ? '<strong>' + escape(team.note) + '</strong>' : ''}${team.traits ? '<small data-zzz-squad-count></small>' : ''}</div>
     <ol style="--squad-size:${team.members.length}">${team.members.map((id, i) => {
       const m = people[id];
-      return `<li><a href="${escape(m.href)}?formation=${escape(team.id)}#${escape(section)}" data-squad-link="${escape(id)}">
+      const trait = team.traits?.[i];
+      const role = trait && !team.roles[i].includes(trait) ? trait + ' · ' + team.roles[i] : team.roles[i];
+      return `<li${trait ? ' data-zzz-squad-seat="' + id + '"' : ''}><a href="${escape(m.href)}?formation=${escape(team.id)}#${escape(section)}" data-squad-link="${escape(id)}">
         ${portrait(m,54)}<strong>${escape(m.name)}</strong>
-      </a><small>${escape(team.roles[i])}</small></li>`;
+      </a><small>${escape(role)}</small>${team.caution?.member === id && !role.includes('6돌') ? '<small class="seat-caution">' + escape(team.caution.text) + '</small>' : ''}</li>`;
     }).join('')}</ol>
     ${team.reason ? `<p>${escape(team.reason)}</p>` : ''}${team.condition ? `<small>${escape(team.condition)}</small>` : ''}
     ${team.flow ? `<a class="squad-guide" data-squad-flow href="${escape(people[team.members[0]].href)}?formation=${escape(team.id)}#operations">▶ 운용 순서</a>` : ''}
     ${team.guide ? `<a class="squad-guide" data-party data-party-open href="${escape(team.href || team.guide)}">공략 보기 →</a>` : ''}
-    </article>`).join('');
-  return rows + controls;
+    </article>`;
+  }).join('');
+  return rows;
 }
 function matchingSquads(variants, selected, query, people, matches) {
   return variants.filter(v => [...selected].every(id => v.members.includes(id)) &&
@@ -46,10 +50,6 @@ function createPartyBrowser(root, normalizeName, matches, update) {
   const more = get('[data-squad-more]');
   const expand = get('[data-squad-more-people]');
   const tags = [...root.querySelectorAll('[data-squad-type]')];
-  const roles = [...root.querySelectorAll('[data-squad-role]')];
-  const strategy = get('[data-squad-strategy]');
-  const options = strategy ? [...strategy.options] : [];
-  const roleMap = new Map(options.slice(1).map(el => [el.value, el.dataset.roles.split(' ')]));
   const finder = document.querySelector('.catalog-finder[data-finder-link]');
   const finderPath = finder?.getAttribute('href');
   const size = Number(root.dataset.squadExplorer);
@@ -63,11 +63,149 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       ? { tag, variants: JSON.parse(el.dataset.partyVariants) } : deferred?.rows[i];
     const records = row ? row.variants : [...el.querySelectorAll('[data-squad-id]')].map(panel => ({
       id: panel.dataset.squadId, members: panel.dataset.members.split(' '), name: panel.dataset.title,
+      ...JSON.parse(panel.dataset.squadFacets || '{}'),
+      roles:[...panel.querySelectorAll('ol > li')].map(li => li.querySelector('small')?.textContent),
     }));
     return { el, tag, row, variants: records.map(record => ({
-      ...record, title: normalizeName(tag + '|' + record.name),
+      ...record, tag, title: normalizeName([tag,record.name,record.original,...(record.aliases || []),
+        ...record.structures,...record.methods].filter(Boolean).join('|')),
     })) };
   });
+
+  const all = groups.flatMap(g => g.variants);
+  const facets = window.ArchivePartyCollection.partyFilters(root, 'squad', all);
+  const { seatDiff } = window.ArchivePartyCollection;
+  const game = root.dataset.squadGame;
+  const key = team => [...team.members].sort().join(',');
+  const byRoster = new Map();
+  if (game === 'hsr') for (const team of all) {
+    const id = key(team);
+    if (!byRoster.has(id)) byRoster.set(id, []);
+    byRoster.get(id).push(team);
+  }
+  function sameMembers(article, team) {
+    const peers = byRoster.get(key(team))?.filter(v => v.id !== team.id);
+    if (!peers?.length) return;
+    const panel = document.createElement('details');
+    panel.className = 'same-members';
+    const title = document.createElement('summary');
+    title.textContent = '같은 멤버, 다른 운용';
+    panel.append(title);
+    for (const peer of peers) {
+      const link = document.createElement('a');
+      link.dataset.party = '';
+      link.href = peer.guide;
+      link.textContent = peer.name + ' →';
+      panel.append(link);
+    }
+    article.append(panel);
+  }
+  function changes(group, variants, active, panel) {
+    const sig = [active.id,...variants.map(v => v.id)].join('|');
+    if (group.changes === sig) return;
+    group.changes = sig;
+    for (const el of group.el.querySelectorAll('[data-change-list]')) el.remove();
+    const bySeat = new Map();
+    for (const team of variants) {
+      if (team === active) continue;
+      const diff = seatDiff(active.members,team.members);
+      const index = diff.left.length === 1 ? active.members.indexOf(diff.left[0]) : -1;
+      if (!bySeat.has(index)) bySeat.set(index, []);
+      bySeat.get(index).push({ team, ...diff });
+    }
+    const slots = panel.querySelectorAll('ol > li');
+    let closePrevious;
+    const name = id => people.get(id).el.textContent.trim();
+    for (const [index, rows] of bySeat) {
+      const slot = slots[index];
+      const holder = document.createElement(slot ? 'button' : 'details');
+      holder.className = slot ? 'team-replace' : 'team-linked';
+      holder.dataset.changeList = '';
+      const trigger = slot ? holder : document.createElement('summary');
+      trigger.textContent = (slot ? '교체 ' : '함께 교체 ') + rows.length;
+      trigger.setAttribute('aria-label', (slot ? name(active.members[index]) + ' ' : '') + trigger.textContent);
+      const options = document.createElement('div');
+      options.className = 'squad-choices';
+      if (slot) {
+        // The opener stays at its seat. Give the options the full card width,
+        // even when a four-person roster is only 260px wide.
+        holder.type = 'button';
+        holder.setAttribute('aria-expanded','false');
+        options.id = panel.id + '-changes-' + index;
+        options.hidden = true;
+        options.dataset.changeList = '';
+        options.setAttribute('role','group');
+        options.setAttribute('aria-label', name(active.members[index]) + ' 교체');
+        holder.setAttribute('aria-controls', options.id);
+        slot.append(holder);
+        slot.closest('ol').after(options);
+      } else {
+        holder.append(trigger, options);
+        panel.append(holder);
+      }
+      const fill = () => {
+        if (options.childElementCount) return;
+        for (const {team,joined,moved} of rows) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.squadChoice = team.id;
+          const ids = joined.length ? joined : team.members;
+          for (const id of ids) {
+            const image = people.get(id).el.querySelector('img').cloneNode(false);
+            image.width = image.height = 28;
+            button.append(image);
+          }
+          const change = joined.length ? joined.map(name).join(' · ') : team.name;
+          button.append(change);
+          const movement = moved.map(m => name(m.id) + ' ' + m.from + '→' + m.to).join(' · ');
+          const reason = team.note?.split(' · ').filter(part => !joined.some(id => name(id) === part) &&
+            part.replaceAll('·', ' · ') !== change).join(' · ');
+          const detail = [movement,reason || (joined.length === 1 && team.roles?.[team.members.indexOf(joined[0])])].filter(Boolean);
+          if (detail.length) {
+            const small = document.createElement('small');
+            small.textContent = detail.join(' · ');
+            button.append(small);
+          }
+          button.addEventListener('click', () => {
+            group.choice = team.id;
+            update();
+            const next = group.el.querySelector('article:not([hidden])');
+            const focus = [...next.querySelectorAll('[data-squad-link]')].find(el => el.dataset.squadLink === joined[0]);
+            (focus || next.querySelector('a')).focus({preventScroll:true});
+            next.scrollIntoView({block:'nearest'});
+          });
+          options.append(button);
+        }
+      };
+      const collapse = () => {
+        if (!slot) holder.open = false;
+        else {
+          holder.setAttribute('aria-expanded','false');
+          options.hidden = true;
+        }
+      };
+      holder.addEventListener(slot ? 'click' : 'toggle', () => {
+        if (slot && !options.hidden) return collapse();
+        if (!slot && !holder.open) return;
+        if (closePrevious !== collapse) closePrevious?.();
+        closePrevious = collapse;
+        fill();
+        if (slot) {
+          holder.setAttribute('aria-expanded','true');
+          options.hidden = false;
+          options.querySelector('button').focus({preventScroll:true});
+          options.scrollIntoView({block:'nearest'});
+        }
+      });
+      (slot ? options : holder).addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          collapse();
+          trigger.focus();
+        }
+      });
+    }
+  }
 
   // The active row is a fully registered lineup. A dealer switch selects its
   // own defaults. Never carry incompatible swaps over to a different dealer.
@@ -82,6 +220,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       const sameLead = variants.filter(v => v.lead === active.lead);
       el.innerHTML = squadRows({ tag:group.tag, variants:[active] }, profiles, deferred.section);
       const article = el.querySelector('article');
+      sameMembers(article,active);
       if (dealers.size > 1) {
         const row = document.createElement('div');
         row.className = 'squad-choices squad-leads';
@@ -120,7 +259,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
           update();
           el.querySelector('select')?.focus({ preventScroll:true });
         });
-        label.append('편성', selector);
+        label.append('교체', selector);
         article.querySelector('.squad-guide').before(label);
       } else if (active.label) {
         const note = document.createElement('small');
@@ -137,32 +276,23 @@ function createPartyBrowser(root, normalizeName, matches, update) {
   function mount(group) {
     if (group.mounted) return;
     if (group.row) group.el.innerHTML = squadRows(group.row, deferred.people, deferred.section);
-    group.chooser = group.el.querySelector('.squad-choices');
     const panels = group.el.querySelectorAll('[data-squad-id]');
-    const buttons = group.el.querySelectorAll('[data-squad-choice]');
-    group.variants.forEach((variant, i) => {
-      variant.panel = panels[i];
-      variant.button = buttons[i];
-      variant.button?.addEventListener('click', () => {
-        group.choice = variant.id;
-        update();
-      });
-    });
+    group.variants.forEach((variant, i) => { variant.panel = panels[i]; });
     group.mounted = true;
   }
   const step = 8;
   const selected = new Set();
-  let tag = '', role = '', expanded = false, limit = step;
-  const inRole = value => !role || roleMap.get(value)?.includes(role);
+  let expanded = false, limit = step;
 
   function render() {
     const query = search.value.trim().split(/\s+/).filter(Boolean).map(normalizeName);
-    const possible = new Set(), relevant = new Set();
+    const possible = new Set(), results = [];
     let shown = 0, found = 0;
     for (const group of groups) {
-      const variants = matchingSquads(group.variants,selected,query,people,matches);
-      if (variants.length) relevant.add(group.tag);
-      const included = variants.length && inRole(group.tag) && (!tag || group.tag === tag);
+      const eligible = matchingSquads(group.variants,selected,query,people,matches);
+      results.push(...eligible);
+      const variants = eligible.filter(facets.test);
+      const included = variants.length > 0;
       if (included) {
         found += variants.length;
         for (const v of variants) v.members.forEach(id => possible.add(id));
@@ -177,34 +307,21 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       mount(group);
       for (const v of group.variants) {
         v.panel.hidden = v !== active;
-        if (v.button) {
-          v.button.hidden = !variants.includes(v);
-          v.button.setAttribute('aria-pressed', String(v === active));
-        }
       }
-      if (group.chooser) {
-        group.chooser.hidden = variants.length < 2;
-        group.chooser.dataset.variantCount = '조합 ' + variants.length + '개';
-      }
+      changes(group, variants, active, active.panel);
       if (active) {
         for (const a of active.panel.querySelectorAll('[data-squad-link]')) {
           a.classList.toggle('squad-fixed', selected.has(a.dataset.squadLink));
         }
       }
     }
+    // renderCatalog makes the panel visible just after render() returns.
+    if (game === 'zzz') queueMicrotask(() => document.dispatchEvent(new CustomEvent('zzz:squad-list-change')));
+    const relevant = facets.refresh(results);
     for (const b of tags) {
-      b.setAttribute('aria-pressed', String(tag === b.dataset.squadType));
-      b.hidden = tag !== b.dataset.squadType && !relevant.has(b.dataset.squadType);
-    }
-    for (const b of roles) {
-      const key = b.dataset.squadRole;
-      b.setAttribute('aria-pressed', String(role === key));
-      b.hidden = role !== key && ![...relevant].some(t => roleMap.get(t)?.includes(key));
-    }
-    if (strategy) {
-      strategy.replaceChildren(...options.filter(option => !option.value || option.value === tag ||
-        inRole(option.value) && relevant.has(option.value)));
-      strategy.value = tag;
+      const key = b.dataset.squadType;
+      b.setAttribute('aria-pressed', String(facets.isOn(key)));
+      b.hidden = !facets.isOn(key) && !relevant.has(key);
     }
     let available = 0;
     const matching = [...people.values()].some(({ el, names }) => !selected.has(el.dataset.squadPerson) &&
@@ -218,7 +335,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     expand.hidden = available <= 4;
     expand.setAttribute('aria-expanded', String(expanded));
     expand.textContent = expanded ? '접기' : '더 보기';
-    clear.hidden = !role && !tag && !selected.size && !query.length && !expanded && limit === step && !groups.some(g => g.choice);
+    clear.hidden = !facets.active() && !selected.size && !query.length && !expanded && limit === step && !groups.some(g => g.choice);
     const suffix = selected.size ? ' · ' + selected.size + '명 고정' : '';
     count.dataset.groups = String(shown);
     count.textContent = found ? shown + '묶음 · ' + found + '편성' + suffix : '일치하는 파티가 없습니다.';
@@ -242,21 +359,14 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     if (el.hidden) search.focus({ preventScroll: true });
   });
   for (const b of tags) b.addEventListener('click', () => {
-    tag = tag === b.dataset.squadType ? '' : b.dataset.squadType;
+    facets.toggle(b.dataset.squadType);
     resetWindow();
   });
-  for (const b of roles) b.addEventListener('click', () => {
-    role = role === b.dataset.squadRole ? '' : b.dataset.squadRole;
-    if (!inRole(tag)) tag = '';
-    resetWindow();
-  });
-  strategy?.addEventListener('change', () => {
-    tag = strategy.value;
-    resetWindow();
-  });
+  for (const field of Object.values(facets.fields)) field.addEventListener('change', resetWindow);
   search.addEventListener('input', resetWindow);
   clear.addEventListener('click', () => {
-    search.value = role = tag = '';
+    search.value = '';
+    facets.clear();
     selected.clear();
     groups.forEach(g => { g.choice = ''; });
     resetWindow();
@@ -282,8 +392,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     if (!finder) return;
     const query = new URLSearchParams();
     if (params.get('view') === 'party') {
-      if (role) query.set('role', role);
-      if (tag) query.set('strategy', tag);
+      facets.write(query);
       if (selected.size) query.set('with', [...selected].join(','));
     }
     finder.href = finderPath + (query.size ? '?' + query : '');
@@ -294,10 +403,8 @@ function createPartyBrowser(root, normalizeName, matches, update) {
       const ids = (params.get('with') || '').split(',').filter(id => people.has(id));
       selected.clear();
       ids.slice(0, size).forEach(id => selected.add(id));
-      role = roles.find(b => b.dataset.squadRole === params.get('role'))?.dataset.squadRole || '';
       const legacy = tags.find(b => b.dataset.hsrCategory && b.dataset.hsrCategory === params.get('category'));
-      const requested = params.get('strategy') || legacy?.dataset.squadType;
-      tag = groups.find(g => g.tag === requested && inRole(g.tag))?.tag || '';
+      facets.read(params,legacy?.dataset.squadType);
       linkFinder(params);
       expanded = params.get('picker') === '1';
       const length = Number(params.get('show'));
@@ -308,8 +415,7 @@ function createPartyBrowser(root, normalizeName, matches, update) {
     write(params) {
       if (search.value.trim()) params.set('pq', search.value.trim());
       if (selected.size) params.set('with', [...selected].join(','));
-      if (role) params.set('role', role);
-      if (tag) params.set('strategy', tag);
+      facets.write(params);
       linkFinder(params);
       if (expanded) params.set('picker', '1');
       if (limit > step) params.set('show', limit);

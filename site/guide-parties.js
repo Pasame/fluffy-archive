@@ -119,7 +119,8 @@
     strategy.addEventListener('change', () => choose(rows.find(row => row.tag === strategy.value)));
     const dealers = make('div','guide-leads');
     dealers.setAttribute('role','group');
-    dealers.setAttribute('aria-label', '메인 딜러 선택');
+    const explicitLead = rows.every(row => !row.button || /메인 딜러|주력 딜러/.test(row.lead.role));
+    dealers.setAttribute('aria-label', explicitLead ? '메인 딜러 선택' : '대표 캐릭터 선택');
     const leads = new Map();
     for (const row of rows) {
       if (leads.has(row.lead.id)) continue;
@@ -149,10 +150,21 @@
       }
       dealers.hidden = possible.size < 2;
       const same = options.filter(row => row.lead.id === current.lead.id);
-      // Registered games keep the original buttons, including operation icons.
+      // A direct substitute already has a control next to that member.
       if (current.button) {
-        for (const row of rows) row.button.hidden = !same.includes(row);
-        host.hidden = same.length < 2;
+        for (const row of rows) {
+          const diff = window.ArchivePartyCollection.seatDiff(current.ids,row.ids);
+          const related = row.family === current.family;
+          row.button.hidden = row === current || related && diff.left.length === 1 || !same.includes(row);
+          if (row.button.hidden) continue;
+          const changed = row.members.filter(item => diff.joined.includes(item.id));
+          const faces = make('span','registered-companions');
+          for (const item of changed) faces.append(thumbnail(item.src,item.preview));
+          const title = related && changed.length ? changed.map(item => item.name).join(' · ') : row.title;
+          row.button.replaceChildren(faces,make('span','',title));
+          row.button.setAttribute('aria-label',(related ? '함께 교체 · ' : '다른 운용 · ') + title);
+        }
+        host.hidden = rows.every(row => row.button.hidden);
         label.hidden = true;
       } else {
         choices.replaceChildren(...same.map(row => new Option(row.label, row.id)));
@@ -180,7 +192,7 @@
         if (changes.length) target.searchParams.set('lineup', members.join(','));
         rows.push({
           id:members.join('-'), members, lead:person(data.lead), tag:data.tag, title,
-          label: [position, ...changes].join(' · '), href:target.href, data,
+          label: data.labels?.[members.join(',')] || [position, ...changes].join(' · '), href:target.href, data,
         });
       }
     }
@@ -196,6 +208,17 @@
       link.href = row.href;
       link.dataset.partyOpen = '';
       card.append(make('strong','',row.title), seats, link);
+      const peer = rows.find(other => other.data.id !== data.id && members.every(id => other.members.includes(id)));
+      if (peer) {
+        const other = make('button', 'text-link', '같은 멤버, 다른 운용 · ' + peer.title);
+        other.type = 'button';
+        other.dataset.guidePeer = '';
+        other.addEventListener('click', () => {
+          show(peer, true);
+          rail.querySelector('[data-guide-peer]')?.focus({ preventScroll:true });
+        });
+        card.append(other);
+      }
       rail.replaceChildren(card);
       for (const [index,id] of members.entries()) {
         const member = person(id);
@@ -214,12 +237,12 @@
           face.className = 'text-link';
           face.dataset.partyMember = data.id + ':' + data.pinned + ':' + member.id;
         }
-        slot.append(face, make('p','',member.role));
+        slot.append(face, make('p','',data.roles?.[index]?.[id] || member.role));
         if (fixed) continue;
         const options = rows.filter(other => other.data.id === data.id && other.members[index] !== id &&
           members.every((key,i) => i === index || other.members[i] === key));
         swaps(slot, member.name, options.map(other => ({
-          ...person(other.members[index]), row:other,
+          ...person(other.members[index]), note:data.roles?.[index]?.[other.members[index]], row:other,
         })), item => {
           show(item.row, true);
           rail.querySelectorAll('li')[index]?.querySelector('button,a')?.focus({preventScroll:true});
@@ -246,17 +269,27 @@
       slot, id: slot.dataset.registeredMember, src: slot.querySelector('img').src,
       preview: slot.querySelector('img').srcset,
       name: slot.querySelector('strong').textContent,
+      role: slot.querySelector('p').textContent,
     })),
   }));
   const registered = document.querySelector('[data-choice-param="formation"] .registered-team-choices');
-  if (registered && teams.length > 4) {
+  if (registered && teams.length > 1) {
     const rows = teams.map(({ card, members }) => ({
       id:card.dataset.registeredTeam, tag:card.dataset.teamStrategy, lead:members[0],
+      ids:members.map(member => member.id), family:card.dataset.seatFamily, members,
+      title:card.querySelector('h3').textContent,
       button:registered.querySelector('[aria-controls="' + card.id + '"]'),
     }));
     const sync = teamSelector(registered, rows, row => row.button.click());
     const refresh = () => sync(rows.find(row => row.button.getAttribute('aria-pressed') === 'true') || rows[0]);
-    registered.addEventListener('click', refresh);
+    registered.addEventListener('click', () => {
+      const restore = registered.contains(document.activeElement);
+      refresh();
+      if (restore) {
+        const title = teams.find(t => !t.card.hidden)?.card.querySelector('h3');
+        if (title) { title.tabIndex = -1; title.focus({ preventScroll:true }); }
+      }
+    });
     window.addEventListener('popstate', refresh);
     refresh();
   }
@@ -268,10 +301,12 @@
       for (const other of teams) {
         if (other.card === card || other.members.length !== members.length ||
             other.card.dataset.formationScope !== card.dataset.formationScope ||
-            other.card.dataset.teamStrategy !== card.dataset.teamStrategy) continue;
-        const extra = other.members[index];
-        if (extra.id!==member.id && members.every((m,i)=>i===index || m.id===other.members[i].id)) {
-          alternatives.push({ ...extra, note: other.card.querySelector('h3').textContent, card: other.card });
+            other.card.dataset.seatFamily !== card.dataset.seatFamily) continue;
+        const { left, joined, moved } = window.ArchivePartyCollection.seatDiff(members.map(m => m.id), other.members.map(m => m.id));
+        if (left.length === 1 && left[0] === member.id) {
+          const extra = other.members.find(m => m.id === joined[0]);
+          const positions = moved.map(m => members[m.from-1].name + ' ' + m.from + '→' + m.to);
+          alternatives.push({ ...extra, note:[extra.role,...positions].join(' · '), card:other.card });
         }
       }
       swaps(member.slot, member.name, alternatives, item => {

@@ -434,6 +434,7 @@
 
     const rewards = $('[data-reward-panel]');
     const cutoffSelect = $('[data-pickup-cutoff]');
+    const pickupGoal = $('[data-pickup-goal]');
     const customCutoff = $('[data-custom-cutoff]');
     const events = [...form.querySelectorAll('[data-reward-event]')].map(row => ({
       row, id: row.dataset.rewardEvent, type: row.dataset.type, start: Number(row.dataset.start),
@@ -442,10 +443,18 @@
       quantity: row.querySelector('input[type=number]'), error: row.querySelector('small[hidden]'),
     }));
     const query = new URLSearchParams(location.search);
-    if (cutoffSelect && [...cutoffSelect.options].some(o=>o.dataset.until && o.value === query.get('pickup') && Number(o.dataset.until)>Date.now())) {
+    if (cutoffSelect && query.get('game') === game &&
+        [...cutoffSelect.options].some(o=>o.dataset.until && o.value === query.get('pickup') && Number(o.dataset.until)>Date.now())) {
       cutoffSelect.value = query.get('pickup');
       rewards.open = true;
     }
+    pickupGoal?.addEventListener('click', () => {
+      const option = cutoffSelect.selectedOptions[0];
+      if (Number(option?.dataset.until) > Date.now()) {
+        goals.find(button => button.dataset.drawGoal === option.dataset.goal)?.click();
+      }
+      cutoffSelect.focus();
+    });
     const linkedIds = new Set(location.hash === '#draw-rewards' && query.get('game') === game
       ? (query.get('events') || query.get('event') || '').split(',') : []);
     const highlighted = events.filter(row => linkedIds.has(row.id));
@@ -494,6 +503,15 @@
       const until = custom ? Date.parse(customCutoff.value + ':00+09:00') + 60000 :
         cutoffSelect.value ? Number(cutoffSelect.selectedOptions[0]?.dataset.until) : null;
       const invalidCutoff = until !== null && !(until > now);
+      // A banner link selects only a deadline. Changing a visitor's target
+      // (and consequently which tickets apply) requires a separate action.
+      const target = cutoffSelect.selectedOptions[0]?.dataset.goal;
+      pickupGoal.hidden = invalidCutoff || !['character', 'motive'].includes(target) || target === goal;
+      if (!pickupGoal.hidden) {
+        const weapon = target === 'motive';
+        pickupGoal.textContent = (weapon && rule.weaponTicket || rule.ticket) + ' · ' +
+          (weapon ? rule.weapon : '캐릭터') + ' 계산으로 전환';
+      }
       if (custom && until > now) deadline = Math.min(deadline,until);
       customCutoff.setAttribute('aria-invalid', String(custom && invalidCutoff));
       const limited = until !== null || query.get('scope') === 'limited';

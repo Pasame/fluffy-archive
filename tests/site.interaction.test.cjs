@@ -293,6 +293,7 @@ function previewFixture(data, costs, goals, variantKeys = []) {
     { content: { cloneNode() { return { key, querySelector: () => ({key}) }; } } },
   ]));
   const variantChoices = variantKeys.map(key => control({costVariantChoice: key}));
+  const presets = (data.lineups || []).map(row => control({presetLineup: row.members.join(',')}));
   const variantCount = control();
   const region = () => ({hidden: true, children: [], replaceChildren(...children) { this.children = children; }});
   const fields = {
@@ -310,14 +311,46 @@ function previewFixture(data, costs, goals, variantKeys = []) {
     '.roster-member:not([hidden]) a[href]': control(),
   };
   return {
-    fields, slots, buttons, operations, variantChoices,
+    fields, slots, buttons, operations, variantChoices, presets,
     querySelector(selector) { return variantTemplates.get(selector) || fields[selector] || null; },
-    querySelectorAll(selector) { return ({'[data-member-id]': slots, '[data-party-option]': buttons, '[data-cost-variant-choice]': variantChoices})[selector] || []; },
+    querySelectorAll(selector) { return ({'[data-member-id]': slots, '[data-party-option]': buttons, '[data-cost-variant-choice]': variantChoices, '[data-preset-lineup]': presets})[selector] || []; },
     pick(slot, id, badge = false) {
       buttons.find(button => button.dataset.slot === slot && button.dataset.partyOption === id && Boolean(button.dataset.badge) === badge).events.click();
     },
     selected() { return slots.map(slot => slot.cards.find(card => !card.hidden).dataset.memberPreview); },
   };
+}
+for (const { party } of require('../site/content.json').filter(doc => doc.party?.lineups)) {
+  const costs = Object.fromEntries([...party.members, ...party.alternatives].map(member => [member.id, 1]));
+  const initial = party.members.map(member => member.id);
+  for (const [i, row] of party.lineups.entries()) {
+    const preview = previewFixture(party, costs, costs);
+    const view = runPage({ query: '', previews: [preview] });
+    preview.presets[i].events.click();
+    assert.deepEqual(preview.selected(), row.members);
+    assert.equal(view.url().searchParams.get('lineup'), row.members.join(','));
+    assert.equal(view.url().searchParams.has('member'), false);
+    assert.equal(preview.fields['[data-operation-heading]'].textContent, row.label);
+    assert.equal(preview.fields['[data-preview-scope]'].textContent, row.note);
+    assert.equal(preview.fields['[data-cost-plan]'].hidden, true, 'a published rotation is not an investment plan');
+    assert.equal(preview.fields['[data-cost-base]'].textContent, 4);
+    preview.fields['[data-party-reset]'].events.click();
+    assert.deepEqual(preview.selected(), initial);
+    assert.equal(preview.fields['[data-cost-plan]'].hidden, false);
+    const position = initial.findIndex((id, index) => row.members[index] !== id);
+    const locked = previewFixture(party);
+    runPage({ query:'?member=' + initial[position], previews:[locked] });
+    assert.equal(locked.presets[i].hidden, true);
+    locked.presets[i].events.click();
+    assert.deepEqual(locked.selected(), initial);
+    for (const option of party.alternatives.filter(item => item.lineupOnly && row.members.includes(item.id))) {
+      const fromGuide = previewFixture(party);
+      runPage({ query:'?member=' + option.id + '&slot=' + option.replaces, previews:[fromGuide] });
+      assert.deepEqual(fromGuide.selected(), row.members, 'never pin a paired member as a solo recommendation');
+      fromGuide.pick(option.replaces, option.replaces);
+      assert.deepEqual(fromGuide.selected(), row.members);
+    }
+  }
 }
 const partyData = {
   ...require('../site/content.json').find(doc => doc.id === 'hsr-evanescia-elation').party,

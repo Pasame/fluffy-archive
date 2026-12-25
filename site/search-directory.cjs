@@ -7,7 +7,24 @@ function guideLinks(html) {
   const sections = [...nav.matchAll(/<a href="#([a-z0-9-]+)"[^>]*>([^<]+)<\/a>/g)]
     .map(([, anchor, label]) => [anchor, label]);
   const member = html.match(/\bdata-material-link href="[^"]*\bmember=([^"&]+)"/)?.[1] || '';
-  return { sections, member };
+  const options = {};
+  const upgrades = sections.find(([id]) => ['eidolons', 'mindscape', 'upgrades'].includes(id));
+  if (upgrades) {
+    const steps = [...html.matchAll(/<span class="eidolon-number">([^<]+)<\/span>/g)].map(m => m[1]);
+    if (steps.length) options.steps = steps;
+  }
+  if (sections.some(([id]) => id === 'recommended-teams') && html.includes('data-zzz-bangboo-team-id=')) {
+    options.bangboo = true;
+  }
+  if (html.includes('data-echo-pattern=')) {
+    const panels = html.split('id="build-equipment-').slice(1);
+    options.echoes = panels.flatMap(panel => {
+      const id = panel.match(/^([a-z0-9-]+)"/)?.[1];
+      const pattern = panel.match(/data-echo-pattern="(\d+)"/)?.[1];
+      return id && pattern ? [[pattern, id]] : [];
+    });
+  }
+  return { sections, member, options };
 }
 
 // Repeated Korean equipment names and URL suffixes account for most of the
@@ -25,24 +42,28 @@ function gearDictionary() {
   return { values, pack: pairs => pairs.map(([name, suffix]) => [intern(name), intern(suffix)]) };
 }
 
-function searchDirectory({ games, kinds, entries, hrefFor, imageFor, nameFor, guides, gear, modes }) {
+function searchDirectory({ games, kinds, entries, hrefFor, imageFor, nameFor, guides, gear, modes,
+  partySearch = {}, materials = [], codes = [] }) {
   const layouts = [];
   const keys = new Map();
   const pages = entries.map(doc => {
     const path = hrefFor(doc);
-    const { sections = [], member = '' } = guides.get(path) || {};
+    const { sections = [], member = '', options } = guides.get(path) || {};
     const key = JSON.stringify(sections);
     if (!keys.has(key)) {
       keys.set(key, layouts.length);
       layouts.push(sections);
     }
-    return [doc.game, doc.kind, nameFor(doc), path, imageFor(doc), doc.searchAliases || [], keys.get(key), member];
+    const row = [doc.game, doc.kind, nameFor(doc), path, imageFor(doc), doc.searchAliases || [], keys.get(key), member];
+    if (options && Object.keys(options).length) row.push(options);
+    return row;
   });
   const endgames = entries.filter(doc => doc.kind === 'endgame').flatMap(doc =>
     modes[doc.game].map(({ id, title, short }) => [doc.game, title, short, hrefFor(doc) + '#' + id]));
   return {
     games: games.map(({ id, name, compact, image, searchNames }) => ({ id, name, image, searchNames, label: compact || name })),
-    kinds, layouts, pages, gear, endgames,
+    kinds, layouts, pages, gear, endgames, codes, materials,
+    parties: Object.entries(partySearch).map(([id, value]) => [id, value.aliases || []]),
   };
 }
 

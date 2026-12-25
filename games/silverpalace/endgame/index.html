@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,14 +299,17 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../site/styles.css?v=f729469b6243">
-    <link rel="stylesheet" href="../../../site/endgame.css?v=124d451e6451">
+    <link rel="stylesheet" href="../../../site/styles.css?v=720b850edb8a">
+    <link rel="stylesheet" href="../../../site/endgame.css?v=6f66011df16c">
 
 <script src="../../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
+<script src="../../../site/party-collection.js?v=ba0c3a350550" defer></script><link rel="stylesheet" href="../../../site/multi-planner.css?v=b897bbc70f4b">
+<script src="../../../site/multi-planner.js?v=5853d49b4225" defer></script>
 
 
-    <script src="../../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../../site/app.js?v=4136d934257e" defer></script>
 <link rel="stylesheet" href="../../../site/endgame-upgrades.css?v=6db442e569cb">
+    <link rel="stylesheet" href="../../../site/party-upgrades.css?v=573fe00710e2">
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -340,31 +343,157 @@
 
 
         <a class="eg-action" href="../../../games/silverpalace/index.html?view=party">파티 보기 ↗</a>
-        <p>회차별 도전 · 리액터 결정</p>
+        <p>두 팀 합산 시간 · 매 가설 3별</p>
       </div>
       <div class="eg-actions">
 
         <details class="eg-rules"><summary>도전 방법과 보상</summary>
-          <ul><li>회차가 바뀌기 전에 단계별 보상을 수령하세요.</li></ul></details>
+          <ul><li>장기 과제의 가설 10을 완료하면 열립니다.</li><li>같은 캐릭터를 양쪽에 중복 편성할 수 없습니다. 탐정은 한 팀에서만 사용합니다.</li></ul></details>
       </div>
+      <details class="multi-plan" data-multi-planner="brainstorm" data-size="2" hidden>
+    <summary>가설별 두 팀 편성</summary>
 
+
+    <div class="mp-tools">
+
+      <label><input type="checkbox" data-mp-own checked> 보유 우선</label>
+      <label><input type="checkbox" data-mp-only> 보유만</label>
+      <a href="../../../tools/silverpalace-parties/index.html">보유 목록 →</a>
+      <button type="button" data-mp-reset>고정 해제</button>
+      <small data-mp-storage></small>
+    </div>
+    <div class="mp-status" data-mp-status role="status"></div>
+    <div class="mp-grid" data-mp-grid></div>
+
+    <div data-mp-materials></div>
+
+  </details>
       <div class="eg-rounds"><details class="eg-round" data-event="silverpalace-brainstorm-1" data-start="1797217200000" data-end="1799611200000">
       <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 제1회<small data-eg-remaining hidden></small></span>
         <span class="eg-period">12/14 12:00 → 1/11 04:59</span>
         </summary>
       <div class="eg-round-body">
-        <p>리액터 결정 · 만물 연구 · 책갈피 · 온스</p>
+        <p>3별 3분 미만 · 2별 4분 20초 미만 · 1별 6분 미만</p>
 
 
+        <div class="eg-rooms eg-two-sides">
+      <div data-eg-side="front">
+        <h4>1팀</h4><p>기습기 발동 → 20초간 피해 +100%</p>
+        <div class="eg-party"><div>회차 예시<button type="button" hidden data-eg-pin="0" aria-label="1팀 편성 고정">편성 고정</button></div><div class="eg-members"><a href="../../../games/silverpalace/characters/detective-claw/index.html" title="탐정 · 까마귀의 발톱"><img src="../../../site/assets/silverpalace/portraits/detective-claw.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>탐정 · 까마귀의 발톱</span></a><a href="../../../games/silverpalace/characters/lorin/index.html" title="로른"><img src="../../../site/assets/silverpalace/portraits/lorin.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>로른</span></a><a href="../../../games/silverpalace/characters/susan/index.html" title="수잔"><img src="../../../site/assets/silverpalace/portraits/susan.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>수잔</span></a><a href="../../../games/silverpalace/characters/feys/index.html" title="페시"><img src="../../../site/assets/silverpalace/portraits/feys.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>페시</span></a></div></div>
+      </div>
+      <div data-eg-side="back">
+        <h4>2팀</h4><p>치명타 적중 → 20초간 적 연소 내성 −45%</p>
+        <div class="eg-party"><div>회차 예시 · <a class="eg-party-more" href="../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cordelia-cynthia-ii-firtho#parties">편성 보기 ↗</a><button type="button" hidden data-eg-pin="1" aria-label="2팀 편성 고정">편성 고정</button></div><div class="eg-members"><a href="../../../games/silverpalace/characters/cinderella/index.html" title="신데렐라"><img src="../../../site/assets/silverpalace/portraits/cinderella.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>신데렐라</span></a><a href="../../../games/silverpalace/characters/cordelia/index.html" title="코델리아"><img src="../../../site/assets/silverpalace/portraits/cordelia.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>코델리아</span></a><a href="../../../games/silverpalace/characters/cynthia-ii/index.html" title="신시아 2세"><img src="../../../site/assets/silverpalace/portraits/cynthia-ii.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>신시아 2세</span></a><a href="../../../games/silverpalace/characters/firtho/index.html" title="퍼소"><img src="../../../site/assets/silverpalace/portraits/firtho.png" width="38" height="38" alt="" loading="lazy" decoding="async"><span>퍼소</span></a></div></div>
+      </div></div>
+      <div class="eg-rooms eg-two-sides" data-eg-chambers><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-12.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 1 · 1팀 · Lv.75</small>건달</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-10.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 1 · 2팀 · Lv.75</small>건달 큰형님</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-1.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 2 · 1팀 · Lv.80</small>밀랍 좀비</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-39.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 2 · 2팀 · Lv.80</small>포식자·글루톤</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-21.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 3 · 1팀 · Lv.85</small>보안부 정예·스콜피온</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-34.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 3 · 2팀 · Lv.85</small>골목 대장·쿼터백</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-19.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 4 · 1팀 · Lv.90</small>하피</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-41.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 4 · 2팀 · Lv.90</small>무혼 경</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-56.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 5 · 1팀 · Lv.95</small>비밀 협회 집행자</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-62.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 5 · 2팀 · Lv.95</small>장검 전문가</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-14.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 6 · 1팀 · Lv.100</small>집사·무번호</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-41.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 6 · 2팀 · Lv.100</small>무혼 경</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-61.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 7 · 1팀 · Lv.110</small>소형 금고·조개 타입</span></h4>
+
+
+
+
+
+    </article><article class="eg-room">
+      <h4><img src="../../../site/assets/endgame/silverpalace-43.webp" width="58" height="58" alt="" loading="lazy" decoding="async"><span><small>가설 7 · 2팀 · Lv.110</small>훈장 기사</span></h4>
+
+
+
+
+
+    </article></div>
       </div>
     </details><details class="eg-round" data-event="silverpalace-brainstorm-2" data-start="1799611200000" data-end="1800828000000">
       <summary><span class="eg-round-label"><strong data-cycle-state>회차</strong> 제2회<small data-eg-remaining hidden></small></span>
         <span class="eg-period">1/11 05:00 → 1/25 06:59</span>
         </summary>
       <div class="eg-round-body">
-        <p>리액터 결정 · 만물 연구 · 책갈피 · 온스</p>
 
 
+
+        <p class="eg-pending">세부 전투 정보 미확인</p>
       </div>
     </details>
         <details class="eg-archive" data-eg-history hidden><summary>지난 회차 <span></span></summary></details>
@@ -381,14 +510,14 @@
       <div class="eg-actions">
 
         <details class="eg-rules" open><summary>도전 방법과 보상</summary>
-          <ul><li>평소 지원으로 쓰는 동료도 직접 조작할 수 있습니다. 층마다 촉매제와 지원을 선택하세요.</li></ul></details>
+          <ul><li>직접 조작 1명은 평소 지원으로 쓰던 동료도 선택할 수 있습니다. 나머지 3명은 지원으로 배치하세요.</li><li>기습기 중심이면 나프타, 범용 공격 강화가 필요하면 유황화를 우선 선택하세요.</li></ul></details>
       </div>
 
 
     </section>
-
+    <script type="application/json" data-plan-index>{"game":"silverpalace","people":{"cinderella":{"name":"신데렐라","img":"../../../site/assets/silverpalace/portraits/cinderella.png","href":"../../../games/silverpalace/characters/cinderella/index.html","aliases":["'신데렐라'","Cinderella","개미의 복수","기간 한정 공연"]},"gucia":{"name":"구시아","img":"../../../site/assets/silverpalace/portraits/gucia.png","href":"../../../games/silverpalace/characters/gucia/index.html","aliases":["구시아·견습생","Gucia (Apprentice)","Gucia","상아탑에서 온 자","견습생"]},"gratia":{"name":"그라티아","img":"../../../site/assets/silverpalace/portraits/gratia.png","href":"../../../games/silverpalace/characters/gratia/index.html","aliases":["그라티아·기사","Gratia (Knight)","Gratia","여왕의 은총","기사","데뷔 공연","상설 공연","새로운 막의 시작","막이 내린 뒤"]},"grimm":{"name":"그림","img":"../../../site/assets/silverpalace/portraits/grimm.png","href":"../../../games/silverpalace/characters/grimm/index.html","aliases":["그림·기자","Grimm (Journalist)","Grimm","철펜의 독설가","기자"]},"captain-kaboom":{"name":"덜커덩 팀장","img":"../../../site/assets/silverpalace/portraits/captain-kaboom.png","href":"../../../games/silverpalace/characters/captain-kaboom/index.html","aliases":["덜커덩 팀장·수리공","덜커덩팀장","Captain Kaboom (Technician)","Captain Kaboom","스패너와 동요","덜커덩","수리공"]},"rex":{"name":"렉스","img":"../../../site/assets/silverpalace/portraits/rex.png","href":"../../../games/silverpalace/characters/rex/index.html","aliases":["렉스·감독관","Rex (Superintendent)","Rex","흑과 백의 천칭","감독관","데뷔 공연","상설 공연","새로운 막의 시작","막이 내린 뒤"]},"lorin":{"name":"로른","img":"../../../site/assets/silverpalace/portraits/lorin.png","href":"../../../games/silverpalace/characters/lorin/index.html","aliases":["로른·경감","Lorin (Chief Inspector)","Lorin","빠질 수 없는 조각","경감"]},"morgane":{"name":"모르가네","img":"../../../site/assets/silverpalace/portraits/morgane.png","href":"../../../games/silverpalace/characters/morgane/index.html","aliases":["모르가네·묘지기","Morgane (Gravekeeper)","Morgane","꿰뚫어 보는 마녀","묘지기","데뷔 공연","상설 공연","새로운 막의 시작","막이 내린 뒤"]},"bentham":{"name":"벤담","img":"../../../site/assets/silverpalace/portraits/bentham.png","href":"../../../games/silverpalace/characters/bentham/index.html","aliases":["벤담·비서","Bentham (Secretary)","Bentham","쿼츠 넷","비서","기간 한정 공연","개미의 복수"]},"skink":{"name":"블루텅","img":"../../../site/assets/silverpalace/portraits/skink.png","href":"../../../games/silverpalace/characters/skink/index.html","aliases":["블루텅·참모","Skink (Strategist)","Skink","구밀복검","참모"]},"susan":{"name":"수잔","img":"../../../site/assets/silverpalace/portraits/susan.png","href":"../../../games/silverpalace/characters/susan/index.html","aliases":["수잔·집배원","Susan (Messenger)","Susan","길 잃은 침묵의 새","집배원"]},"cynthia-ii":{"name":"신시아 2세","img":"../../../site/assets/silverpalace/portraits/cynthia-ii.png","href":"../../../games/silverpalace/characters/cynthia-ii/index.html","aliases":["신시아 2세·영애","신시아2세","Cynthia II (Luna's Scion)","Cynthia II","싹튼 황금 나뭇가지","신시아","영애","데뷔 공연","상설 공연","새로운 막의 시작","막이 내린 뒤"]},"argos":{"name":"아르고스","img":"../../../site/assets/silverpalace/portraits/argos.png","href":"../../../games/silverpalace/characters/argos/index.html","aliases":["아르고스·바텐더","Argos (Bartender)","Argos","아르고스의 눈","바텐더","기간 한정 공연","개미의 복수"]},"alf":{"name":"알프","img":"../../../site/assets/silverpalace/portraits/alf.png","href":"../../../games/silverpalace/characters/alf/index.html","aliases":["알프·메이드","Alf (Maid)","Alf","당신만을 위한 이야기","메이드"]},"cordelia":{"name":"코델리아","img":"../../../site/assets/silverpalace/portraits/cordelia.png","href":"../../../games/silverpalace/characters/cordelia/index.html","aliases":["코델리아·불량 학생","Cordelia (Delinquent)","Cordelia","고난의 때","불량 학생"]},"detective-claw":{"name":"탐정 · 까마귀의 발톱","img":"../../../site/assets/silverpalace/portraits/detective-claw.png","href":"../../../games/silverpalace/characters/detective-claw/index.html","aliases":["탐정","Detective","까마귀의 발톱","여탐정","탐정(여)","탐정 누나"]},"detective-beak":{"name":"탐정 · 까마귀의 부리","img":"../../../site/assets/silverpalace/portraits/detective-beak.png","href":"../../../games/silverpalace/characters/detective-beak/index.html","aliases":["탐정","Detective","까마귀의 부리","남탐정","탐정(남)","탐정 남동생"]},"tinsley":{"name":"틴슬리","img":"../../../site/assets/silverpalace/portraits/tinsley.png","href":"../../../games/silverpalace/characters/tinsley/index.html","aliases":["틴슬리·우등생","Tinsley (Star Student)","Tinsley","위대한 유산","우등생","데뷔 공연","상설 공연","새로운 막의 시작","막이 내린 뒤"]},"firtho":{"name":"퍼소","img":"../../../site/assets/silverpalace/portraits/firtho.png","href":"../../../games/silverpalace/characters/firtho/index.html","aliases":["퍼소·의사","Firtho (Doctor)","Firtho","메디컬 랜싯","의사","기간 한정 공연","개미의 복수"]},"feys":{"name":"페시","img":"../../../site/assets/silverpalace/portraits/feys.png","href":"../../../games/silverpalace/characters/feys/index.html","aliases":["페시·리셉셔니스트","Feys (Host)","Feys","강을 떠도는 배","리셉셔니스트"]}},"teams":[{"members":["cinderella","cordelia","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cordelia-cynthia-ii-gratia#parties"},{"members":["cinderella","cordelia","cynthia-ii","firtho"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cordelia-cynthia-ii-firtho#parties"},{"members":["cinderella","cordelia","cynthia-ii","feys"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cordelia-cynthia-ii-feys#parties"},{"members":["detective-claw","cordelia","cynthia-ii","firtho"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-cordelia-cynthia-ii-firtho#parties"},{"members":["detective-claw","cordelia","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-cordelia-cynthia-ii-gratia#parties"},{"members":["detective-beak","cordelia","cynthia-ii","firtho"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-cordelia-cynthia-ii-firtho#parties"},{"members":["detective-beak","cordelia","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-cordelia-cynthia-ii-gratia#parties"},{"members":["rex","cordelia","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-cordelia-cynthia-ii-gratia#parties"},{"members":["rex","cordelia","cynthia-ii","firtho"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-cordelia-cynthia-ii-firtho#parties"},{"members":["rex","cordelia","cynthia-ii","feys"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-cordelia-cynthia-ii-feys#parties"},{"members":["rex","tinsley","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-tinsley-cynthia-ii-gratia#parties"},{"members":["cinderella","tinsley","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-tinsley-cynthia-ii-gratia#parties"},{"members":["detective-claw","tinsley","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-tinsley-cynthia-ii-gratia#parties"},{"members":["detective-beak","tinsley","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-tinsley-cynthia-ii-gratia#parties"},{"members":["bentham","argos","cynthia-ii","firtho"],"href":"../../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-argos-cynthia-ii-firtho#parties"},{"members":["bentham","argos","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-argos-cynthia-ii-gratia#parties"},{"members":["detective-claw","lorin","morgane","gratia"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-lorin-morgane-gratia#parties"},{"members":["detective-beak","lorin","morgane","gratia"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-lorin-morgane-gratia#parties"},{"members":["detective-claw","cordelia","susan","feys"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-cordelia-susan-feys#parties"},{"members":["detective-claw","cordelia","cynthia-ii","susan"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-cordelia-cynthia-ii-susan#parties"},{"members":["detective-claw","captain-kaboom","feys","susan"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-captain-kaboom-feys-susan#parties"},{"members":["detective-claw","captain-kaboom","skink","firtho"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-captain-kaboom-skink-firtho#parties"},{"members":["detective-beak","cordelia","susan","feys"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-cordelia-susan-feys#parties"},{"members":["detective-beak","cordelia","cynthia-ii","susan"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-cordelia-cynthia-ii-susan#parties"},{"members":["detective-beak","captain-kaboom","feys","susan"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-captain-kaboom-feys-susan#parties"},{"members":["detective-beak","captain-kaboom","skink","firtho"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-captain-kaboom-skink-firtho#parties"},{"members":["alf","tinsley","cynthia-ii","morgane"],"href":"../../../games/silverpalace/characters/alf/index.html?formation=team-alf-tinsley-cynthia-ii-morgane#parties"},{"members":["alf","lorin","cynthia-ii","gucia"],"href":"../../../games/silverpalace/characters/alf/index.html?formation=team-alf-lorin-cynthia-ii-gucia#parties"},{"members":["cinderella","cynthia-ii","gratia","feys"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-cynthia-ii-gratia-feys#parties"},{"members":["rex","grimm","cynthia-ii","gratia"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-grimm-cynthia-ii-gratia#parties"},{"members":["rex","lorin","grimm","gucia"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-lorin-grimm-gucia#parties"},{"members":["rex","tinsley","cynthia-ii","morgane"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-tinsley-cynthia-ii-morgane#parties"},{"members":["bentham","tinsley","cynthia-ii","argos"],"href":"../../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-tinsley-cynthia-ii-argos#parties"},{"members":["bentham","lorin","cynthia-ii","argos"],"href":"../../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-lorin-cynthia-ii-argos#parties"},{"members":["cinderella","tinsley","cynthia-ii","feys"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-tinsley-cynthia-ii-feys#parties"},{"members":["cinderella","susan","cynthia-ii","feys"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-susan-cynthia-ii-feys#parties"},{"members":["cinderella","tinsley","cynthia-ii","firtho"],"href":"../../../games/silverpalace/characters/cinderella/index.html?formation=team-cinderella-tinsley-cynthia-ii-firtho#parties"},{"members":["rex","tinsley","grimm","gratia"],"href":"../../../games/silverpalace/characters/rex/index.html?formation=team-rex-tinsley-grimm-gratia#parties"},{"members":["bentham","tinsley","argos","gratia"],"href":"../../../games/silverpalace/characters/bentham/index.html?formation=team-bentham-tinsley-argos-gratia#parties"},{"members":["detective-claw","tinsley","susan","gratia"],"href":"../../../games/silverpalace/characters/detective-claw/index.html?formation=team-detective-claw-tinsley-susan-gratia#parties"},{"members":["detective-beak","tinsley","susan","gratia"],"href":"../../../games/silverpalace/characters/detective-beak/index.html?formation=team-detective-beak-tinsley-susan-gratia#parties"}],"sources":{"brainstorm":[{"id":"silverpalace-brainstorm-1","start":1797217200000,"end":1799611200000,"estimated":false,"rooms":[{"label":"1팀","tip":"기습기 발동 → 20초간 피해 +100%","side":"front","members":["detective-claw","lorin","susan","feys"]},{"label":"2팀","tip":"치명타 적중 → 20초간 적 연소 내성 −45%","side":"back","members":["cinderella","cordelia","cynthia-ii","firtho"]}]},{"id":"silverpalace-brainstorm-2","start":1799611200000,"end":1800828000000,"estimated":false,"rooms":[]}]},"prefix":"../../../"}</script>
   </div>
-<script src="../../../site/endgame.js?v=377a20bbbd92" defer></script></main>
+<script src="../../../site/endgame.js?v=3ca1a4a9944d" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

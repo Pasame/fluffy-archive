@@ -1,5 +1,5 @@
 (() => {
-  const evaluator = window.zzzAdditionalAbilities?.evaluateSquad;
+  const evaluator = window.zzzAdditionalAbilities?.squadPotential;
   const abilityData = window.zzzSquadAbilityData;
   if (!evaluator || !abilityData?.agents) return;
 
@@ -99,7 +99,8 @@
     const heading = create('div', 'zzz-squad-ability-detail__heading');
     heading.append(title, state);
     const nodes = [heading];
-    if (result.title) nodes.push(create('div', 'zzz-squad-ability-detail__name', '추가 능력 · ' + result.title));
+    const mode = abilityData.agents[result.id]?.enhanced ? ' · 잠재력 ' + (result.enhanced ? 'ON' : 'OFF') : '';
+    if (result.title) nodes.push(create('div', 'zzz-squad-ability-detail__name', '추가 능력 · ' + result.title + mode));
     if (result.conditionText) nodes.push(create('p', '', result.conditionText));
     if (result.matchedMembers.length) {
       nodes.push(create('p', 'zzz-squad-ability-detail__matches', '조건을 충족한 동료 · ' +
@@ -163,19 +164,87 @@
   }
 
   const profile = document.querySelector('[data-zzz-agent-profile]');
-  function enhancedIds() {
-    const potential = profile?.querySelector('.upgrade-switch input');
-    return potential?.checked ? [profile.dataset.zzzAgentProfile] : [];
+  const currentId = profile?.dataset.zzzAgentProfile;
+  const potential = profile?.querySelector('.upgrade-switch input');
+  // Preserve the existing as=off URL for the profile being read. Other
+  // off switches travel with the lineup, without writing an account setting.
+  let disabled = new Set();
+  function readPotential() {
+    const params = new URLSearchParams(location.search);
+    disabled = new Set((params.get('zzzBase') || '').split(',').filter(id => abilityData.agents[id]?.enhanced));
+    if (potential && disabled.has(currentId)) potential.checked = false;
+    if (potential && !potential.checked && abilityData.agents[currentId]?.enhanced) disabled.add(currentId);
+  }
+  readPotential();
+  window.zzzSquadPotential = {
+    evaluate: ids => evaluator(ids, abilityData, disabled),
+    enabled: id => !disabled.has(id),
+  };
+  function withPotential(url, agent) {
+    const others = [...disabled].filter(id => id !== agent).sort();
+    if (others.length) url.searchParams.set('zzzBase', others.join(','));
+    else url.searchParams.delete('zzzBase');
+    if (agent && abilityData.agents[agent]?.enhanced) {
+      if (disabled.has(agent)) url.searchParams.set('as', 'off');
+      else url.searchParams.delete('as');
+    }
+    return url;
+  }
+  function syncLinks(group, selector = 'a[href]') {
+    for (const link of group.querySelectorAll(selector)) {
+      if (!disabled.size && !link.hasAttribute('data-zzz-kit-link')) continue;
+      const url = new URL(link.href, location.href);
+      const agent = url.pathname.match(/\/zzz\/agents\/(\d+)\//)?.[1];
+      if (!agent && !/\/(?:games\/zzz\/(?:bosses\/|index\.html$)|tools\/zzz-parties\/)/.test(url.pathname)) continue;
+      if (url.origin !== location.origin) continue;
+      link.toggleAttribute('data-zzz-kit-link', disabled.size > 0);
+      link.href = withPotential(url, agent).href;
+    }
+  }
+  function changePotential(id, enabled) {
+    if (enabled) disabled.delete(id);
+    else disabled.add(id);
+    try {
+      history.replaceState(history.state, '', withPotential(new URL(location.href), currentId));
+    } catch { /* A local page can still compare both kits. */ }
+    refreshAll();
+    document.dispatchEvent(new CustomEvent('zzz:squad-potential-change'));
+  }
+  function kitSwitches(group, count, switches) {
+    for (const old of group.querySelectorAll('[data-zzz-kit-toggle]')) {
+      if (!switches.some(member => member.id === old.dataset.zzzKitToggle)) old.remove();
+    }
+    let point = count;
+    for (const member of switches) {
+      let button = group.querySelector('[data-zzz-kit-toggle="' + member.id + '"]');
+      if (!button) {
+        button = create('button', 'zzz-squad-kit-toggle');
+        button.type = 'button';
+        button.dataset.zzzKitToggle = member.id;
+        button.addEventListener('click', () => {
+          const next = disabled.has(member.id);
+          if (member.id === currentId && potential) {
+            potential.checked = next;
+            potential.dispatchEvent(new Event('change', { bubbles: true }));
+          } else changePotential(member.id, next);
+        });
+        point.after(button);
+      }
+      button.textContent = member.name + ' 잠재력 ' + (member.enhanced ? 'ON' : 'OFF');
+      button.setAttribute('aria-pressed', String(member.enhanced));
+      point = button;
+    }
   }
   function renderGroup(group) {
+    if (group.closest('[data-squad-explorer], [data-party-finder]') && group.closest('[hidden]')) return;
     const seats = [...group.querySelectorAll(seatSelector)].filter(seat => seat.closest(groupSelector) === group);
     const ids = seats.map(seat => seat.dataset.zzzTeamPrimary || seat.dataset.zzzSquadSeat);
     if (ids.length !== 3 || ids.some(id => !id) || new Set(ids).size !== 3) return;
-    const enhanced = enhancedIds();
-    const key = ids.join(',') + '|' + enhanced.join(',');
+    syncLinks(group);
+    const key = ids.join(',') + '|' + ids.filter(id => disabled.has(id)).join(',');
     if (cached.get(group) === key && seats.every(seat => seat.querySelector(':scope > [data-zzz-ability-badge]'))) return;
     cached.set(group, key);
-    const result = evaluator(ids, abilityData, { enhancedIds: enhanced });
+    const result = evaluator(ids, abilityData, disabled);
     let count = group.querySelector('[data-zzz-squad-count]');
     if (!count) {
       const heading = group.querySelector('.zzz-team-heading h4');
@@ -189,6 +258,10 @@
     count.title = '편성 조건을 충족한 에이전트 수';
     count.dataset.zzzSquadMet = String(result.metCount);
     count.dataset.zzzSquadVerified = String(result.verifiedCount);
+    kitSwitches(group, count, result.switches);
+    for (const note of group.querySelectorAll('[data-zzz-seat-potential]')) {
+      note.hidden = disabled.has(note.dataset.zzzSeatPotential);
+    }
     for (const [index, seat] of seats.entries()) {
       const member = result.members[index];
       const button = seat.querySelector(':scope > [data-zzz-ability-badge]') || buildBadge(seat);
@@ -252,6 +325,7 @@
   }
 
   function refreshAll() {
+    syncLinks(document, 'a[data-finder-link], a.party-browse-link');
     for (const manual of document.querySelectorAll(manualSelector)) renderManual(manual.closest('[data-zzz-formation]'));
     for (const group of document.querySelectorAll(groupSelector)) renderGroup(group);
     if (owner && !owner.isConnected) close();
@@ -287,12 +361,26 @@
     if (owner && !owner.isConnected) close();
   });
   document.addEventListener('zzz:formation-manual-change', event => renderManual(event.target, event.detail?.members));
-  profile?.querySelector('.upgrade-switch input')?.addEventListener('change', refreshAll);
+  potential?.addEventListener('change', () => {
+    if (abilityData.agents[currentId]?.enhanced) changePotential(currentId, potential.checked);
+  });
+  document.addEventListener('zzz:squad-list-change', refreshAll);
   document.addEventListener('toggle', schedulePosition, true);
   window.addEventListener('scroll', schedulePosition, true);
   window.addEventListener('resize', schedulePosition);
-  window.addEventListener('popstate', () => requestAnimationFrame(refreshAll));
-  window.addEventListener('pageshow', refreshAll);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshAll, { once: true });
-  else refreshAll();
+  function restore() {
+    const previous = [...disabled].sort().join(',');
+    readPotential();
+    refreshAll();
+    if (previous !== [...disabled].sort().join(',')) document.dispatchEvent(new CustomEvent('zzz:squad-potential-change'));
+  }
+  window.addEventListener('popstate', () => requestAnimationFrame(restore));
+  window.addEventListener('pageshow', restore);
+  function start() {
+    readPotential();
+    refreshAll();
+    document.dispatchEvent(new CustomEvent('zzz:squad-potential-change'));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
 })();

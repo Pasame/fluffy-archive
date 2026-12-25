@@ -197,6 +197,18 @@
     return dateText(event.start) + ' → ' + endText(event);
   }
 
+  // Both surfaces use the same exclusive deadline. The source opts in only
+  // ordinary, reviewed pools, never outfits or separate event currencies.
+  function drawDeadline(event) {
+    return event.type === 'gacha' && Object.hasOwn(guidePaths, event.game) &&
+      typeof event.id === 'string' && event.id.startsWith(event.game + '-') && /^[a-z0-9-]+$/.test(event.id) &&
+      ['character', 'motive', 'both'].includes(event.drawBanner) &&
+      !event.instant && !event.cancelled && !event.endUnknown && !event.endEstimated &&
+      !event.startEstimated && !event.endPrecision && typeof event.start === 'string' &&
+      typeof event.end === 'string' && event.end.length > 10 && stamp(event.start) < stamp(event.end)
+      ? stamp(event.end) : null;
+  }
+
   function compactPeriod(event, window) {
     if (event.claimFor) return period(event);
     if (event.instant) return dateText(event.start) + (event.type === 'update' ? ' 업데이트' : ' 방송');
@@ -334,7 +346,15 @@
       if (!showNames && (!pickup.image || pictures.has(pickup.image))) continue;
       pictures.add(pickup.image);
       const inner = image(pickup.image, showNames ? 44 : 28) + (showNames ? '<span>' + esc(pickup.name) + '</span>' : '');
-      if (showNames && typeof pickup.guideHref === 'string' && guidePaths[event.game]?.test(pickup.guideHref)) {
+      const equipmentId = pickup.equipmentId;
+      const equipmentPattern = event.game === 'hsr' ? /^cone-\d+$/ : event.game === 'zzz' ? /^engine-\d+$/ : /^weapon-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+      if (showNames && event.type === 'gacha' && pickup.kind === 'weapon' && Object.hasOwn(guidePaths, event.game) &&
+          typeof event.id === 'string' && event.id.startsWith(event.game + '-') &&
+          typeof equipmentId === 'string' && equipmentPattern.test(equipmentId)) {
+        items.push('<a class="calendar-pickup calendar-pickup-link" aria-label="' + esc(pickup.name) +
+          ' 장비 역검색" href="tools/' + event.game + '-equipment/index.html?equipment=' + equipmentId + '">' + inner + '</a>');
+      } else if (showNames && pickup.kind !== 'weapon' && typeof pickup.guideHref === 'string' &&
+          Object.hasOwn(guidePaths, event.game) && guidePaths[event.game].test(pickup.guideHref)) {
         items.push('<a class="calendar-pickup calendar-pickup-link" href="' + esc(pickup.guideHref) + '">' + inner + '</a>');
       } else {
         items.push('<span class="calendar-pickup">' + inner + '</span>');
@@ -426,6 +446,10 @@
       ? '<a class="calendar-battle-link" href="games/' + event.game + '/endgame/index.html?round=' +
         event.id + '#' + mode + '">회차 공략 ↗</a>' : '';
     const now = window?.now ?? Date.now();
+    const cutoff = drawDeadline(event);
+    const draw = cutoff && cutoff > now
+      ? '<a class="calendar-reward-link" data-draw-for="' + event.id + '" href="tools/gacha/index.html?game=' +
+        event.game + '&amp;pickup=' + event.id + '#draw-rewards">이 기한으로 뽑기 계산 →</a>' : '';
     const eligible = ['login', 'event', 'claim'].includes(event.type) || (event.type === 'endgame' && (guide || battleLinks));
     const preview = eligible && event.drawPreview && event.end && ['hsr', 'zzz', 'genshin', 'wuwa', 'nte', 'silverpalace'].includes(event.game) &&
         /^[a-z0-9-]+$/.test(event.id) && typeof event.start === 'string' && stamp(event.start) <= now && stamp(event.end) > now
@@ -437,7 +461,7 @@
       (now >= attendance.cutoff ? ' (시작 기한 지남)' : '') + '</p>' : '';
     const note = event.rewards?.[0]?.note;
     const shared = note && event.rewards.length > 1 && event.rewards.every(row => row.note === note) ? note : '';
-    return location + purchase + redemption + attendanceHint + battleLinks + guide + preview + (event.rewards?.length
+    return location + purchase + redemption + attendanceHint + battleLinks + guide + draw + preview + (event.rewards?.length
       ? '<div class="calendar-tooltip-rewards"><strong>보상</strong>' + (shared ? ' · ' + esc(shared) : '') +
         '<div class="calendar-rewards">' + rewardItems(event, undefined, shared) + '</div></div>'
       : event.type === 'endgame' ? '<p class="calendar-tooltip-period">보상 미확인</p>' : '');
@@ -520,14 +544,15 @@
     const category = query('category');
     const linkedType = category === 'pickup' ? 'gacha' : category;
     let linkedId = query('calendarEvent');
-    if (!linkedId && (validGames.has(linkedGame) || validTypes.has(linkedType))) {
+    const filteredLink = !linkedId && (validGames.has(linkedGame) || validTypes.has(linkedType));
+    if (filteredLink) {
       // Search links show the requested scope without changing saved filters.
       applyFilterState(validGames.has(linkedGame) ? new Set([linkedGame]) : validGames,
         validTypes.has(linkedType) ? new Set([linkedType]) : restored?.types || DEFAULT_TYPES);
     }
     let chosenMode, lastViewed, chartLeft = 0;
     const tools = root.ArchiveCalendarTools?.mount(section, data, {
-      stamp, period, types: TYPES, matchesFilters, rewardSummary, weekEnd, compareRows,
+      stamp, period, types: TYPES, matchesFilters, rewardSummary, weekEnd, compareRows, filteredLink,
     });
     function updateView(mode) {
       const list = mode === 'list';
@@ -1007,14 +1032,18 @@
           delete state.calendarReturn;
           root.history.replaceState(state, '');
         } catch { /* file: */ }
-      } else if (linkedId && !activeTrigger) openLinked();
+      } else if (linkedId && !sticky) {
+        // A stationary pointer can preview an unrelated row during navigation.
+        // Only an explicitly pinned detail takes priority over a shared link.
+        openLinked();
+      }
     });
     watchTimes(data.events, render);
     return { render };
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, rewardSummary, weekEnd, attendanceDeadline, needsReview, stamp, windowFor, visible, linkedEvent, compareRows, groupEvents, position, weeksFor, period, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount };
+    module.exports = { TYPES, DEFAULT_TYPES, FILTER_STORAGE_KEY, rewardSummary, weekEnd, attendanceDeadline, needsReview, stamp, windowFor, visible, linkedEvent, compareRows, groupEvents, position, weeksFor, period, drawDeadline, dDay, readFilters, saveFilters, renderWeeks, renderRow, renderDetails, mount };
   } else {
     root.ArchiveCalendar = { rewardSummary, weekEnd, stamp };
     const section = document.querySelector('[data-game-calendar]');

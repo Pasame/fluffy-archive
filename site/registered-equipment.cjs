@@ -157,7 +157,8 @@ function registeredEquipmentTools(games, catalogs) {
     const summary = tags.join('·') + ' → 추천 캐릭터';
     return { id: game.id + '-equipment', game: game.id, title: game.name + ' 장비 역검색', hubHint: tags.join('·'),
       summary, tags: [...tags, '장비 역검색'], images: [game.image], module: 'equipment',
-      render: ({ prefix, escape }) => renderEquipmentPage({
+      render: ({ prefix, escape, calendar }) => renderEquipmentPage({
+        game: game.id, prefix, calendar,
         data: registeredEquipmentIndex(game.id, catalogs.get(game.id), prefix), escape, description: summary,
         gameHref: prefix + 'games/' + game.id + '/index.html', gameLabel: game.name + ' 자료실',
       }),

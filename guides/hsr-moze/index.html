@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,23 +299,24 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 <script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
-<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -584,11 +585,11 @@
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>전투 시작 에너지 +20pt·특성 추가 피해당 +2pt</span></summary><p>전투 진입 후 맥택은 에너지를 20pt 회복. 특성의 추가 피해를 1회 발동할 때마다 맥택은 에너지를 2pt 회복</p></details><details><summary><span class="eidolon-number">2</span><span>사냥감 대상 아군 치명타 피해 +40%</span><span class="recommend-tag">추천</span></summary><p>모든 아군이 사냥감이 된 적에게 피해를 가할 시 치명타 피해가 40% 증가</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>필살기 +2 · 특성 +2</span></div><details><summary><span class="eidolon-number">4</span><span>필살기 후 자신의 피해 +30%(2턴)</span></summary><p>필살기 발동 시 맥택이 가하는 피해가 30.0% 증가. 지속 2턴</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>전투 스킬 +2 · 일반 공격 +1</span></div><details><summary><span class="eidolon-number">6</span><span>특성 추가 공격 배율 +25%p</span></summary><p>특성의 추가 공격 피해 배율이 25% 증가</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1223" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
-      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-feixiao-follow-up/index.html?member=1223&amp;slot=1504" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-feixiao-follow-up&quot;,&quot;pinned&quot;:&quot;1223&quot;,&quot;lead&quot;:&quot;1220&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1220&quot;,&quot;1223&quot;,&quot;1309&quot;,&quot;1304&quot;],&quot;variants&quot;:[]}">
+      <div class="party-grid" data-guide-rows aria-label="추천 편성 선택"><a class="party-tile" href="../../guides/hsr-feixiao-follow-up/index.html?member=1223&amp;slot=1504" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-feixiao-follow-up&quot;,&quot;pinned&quot;:&quot;1223&quot;,&quot;lead&quot;:&quot;1220&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1220&quot;,&quot;1223&quot;,&quot;1309&quot;,&quot;1304&quot;],&quot;variants&quot;:[],&quot;roles&quot;:[{&quot;1220&quot;:&quot;단일 필살기 딜러&quot;},{&quot;1223&quot;:&quot;사냥감·추가 공격&quot;},{&quot;1309&quot;:&quot;팀 행동·공격 지원&quot;},{&quot;1304&quot;:&quot;실드·추가 공격&quot;}],&quot;labels&quot;:{&quot;1220,1224,1101,1301&quot;:&quot;삼칠이·브로냐 연속 공격&quot;}}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1220.png" alt="비소" loading="lazy" width="256" height="256" srcset="../../site/previews/05b2ef19b17a680fa57d.webp"><img class="member-face" src="../../site/assets/hsr/characters/1223.png" alt="맥택" loading="lazy" width="256" height="256" srcset="../../site/previews/59507c18dd09ed073537.webp"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>비소 비황 추가 공격 파티</strong><span>애쉬베일 대체</span>
       <span class="pinned-party-roster">비소 · 맥택 · 로빈 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
-    </a><a class="party-tile" href="../../guides/hsr-dr-ratio-debuff/index.html?member=1223&amp;slot=1218" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-dr-ratio-debuff&quot;,&quot;pinned&quot;:&quot;1223&quot;,&quot;lead&quot;:&quot;1305&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1305&quot;,&quot;1223&quot;,&quot;1309&quot;,&quot;1304&quot;],&quot;variants&quot;:[]}">
+    </a><a class="party-tile" href="../../guides/hsr-dr-ratio-debuff/index.html?member=1223&amp;slot=1218" data-party="followup" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-dr-ratio-debuff&quot;,&quot;pinned&quot;:&quot;1223&quot;,&quot;lead&quot;:&quot;1305&quot;,&quot;tag&quot;:&quot;추가 공격&quot;,&quot;members&quot;:[&quot;1305&quot;,&quot;1223&quot;,&quot;1309&quot;,&quot;1304&quot;],&quot;variants&quot;:[],&quot;roles&quot;:[{&quot;1305&quot;:&quot;디버프 연계 수렵 딜러&quot;},{&quot;1223&quot;:&quot;사냥감·추가 공격&quot;},{&quot;1309&quot;:&quot;팀 공격 지원&quot;},{&quot;1304&quot;:&quot;실드·디버프&quot;}]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1305.png" alt="Dr. 레이시오" loading="lazy" width="256" height="256" srcset="../../site/previews/7e8271576d84afe9dbae.webp"><img class="member-face" src="../../site/assets/hsr/characters/1223.png" alt="맥택" loading="lazy" width="256" height="256" srcset="../../site/previews/59507c18dd09ed073537.webp"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="로빈" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="어벤츄린" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></div>
       <strong>Dr. 레이시오 디버프 추가 공격 파티</strong><span>초구 대체</span>
       <span class="pinned-party-roster">Dr. 레이시오 · 맥택 · 로빈 · 어벤츄린</span><span>편성 보기 <span aria-hidden="true">→</span></span>
@@ -597,7 +598,7 @@
       <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1223">맥택 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/moze" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용 · 목표 스탯</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A98:P101" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://foreverhan.tistory.com/2206" target="_blank" rel="noopener noreferrer">영원한 주말 · 맥택 세팅 가이드 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://www.ejk.gg/hsr/characters/moze" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
-      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-moze/index.html","events":[]}</script></main>
+      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-moze/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../">{"game":"hsr","people":{"hsr-feixiao":["비소","site/assets/hsr/characters/1220.png","guides/hsr-feixiao/index.html"],"hsr-ashveil":["애쉬베일","site/assets/hsr/characters/1504.png","guides/hsr-ashveil/index.html"],"hsr-topaz":["토파즈&복순이","site/assets/hsr/characters/1112.png","guides/hsr-topaz/index.html"],"hsr-archer":["아처","site/assets/hsr/characters/1015.png","guides/hsr-archer/index.html"],"hsr-seele":["제레","site/assets/hsr/characters/1102.png","guides/hsr-seele/index.html"],"hsr-dan-heng":["단항","site/assets/hsr/characters/1002.png","guides/hsr-dan-heng/index.html"],"hsr-sushang":["소상","site/assets/hsr/characters/1206.png","guides/hsr-sushang/index.html"],"hsr-acheron":["아케론","site/assets/hsr/characters/1308.png","guides/hsr-acheron/index.html"],"hsr-yunli":["운리","site/assets/hsr/characters/1221.png","guides/hsr-yunli/index.html"]},"items":[{"id":"cone-23016","name":"고민, 그리고 행복","builds":["?cone=23016#cones"],"faces":[["hsr-feixiao","?cone=23016#cones"],["hsr-ashveil","?cone=23016#cones"],["hsr-topaz","?cone=23016#cones"]],"more":2},{"id":"cone-21062","name":"그 종착지에서 다시 만나자","builds":["?cone=21062#cones"],"faces":[["hsr-archer","?cone=21062#cones"],["hsr-seele","?cone=21062#cones"]],"more":0},{"id":"cone-21010","name":"논검","builds":["?cone=21010#cones"],"faces":[["hsr-dan-heng","?cone=21010#cones"],["hsr-feixiao","?cone=21010#cones"],["hsr-sushang","?cone=21010#cones"]],"more":4},{"id":"cone-24001","name":"별바다 순항","builds":["?cone=24001#cones"],"faces":[["hsr-dan-heng","?cone=24001#cones"],["hsr-feixiao","?cone=24001#cones"],["hsr-sushang","?cone=24001#cones"]],"more":7},{"id":"cavern-117","name":"사수에 잠수한 선구자","builds":["?build=lightning-orb#relics","?build=attack-orb#relics","?build=guide-crit#relics"],"faces":[["hsr-dan-heng","?build=dan-heng-debuff#relics"],["hsr-acheron","?build=pioneer-recommendation#relics"],["hsr-ashveil","?build=pioneer-city#relics"]],"more":5},{"id":"cone-23020","name":"순수 사유의 세례","builds":["?cone=23020#cones"],"faces":[["hsr-feixiao","?cone=23020#cones"],["hsr-archer","?cone=23020#cones"],["hsr-ashveil","?cone=23020#cones"]],"more":1},{"id":"planar-315","name":"질주하는 늑대의 도람 왕조","builds":["?build=lightning-orb#relics","?build=attack-orb#relics","?build=guide-crit#relics"],"faces":[["hsr-feixiao","?build=valorous#relics"],["hsr-ashveil","?build=followup-dps#relics"],["hsr-yunli","?build=main#relics"]],"more":5}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

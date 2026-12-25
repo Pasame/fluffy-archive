@@ -1,6 +1,32 @@
 .guide-loadouts { margin: 8px 0 14px; background: var(--surface); border-radius: 16px; border: 1px solid var(--line); padding: 0 14px; }
 .guide-loadouts > summary { min-height: 44px; align-content: center; color: var(--accent); font-weight: 650; cursor: pointer; }
 .guide-loadouts[open] { padding-bottom: 12px; }
+:is(#targets, #setup) .guide-loadouts { margin-bottom: 0; background: var(--soft); }
+@media (max-width: 600px) {
+  main:has(.profile-heading-copy) { padding-block-start: 2px; }
+  .character-guide:has(.profile-heading-copy), .zzz-profile:has(.profile-heading-copy) { gap: 8px; }
+  :is(.character-guide, .zzz-profile) > .back-link { margin-bottom: 0; }
+  :is(.character-guide, .zzz-profile) .profile-nav {
+    display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: thin;
+  }
+  :is(.character-guide, .zzz-profile) .profile-nav a {
+    flex: 1 0 auto; min-width: 44px; min-height: 44px; white-space: nowrap; padding-inline: 7px;
+  }
+  :is(.character-guide, .zzz-profile) :is(#targets, #setup) { padding: 12px; }
+  .profile-header .profile-role { margin-top: 0; }
+  .profile-header .profile-release-date { margin: 0; }
+  .profile-header .profile-owner { margin: 0; }
+  .stat-controls > .build-choices button { border-radius: 14px; padding-inline: 6px; }
+}
+@media (max-width: 360px) {
+  :is(.character-guide, .zzz-profile) .profile-nav a { padding-inline: 3px; }
+  :is(.character-guide, .zzz-profile) :is(#targets, #setup) { padding: 8px; }
+  :is(#targets, #setup):has(.stat-controls .build-choices) > h2 {
+    position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden;
+  }
+  .character-guide .stat-tier-table :is(td, th) { padding-block: 7px; }
+  .character-guide .stat-tier-table thead small { line-height: 1.25; }
+}
 .guide-loadouts :is(input,button,select) {
   max-width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; border-radius: 12px; background: var(--soft);
   color: var(--text); font-size: .875rem; overflow-wrap: anywhere; border: 1px solid var(--line);

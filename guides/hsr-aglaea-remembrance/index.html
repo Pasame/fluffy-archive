@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=remembrance">← 기억 파티</a>
       <article class="visual-article" data-party-preview="hsr-aglaea-remembrance">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1402","name":"아글라이아","role":"본체·의상공 연계 공격","guideId":"hsr-aglaea"},{"id":"1313","name":"선데이","role":"본체·의상공 행동 당김","guideId":"hsr-sunday"},{"id":"1512","name":"로빈•서머레토","role":"공격력·에너지·행동 지원","guideId":"hsr-robin-summeretto"},{"id":"1217","name":"곽향","role":"치유·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1403","name":"트리비","replaces":"1512","reason":"여러 적을 치고 저항 관통·추가 피해가 필요할 때. 아글라이아 필살기 주기를 다시 확인합니다."},{"id":"1309","name":"로빈","replaces":"1512","reason":"자태 중 여러 연계 공격으로 협주를 발동할 때."},{"id":"8008","name":"개척자(기억)","replaces":"1512","reason":"기억 정령과 아글라이아의 추가 행동을 연계할 때."},{"id":"1415","name":"키레네","replaces":"1512","reason":"황금의 후예 지원이 준비되어 아글라이아를 장기적으로 지원할 때."},{"id":"1414","name":"단항•등황","replaces":"1217","reason":"성혼 1 또는 에너지 회복 수단으로 자태를 유지할 수 있고 실드가 필요한 전투."}],"coreMemberIds":["1402"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1402","name":"아글라이아","role":"본체·의상공 연계 공격","guideId":"hsr-aglaea"},{"id":"1313","name":"선데이","role":"본체·의상공 행동 당김","guideId":"hsr-sunday"},{"id":"1512","name":"로빈•서머레토","role":"공격력·에너지·행동 지원","guideId":"hsr-robin-summeretto"},{"id":"1217","name":"곽향","role":"치유·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1403","name":"트리비","replaces":"1512","reason":"여러 적을 치고 저항 관통·추가 피해가 필요할 때. 아글라이아 필살기 주기를 다시 확인합니다.","role":"저항 관통·광역 공격"},{"id":"1309","name":"로빈","replaces":"1512","reason":"자태 중 여러 연계 공격으로 협주를 발동할 때.","role":"전원 행동·공격력"},{"id":"8008","name":"개척자(기억)","replaces":"1512","reason":"기억 정령과 아글라이아의 추가 행동을 연계할 때.","role":"행동 당김·확정 피해"},{"id":"1415","name":"키레네","replaces":"1512","reason":"황금의 후예 지원이 준비되어 아글라이아를 장기적으로 지원할 때.","role":"황금의 후예 지원"},{"id":"1414","name":"단항•등황","replaces":"1217","reason":"성혼 1 또는 에너지 회복 수단으로 자태를 유지할 수 있고 실드가 필요한 전투.","role":"실드·용령"}],"coreMemberIds":["1402"]}</script>
         <header class="party-header"><h1>아글라이아</h1><p data-base-summary>선데이의 행동 당김과 곽향의 에너지 지원으로 지고의 자태를 갱신합니다.</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -345,54 +345,61 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>공격력·에너지·행동 지원</span>
         <div class="portrait-options" role="group" aria-label="로빈•서머레토 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 트리비" aria-label="로빈•서머레토 자리 교체 · 트리비" data-party-option="1403" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 로빈" aria-label="로빈•서머레토 자리 교체 · 로빈" data-party-option="1309" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 개척자(기억)" aria-label="로빈•서머레토 자리 교체 · 개척자(기억)" data-party-option="8008" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 키레네" aria-label="로빈•서머레토 자리 교체 · 키레네" data-party-option="1415" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1403" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1512:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1309" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1512:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="8008" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1415" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1512:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1512:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>저항 관통·광역 공격</span></div><div class="roster-member" data-member-preview="1309" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1512:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>전원 행동·공격력</span></div><div class="roster-member" data-member-preview="8008" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:roster:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·확정 피해</span></div><div class="roster-member" data-member-preview="1415" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1512:roster:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>황금의 후예 지원</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span>대체 후보 4명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span><span data-choice-count>대체 후보 4명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1512" data-slot="1512" aria-pressed="true">로빈•서머레토로 복원</button>
           <ul><li data-replaces="1512">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1512:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1403" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 트리비">교체</button>
             </div>
+            <small>저항 관통·광역 공격</small>
             <details><summary>교체 조건</summary><p>여러 적을 치고 저항 관통·추가 피해가 필요할 때. 아글라이아 필살기 주기를 다시 확인합니다.</p></details>
           </li><li data-replaces="1512">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1512:candidate:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1309" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 로빈">교체</button>
             </div>
+            <small>전원 행동·공격력</small>
             <details><summary>교체 조건</summary><p>자태 중 여러 연계 공격으로 협주를 발동할 때.</p></details>
           </li><li data-replaces="1512">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-remembrance/index.html" data-party-member="1512:candidate:8008"><img class="member-face" src="../../site/assets/hsr/characters/8008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/81c369c4e72ed48a0b3f.webp"><strong>개척자(기억)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="8008" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 개척자(기억)">교체</button>
             </div>
+            <small>행동 당김·확정 피해</small>
             <details><summary>교체 조건</summary><p>기억 정령과 아글라이아의 추가 행동을 연계할 때.</p></details>
           </li><li data-replaces="1512">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-cyrene/index.html" data-party-member="1512:candidate:1415"><img class="member-face" src="../../site/assets/hsr/characters/1415.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/80e0ee1f3b6a157266bf.webp"><strong>키레네</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1415" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 키레네">교체</button>
             </div>
+            <small>황금의 후예 지원</small>
             <details><summary>교체 조건</summary><p>황금의 후예 지원이 준비되어 아글라이아를 장기적으로 지원할 때.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1217"><div class="roster-member" data-member-preview="1217">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·에너지</span>
         <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 자리 교체 · 단항•등황" aria-label="곽향 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1414" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·용령</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">곽향 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">곽향 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1217" data-slot="1217" aria-pressed="true">곽향로 복원</button>
           <ul><li data-replaces="1217">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1217:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1414" data-slot="1217" aria-pressed="false" aria-label="곽향 자리 교체 · 단항•등황">교체</button>
             </div>
+            <small>실드·용령</small>
             <details><summary>교체 조건</summary><p>성혼 1 또는 에너지 회복 수단으로 자태를 유지할 수 있고 실드가 필요한 전투.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>아글라이아 성혼 1과 전광 여부에 따라 에너지·속도 세팅이 달라집니다.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1217&quot;:0,&quot;1309&quot;:0,&quot;1313&quot;:1,&quot;1402&quot;:1,&quot;1403&quot;:1,&quot;1414&quot;:1,&quot;1415&quot;:1,&quot;1512&quot;:1,&quot;8008&quot;:0}" data-party-goals="{&quot;1217&quot;:0,&quot;1309&quot;:0,&quot;1313&quot;:4,&quot;1402&quot;:4,&quot;1403&quot;:4,&quot;1414&quot;:4,&quot;1415&quot;:4,&quot;1512&quot;:4,&quot;8008&quot;:0}"><h2>파티 코스트</h2>
@@ -402,7 +409,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>아글라이아 4 + 선데이 4 + 로빈•서머레토 4 + 곽향 0</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 <details class="cost-variant-choices" data-cost-variant-choices><summary>투자 순서가 있는 대체 편성 1개</summary><ul><li><button type="button" data-cost-variant-choice="1402,1313,1512,1414" aria-pressed="false">곽향 → 단항•등황</button></li></ul></details>
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>양명 지속 시간과 파티 속도가 늘어 아글라이아의 필살기 회전을 보조하며 갱신 포인트를 아낍니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/cones/23017.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/422951b7a7b85eac7739.webp"><strong>곽향 전광</strong><small>+0코</small></summary>

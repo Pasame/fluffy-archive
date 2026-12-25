@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,27 +299,28 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=720b850edb8a">
     <link rel="stylesheet" href="../../../../site/zzz-agents.css?v=6b53ba681e34">
-    <link rel="stylesheet" href="../../../../site/zzz-recommendations.css?v=3639ed0030f3">
+    <link rel="stylesheet" href="../../../../site/zzz-recommendations.css?v=2088cd2ab3b6">
     <link rel="stylesheet" href="../../../../site/zzz-lineup-choices.css?v=6d68361e929b">
     <link rel="stylesheet" href="../../../../site/zzz-agent-profile.css?v=d166e73fb4c0">
     <link rel="stylesheet" href="../../../../site/zzz-mindscape.css?v=d3b2ca829c1e">
     <link rel="stylesheet" href="../../../../site/zzz-bangboo.css?v=fc5f32daa853">
-    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=3f6238986e3b">
 
-<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -384,6 +385,7 @@
   </table><details class="stat-footnotes"><summary>조건·각주 2</summary>
     <ol><li id="zzz-target-burst-stat-note-1" tabindex="-1"><strong>치명타 확률 · 권장</strong> 1돌은 치명타 확률 76%, 치명타 피해 140%입니다. <a href="#zzz-target-burst-stat-ref-1" aria-label="치명타 확률 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-burst-stat-note-2" tabindex="-1"><strong>치명타 확률 · 종결</strong> 1돌은 치명타 확률 76%, 치명타 피해 160%입니다. <a href="#zzz-target-burst-stat-ref-2" aria-label="치명타 확률 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
        </div>
+
     </section><section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
       <h2 id="heading-w-engines">추천 W-엔진</h2>
       <div data-profile-choice="w-engine">
@@ -440,6 +442,7 @@
 
     </article>
   </div>
+
     </section><section class="zzz-profile-section" id="drive-discs" aria-labelledby="heading-drive-discs">
       <h2 id="heading-drive-discs">추천 드라이브 디스크</h2>
       <div data-profile-choice="disc">
@@ -574,6 +577,7 @@
     </details>
     </article></div>
   </div>
+
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">
     <summary>기본 운영</summary>
     <div class="skill-guide"><div class="guide-flow"><h3>남은 그로기를 결산</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/chain.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>아군이 그로기를 만들면 운명의 트릭으로 진입</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/ex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>혼령 사냥·징벌로 남은 그로기 결산</strong><small>궁극기로도 가능, 적이 그로기일 때</small></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/core.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>결산으로 그로기가 끝나면 격파 요원 교대</strong></span></li></ol>
@@ -646,9 +650,10 @@
       <p><strong>가시 왕관</strong> · 일반 사격 명중으로도 암연의 메아리를 켤 수 있다.</p>
 
     </details></div>
+
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <div class="guide-party-heading"><h2 id="heading-recommended-teams">추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/zzz-parties/index.html?member=1291" data-finder-link>내 파티 찾기 →</a></div>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="17"><script type="application/json" data-zzz-formation-data>{"agent":"1291","buddies":{"54016":"로빈"},"roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"finale-stun","label":"결산 · 이중 격파","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1291"],"entries":[{"id":"hugo-stun","picks":["1141","1161"],"flexible":true},{"id":"guide-1291-1351-1361","picks":["1351","1361"],"flexible":true},{"id":"guide-1161-1291-1391","picks":["1391","1161"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1391"}]}]},{"id":"guide-1161-1291-1481","picks":["1481","1161"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"}]}]},{"id":"guide-1161-1291-1361","picks":["1361","1161"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"리카온 자리에 트리거를 둔다. 라이터가 격파를 보태고 트리거의 강화 특수 스킬은 바로 앞자리의 휴고를 부른다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1361"}]}]},{"id":"guide-1141-1291-1481","picks":["1141","1481"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1481"}]}]},{"id":"guide-1141-1291-1361","picks":["1141","1361"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1361"}]}]},{"id":"guide-1141-1251-1291","picks":["1141","1251"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"청의가 필드를 맡아 그로기 전에 약체화 배율을 쌓는다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1251"}]}]},{"id":"guide-1141-1291-1351","picks":["1141","1351"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1351"}]}]},{"id":"guide-1141-1291-1391","picks":["1141","1391"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1391"}]}]},{"id":"guide-1291-1351-1391","picks":["1351","1391"],"flexible":true,"transitions":[{"fromTeamId":"guide-1291-1351-1361","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1361","toAgentId":"1391"}]}]}]},{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1291"],"entries":[{"id":"hugo-astra","picks":["1141","1311"],"flexible":false},{"id":"guide-1161-1291-1311","picks":["1161","1311"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"불·얼음 피해를 늘릴 때 라이터의 사기를 모아 저항 감소를 유지한다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1161"}]}]},{"id":"guide-1031-1141-1291","picks":["1141","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1131-1141-1291","picks":["1141","1131"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"얼음 피해를 강화할 때 소우카쿠의 깃발을 펼치고 빠른 지원으로 버프를 넘긴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1131"}]}]},{"id":"guide-1031-1251-1291","picks":["1251","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"청의가 그로기 약체화 배율을 쌓아 격파한다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1251"},{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1031-1291-1351","picks":["1351","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"펄크라가 대기 중 여진으로 그로기를 쌓는다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1351"},{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]}]}],"teams":{"hugo-stun":{"name":"휴고 이중 격파","members":["1291","1141","1161"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1291-1351-1361":{"name":"휴고 대기 중 이중 격파 결산","members":["1291","1351","1361"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1351","targetId":"1291","direction":"previous"},{"agentId":"1361","targetId":"1351","direction":"previous"}]},"guide-1161-1291-1391":{"name":"휴고 이중 격파 결산","members":["1291","1391","1161"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[]},"guide-1161-1291-1481":{"name":"휴고 이중 격파 결산","members":["1291","1481","1161"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1481","targetId":"1291","direction":"previous"}]},"guide-1161-1291-1361":{"name":"휴고 이중 격파 결산","members":["1291","1361","1161"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1361","targetId":"1291","direction":"previous"}]},"guide-1141-1291-1481":{"name":"휴고 이중 격파 결산","members":["1291","1141","1481"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1481","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1361":{"name":"휴고 이중 격파 결산","members":["1291","1141","1361"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1361","targetId":"1141","direction":"previous"}]},"guide-1141-1251-1291":{"name":"휴고 이중 격파 결산","members":["1291","1141","1251"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1141-1291-1351":{"name":"휴고 이중 격파 결산","members":["1291","1141","1351"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1351","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1391":{"name":"휴고 이중 격파 결산","members":["1291","1141","1391"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1291-1351-1391":{"name":"휴고 대기 중 이중 격파 결산","members":["1291","1351","1391"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1351","targetId":"1291","direction":"previous"}]},"hugo-astra":{"name":"휴고 단독 격파","members":["1291","1141","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1161-1291-1311":{"name":"휴고 단독 격파 결산","members":["1291","1161","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[]},"guide-1031-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1131-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1131"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1131","targetId":"1291","direction":"next"}]},"guide-1031-1251-1291":{"name":"휴고 단독 격파 결산","members":["1291","1251","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[]},"guide-1031-1291-1351":{"name":"휴고 단독 격파 결산","members":["1291","1351","1031"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1351","targetId":"1291","direction":"previous"}]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1131":{"name":"소우카쿠","portrait":"../../../../site/assets/zzz/agents/1131.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1291":{"name":"휴고","portrait":"../../../../site/assets/zzz/agents/1291.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="hugo-stun">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="17"><script type="application/json" data-zzz-formation-data>{"agent":"1291","buddies":{"54016":"로빈"},"roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","defense":"../../../../site/assets/zzz/specialties/5.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"finale-stun","label":"결산 · 이중 격파","mode":"companions","axes":[{"id":"first","label":"첫 번째 동료","kind":"other"},{"id":"second","label":"두 번째 동료","kind":"other"}],"fixedAgentIds":["1291"],"entries":[{"id":"hugo-stun","picks":["1141","1161"],"flexible":true},{"id":"guide-1291-1351-1361","picks":["1351","1361"],"flexible":true},{"id":"guide-1161-1291-1391","picks":["1391","1161"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","covered":false,"slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1391"}]}]},{"id":"guide-1161-1291-1481","picks":["1481","1161"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","covered":false,"slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1481"}]}]},{"id":"guide-1161-1291-1361","picks":["1361","1161"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"리카온 자리에 트리거를 둔다. 라이터가 격파를 보태고 트리거의 강화 특수 스킬은 바로 앞자리의 휴고를 부른다.","covered":false,"slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1361"}]}]},{"id":"guide-1141-1291-1481","picks":["1141","1481"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"그로기 때 동료의 콤보 스킬을 궁극기로 전환할 때 다이아린을 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1481"}]}]},{"id":"guide-1141-1291-1361","picks":["1141","1361"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"주력 요원이 필드에 남는 동안 트리거의 여진으로 그로기를 쌓는다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1361"}]}]},{"id":"guide-1141-1251-1291","picks":["1141","1251"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"청의가 필드를 맡아 그로기 전에 약체화 배율을 쌓는다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1251"}]}]},{"id":"guide-1141-1291-1351","picks":["1141","1351"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"펄크라가 대기 중 여진으로 격파해 주력 요원의 출전 시간을 확보한다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1351"}]}]},{"id":"guide-1141-1291-1391","picks":["1141","1391"],"flexible":true,"transitions":[{"fromTeamId":"hugo-stun","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1161","toAgentId":"1391"}]}]},{"id":"guide-1291-1351-1391","picks":["1351","1391"],"flexible":true,"transitions":[{"fromTeamId":"guide-1291-1351-1361","condition":"대기 중 격파와 콤보·궁극기 지원을 함께 받을 때 귤복복을 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1361","toAgentId":"1391"}]}]}]},{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1291"],"entries":[{"id":"hugo-astra","picks":["1141","1311"],"flexible":false},{"id":"guide-1161-1291-1311","picks":["1161","1311"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"불·얼음 피해를 늘릴 때 라이터의 사기를 모아 저항 감소를 유지한다.","covered":false,"slots":[2],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1161"}]}]},{"id":"guide-1031-1141-1291","picks":["1141","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"적을 모으거나 방어력을 낮춰 공격을 집중할 때 니콜을 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1131-1141-1291","picks":["1141","1131"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"얼음 피해를 강화할 때 소우카쿠의 깃발을 펼치고 빠른 지원으로 버프를 넘긴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1311","toAgentId":"1131"}]}]},{"id":"guide-1031-1251-1291","picks":["1251","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"청의가 그로기 약체화 배율을 쌓아 격파한다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","covered":false,"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1251"},{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]},{"id":"guide-1031-1291-1351","picks":["1351","1031"],"flexible":false,"transitions":[{"fromTeamId":"hugo-astra","condition":"펄크라가 대기 중 여진으로 그로기를 쌓는다. 니콜이 에너지장으로 적을 모으고 방어력을 낮춘다.","covered":false,"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1141","toAgentId":"1351"},{"slot":3,"fromAgentId":"1311","toAgentId":"1031"}]}]}]}],"teams":{"hugo-stun":{"name":"휴고 이중 격파","members":["1291","1141","1161"],"roleKinds":["damage","stun","stun"],"roles":["결산","얼음 저항 감소·격파","얼음 지원·격파"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1291-1351-1361":{"name":"휴고 대기 중 이중 격파 결산","members":["1291","1351","1361"],"roleKinds":["damage","stun","stun"],"roles":["결산","대기 중 격파","대기 중 격파·여진"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1351","targetId":"1291","direction":"previous"},{"agentId":"1361","targetId":"1351","direction":"previous"}]},"guide-1161-1291-1391":{"name":"휴고 이중 격파 결산","members":["1291","1391","1161"],"roleKinds":["damage","stun","stun"],"roles":["결산","격파·데시벨 지원","불·얼음 피해 지원과 격파"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[]},"guide-1161-1291-1481":{"name":"휴고 이중 격파 결산","members":["1291","1481","1161"],"roleKinds":["damage","stun","stun"],"roles":["결산","격파·궁극기 연결","불·얼음 피해 지원과 격파"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1481","targetId":"1291","direction":"previous"}]},"guide-1161-1291-1361":{"name":"휴고 이중 격파 결산","members":["1291","1361","1161"],"roleKinds":["damage","stun","stun"],"roles":["결산","대기 중 격파·여진","불·얼음 피해 지원과 격파"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1361","targetId":"1291","direction":"previous"}]},"guide-1141-1291-1481":{"name":"휴고 이중 격파 결산","members":["1291","1141","1481"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","격파·궁극기 연결"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1481","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1361":{"name":"휴고 이중 격파 결산","members":["1291","1141","1361"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","대기 중 격파·여진"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1361","targetId":"1141","direction":"previous"}]},"guide-1141-1251-1291":{"name":"휴고 이중 격파 결산","members":["1291","1141","1251"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","그로기 약체화"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1141-1291-1351":{"name":"휴고 이중 격파 결산","members":["1291","1141","1351"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","대기 중 격파"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1351","targetId":"1141","direction":"previous"}]},"guide-1141-1291-1391":{"name":"휴고 이중 격파 결산","members":["1291","1141","1391"],"roleKinds":["damage","stun","stun"],"roles":["결산","그로기 약체화","격파·데시벨 지원"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1291-1351-1391":{"name":"휴고 대기 중 이중 격파 결산","members":["1291","1351","1391"],"roleKinds":["damage","stun","stun"],"roles":["결산","대기 중 격파","격파·데시벨 지원"],"specialties":["강공","격파","격파"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1351","targetId":"1291","direction":"previous"}]},"hugo-astra":{"name":"휴고 단독 격파","members":["1291","1141","1311"],"roleKinds":["damage","stun","support"],"roles":["결산","얼음 저항 감소·격파","공격력·교대 지원"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1161-1291-1311":{"name":"휴고 단독 격파 결산","members":["1291","1161","1311"],"roleKinds":["damage","stun","support"],"roles":["결산","불·얼음 피해 지원과 격파","교대·빠른 지원"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[]},"guide-1031-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1031"],"roleKinds":["damage","stun","support"],"roles":["결산","그로기 약체화","적 집결·방어력 감소"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6}]},"guide-1131-1141-1291":{"name":"휴고 단독 격파 결산","members":["1291","1141","1131"],"roleKinds":["damage","stun","support"],"roles":["결산","그로기 약체화","얼음 피해·공격력 지원"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1141","targetId":"1291","direction":"previous","potential":6},{"agentId":"1131","targetId":"1291","direction":"next"}]},"guide-1031-1251-1291":{"name":"휴고 단독 격파 결산","members":["1291","1251","1031"],"roleKinds":["damage","stun","support"],"roles":["결산","그로기 약체화","적 집결·방어력 감소"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[]},"guide-1031-1291-1351":{"name":"휴고 단독 격파 결산","members":["1291","1351","1031"],"roleKinds":["damage","stun","support"],"roles":["결산","대기 중 격파","적 집결·방어력 감소"],"specialties":["강공","격파","지원"],"recommended":["54016"],"activeBuddies":["54016"],"positions":[{"agentId":"1351","targetId":"1291","direction":"previous"}]}},"people":{"1031":{"name":"니콜 데마라","portrait":"../../../../site/assets/zzz/agents/1031.webp"},"1131":{"name":"소우카쿠","portrait":"../../../../site/assets/zzz/agents/1131.webp"},"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1161":{"name":"라이터","portrait":"../../../../site/assets/zzz/agents/1161.webp"},"1251":{"name":"청의","portrait":"../../../../site/assets/zzz/agents/1251.webp"},"1291":{"name":"휴고","portrait":"../../../../site/assets/zzz/agents/1291.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1351":{"name":"펄크라 페리니","portrait":"../../../../site/assets/zzz/agents/1351.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="hugo-stun">
       <header class="zzz-team-heading"><h4>휴고 이중 격파</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="hugo-stun" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54016/index.html?party=1291%2C1141%2C1161&amp;boos=54016" data-zzz-bangboo-id="54016" data-zzz-bangboo-kind="tailored" aria-label="로빈 추천 방부 상세 · 카드 전환 · 모킹버드 소속 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54016.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>로빈</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/mockingbird.webp" alt="" width="14" height="14" decoding="async">모킹버드 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1291">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1291">
@@ -673,12 +678,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">두 격파 요원이 그로기를 만들어 휴고가 남은 시간을 결산 피해로 바꾼다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온과 라이터의 얼음 지원도 활용한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온과 라이터의 얼음 지원도 활용한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -707,12 +712,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">두 격파 요원이 그로기를 만들어 휴고가 남은 시간을 결산 피해로 바꾼다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온과 라이터의 얼음 지원도 활용한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리카온과 라이터의 얼음 지원도 활용한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -877,14 +882,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1481" data-zzz-slot-from="3" data-zzz-slot-target="2">
           빠른 지원 · <strong>3번 다이아린</strong> → 앞자리 <strong>2번 본 리카온</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">다이아린이 그로기에 맞춰 동료의 콤보 스킬을 궁극기로 전환한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -916,14 +921,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1361" data-zzz-slot-from="3" data-zzz-slot-target="2">
           빠른 지원 · <strong>3번 「트리거」</strong> → 앞자리 <strong>2번 본 리카온</strong>
         </p>
       <p class="zzz-team-reason">리카온이 출전해 그로기를 쌓고 트리거가 대기 중 기여하는 두 격파 선택지다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -955,12 +960,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">청의가 그로기 약체화 배율을 쌓아 격파한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">청의가 그로기 약체화 배율을 쌓아 격파한다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -989,14 +994,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1351" data-zzz-slot-from="3" data-zzz-slot-target="2">
           빠른 지원 · <strong>3번 펄크라 페리니</strong> → 앞자리 <strong>2번 본 리카온</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">펄크라가 대기 중 여진으로 그로기를 쌓는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">펄크라가 대기 중 여진으로 그로기를 쌓는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1028,12 +1033,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1096,12 +1101,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온 혼자 그로기를 맡고 아스트라의 공격력 지원을 받는다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">휴고는 그로기가 시작된 직후 결산을 쓴다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">휴고는 그로기가 시작된 직후 결산을 쓴다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1159,12 +1164,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p>
       <p class="zzz-team-reason">리카온이 그로기 중 적이 받는 피해를 늘린다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">니콜이 에너지장으로 적을 모으고 방어력을 낮춘다. 휴고는 그로기 시간이 많이 남았을 때 강화 특수 스킬이나 궁극기로 결산한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -1193,14 +1198,14 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 휴고</strong>
         </p><p class="zzz-formation-seat-note" data-zzz-slot-rule="1131" data-zzz-slot-from="3" data-zzz-slot-target="1">
           빠른 지원 · <strong>3번 소우카쿠</strong> → 뒷자리 <strong>1번 휴고</strong> (순환)
         </p>
       <p class="zzz-team-reason">두 번째 격파를 쓰기 어려울 때 소우카쿠와 리카온으로 휴고의 얼음 피해를 높이는 대안이다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div><div class="zzz-formation-seat-details">
@@ -1284,6 +1289,7 @@
       </a></li></ul></details>
     <details class="zzz-other-battles" data-zzz-agent-future hidden><summary>예정 회차</summary><ul class="zzz-boss-links"></ul></details>
   </section>
+      <a class="text-link party-browse-link" href="../../../../games/zzz/index.html?view=party&amp;with=1291">휴고 파티 모아보기 →</a>
     </section>
 
 
@@ -1291,11 +1297,11 @@
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1291.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 ↗</a><small>육성 개요 · 스킬·운용 · 형상 시네마</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/hugo" target="_blank" rel="noopener noreferrer">육성 공략 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 형상 시네마</small></li><li id="profile-source-3"><a href="https://www.ejk.gg/zzz/characters/hugo" target="_blank" rel="noopener noreferrer">이잘키 · 세트와 주옵션별 목표 ↗</a><small>목표 스탯</small></li><li id="profile-source-4"><a href="https://github.com/EnkaNetwork/API-docs/blob/20f2a252183db70a06bcd4efe80e3ec1e4a45492/tooltip-data/zzz/KR/Avatars/1291.json" target="_blank" rel="noopener noreferrer">3.4 핵심 스킬과 발동 조건 ↗</a><small>목표 스탯</small></li><li id="profile-source-5"><a href="https://game8.jp/zenless/666110" target="_blank" rel="noopener noreferrer">Game8 · 장비별 육성 목표 ↗</a><small>목표 스탯</small></li></ul></details>
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=6753f97b289d" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1291/index.html","events":[]}</script>
-<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-formation-selector.js?v=e5457f0cd364" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1291/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../../../">{"game":"zzz","people":{"1021":["네코미야 마나","site/assets/zzz/agents/1021.webp","games/zzz/agents/1021/index.html"],"1041":["「11호」","site/assets/zzz/agents/1041.webp","games/zzz/agents/1041/index.html"],"1091":["호시미 미야비","site/assets/zzz/agents/1091.webp","games/zzz/agents/1091/index.html"],"1111":["앤톤 이바노프","site/assets/zzz/agents/1111.webp","games/zzz/agents/1111/index.html"],"1181":["그레이스 하워드","site/assets/zzz/agents/1181.webp","games/zzz/agents/1181/index.html"],"1191":["엘렌 조","site/assets/zzz/agents/1191.webp","games/zzz/agents/1191/index.html"],"1201":["아사바 하루마사","site/assets/zzz/agents/1201.webp","games/zzz/agents/1201/index.html"],"1321":["이블린 슈발리에","site/assets/zzz/agents/1321.webp","games/zzz/agents/1321/index.html"],"1381":["0호·엔비","site/assets/zzz/agents/1381.webp","games/zzz/agents/1381/index.html"],"1421":["반인호","site/assets/zzz/agents/1421.webp","games/zzz/agents/1421/index.html"],"1461":["「시드」","site/assets/zzz/agents/1461.webp","games/zzz/agents/1461/index.html"],"1591":["시그리드·드라주르","site/assets/zzz/agents/1591.webp","games/zzz/agents/1591/index.html"]},"items":[{"id":"disc-32500","name":"극지 메탈","builds":["?disc=default#drive-discs"],"faces":[["1091","?disc=default#drive-discs"]],"more":0},{"id":"disc-31000","name":"딱따구리 일렉트로","builds":["?disc=burst#drive-discs"],"faces":[["1041","?disc=default#drive-discs"],["1461","?disc=default#drive-discs"],["1381","?disc=default#drive-discs"]],"more":14},{"id":"disc-31100","name":"복어 일렉트로","builds":["?disc=burst#drive-discs"],"faces":[["1041","?disc=default#drive-discs"],["1181","?disc=default#drive-discs"],["1021","?disc=default#drive-discs"]],"more":12},{"id":"engine-14132","name":"심금을 울리는 야상곡","builds":["?w-engine=14132#w-engines"],"faces":[["1321","?w-engine=14132#w-engines"]],"more":0},{"id":"engine-13015","name":"열망의 악센트","builds":["?w-engine=13015#w-engines"],"faces":[["1461","?w-engine=13015#w-engines"],["1381","?w-engine=13015#w-engines"],["1111","?w-engine=13015#w-engines"]],"more":2},{"id":"engine-14129","name":"천변하는 태양의 몰락","builds":["?w-engine=14129#w-engines"],"faces":[["1191","?w-engine=14129#w-engines"]],"more":0},{"id":"disc-31400","name":"호르몬 펑크","builds":["?disc=default#drive-discs"],"faces":[["1421","?disc=default#drive-discs"],["1591","?disc=default#drive-discs"],["1201","?disc=default#drive-discs"]],"more":1}]}</script>
+<script src="../../../../site/zzz-additional-abilities.js?v=1beaf4f5fc5e" defer></script>
 <script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
-<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
+<script src="../../../../site/zzz-squad-badges.js?v=0472f8cdea8a" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

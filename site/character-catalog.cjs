@@ -37,7 +37,7 @@ function characterCatalogContent({ queryId, facets = [], count, hasUpcoming, pre
   return `<div class="search-box character-search"><label class="sr-only" for="${queryId}">${searchHint}</label><span aria-hidden="true">⌕</span><input id="${queryId}" type="search" placeholder="${searchHint}" maxlength="80" data-character-query><label class="owned-only" hidden><input type="checkbox" data-character-owned>보유만</label><button type="button" data-character-clear hidden>조건 초기화</button></div>
     ${facets.length ? `<div class="character-filters" role="group" aria-label="캐릭터 필터">${facets.map(facet => characterFacet(facet, escape)).join('')}</div>` : ''}
     <div class="character-results"><p class="result-count" role="status" data-character-count>${count}명</p>
-      ${hasUpcoming && !previewsOnly ? '<label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming checked> 미출시 포함</label>' : ''}
+      ${hasUpcoming && !previewsOnly ? '<label class="upcoming-switch"><input type="checkbox" role="switch" data-show-upcoming aria-label="미출시 포함" checked><span>미출시<span class="release-full"> 포함</span></span></label><button type="button" class="text-link release-jump" data-release-jump aria-label="출시 캐릭터부터 보기" hidden>출시<span class="release-full"> 캐릭터부터 보기</span> ↓</button>' : ''}
       ${count > 1 ? `<label class="character-sort"><span>정렬</span><select data-character-sort>
         ${releaseSort ? (previewsOnly
           ? '<option value="release-asc">출시일 빠른 순</option><option value="release-desc">출시일 늦은 순</option>'

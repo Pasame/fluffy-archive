@@ -10,6 +10,7 @@ const limitedDraws = require('./silver-palace.json');
 const drawRules = require('./draw-rules.json');
 const { profileNavigation } = require('./character-guide.cjs');
 const { guideLinks, gearDictionary, searchDirectory, searchEvents } = require('./search-directory.cjs');
+const { hsrAliases } = require('./character-aliases.cjs');
 const { withPreviews, previewScript } = require('./preview-images.cjs');
 const hsrSkillBook = require('./skill-guides/hsr.json');
 const zzzSkillBook = require('./skill-guides/zzz.json');
@@ -144,6 +145,8 @@ function buildArchive(root, art) {
   const fieldScript = (prefix, name) => `\n<script src="${prefix}site/${name}?v=${assetVersion(name)}" defer></script>`;
   const catalogs = loadRegisteredCatalogs(root, games);
   const schedules = calendarPayload(calendar, recommendations, catalogs);
+  const bossModes = new Map(recommendations.rotations.map(({ id, mode }) =>
+    [id, ({ 'shiyu-defense':'shiyu', 'deadly-assault':'assault' })[mode]]));
   const currentEvents = searchEvents(schedules, calendar.checkedAt);
   const pickupsByGuide = new Map();
   for (const event of schedules) {
@@ -321,10 +324,17 @@ function buildArchive(root, art) {
   const gearByGuide = new Map();
   const gearTokens = gearDictionary();
   const searchGear = [];
+  const gearPeers = new Map();
+  const { collectGearPeers } = require('./gear-recipients.cjs');
+  const { pickupPreviews } = require('./calendar-gear.cjs');
   const searchWeapons = (game, data) => {
+    collectGearPeers(gearPeers, game, data);
     for (const item of data.items) {
       const released = item.matches.filter(row => !data.characters[row.character].status).length;
       searchGear.push([game, item.name, item.id, item.image, data.categories[item.kind], released, item.matches.length - released]);
+    }
+    for (const item of pickupPreviews(game, data, { events: calendar.events, validate: true })) {
+      searchGear.push([game, item.name, item.id, item.image, data.categories[item.kind], 0, 0, true]);
     }
     return data;
   };
@@ -347,7 +357,7 @@ function buildArchive(root, art) {
 
   const nameFor = doc => doc.kind === 'character'
     ? profiles.find(row => row.id === doc.id)?.name || doc.upcoming?.name || doc.title : doc.title;
-  const card = (doc, prefix, searchable = false) => {
+  const searchRow = doc => {
     const game = doc.game === 'all' ? { name: '모든 게임' } : games.find(item => item.id === doc.game);
     const profile = profiles.find(item => item.id === doc.id);
     const characterName = doc.kind === 'character' ? nameFor(doc)
@@ -381,23 +391,25 @@ function buildArchive(root, art) {
       ...sectionText,
       ...equipmentDetails,
     ]);
-    const gear = searchable ? doc.equipmentLinks || gearByGuide.get(doc.id) : null;
-    const gearAttribute = gear?.length ? ` data-search-gear="${JSON.stringify(gearTokens.pack(gear))}"` : '';
-    const relatedAttribute = doc.kind === 'bangboo' ? ` data-search-related="${escape(doc.tags.join('|'))}"` : '';
-    const searchAttributes = searchable
-      ? ` data-entry data-game="${doc.game}" data-kind="${doc.kind}" data-search-name="${escape(characterName || doc.title)}" data-search-aliases="${escape((doc.searchAliases || []).join('|'))}" data-search="${escape(searchableText)}"${gearAttribute}${relatedAttribute}`
-      : '';
+    const gear = doc.equipmentLinks || gearByGuide.get(doc.id);
+    const row = ['../' + hrefFor(doc), searchableText, doc.summary];
+    if (gear?.length) row[3] = gearTokens.pack(gear);
+    if (doc.kind === 'bangboo') row[4] = doc.tags.join('|');
+    if (doc.images) row[5] = doc.images;
+    return row;
+  };
+  const card = (doc, prefix) => {
+    const game = doc.game === 'all' ? { name:'모든 게임' } : games.find(item => item.id === doc.game);
     const actionLabel = doc.kind === 'tool' ? '도구 열기' : '읽어보기';
-    const html = `
-      <a class="doc-card" href="${prefix}${hrefFor(doc)}"${searchAttributes}>
+    return `
+      <a class="doc-card" href="${prefix}${hrefFor(doc)}">
         <div class="doc-top">
-          <span class="eyebrow">${searchable && game.image ? `<img class="search-game-icon" src="${prefix}${escape(game.image)}" width="22" height="22" alt="" loading="lazy">` : ''}${escape(game.name)} · ${(searchable ? searchKinds : kinds)[doc.kind]}</span>${imageFor(doc, prefix)}
+          <span class="eyebrow">${escape(game.name)} · ${kinds[doc.kind]}</span>${imageFor(doc,prefix)}
         </div>
-        <h3>${escape((searchable && characterName) || doc.title)}</h3>
+        <h3>${escape(doc.title)}</h3>
         <p>${escape(doc.summary)}</p>
         <span class="doc-more">${actionLabel} <span aria-hidden="true">↗</span></span>
       </a>`;
-    return searchable ? html.trim().replace(/>\n +</g, '><') : html;
   };
 
   function layout({ title, description, prefix = '', body, pageStyles = [], active = '', legacy = false, canonicalPath = '', ogImage = 'site/raccoon.png', ogType = 'website', catalogGame }) {
@@ -428,7 +440,8 @@ function buildArchive(root, art) {
         !item.endPrecision && !item.endUnknown && !item.instant && item.end && !['offline', 'version', 'update', 'pass'].includes(item.type))
         .map(item => {
           const time = value => Date.parse(value.length === 10 ? value + 'T00:00:00+09:00' : value);
-          return { id:item.id, start: time(item.start), end: time(item.end), title: item.title, mode: item.type === 'endgame' };
+          const mode = item.type === 'endgame' && (item.endgameMode || bossModes.get(item.id) || true);
+          return { id:item.id, start: time(item.start), end: time(item.end), title: item.title, mode };
         }).filter(item => Number.isFinite(item.start) && Number.isFinite(item.end)).sort((a,b) => a.end - b.end) : [];
       body += `<script type="application/json" data-catalog-context>${JSON.stringify({ game: catalogGame, path: isCharacter ? canonicalPath : '', events, pickups }).replace(/</g, '\\u003c')}</script>`;
     }
@@ -446,7 +459,7 @@ function buildArchive(root, art) {
     if (toolModule === 'equipment') {
       body = body.replace('</header>', () => gamePicker(directory, prefix, escape, catalogGame) + '</header>');
     }
-    const squadPage = catalogGame === 'zzz' && /\bdata-zzz-(?:team=|room-planner\b)/.test(body);
+    const squadPage = catalogGame === 'zzz' && /\bdata-(?:zzz-(?:team=|room-planner\b)|squad-explorer=|party-finder=)/.test(body);
     const squadStyles = squadPage ? `\n    <link rel="stylesheet" href="${prefix}site/zzz-squad-badges.css?v=${assetVersion('zzz-squad-badges.css')}">` : '';
     const squadScripts = squadPage ? ['zzz-additional-abilities.js', zzzSquadDataScript, 'zzz-squad-badges.js']
       .map(name => fieldScript(prefix, name)).join('') : '';
@@ -481,6 +494,11 @@ function buildArchive(root, art) {
     if (isCharacter && body.includes('profile-gear-slots')) {
       extraStyles.push('guide-loadouts.css');
       extraScripts.push('guide-loadouts.js');
+    }
+    if (isCharacter && gearPeers.has(canonicalPath)) {
+      const peers = JSON.stringify(gearPeers.get(canonicalPath)).replace(/</g, '\\u003c');
+      body += `<script type="application/json" data-gear-peers data-prefix="${prefix}">${peers}</script>`;
+      extraScripts.push('gear-recipients.js');
     }
     if (isCharacter || /\bdata-(party-finder|squad-explorer|zzz-room-planner|multi-planner)\b/.test(body)) extraStyles.push('party-upgrades.css');
     if (isCharacter && /data-(guide-party|registered-team|zzz-team)=/.test(body)) extraScripts.push('guide-parties.js');
@@ -521,7 +539,7 @@ ${catalogNavigationScript}
     ${dynamicImages ? fieldScript(prefix, previewsScript) : ''}${body.includes('data-squad-explorer=') ? fieldScript(prefix, 'party-browser.js') : ''}${ownershipScript}${plannerAssets}
     ${legacy || pickups || canonicalPath === 'search/index.html' ? fieldScript(prefix, 'calendar-window.js') : ''}
     ${isGameHome || isCharacter ? fieldScript(prefix, 'catalog-personal.js') : ''}${canonicalPath === 'search/index.html'
-      ? [searchScript, 'archive-finder.js', 'archive-search.js'].map(file => fieldScript(prefix, file)).join('')
+      ? [searchScript, 'archive-finder.js', 'search-card.js', 'archive-search.js'].map(file => fieldScript(prefix, file)).join('')
       : legacy ? fieldScript(prefix, 'archive-finder.js') + fieldScript(prefix, 'home-search.js') : ''}
     <script src="${prefix}site/app.js?v=${scriptVersion}" defer></script>${statScripts}
 ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldScript(prefix, file)).join('')}
@@ -599,6 +617,7 @@ ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldS
   const codeEnd = ({ validThrough, availability }) => !validThrough
     ? (availability === 'permanent' ? Infinity : Number.MAX_SAFE_INTEGER)
     : Date.parse(validThrough.length === 10 ? validThrough + 'T23:59:59+09:00' : validThrough);
+  const searchCodes = [];
   const codeRows = redeemCodes.codes.slice().sort((a,b) => codeEnd(a) - codeEnd(b))
     .map(({ game, code, validFrom, validThrough, redeemUrl, availability, deadlineNote, region, rewards, condition }) => {
     const name = games.find(entry => entry.id === game).name;
@@ -621,6 +640,7 @@ ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldS
     }
     const value = `<code>${escape(code)}</code>`;
     const link = redeemUrl ? `<a class="code-value" href="${escape(redeemUrl)}" aria-label="${escape(name + ' ' + code + ' 공식 교환 페이지')}">${value}</a>` : `<span class="code-value">${value}</span>`;
+    searchCodes.push([game, code, start, end, date, redeemUrl]);
     deadline = escape([deadline, deadlineNote, region, condition].filter(Boolean).join(' · '));
     const prizes = (rewards || []).map(({name, quantity, image}) =>
       `<span>${image ? `<img loading="lazy" src="${escape(image)}" width="22" height="22" alt="">` : ''}${escape(name)}${Number.isFinite(quantity) ? ' × ' + quantity.toLocaleString('ko-KR') : ''}</span>`).join('');
@@ -732,7 +752,8 @@ ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldS
       title: endgame.title, description: endgame.summary, prefix: '../../../',
       canonicalPath: endgame.href, ogImage: game.image, active: 'games', catalogGame: game.id,
       pageStyles: ['endgame.css'], body: endgamePage({ game, catalog: registered, calendar, finder: finder?.partyData,
-        profiles, assets, recommendations, zzzRoster, zzzAssets, escape }) + fieldScript('../../../', 'endgame.js'),
+        profiles, assets, recommendations, zzzRoster, zzzAssets, escape }) + fieldScript('../../../', 'endgame.js') +
+        (game.id === 'genshin' ? fieldScript('../../../', 'endgame-theater.js') : ''),
     }));
 
     const changes = require('./guide-updates.cjs').guideUpdates(game.id,escape);
@@ -1035,12 +1056,21 @@ ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldS
       href: 'games/' + game.id + '/index.html?view=party',
       title: game.name + ' 파티', summary: teams.length + '개 파티', portrait: game.image });
   }
-  const searchEntries = [...entries, roomTool, ...partyPages, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries, ...endgameEntries];
+  const searchEntries = [...entries, roomTool, ...partyPages, ...agentEntries, ...bossEntries, ...bangbooSearchEntries, ...extraEntries, ...endgameEntries]
+    .map(doc => {
+      if (doc.game !== 'hsr' || doc.kind !== 'character') return doc;
+      const aliases = hsrAliases(guides.get(hrefFor(doc))?.member);
+      return aliases.length ? { ...doc, searchAliases:[...new Set([...(doc.searchAliases || []), ...aliases])] } : doc;
+    });
+  const materialCosts = JSON.parse(fs.readFileSync(path.join(root, 'site/materials.json'), 'utf8'));
   const directoryData = searchDirectory({ games, kinds: searchKinds, entries: searchEntries, hrefFor, nameFor, guides,
-    imageFor: representativeImage, gear: searchGear, modes: require('./endgame.json') });
+    imageFor: representativeImage, gear: searchGear, modes: require('./endgame.json'),
+    codes:searchCodes, partySearch, materials:require('./materials.js').materialDirectory(materialCosts) });
   write('site/' + searchScript, '// Generated by site/build.cjs.\nwindow.ArchiveDirectory = ' + JSON.stringify(directoryData) + ';\n');
   writeHome();
 
+  const cards = require('./search-card.js')(directoryData);
+  const rows = searchEntries.map(searchRow);
   write('search/index.html', layout({
     title: '자료 검색',
     description: '캐릭터와 장비, 파티, 진행 중인 일정과 앞으로 6주간의 일정, 게임 도구를 검색하세요.',
@@ -1077,8 +1107,8 @@ ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldS
         <div data-search-leading></div>
         <p class="result-count" data-count role="status">자료 ${searchEntries.length}개</p>
         <script type="application/json" data-search-parties>${JSON.stringify(partySearch).replace(/</g, '\\u003c')}</script>
-        <div class="doc-grid">${searchEntries.slice(0,20).map(doc => card(doc, '../', true)).join('')}</div>
-        <template data-next-entries>${searchEntries.slice(20).map(doc => card(doc, '../', true)).join('')}</template>
+        <div class="doc-grid">${rows.slice(0,20).map(row => cards.markup(cards.record(row))).join('')}</div>
+        <script type="application/json" data-next-entries>${JSON.stringify(rows.slice(20)).replace(/</g, '\\u003c')}</script>
         <script type="application/json" data-search-gear-tokens>${JSON.stringify(gearTokens.values).replace(/</g, '\\u003c')}</script>
         <button class="small-action search-more" data-search-more type="button" hidden>더 보기</button>
         <div class="empty-state" data-empty hidden>
@@ -1097,7 +1127,7 @@ ${toolAssets}${styleLinks(prefix, extraStyles)}${extraScripts.map(file => fieldS
       title: tool.title, description: tool.summary, canonicalPath: tool.href, ogImage: tool.images[0],
       prefix, active: 'tools', catalogGame: tool.game,
       body: tool.render({ profiles, assets, docs, escape, prefix, partyGroups, games, catalogs, hsrRoster, zzzRoster, calendar,
-        materialCosts: tool.module === 'materials' && JSON.parse(fs.readFileSync(path.join(root, 'site/materials.json'), 'utf8')),
+        materialCosts: tool.module === 'materials' && materialCosts,
         finders: new Map(archiveTools.filter(t => t.partyData).map(t => [t.game, t.partyData])),
         finder: archiveTools.find(t => t.game === tool.game && t.module === 'my-parties')?.partyData }),
     }));

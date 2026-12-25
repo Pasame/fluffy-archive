@@ -1,4 +1,4 @@
-const { stamp, period } = require('./calendar.js');
+const { stamp, period, drawDeadline } = require('./calendar.js');
 const rules = require('./draw-rules.json');
 const silver = require('./silver-palace.json');
 
@@ -92,26 +92,25 @@ function rewardChoices(rule, events) {
 }
 
 function pickupDeadlines(game, events) {
-  return events.filter(event => event.game === game && event.type === 'gacha' && event.end &&
-    !event.endUnknown && !event.endEstimated && !event.startEstimated && !event.endPrecision &&
-    event.end.length > 10 && stamp(event.start) < stamp(event.end))
-    .map(event => ({ id:event.id, end:stamp(event.end), label:period(event).split(' → ').at(-1) + ' · ' + event.title }))
+  return events.filter(event => event.game === game && drawDeadline(event))
+    .map(event => ({ id:event.id, end:drawDeadline(event), target:event.drawBanner, label:period(event).split(' → ').at(-1) + ' · ' + event.title }))
     .sort((a,b) => a.end - b.end);
 }
 
 function rewardPanel(choices, prefix, escape, pickups) {
-  if (!choices.length) return '';
+  if (!choices.length && !pickups.length) return '';
   return `<details class="draw-rewards" id="draw-rewards" data-reward-panel hidden>
     <summary>일정 보상 미리 계산 <span data-reward-summary></span></summary>
     <label class="draw-deadline">픽업 종료 기준
       <select data-pickup-cutoff>
         <option value="">진행 중인 보상</option>
-        ${pickups.map(event => `<option value="${escape(event.id)}" data-until="${event.end}">${escape(event.label)}</option>`).join('')}
+        ${pickups.map(event => `<option value="${escape(event.id)}" data-until="${event.end}" data-goal="${event.target}">${escape(event.label)}</option>`).join('')}
         <option value="custom">직접 입력 (한국 시간)</option>
       </select>
       <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
     </label>
     <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <button type="button" class="reward-switch" data-pickup-goal hidden></button>
 
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list">${choices.map(row =>

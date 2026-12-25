@@ -340,6 +340,7 @@ test('개인 정적 추천은 64명 전체에서 현재 에이전트를 포함�
           slot, fromAgentId: ordered[slot - 1], toAgentId: target.members[slot - 1].agentId,
         })), where);
         assert.equal(published.condition, direct?.condition ?? rationale, where);
+        assert.equal(published.covered, published.condition === rationale || published.condition === target.formationNote, where);
         if (!direct && sourceLink && sourceLink.condition !== rationale) {
           assert.equal(published.sourceCondition?.condition, sourceLink.condition, where);
         }

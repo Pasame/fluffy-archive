@@ -82,15 +82,22 @@
     return { state: delta === 0 ? 'equal' : 'within', delta };
   }
 
-  // Never treat a guide estimate or another character's speed as a hard goal.
+  // The anchor and direction are independent. Only reviewed labels are
+  // comparable; incidental numbers in speed descriptions stay descriptive.
+  const relativeSpeeds = new Map([
+    ['딜러보다 +1', ['딜러', 1, 1]],
+    ['딜러보다 1~2 느리게', ['딜러', -2, -1]],
+    ['생존 담당 −1~2', ['생존 담당', -2, -1]],
+  ]);
   function comparisons(text) {
     const fixed = targets(text);
     if (fixed.length || typeof text !== 'string') return fixed;
     const estimate = text.match(/^약\s+(.+)$|^(.+?)\s*안팎$/);
     const point = estimate && parse(estimate[1] || estimate[2]);
     if (point) return [{ label:text, target:{ ...point, reference:true } }];
-    if (text === '딜러보다 +1' || text === '생존 담당 −1~2') {
-      return [{ label:text, target:{ relative:text.startsWith('딜러') ? '딜러' : '생존 담당', unit:'', kind:'relative' } }];
+    if (relativeSpeeds.has(text)) {
+      const [relative, from, to] = relativeSpeeds.get(text);
+      return [{ label:text, target:{ relative, from, to, unit:'', kind:'relative' } }];
     }
     return [];
   }
@@ -98,10 +105,10 @@
     if (!target?.relative) return target;
     if (typeof ally !== 'string' || !/^\d+(?:\.\d+)?$/.test(ally.trim())) return null;
     const speed = number(ally.trim());
-    if (!speed || speed <= 2) return null;
-    const plus = target.relative === '딜러';
+    const { from, to } = target;
+    if (!speed || !Number.isFinite(from) || !Number.isFinite(to) || speed + from <= 0) return null;
     const add = delta => Number((speed + delta).toFixed(decimalPlaces(speed)));
-    return { kind:plus?'exact':'range', unit:'', low:add(plus?1:-2), high:add(plus?1:-1), reference:true };
+    return { kind:from === to ? 'exact' : 'range', unit:'', low:add(from), high:add(to), reference:true };
   }
   const api = { parse, targets, compare, comparisons, relativeGoal };
   if (typeof window === 'object') window.ArchiveStatDifference = api;

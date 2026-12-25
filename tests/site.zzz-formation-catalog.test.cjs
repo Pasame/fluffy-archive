@@ -147,6 +147,8 @@ test('트리거와 아스트라는 실제 기전부터 선택하고 그 안에 �
 test('응원 에너지 운용은 AOD 아리아·남궁우를 고정하고 등록된 수나와 유즈하만 교체한다', () => {
   for (const id of ['1501', '1511']) {
     const family = group(forAgent(id), 'aod-aria');
+    assert.equal(family.label, '응원 에너지');
+    assert.deepEqual(family.entries.map(item => item.operation), ['AOD 3인', '유즈하 교체']);
     assert.deepEqual(new Set(family.fixedAgentIds), new Set(['1501', '1511']));
     assert.deepEqual(family.entries.map(({ team, picks }) => [team.id, ...picks]), [['angels', '1491'], ['aria-yuzuha', '1411']]);
     const transition = family.entries[1].transitions.find(option => option.fromTeamId === 'angels');

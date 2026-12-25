@@ -7,6 +7,7 @@ const { skillGuide } = require('./skill-guide.cjs');
 const { verifiedEquipment, verifiedPartyData, verifiedFlows, verifiedSetReason, verifiedTriggerComparison } = require('./verified-guides.cjs');
 const { energyGuide, guides: energyGuides } = require('./genshin-energy.cjs');
 const { partyBrowser, partyGroups } = require('./party-browser.cjs');
+const { familyInfo, visibleMethods, displayTitle } = require('./party-facets.cjs');
 const { gameCatalog } = require('./game-catalog.cjs');
 
 const facetsInOrder = ['element', 'path', 'rarity'];
@@ -319,7 +320,14 @@ function createCatalog(file, game, root) {
     slotStats, costLabel } = normalize(file, game, root);
   const catalogLabel = game.catalogLabel || (previewsOnly ? '출시 예정 캐릭터' : '캐릭터 육성');
   const strategies = new Map(partyGroups(game.id, teams).flatMap(({ tag, variants }) =>
-    variants.map(team => [team.id, team.scope === 'scenario' ? '조건부 편성' : tag])));
+    variants.map(team => {
+      const fields = familyInfo(game.id,team,tag);
+      const label = team.scope === 'scenario' ? '조건부 편성' : fields.methods[0];
+      const heading = displayTitle(game.id,fields.title || team.name,team.members[0].character.name,fields);
+      const badges = [...fields.structures, ...visibleMethods(fields.methods), fields.note]
+        .filter(value => value && !heading.includes(value));
+      return [team.id, { ...fields, label, heading, badges }];
+    })));
   const stars = rank => !rank.icon && /^[1-5]성$/.test(rank.label) ? characterRarityStars(Number(rank.label[0])) : '';
   const classification = (character, prefix, escape) => {
     const rank = character.classification.rarity;
@@ -479,18 +487,24 @@ function createCatalog(file, game, root) {
       <span>${escape(upgrade.summary)}</span>${upgrade.recommended ? '<span class="recommend-tag">추천</span>' : ''}</summary>
       <p><strong>${escape(upgrade.name)}</strong>${upgrade.detail ? ` · ${escape(upgrade.detail)}` : ''}</p></details>`).join('');
     const relevant = teams.filter(team => team.members.some(({ character: member }) => member.id === character.id));
-    if (flows[0]?.formation) relevant.sort((a, b) =>
-      Number(b.id === flows[0].formation) - Number(a.id === flows[0].formation));
+    relevant.sort((a,b) => Number(a.scope !== 'general') - Number(b.scope !== 'general') ||
+      Number(b.members[0].character.id === character.id) - Number(a.members[0].character.id === character.id) ||
+      strategies.get(a.id).priority - strategies.get(b.id).priority ||
+      Number(b.id === flows[0]?.formation) - Number(a.id === flows[0]?.formation));
     for (const team of relevant) sources.add(team.sources, guideSections.teams.label);
-    const teamSelection = relevant.map((team, index) => `<article class="registered-team" data-registered-team="${team.id}" data-formation-scope="${team.scope}" data-team-strategy="${escape(strategies.get(team.id))}"${relevant.length > 1 ? ` id="team-${index}" data-choice-panel` : ''}>
-      <h3>${escape(team.name)}${team.scope === 'scenario' ? ' <small>조건부 편성</small>' : ''}</h3>
+    const teamSelection = relevant.map((team, index) => {
+      const info = strategies.get(team.id);
+      return `<article class="registered-team" data-registered-team="${team.id}" data-formation-scope="${team.scope}" data-team-strategy="${escape(info.label)}" data-seat-family="${escape(info.key)}"${relevant.length > 1 ? ` id="team-${index}" data-choice-panel` : ''}>
+      <h3>${escape(info.heading)}${team.scope === 'scenario' ? ' <small>조건부 편성</small>' : ''}</h3>
+      <div class="team-signature">${info.badges.map(value => '<span>' + escape(value) + '</span>').join('')}</div>
       <ol class="registered-team-members" style="--registered-team-size:${team.members.length}">${team.members.map(({ character: member, role }, slot) => {
         const fixed = member.id === character.id;
         const identity = `<span class="formation-portrait" data-portrait-game="${game.id}">${iconTag(member.portrait, prefix, escape, 64)}</span><strong>${escape(member.name)}</strong>`;
         return `<li data-registered-member="${member.id}"${fixed ? ' data-formation-current' : ''}>${fixed ? `<span>${identity}<small>현재 캐릭터</small></span>` :
-          `<a class="text-link" href="${escape(prefix + profilePath(game.id, member.id))}?formation=${team.id}" data-party-member="${team.id}:${slot + 1}:${member.id}">${identity}<span class="sr-only"> 육성 보기</span></a>`}<p>${escape(role)}</p></li>`;
+          `<a class="text-link" href="${escape(prefix + profilePath(game.id, member.id))}?formation=${team.id}" data-party-member="${team.id}:${slot + 1}:${member.id}">${identity}<span class="sr-only"> 육성 보기</span></a>`}<p>${escape(role)}</p>${info.caution?.member === member.id && !role.includes('6돌') ? '<small class="seat-caution">' + escape(info.caution.text) + '</small>' : ''}</li>`;
       }).join('')}</ol><p>${escape(team.reason)}</p>${team.condition ? `<p>${escape(team.condition)}</p>` : ''}
-      </article>`).join('');
+      </article>`;
+    }).join('');
     const choices = relevant.length < 2 ? '' : `<div class="registered-team-choices" role="group" aria-label="${escape(guideSections.teams.label)}">
       ${relevant.map((team, index) => {
         const others = team.members.map(row => row.character).filter(member => member.id !== character.id);

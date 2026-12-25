@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=followup">← 추가 공격 파티</a>
       <article class="visual-article" data-party-preview="hsr-clara-team">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1107","name":"클라라","role":"반격·물리 광역","guideId":"hsr-clara"},{"id":"1110","name":"링스","role":"피격 유도·정화","guideId":"hsr-lynx"},{"id":"1309","name":"로빈","role":"파티 피해 지원","guideId":"hsr-robin"},{"id":"1112","name":"토파즈&복순이","role":"부채 증명·추가 공격","guideId":"hsr-topaz"}],"alternatives":[{"id":"1202","name":"정운","replaces":"1112","reason":"토파즈 대신 클라라 강화 반격용 에너지."},{"id":"1306","name":"스파클","replaces":"1112","reason":"스파클 단일 치피 버프로 반격 강화. 과도한 행동 전진으로 반격 버프가 빠지지 않도록 조율."},{"id":"1217","name":"곽향","replaces":"1110","reason":"링스 대신 에너지·공격력과 지속 치유. 클라라 필살기로 피격 확률 보강."},{"id":"1414","name":"단항•등황","replaces":"1110","reason":"등황의 중첩 실드로 파티 유지력 보강. 클라라를 전우 지정."},{"id":"1001","name":"Mar. 7th","replaces":"1110","reason":"적 광역 피해가 적을 때 실드·정화로 클라라 집중 보호."}],"coreMemberIds":["1107"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1107","name":"클라라","role":"반격·물리 광역","guideId":"hsr-clara"},{"id":"1110","name":"링스","role":"피격 유도·정화","guideId":"hsr-lynx"},{"id":"1309","name":"로빈","role":"파티 피해 지원","guideId":"hsr-robin"},{"id":"1112","name":"토파즈&복순이","role":"부채 증명·추가 공격","guideId":"hsr-topaz"}],"alternatives":[{"id":"1202","name":"정운","replaces":"1112","reason":"토파즈 대신 클라라 강화 반격용 에너지.","role":"에너지·공격력 지원"},{"id":"1306","name":"스파클","replaces":"1112","reason":"스파클 단일 치피 버프로 반격 강화. 과도한 행동 전진으로 반격 버프가 빠지지 않도록 조율.","role":"반격 치명타 피해"},{"id":"1217","name":"곽향","replaces":"1110","reason":"링스 대신 에너지·공격력과 지속 치유. 클라라 필살기로 피격 확률 보강.","role":"치유·필살기 에너지"},{"id":"1414","name":"단항•등황","replaces":"1110","reason":"등황의 중첩 실드로 파티 유지력 보강. 클라라를 전우 지정.","role":"실드·용령"},{"id":"1001","name":"Mar. 7th","replaces":"1110","reason":"적 광역 피해가 적을 때 실드·정화로 클라라 집중 보호.","role":"실드·피격 확률"}],"coreMemberIds":["1107"]}</script>
         <header class="party-header"><h1>클라라</h1><p data-base-summary>링스 스킬로 클라라 피격 확률을 높임</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,29 +342,32 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lynx/index.html" data-party-member="1110:roster:1110"><img class="member-face" src="../../site/assets/hsr/characters/1110.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7adf948187b4dcd5baff.webp"><strong>링스</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>피격 유도·정화</span>
         <div class="portrait-options" role="group" aria-label="링스 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="링스 자리 교체 · 곽향" aria-label="링스 자리 교체 · 곽향" data-party-option="1217" data-slot="1110" aria-pressed="false" data-replacement-badge="1110"><img class="alternative-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"></button><button type="button" class="replacement-badge" title="링스 자리 교체 · 단항•등황" aria-label="링스 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1110" aria-pressed="false" data-replacement-badge="1110"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"></button><button type="button" class="replacement-badge" title="링스 자리 교체 · Mar. 7th" aria-label="링스 자리 교체 · Mar. 7th" data-party-option="1001" data-slot="1110" aria-pressed="false" data-replacement-badge="1110"><img class="alternative-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1217" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1110:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>링스 대체</span></div><div class="roster-member" data-member-preview="1414" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1110:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>링스 대체</span></div><div class="roster-member" data-member-preview="1001" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-march-7th/index.html" data-party-member="1110:roster:1001"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"><strong>Mar. 7th</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>링스 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1110:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·필살기 에너지</span></div><div class="roster-member" data-member-preview="1414" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1110:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·용령</span></div><div class="roster-member" data-member-preview="1001" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-march-7th/index.html" data-party-member="1110:roster:1001"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"><strong>Mar. 7th</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·피격 확률</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">링스 </span>대체 후보 3명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">링스 </span><span data-choice-count>대체 후보 3명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1110" data-slot="1110" aria-pressed="true">링스로 복원</button>
           <ul><li data-replaces="1110">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1110:candidate:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1217" data-slot="1110" aria-pressed="false" aria-label="링스 자리 교체 · 곽향">교체</button>
             </div>
+            <small>치유·필살기 에너지</small>
             <details><summary>교체 조건</summary><p>링스 대신 에너지·공격력과 지속 치유. 클라라 필살기로 피격 확률 보강.</p></details>
           </li><li data-replaces="1110">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1110:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1414" data-slot="1110" aria-pressed="false" aria-label="링스 자리 교체 · 단항•등황">교체</button>
             </div>
+            <small>실드·용령</small>
             <details><summary>교체 조건</summary><p>등황의 중첩 실드로 파티 유지력 보강. 클라라를 전우 지정.</p></details>
           </li><li data-replaces="1110">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-march-7th/index.html" data-party-member="1110:candidate:1001"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"><strong>Mar. 7th</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1001" data-slot="1110" aria-pressed="false" aria-label="링스 자리 교체 · Mar. 7th">교체</button>
             </div>
+            <small>실드·피격 확률</small>
             <details><summary>교체 조건</summary><p>적 광역 피해가 적을 때 실드·정화로 클라라 집중 보호.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1309"><div class="roster-member" data-member-preview="1309">
@@ -374,25 +377,29 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-topaz/index.html" data-party-member="1112:roster:1112"><img class="member-face" src="../../site/assets/hsr/characters/1112.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/8794a2f10a11523500a0.webp"><strong>토파즈&amp;복순이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>부채 증명·추가 공격</span>
         <div class="portrait-options" role="group" aria-label="토파즈&amp;복순이 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="토파즈&amp;복순이 자리 교체 · 정운" aria-label="토파즈&amp;복순이 자리 교체 · 정운" data-party-option="1202" data-slot="1112" aria-pressed="false" data-replacement-badge="1112"><img class="alternative-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"></button><button type="button" class="replacement-badge" title="토파즈&amp;복순이 자리 교체 · 스파클" aria-label="토파즈&amp;복순이 자리 교체 · 스파클" data-party-option="1306" data-slot="1112" aria-pressed="false" data-replacement-badge="1112"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1202" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1112:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>토파즈&amp;복순이 대체</span></div><div class="roster-member" data-member-preview="1306" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1112:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>토파즈&amp;복순이 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1112:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에너지·공격력 지원</span></div><div class="roster-member" data-member-preview="1306" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1112:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>반격 치명타 피해</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">토파즈&amp;복순이 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">토파즈&amp;복순이 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1112" data-slot="1112" aria-pressed="true">토파즈&amp;복순이로 복원</button>
           <ul><li data-replaces="1112">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1112:candidate:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1202" data-slot="1112" aria-pressed="false" aria-label="토파즈&amp;복순이 자리 교체 · 정운">교체</button>
             </div>
+            <small>에너지·공격력 지원</small>
             <details><summary>교체 조건</summary><p>토파즈 대신 클라라 강화 반격용 에너지.</p></details>
           </li><li data-replaces="1112">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1112:candidate:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1306" data-slot="1112" aria-pressed="false" aria-label="토파즈&amp;복순이 자리 교체 · 스파클">교체</button>
             </div>
+            <small>반격 치명타 피해</small>
             <details><summary>교체 조건</summary><p>스파클 단일 치피 버프로 반격 강화. 과도한 행동 전진으로 반격 버프가 빠지지 않도록 조율.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>적 행동을 받아 반격하는 편성입니다. 아군 위치와 적 공격 범위를 확인합니다.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1001&quot;:0,&quot;1107&quot;:0,&quot;1110&quot;:0,&quot;1112&quot;:0,&quot;1202&quot;:0,&quot;1217&quot;:0,&quot;1306&quot;:1,&quot;1309&quot;:0,&quot;1414&quot;:1}" data-party-goals="{&quot;1001&quot;:0,&quot;1107&quot;:0,&quot;1110&quot;:0,&quot;1112&quot;:0,&quot;1202&quot;:0,&quot;1217&quot;:0,&quot;1306&quot;:4,&quot;1309&quot;:0,&quot;1414&quot;:4}"><h2>파티 코스트</h2>
@@ -402,7 +409,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>클라라 0 + 링스 0 + 로빈 0 + 토파즈&amp;복순이 0</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>협주 중 전 속성 저항 관통은 클라라의 반격과 복순이의 추가 공격에 함께 적용됩니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1112.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/8794a2f10a11523500a0.webp"><strong>토파즈&amp;복순이 1돌</strong><small>+0코</small></summary>
@@ -421,7 +428,6 @@
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
           <div data-base-operation><ol class="rotation-steps"><li>링스 스킬로 클라라 피격 확률을 높임</li><li>토파즈로 주 대상 부채 증명 적용</li><li>적에게 맞기 직전 클라라 필살기로 강화 반격 준비</li></ol>
-          <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>적 행동을 받아 반격하는 편성입니다. 아군 위치와 적 공격 범위를 확인합니다.</p></details>
           </div>
         </section>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>

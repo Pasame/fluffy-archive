@@ -32,6 +32,41 @@ async function checkCount(team, count) {
   assert.equal(await team.locator('[data-zzz-ability-badge]').count(), 3);
 }
 
+async function checkSharedPotential(page, address, touch) {
+  const team = 'claret-koleda-robin', members = ['1611','1101','1661'];
+  const f = formation(page);
+  const toggle = f.current.locator('[data-zzz-kit-toggle="1101"]');
+  await page.goto(address(agentUrl(members[0], team)));
+  await f.expect(team, members);
+  await checkCount(f.current, 3);
+  assert.match(await toggle.innerText(), /콜레다.*잠재력 ON/);
+  await openControl(toggle, touch);
+  await checkCount(f.current, 2);
+  const off = page.url();
+  assert.equal(new URL(off).searchParams.get('zzzBase'), '1101');
+  await page.reload();
+  await checkCount(f.current, 2);
+  await checkPortalWidth(page);
+  const own = f.current.locator('[data-party-member="roster:2:1101"]');
+  const target = new URL(await own.evaluate(link => link.href));
+  assert.equal(target.searchParams.get('as'), 'off');
+  assert.equal(target.searchParams.get('formation'), team);
+  await Promise.all([page.waitForURL(target.href), openControl(own, touch)]);
+  await f.expect(team, members);
+  await checkCount(f.current, 2);
+  const profileInput = page.locator('.upgrade-switch input');
+  assert.equal(await profileInput.isChecked(), false);
+  await openControl(toggle, touch);
+  await checkCount(f.current, 3);
+  assert.equal(await profileInput.isChecked(), true);
+  assert.equal(new URL(page.url()).searchParams.has('as'), false);
+  const robin = f.current.locator('[data-party-member="roster:3:1661"]');
+  await Promise.all([page.waitForURL(await robin.evaluate(link => link.href)), openControl(robin, touch)]);
+  await f.expect(team, members);
+  await checkCount(f.current, 3);
+  await checkPortalWidth(page);
+}
+
 async function checkNangong(page, address, touch, expectedDealers) {
   const activate = control => openControl(control, touch);
   await page.goto(address(agentUrl('1511')));
@@ -322,6 +357,7 @@ async function verifySquadConditions(browser, base) {
         await page.clock.setFixedTime(new Date('2026-12-09T12:00:00+09:00'));
         await checkNangong(page, address, touch, expectedDealers);
         await checkRemielle(page, address, touch);
+        await checkSharedPotential(page, address, touch);
         await checkRooms(page, address, touch);
         await checkFactionsAndPlugboo(page, address, touch);
         assert.deepEqual(errors, []);

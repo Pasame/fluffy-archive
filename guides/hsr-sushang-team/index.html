@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=break">← 격파 파티</a>
       <article class="visual-article" data-party-preview="hsr-sushang-team">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1206","name":"소상","role":"격파·재행동","guideId":"hsr-sushang"},{"id":"8006","name":"개척자(화합)","role":"슈퍼 격파 부여","guideId":"hsr-trailblazer-harmony"},{"id":"1303","name":"완·매","role":"약점 격파 효율·저항 관통","guideId":"hsr-ruan-mei"},{"id":"1301","name":"갤러거","role":"만취 치유·포인트 수급","guideId":"hsr-gallagher"}],"alternatives":[{"id":"1225","name":"망귀인","replaces":"8006","reason":"화합 개척자 대신 망귀인으로 강인성 지원과 슈퍼 격파."},{"id":"1222","name":"영사","replaces":"1301","reason":"갤러거 대신 광역 치유·화염 격파 보조."},{"id":"1215","name":"한아","replaces":"1303","reason":"한아의 스킬 포인트와 속도 지원. 약점 격파 효율 지원은 완·매 추천."},{"id":"1111","name":"루카","replaces":"1303","reason":"물리 약점 보스에 루카의 열상 기폭과 강인성 감소 추가."}],"coreMemberIds":["1206"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1206","name":"소상","role":"격파·재행동","guideId":"hsr-sushang"},{"id":"8006","name":"개척자(화합)","role":"슈퍼 격파 부여","guideId":"hsr-trailblazer-harmony"},{"id":"1303","name":"완·매","role":"약점 격파 효율·저항 관통","guideId":"hsr-ruan-mei"},{"id":"1301","name":"갤러거","role":"만취 치유·포인트 수급","guideId":"hsr-gallagher"}],"alternatives":[{"id":"1225","name":"망귀인","replaces":"8006","reason":"화합 개척자 대신 망귀인으로 강인성 지원과 슈퍼 격파.","role":"가짜 강인성·슈퍼 격파"},{"id":"1222","name":"영사","replaces":"1301","reason":"갤러거 대신 광역 치유·화염 격파 보조.","role":"광역 치유·화염 격파"},{"id":"1215","name":"한아","replaces":"1303","reason":"한아의 스킬 포인트와 속도 지원. 약점 격파 효율 지원은 완·매 추천.","role":"SP 수급·속도"},{"id":"1111","name":"루카","replaces":"1303","reason":"물리 약점 보스에 루카의 열상 기폭과 강인성 감소 추가.","role":"열상 기폭·강인성 감소"}],"coreMemberIds":["1206"]}</script>
         <header class="party-header"><h1>소상</h1><p data-base-summary>완·매 스킬과 개척자 필살기로 격파 준비</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,55 +342,61 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-trailblazer-harmony/index.html" data-party-member="8006:roster:8006"><img class="member-face" src="../../site/assets/hsr/characters/8006.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1def5c5e0cb3924edb89.webp"><strong>개척자(화합)</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>슈퍼 격파 부여</span>
         <div class="portrait-options" role="group" aria-label="개척자(화합) 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="개척자(화합) 자리 교체 · 망귀인" aria-label="개척자(화합) 자리 교체 · 망귀인" data-party-option="1225" data-slot="8006" aria-pressed="false" data-replacement-badge="8006"><img class="alternative-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1225" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun-fugue/index.html" data-party-member="8006:roster:1225"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><strong>망귀인</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>개척자(화합) 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun-fugue/index.html" data-party-member="8006:roster:1225"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><strong>망귀인</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>가짜 강인성·슈퍼 격파</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">개척자(화합) </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">개척자(화합) </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="8006" data-slot="8006" aria-pressed="true">개척자(화합)로 복원</button>
           <ul><li data-replaces="8006">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun-fugue/index.html" data-party-member="8006:candidate:1225"><img class="member-face" src="../../site/assets/hsr/characters/1225.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/7bc2094905dd8d54a882.webp"><strong>망귀인</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1225" data-slot="8006" aria-pressed="false" aria-label="개척자(화합) 자리 교체 · 망귀인">교체</button>
             </div>
+            <small>가짜 강인성·슈퍼 격파</small>
             <details><summary>교체 조건</summary><p>화합 개척자 대신 망귀인으로 강인성 지원과 슈퍼 격파.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1303"><div class="roster-member" data-member-preview="1303">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ruan-mei/index.html" data-party-member="1303:roster:1303"><img class="member-face" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>약점 격파 효율·저항 관통</span>
         <div class="portrait-options" role="group" aria-label="완·매 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="완·매 자리 교체 · 한아" aria-label="완·매 자리 교체 · 한아" data-party-option="1215" data-slot="1303" aria-pressed="false" data-replacement-badge="1303"><img class="alternative-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"></button><button type="button" class="replacement-badge" title="완·매 자리 교체 · 루카" aria-label="완·매 자리 교체 · 루카" data-party-option="1111" data-slot="1303" aria-pressed="false" data-replacement-badge="1303"><img class="alternative-face" src="../../site/assets/hsr/characters/1111.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cf0752edcba6c229e641.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1215" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1303:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>완·매 대체</span></div><div class="roster-member" data-member-preview="1111" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luka/index.html" data-party-member="1303:roster:1111"><img class="member-face" src="../../site/assets/hsr/characters/1111.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cf0752edcba6c229e641.webp"><strong>루카</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>완·매 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1303:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>SP 수급·속도</span></div><div class="roster-member" data-member-preview="1111" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luka/index.html" data-party-member="1303:roster:1111"><img class="member-face" src="../../site/assets/hsr/characters/1111.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cf0752edcba6c229e641.webp"><strong>루카</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>열상 기폭·강인성 감소</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">완·매 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">완·매 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1303" data-slot="1303" aria-pressed="true">완·매로 복원</button>
           <ul><li data-replaces="1303">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1303:candidate:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1215" data-slot="1303" aria-pressed="false" aria-label="완·매 자리 교체 · 한아">교체</button>
             </div>
+            <small>SP 수급·속도</small>
             <details><summary>교체 조건</summary><p>한아의 스킬 포인트와 속도 지원. 약점 격파 효율 지원은 완·매 추천.</p></details>
           </li><li data-replaces="1303">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luka/index.html" data-party-member="1303:candidate:1111"><img class="member-face" src="../../site/assets/hsr/characters/1111.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/cf0752edcba6c229e641.webp"><strong>루카</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1111" data-slot="1303" aria-pressed="false" aria-label="완·매 자리 교체 · 루카">교체</button>
             </div>
+            <small>열상 기폭·강인성 감소</small>
             <details><summary>교체 조건</summary><p>물리 약점 보스에 루카의 열상 기폭과 강인성 감소 추가.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1301"><div class="roster-member" data-member-preview="1301">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1301:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>만취 치유·포인트 수급</span>
         <div class="portrait-options" role="group" aria-label="갤러거 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="갤러거 자리 교체 · 영사" aria-label="갤러거 자리 교체 · 영사" data-party-option="1222" data-slot="1301" aria-pressed="false" data-replacement-badge="1301"><img class="alternative-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1222" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>갤러거 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:roster:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 치유·화염 격파</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">갤러거 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">갤러거 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1301" data-slot="1301" aria-pressed="true">갤러거로 복원</button>
           <ul><li data-replaces="1301">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-lingsha/index.html" data-party-member="1301:candidate:1222"><img class="member-face" src="../../site/assets/hsr/characters/1222.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9fcb6b19e37227298a0f.webp"><strong>영사</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1222" data-slot="1301" aria-pressed="false" aria-label="갤러거 자리 교체 · 영사">교체</button>
             </div>
+            <small>광역 치유·화염 격파</small>
             <details><summary>교체 조건</summary><p>갤러거 대신 광역 치유·화염 격파 보조.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>대상에게 물리 약점이 있을 때 활용. 1돌 스킬 포인트 반환은 이미 격파된 대상에 적용됩니다.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1111&quot;:0,&quot;1206&quot;:0,&quot;1215&quot;:0,&quot;1222&quot;:1,&quot;1225&quot;:1,&quot;1301&quot;:0,&quot;1303&quot;:0,&quot;8006&quot;:0}" data-party-goals="{&quot;1111&quot;:0,&quot;1206&quot;:0,&quot;1215&quot;:0,&quot;1222&quot;:4,&quot;1225&quot;:4,&quot;1301&quot;:0,&quot;1303&quot;:0,&quot;8006&quot;:0}"><h2>파티 코스트</h2>
@@ -400,7 +406,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>소상 0 + 개척자(화합) 0 + 완·매 0 + 갤러거 0</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1206.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e7d52fa5f8b2e31b2d37.webp"><strong>소상 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>이미 격파된 적에게 스킬을 쓰면 포인트를 돌려받아 소상 재행동 중 포인트 부담을 줄입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1303.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e8527fb921c1455f186f.webp"><strong>완·매 1돌</strong><small>+0코</small></summary>
@@ -419,7 +425,6 @@
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
           <div data-base-operation><ol class="rotation-steps"><li>완·매 스킬과 개척자 필살기로 격파 준비</li><li>소상이 물리 약점을 격파</li><li>격파 상태에서 스킬 → 필살기 → 스킬</li></ol>
-          <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>대상에게 물리 약점이 있을 때 활용. 1돌 스킬 포인트 반환은 이미 격파된 대상에 적용됩니다.</p></details>
           </div>
         </section>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>

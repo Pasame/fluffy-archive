@@ -22,7 +22,13 @@
     if (pickups?.length && calendar) {
       const link = document.createElement('a');
       link.className = 'profile-pickup text-link';
-      document.querySelector('.profile-owner').before(link);
+      const back = document.querySelector('.character-guide > .back-link, .zzz-profile > .back-link');
+      if (back) {
+        const row = document.createElement('div');
+        row.className = 'profile-route';
+        back.before(row);
+        row.append(back, link);
+      } else document.querySelector('.profile-owner').before(link);
       calendar.watchTimes(pickups, range => {
         const row = calendar.activeSchedules(pickups, range)[0];
         link.hidden = !row;
@@ -113,12 +119,17 @@
     clearTimeout(timer);
     const now = Date.now();
     const active = events.filter(row => row.start <= now && row.end > now);
-    const live = active.filter(row => row.mode);
+    // Older calendar-only records have mode=true but no actual destination.
+    const live = active.filter(row => row.id && typeof row.mode==='string' && /^[a-z0-9-]+$/.test(row.mode));
     const endgame = document.querySelector('[data-game-live]');
     const closing = document.querySelector('[data-game-deadline]');
     if (!endgame || !closing) return;
     endgame.hidden = !live.length;
-    if (live.length) endgame.textContent = '진행 중 · ' + live[0].title + (live.length > 1 ? ' 외 ' + (live.length - 1) + '건' : '');
+    if (live.length) {
+      const { id, title, mode } = live[0];
+      endgame.href = 'endgame/index.html?round=' + encodeURIComponent(id) + '#' + mode;
+      endgame.textContent = '진행 중 · ' + title + (live.length > 1 ? ' 외 ' + (live.length - 1) + '건' : '');
+    } else endgame.href = 'endgame/index.html';
     const first = active.find(row => !row.mode);
     closing.hidden = !first;
     if (first) {
@@ -132,6 +143,7 @@
   recent();
   current();
   window.addEventListener('pageshow', e => { if (e.persisted) { recent(); current(); } });
+  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) current(); });
 
   window.ArchiveCatalogPreferences = onChange => {
     const record = window.ArchivePartyCollection.watch(game, onChange);

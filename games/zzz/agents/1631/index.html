@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,27 +299,28 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../../../site/styles.css?v=720b850edb8a">
     <link rel="stylesheet" href="../../../../site/zzz-agents.css?v=6b53ba681e34">
-    <link rel="stylesheet" href="../../../../site/zzz-recommendations.css?v=3639ed0030f3">
+    <link rel="stylesheet" href="../../../../site/zzz-recommendations.css?v=2088cd2ab3b6">
     <link rel="stylesheet" href="../../../../site/zzz-lineup-choices.css?v=6d68361e929b">
     <link rel="stylesheet" href="../../../../site/zzz-agent-profile.css?v=d166e73fb4c0">
     <link rel="stylesheet" href="../../../../site/zzz-mindscape.css?v=d3b2ca829c1e">
     <link rel="stylesheet" href="../../../../site/zzz-bangboo.css?v=fc5f32daa853">
-    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=f9ee2e50e955">
+    <link rel="stylesheet" href="../../../../site/zzz-squad-badges.css?v=3f6238986e3b">
 
-<script src="../../../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -367,6 +368,7 @@
     <tbody><tr id="zzz-target-stat-row-1"><th scope="row" data-stat-name="치명타 확률" id="zzz-target-stat-row-1-name"><span class="stat-annotated">치명타 확률<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-1" href="#zzz-target-stat-note-1" aria-label="치명타 확률 각주 1" aria-describedby="zzz-target-stat-tooltip-1"><sup>[1]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-1" role="tooltip">금단의 감옥의 +20%p를 포함하면 100%입니다. 대체 W-엔진은 마을에서 100%에 가깝게 맞춥니다.</span></span></span></th><td id="zzz-target-stat-row-1-recommended" data-stat-value="80%" data-tier="권장">80%</td><td id="zzz-target-stat-row-1-final" data-stat-value="80%" data-tier="종결">80%</td></tr><tr id="zzz-target-stat-row-2"><th scope="row" data-stat-name="치명타 피해" id="zzz-target-stat-row-2-name">치명타 피해</th><td id="zzz-target-stat-row-2-recommended" data-stat-value="160%" data-tier="권장">160%</td><td id="zzz-target-stat-row-2-final" data-stat-value="190%" data-tier="종결">190%</td></tr><tr id="zzz-target-stat-row-3"><th scope="row" data-stat-name="공격력" id="zzz-target-stat-row-3-name">공격력</th><td id="zzz-target-stat-row-3-recommended" data-stat-value="2,600" data-tier="권장"><span class="stat-annotated">2,600<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-2" href="#zzz-target-stat-note-2" aria-label="공격력 · 권장 각주 2" aria-describedby="zzz-target-stat-tooltip-2"><sup>[2]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-2" role="tooltip">5번 공격력%는 3,100입니다.</span></span></span></td><td id="zzz-target-stat-row-3-final" data-stat-value="2,800" data-tier="종결"><span class="stat-annotated">2,800<span class="stat-note" data-stat-note><a class="stat-note-link" id="zzz-target-stat-ref-3" href="#zzz-target-stat-note-3" aria-label="공격력 · 종결 각주 3" aria-describedby="zzz-target-stat-tooltip-3"><sup>[3]</sup></a><span class="stat-tooltip" id="zzz-target-stat-tooltip-3" role="tooltip">5번 공격력%는 3,300입니다.</span></span></span></td></tr></tbody>
   </table><details class="stat-footnotes"><summary>조건·각주 3</summary>
     <ol><li id="zzz-target-stat-note-1" tabindex="-1"><strong>치명타 확률</strong> 금단의 감옥의 +20%p를 포함하면 100%입니다. 대체 W-엔진은 마을에서 100%에 가깝게 맞춥니다. <a href="#zzz-target-stat-ref-1" aria-label="치명타 확률 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-2" tabindex="-1"><strong>공격력 · 권장</strong> 5번 공격력%는 3,100입니다. <a href="#zzz-target-stat-ref-2" aria-label="공격력 · 권장 스탯으로 돌아가기">↑</a></li><li id="zzz-target-stat-note-3" tabindex="-1"><strong>공격력 · 종결</strong> 5번 공격력%는 3,300입니다. <a href="#zzz-target-stat-ref-3" aria-label="공격력 · 종결 스탯으로 돌아가기">↑</a></li></ol></details>
+
     </section><section class="zzz-profile-section" id="w-engines" aria-labelledby="heading-w-engines">
       <h2 id="heading-w-engines">추천 W-엔진</h2>
       <div data-profile-choice="w-engine">
@@ -423,6 +425,7 @@
 
     </article>
   </div>
+
     </section><section class="zzz-profile-section" id="drive-discs" aria-labelledby="heading-drive-discs">
       <h2 id="heading-drive-discs">추천 드라이브 디스크</h2>
       <div data-profile-choice="disc">
@@ -490,6 +493,7 @@
     </details>
     </article></div>
   </div>
+
     </section><details open class="profile-operations zzz-profile-operations" id="zzz-profile-operations">
     <summary>기본 운영</summary>
     <div class="skill-guide"><div class="guide-flow"><h3>맹렬한 선풍에서 분기 연계</h3><ol class="skill-flow"><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/ex.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>파열의 돌풍으로 섬영 획득</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/basic.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>적 공격에 일반 타이밍을 맞추거나 섬영으로 자동 회피 → 맹렬한 선풍</strong></span></li><li><span class="skill-icon"><img src="../../../../site/assets/skills/zzz/basic.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><strong>숨결이 차면 일반 홀드로 창풍, 그림자 사냥</strong></span></li></ol>
@@ -562,9 +566,10 @@
       <p><strong>작은 별 아래</strong> · 숨결의 상한과 시작 시 회복량이 180으로 늘어난다.</p>
 
     </details></div>
+
     </section><section class="zzz-profile-section" id="recommended-teams" aria-labelledby="heading-recommended-teams">
       <div class="guide-party-heading"><h2 id="heading-recommended-teams">추천 편성</h2><a class="text-link profile-finder" href="../../../../tools/zzz-parties/index.html?member=1631" data-finder-link>내 파티 찾기 →</a></div>
-      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="10"><script type="application/json" data-zzz-formation-data>{"agent":"1631","buddies":{"53012":"압력부","54004":"버틀러"},"roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1631"],"entries":[{"id":"severian-roxy","picks":["1621","1491"],"flexible":false,"transitions":[{"fromTeamId":"severian-dialyn","condition":"록시와 수나를 함께 쓸 수 있다면 다른 바람 요원 보너스와 수나의 그로기 약체화를 함께 활용한다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1621"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"severian-dialyn","picks":["1481","1211"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1481"},{"slot":3,"fromAgentId":"1491","toAgentId":"1211"}]}]},{"id":"severian-norma","picks":["1571","1491"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.","slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1571"}]}]},{"id":"guide-1311-1621-1631","picks":["1621","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"수나를 다른 파티에 쓸 때 아스트라의 빠른 지원으로 교대합니다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1491","toAgentId":"1311"}]}]},{"id":"guide-1311-1391-1631","picks":["1391","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1391"},{"slot":3,"fromAgentId":"1491","toAgentId":"1311"}]}]},{"id":"guide-1211-1361-1631","picks":["1361","1211"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 리나가 인형을 내보내 동료의 관통률을 높인다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1361"},{"slot":3,"fromAgentId":"1491","toAgentId":"1211"}]}]},{"id":"guide-1311-1571-1631","picks":["1571","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"록시와 수나를 모두 빼면 노르마와 아스트라로 격파와 교대를 잇습니다.","slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1571"},{"slot":3,"fromAgentId":"1491","toAgentId":"1311"}]}]},{"id":"guide-1311-1481-1631","picks":["1481","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-dialyn","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1311"}]}]}]},{"id":"double-stun","label":"이중 격파","mode":"fixed","axes":[],"fixedAgentIds":["1631","1621","1571"],"entries":[{"id":"guide-1571-1621-1631","picks":[],"flexible":false}]},{"id":"pen-ratio","label":"관통률 특화","mode":"fixed","axes":[],"fixedAgentIds":["1631","1141","1211"],"entries":[{"id":"guide-1141-1211-1631","picks":[],"flexible":false}]}],"teams":{"severian-roxy":{"name":"세베리안 바람 강공","members":["1631","1621","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[]},"severian-dialyn":{"name":"세베리안과 리나","members":["1631","1481","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1481","targetId":"1631","direction":"previous"}]},"severian-norma":{"name":"세베리안과 노르마","members":["1631","1571","1491"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1571","targetId":"1631","direction":"previous"}]},"guide-1311-1621-1631":{"name":"세베리안 · 록시 · 아스트라","members":["1631","1621","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[]},"guide-1311-1391-1631":{"name":"세베리안 그로기 집중","members":["1631","1391","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[]},"guide-1211-1361-1631":{"name":"세베리안 그로기 집중","members":["1631","1361","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1361","targetId":"1631","direction":"previous"}]},"guide-1311-1571-1631":{"name":"세베리안 · 노르마 · 아스트라","members":["1631","1571","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1571","targetId":"1631","direction":"previous"}]},"guide-1311-1481-1631":{"name":"세베리안 궁극기 전환·바람 강공","members":["1631","1481","1311"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1481","targetId":"1631","direction":"previous"}]},"guide-1571-1621-1631":{"name":"세베리안 이중 격파","members":["1631","1621","1571"],"roleKinds":["damage","stun","stun"],"specialties":["강공","격파","격파"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1571","targetId":"1621","direction":"previous"}]},"guide-1141-1211-1631":{"name":"세베리안 하우스키핑·관통률","members":["1631","1141","1211"],"roleKinds":["damage","stun","support"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["54004","53012"],"positions":[{"agentId":"1141","targetId":"1631","direction":"previous","potential":6}]}},"people":{"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"},"1621":{"name":"록시·이프리타·프라이스","portrait":"../../../../site/assets/zzz/agents/1621.webp"},"1631":{"name":"세베리안 로웰","portrait":"../../../../site/assets/zzz/agents/1631.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="severian-roxy">
+      <div class="zzz-formation-selector" data-zzz-formation data-zzz-formation-count="10"><script type="application/json" data-zzz-formation-data>{"agent":"1631","buddies":{"53012":"압력부","54004":"버틀러"},"roleIcons":{"damage":"../../../../site/assets/zzz/specialties/1.webp","stun":"../../../../site/assets/zzz/specialties/2.webp","support":"../../../../site/assets/zzz/specialties/4.webp","defense":"../../../../site/assets/zzz/specialties/5.webp","anomaly":"../../../../site/assets/zzz/specialties/3.webp","rupture":"../../../../site/assets/zzz/specialties/6.webp","shatter":"../../../../site/assets/zzz/specialties/7.webp"},"groups":[{"id":"stun-support","label":"격파 + 지원","mode":"roles","axes":[{"id":"stun","label":"격파 선택","kind":"stun"},{"id":"support","label":"피해 지원 선택","kind":"support"}],"fixedAgentIds":["1631"],"entries":[{"id":"severian-roxy","picks":["1621","1491"],"flexible":false,"transitions":[{"fromTeamId":"severian-dialyn","condition":"록시와 수나를 함께 쓸 수 있다면 다른 바람 요원 보너스와 수나의 그로기 약체화를 함께 활용한다.","covered":false,"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1481","toAgentId":"1621"},{"slot":3,"fromAgentId":"1211","toAgentId":"1491"}]}]},{"id":"severian-dialyn","picks":["1481","1211"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"록시와 수나를 다른 방에 쓸 때 다이아린의 궁극기 연결과 리나의 관통률 지원을 한 조로 쓴다.","covered":false,"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1481"},{"slot":3,"fromAgentId":"1491","toAgentId":"1211"}]}]},{"id":"severian-norma","picks":["1571","1491"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"록시를 클라렛에게 배정하면 노르마로 격파한다. 다른 바람 동료 보너스는 받지 않는다.","covered":false,"slots":[2],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1571"}]}]},{"id":"guide-1311-1621-1631","picks":["1621","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"수나를 다른 파티에 쓸 때 아스트라의 빠른 지원으로 교대합니다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1491","toAgentId":"1311"}]}]},{"id":"guide-1311-1391-1631","picks":["1391","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"귤복복이 대기 중 그로기를 쌓고 동료의 궁극기 운용을 돕는다. 아스트라가 빠른 지원을 열고 공격력과 치명타 피해를 보탠다.","covered":false,"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1391"},{"slot":3,"fromAgentId":"1491","toAgentId":"1311"}]}]},{"id":"guide-1211-1361-1631","picks":["1361","1211"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"트리거가 대기 중 여진으로 그로기를 쌓고 약체화 배율을 높인다. 리나가 인형을 내보내 동료의 관통률을 높인다.","covered":false,"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1361"},{"slot":3,"fromAgentId":"1491","toAgentId":"1211"}]}]},{"id":"guide-1311-1571-1631","picks":["1571","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-roxy","condition":"록시와 수나를 모두 빼면 노르마와 아스트라로 격파와 교대를 잇습니다.","covered":false,"slots":[2,3],"changes":[{"slot":2,"fromAgentId":"1621","toAgentId":"1571"},{"slot":3,"fromAgentId":"1491","toAgentId":"1311"}]}]},{"id":"guide-1311-1481-1631","picks":["1481","1311"],"flexible":false,"transitions":[{"fromTeamId":"severian-dialyn","condition":"빠른 교대와 추가 콤보 기회가 필요하면 아스트라를 쓴다.","covered":false,"slots":[3],"changes":[{"slot":3,"fromAgentId":"1211","toAgentId":"1311"}]}]}]},{"id":"double-stun","label":"이중 격파","mode":"fixed","axes":[],"fixedAgentIds":["1631","1621","1571"],"entries":[{"id":"guide-1571-1621-1631","picks":[],"flexible":false}]},{"id":"pen-ratio","label":"관통률 특화","mode":"fixed","axes":[],"fixedAgentIds":["1631","1141","1211"],"entries":[{"id":"guide-1141-1211-1631","picks":[],"flexible":false}]}],"teams":{"severian-roxy":{"name":"세베리안 바람 강공","members":["1631","1621","1491"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","바람 격파","공격력·그로기 약체화"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[]},"severian-dialyn":{"name":"세베리안과 리나","members":["1631","1481","1211"],"roleKinds":["damage","stun","support"],"roles":["바람 연속 공격","격파·궁극기 연결","관통률 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1481","targetId":"1631","direction":"previous"}]},"severian-norma":{"name":"세베리안과 노르마","members":["1631","1571","1491"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","창조물·격파","공격력·그로기 약체화"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1571","targetId":"1631","direction":"previous"}]},"guide-1311-1621-1631":{"name":"세베리안 · 록시 · 아스트라","members":["1631","1621","1311"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","바람 격파","교대·빠른 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[]},"guide-1311-1391-1631":{"name":"세베리안 그로기 집중","members":["1631","1391","1311"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","격파·데시벨 지원","교대·빠른 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[]},"guide-1211-1361-1631":{"name":"세베리안 그로기 집중","members":["1631","1361","1211"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","대기 중 격파·여진","관통률 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1361","targetId":"1631","direction":"previous"}]},"guide-1311-1571-1631":{"name":"세베리안 · 노르마 · 아스트라","members":["1631","1571","1311"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","창조물·격파","교대·빠른 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1571","targetId":"1631","direction":"previous"}]},"guide-1311-1481-1631":{"name":"세베리안 궁극기 전환·바람 강공","members":["1631","1481","1311"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","격파·궁극기 연결","교대·빠른 지원"],"specialties":["강공","격파","지원"],"recommended":[],"activeBuddies":["53012"],"positions":[{"agentId":"1481","targetId":"1631","direction":"previous"}]},"guide-1571-1621-1631":{"name":"세베리안 이중 격파","members":["1631","1621","1571"],"roleKinds":["damage","stun","stun"],"roles":["바람 일반 공격","바람 격파","창조물·격파"],"specialties":["강공","격파","격파"],"recommended":[],"activeBuddies":[],"positions":[{"agentId":"1571","targetId":"1621","direction":"previous"}]},"guide-1141-1211-1631":{"name":"세베리안 하우스키핑·관통률","members":["1631","1141","1211"],"roleKinds":["damage","stun","support"],"roles":["바람 일반 공격","그로기 약체화","관통률 지원"],"specialties":["강공","격파","지원"],"recommended":["54004","53012"],"activeBuddies":["54004","53012"],"positions":[{"agentId":"1141","targetId":"1631","direction":"previous","potential":6}]}},"people":{"1141":{"name":"본 리카온","portrait":"../../../../site/assets/zzz/agents/1141.webp"},"1211":{"name":"알렉산드리나 세바스티안","portrait":"../../../../site/assets/zzz/agents/1211.webp"},"1311":{"name":"아스트라","portrait":"../../../../site/assets/zzz/agents/1311.webp"},"1361":{"name":"「트리거」","portrait":"../../../../site/assets/zzz/agents/1361.webp"},"1391":{"name":"귤복복","portrait":"../../../../site/assets/zzz/agents/1391.webp"},"1481":{"name":"다이아린","portrait":"../../../../site/assets/zzz/agents/1481.webp"},"1491":{"name":"수나","portrait":"../../../../site/assets/zzz/agents/1491.webp"},"1571":{"name":"노르마·할로웰","portrait":"../../../../site/assets/zzz/agents/1571.webp"},"1621":{"name":"록시·이프리타·프라이스","portrait":"../../../../site/assets/zzz/agents/1621.webp"},"1631":{"name":"세베리안 로웰","portrait":"../../../../site/assets/zzz/agents/1631.webp"}}}</script><div data-zzz-formation-groups hidden></div><p class="zzz-formation-note" data-zzz-formation-group-note hidden></p><div data-zzz-formation-leads hidden></div><div data-zzz-formation-active><article class="zzz-team zzz-team--current-formation" data-zzz-team="severian-roxy">
       <header class="zzz-team-heading"><h4>세베리안 바람 강공</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="severian-roxy" role="group" aria-label="범용 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/53004/index.html?party=1631%2C1621%2C1491&amp;boos=53004%2C53012" data-zzz-bangboo-id="53004" data-zzz-bangboo-kind="fallback" aria-label="스모부 범용 방부 상세 · 그로기 보조 · 격파 특성 1명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/53004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>스모부</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition">격파 1명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1631">
         <div class="zzz-team-person zzz-team-current" data-zzz-team-primary="1631">
@@ -682,7 +687,7 @@
       </li></ol>
 
       <p class="zzz-formation-seat-note" data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1">
-          빠른 지원 · <strong>2번 노르마·할로웰</strong> → 앞자리 <strong>1번 세베리안 로웰</strong>
+          빠른 지원 · <strong>2번 노르마</strong> → 앞자리 <strong>1번 세베리안 로웰</strong>
         </p>
       <p class="zzz-team-reason">노르마가 창조물로 기술 격차를 쌓아 격파하고 수나가 그로기 약체화를 보탠다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -808,7 +813,7 @@
       </li></ol>
 
       <p class="zzz-formation-seat-note" data-zzz-slot-rule="1571" data-zzz-slot-from="2" data-zzz-slot-target="1">
-          빠른 지원 · <strong>2번 노르마·할로웰</strong> → 앞자리 <strong>1번 세베리안 로웰</strong>
+          빠른 지원 · <strong>2번 노르마</strong> → 앞자리 <strong>1번 세베리안 로웰</strong>
         </p>
       <p class="zzz-team-reason">아스트라의 노래와 노르마의 탄막에 맞춰 세베리안으로 복귀합니다.</p>
       <div data-zzz-formation-condition hidden></div>
@@ -876,14 +881,14 @@
       </li></ol>
 
       <p class="zzz-formation-seat-note" data-zzz-slot-rule="1571" data-zzz-slot-from="3" data-zzz-slot-target="2">
-          빠른 지원 · <strong>3번 노르마·할로웰</strong> → 앞자리 <strong>2번 록시·이프리타·프라이스</strong>
+          빠른 지원 · <strong>3번 노르마</strong> → 앞자리 <strong>2번 록시·이프리타·프라이스</strong>
         </p>
       <p class="zzz-team-reason">록시가 바람 속성 격파로 그로기 구간을 연다.</p>
       <div data-zzz-formation-condition hidden></div>
       <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">노르마가 창조물로 그로기를 쌓고 콤보 스킬 기회를 만든다. 세베리안은 반격과 궁극기로 자원을 채워 바람 속성 강화 일반 공격을 잇는다.</p><div class="zzz-formation-seat-details">
         <p><strong>노르마·할로웰</strong> · 동행하는 모자를 쓴 상태에서 일반 공격 홀드 · 모자 트릭 적중 → 빠른 지원.</p>
         <p class="zzz-formation-seat-condition">기본 5초당 1회. 약실 예열 80% 이상이면 재사용 대기시간 없이 콤보 스킬로 전환합니다.</p>
-        <p class="zzz-formation-seat-placement">딜러에게 넘기려면 노르마를 그 딜러 바로 뒤에 둡니다.</p></div></details>
+        </div></details>
     </article></template><template data-zzz-formation-template="guide-1141-1211-1631"><article class="zzz-team zzz-team--current-formation" data-zzz-team="guide-1141-1211-1631">
       <header class="zzz-team-heading"><h4>세베리안 하우스키핑·관통률</h4><div class="zzz-team-bangboo-chips" data-zzz-bangboo-team data-zzz-bangboo-team-id="guide-1141-1211-1631" role="group" aria-label="추천 방부"><a class="zzz-bangboo-name zzz-team-bangboo-chip" href="../../../../games/zzz/bangboo/54004/index.html?party=1631%2C1141%2C1211&amp;boos=54004%2C53012" data-zzz-bangboo-id="54004" data-zzz-bangboo-kind="tailored" aria-label="버틀러 추천 방부 상세 · 에너지 · 빅토리아 하우스키핑 소속 2명 이상"><img loading="lazy" decoding="async" src="../../../../site/assets/zzz-bangboo/54004.webp" alt="" width="72" height="72"><span class="zzz-team-bangboo-copy"><strong>버틀러</strong><small>발동 조건 · <span class="zzz-bangboo-inline-condition"><img class="zzz-bangboo-faction-icon" src="../../../../site/assets/zzz/factions/victoria.webp" alt="" width="14" height="14" decoding="async">빅토리아 하우스키핑 2명</span></small></span></a></div></header>
       <ol class="zzz-team-members" aria-label="실제 편성 순서"><li class="zzz-team-member" data-zzz-formation-seat="1631">
@@ -909,12 +914,12 @@
 
       </li></ol>
 
-      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1">
+      <p class="zzz-formation-seat-note" data-zzz-slot-rule="1141" data-zzz-slot-from="2" data-zzz-slot-target="1" data-zzz-seat-potential="1141">
           잠재력 6단계면 · 빠른 지원 · <strong>2번 본 리카온</strong> → 앞자리 <strong>1번 세베리안 로웰</strong>
         </p>
       <p class="zzz-team-reason">빅토리아 하우스키핑 편성에서 리카온이 그로기를 쌓고 리나는 관통률을 지원한다.</p>
       <div data-zzz-formation-condition hidden></div>
-      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나 M1과 전용 W-엔진, 세베리안의 5번 관통률을 권한다.</p><div class="zzz-formation-seat-details">
+      <details class="zzz-team-evidence"><summary>운용 자세히</summary><p class="zzz-formation-reason-more">리나 M1과 전용 W-엔진, 세베리안의 5번 관통률을 권한다.</p><div class="zzz-formation-seat-details" data-zzz-seat-potential="1141">
         <p><strong>본 리카온</strong> · 잠재력 6단계면 · 포위 사냥 사용 가능 상태에서 얼음의 춤 적중 → 빠른 지원.</p>
 
         </div></details>
@@ -974,6 +979,7 @@
       </a></li></ul></details>
     <details class="zzz-other-battles" data-zzz-agent-future hidden><summary>예정 회차</summary><ul class="zzz-boss-links"></ul></details>
   </section>
+      <a class="text-link party-browse-link" href="../../../../games/zzz/index.html?view=party&amp;with=1631">세베리안 로웰 파티 모아보기 →</a>
     </section>
 
 
@@ -981,11 +987,11 @@
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://github.com/EnkaNetwork/API-docs/blob/26b4ddcd045a1264d0a8ef3ef5a3a3e33cbe16ce/tooltip-data/zzz/KR/Avatars/1631.json" target="_blank" rel="noopener noreferrer">한국어 스킬·형상 ↗</a><small>육성 개요 · 스킬·운용 · 형상 시네마</small></li><li id="profile-source-2"><a href="https://www.prydwen.gg/zenless/characters/severian" target="_blank" rel="noopener noreferrer">육성 공략 ↗</a><small>육성 개요 · 스킬·운용 · 목표 스탯 · 형상 시네마</small></li><li id="profile-source-3"><a href="https://zenless.hoyoverse.com/ko-kr/news/167157" target="_blank" rel="noopener noreferrer">공식 에이전트 메커니즘 ↗</a><small>스킬·운용</small></li><li id="profile-source-4"><a href="https://www.ejk.gg/zzz/characters/severian" target="_blank" rel="noopener noreferrer">이잘키 · 권장 세팅과 장비 조건 ↗</a><small>목표 스탯</small></li></ul></details>
   </article>
   <script src="../../../../site/zzz-agent-profile.js?v=6f956ffa7dc6" defer></script>
-<script src="../../../../site/zzz-formation-selector.js?v=6753f97b289d" defer></script>
-<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1631/index.html","events":[]}</script>
-<script src="../../../../site/zzz-additional-abilities.js?v=2296e1b0a05a" defer></script>
+<script src="../../../../site/zzz-formation-selector.js?v=e5457f0cd364" defer></script>
+<script src="../../../../site/zzz-encounter-links.js?v=01b1988a22bc" defer></script><script type="application/json" data-catalog-context>{"game":"zzz","path":"games/zzz/agents/1631/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../../../">{"game":"zzz","people":{"1021":["네코미야 마나","site/assets/zzz/agents/1021.webp","games/zzz/agents/1021/index.html"],"1041":["「11호」","site/assets/zzz/agents/1041.webp","games/zzz/agents/1041/index.html"],"1111":["앤톤 이바노프","site/assets/zzz/agents/1111.webp","games/zzz/agents/1111/index.html"],"1181":["그레이스 하워드","site/assets/zzz/agents/1181.webp","games/zzz/agents/1181/index.html"],"1381":["0호·엔비","site/assets/zzz/agents/1381.webp","games/zzz/agents/1381/index.html"],"1461":["「시드」","site/assets/zzz/agents/1461.webp","games/zzz/agents/1461/index.html"],"1521":["시시아","site/assets/zzz/agents/1521.webp","games/zzz/agents/1521/index.html"]},"items":[{"id":"engine-14146","name":"기계 심장에 내린 씨앗","builds":["?w-engine=14146#w-engines"],"faces":[["1461","?w-engine=14146#w-engines"],["1111","?w-engine=14146#w-engines"]],"more":0},{"id":"engine-13004","name":"별빛 엔진","builds":["?w-engine=13004#w-engines"],"faces":[["1041","?w-engine=13004#w-engines"],["1381","?w-engine=13004#w-engines"],["1021","?w-engine=13004#w-engines"]],"more":11},{"id":"disc-31100","name":"복어 일렉트로","builds":["?disc=default#drive-discs"],"faces":[["1041","?disc=default#drive-discs"],["1181","?disc=default#drive-discs"],["1021","?disc=default#drive-discs"]],"more":12},{"id":"disc-33300","name":"여명의 꽃","builds":["?disc=default#drive-discs"],"faces":[["1461","?disc=default#drive-discs"],["1521","?disc=attack#drive-discs"]],"more":0}]}</script>
+<script src="../../../../site/zzz-additional-abilities.js?v=1beaf4f5fc5e" defer></script>
 <script src="../../../../site/zzz-squad-data.generated.js?v=137ac38dd83e" defer></script>
-<script src="../../../../site/zzz-squad-badges.js?v=eb36d1c53c0e" defer></script></main>
+<script src="../../../../site/zzz-squad-badges.js?v=0472f8cdea8a" defer></script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

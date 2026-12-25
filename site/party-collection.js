@@ -72,7 +72,8 @@
         combinations.get(missing[0]).add(rosterKey(team));
       }
     }
-    matches.all.sort((a, b) => a.missing.length - b.missing.length);
+    matches.all.sort((a, b) => a.missing.length - b.missing.length ||
+      (a.team.priority ?? 10) - (b.team.priority ?? 10));
     return { matches, counts, combinations };
   }
 
@@ -211,7 +212,82 @@
     return candidates;
   }
 
-  const common = { matchTeams, lastSlot, groupedMatches, trialParams, finderParams, followMember,
+  function facetMatch(team, structure, strategy, exclude) {
+    return (!exclude || !team.members.includes(exclude)) &&
+      (!structure || team.structures.includes(structure)) &&
+      (!strategy || team.methods.includes(strategy) ||
+        (strategy.startsWith('legacy:') && [team.tag,team.legacy].includes(strategy.slice(7))));
+  }
+  // Both the catalog and the personal finder use the same URL and matching
+  // rules. Excluding a character is temporary and never mutates ownership.
+  function partyFilters(root, prefix, teams) {
+    const get = key => root.querySelector('[data-' + prefix + '-' + key + ']');
+    const fields = { structure:get('structure'), strategy:get('strategy'), exclude:get('exclude') };
+    const { structure, strategy, exclude } = fields;
+    const methods = new Set(teams.flatMap(team => team.methods));
+    const structures = new Set(teams.flatMap(team => team.structures));
+    function read(params, category = '') {
+      const role = params.get('role');
+      const kind = params.get('structure') || (role && role + ' 포함');
+      structure.value = structures.has(kind) ? kind : '';
+      exclude.value = params.get('exclude') || '';
+      let tag = params.get('strategy') || category;
+      if (tag === '레미엘 하이퍼캐리') tag = '레미엘 휘광 집중';
+      if (structures.has(tag) && !methods.has(tag)) { structure.value = tag; tag = ''; }
+      strategy.querySelector('[data-legacy]')?.remove();
+      if (tag && !methods.has(tag) && teams.some(t => [t.tag,t.legacy].includes(tag))) {
+        const opt = new Option(tag,'legacy:' + tag);
+        opt.dataset.legacy = '';
+        strategy.add(opt);
+        strategy.value = opt.value;
+      } else strategy.value = methods.has(tag) ? tag : '';
+    }
+    function write(params) {
+      params.delete('role');
+      for (const [key, input] of Object.entries(fields)) {
+        if (input.value) params.set(key,input.value.replace(/^legacy:/,''));
+        else params.delete(key);
+      }
+    }
+    const test = team => facetMatch(team,structure.value,strategy.value,exclude.value);
+    function refresh(rows = teams) {
+      const kinds = new Set(), tactics = new Set();
+      for (const team of rows) {
+        if (exclude.value && team.members.includes(exclude.value)) continue;
+        if (!strategy.value || facetMatch(team,'',strategy.value,'')) team.structures.forEach(v => kinds.add(v));
+        if (!structure.value || team.structures.includes(structure.value)) team.methods.forEach(v => tactics.add(v));
+      }
+      for (const [input, available] of [[structure,kinds],[strategy,tactics]]) {
+        for (const option of input.options) {
+          option.disabled = !!option.value && option.value !== input.value && !available.has(option.value);
+          option.hidden = option.disabled;
+        }
+      }
+      return new Set([...kinds,...tactics]);
+    }
+    const isOn = key => strategy.value === key || structure.value === key;
+    function toggle(key) {
+      const field = structures.has(key) ? structure : strategy;
+      field.value = field.value === key ? '' : key;
+    }
+    return { test, read, write, refresh, isOn, toggle, fields,
+      active:() => Object.values(fields).some(input => input.value),
+      clear:() => { for (const input of Object.values(fields)) input.value = ''; },
+    };
+  }
+
+  // A substitution can also move teammates (e.g. Yelan changes seats).
+  // Return the entire change, never a cartesian product of valid slots.
+  function seatDiff(before, after) {
+    const left = before.filter(id => !after.includes(id));
+    const joined = after.filter(id => !before.includes(id));
+    const moved = before.flatMap((id, index) => {
+      const next = after.indexOf(id);
+      return next >= 0 && next !== index ? [{ id, from:index+1, to:next+1 }] : [];
+    });
+    return { left, joined, moved };
+  }
+  const common = { matchTeams, lastSlot, groupedMatches, trialParams, finderParams, followMember, facetMatch, partyFilters, seatDiff,
     lineupCount, candidateOrder, recruitOutcomes, closestMissing };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { ...common, collection, materialPath };

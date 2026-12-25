@@ -65,8 +65,8 @@ function zzzEquipmentIndex({ roster, agentProfiles, catalogAssets, prefix, catal
   return { categories, characters, items };
 }
 
-function zzzEquipmentPage({ escape, prefix, ...context }) {
-  return renderEquipmentPage({ data: zzzEquipmentIndex({ ...context, prefix }), escape,
+function zzzEquipmentPage({ escape, prefix, calendar, ...context }) {
+  return renderEquipmentPage({ game: 'zzz', prefix, calendar, data: zzzEquipmentIndex({ ...context, prefix }), escape,
     gameHref: prefix + 'games/zzz/index.html', gameLabel: '젠레스 존 제로 자료실', resultLabel: '추천 에이전트',
     description: 'W-엔진과 드라이브 디스크를 골라 추천 에이전트와 실제 육성 세팅을 찾아보세요.' });
 }

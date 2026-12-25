@@ -69,8 +69,11 @@ function materialsPage({ games, finders, prefix, escape, materialCosts: costs })
         <div data-material-days class="materials-switch" role="group" aria-label="비경 요일" hidden>
           ${['전체','월','화','수','목','금','토','일'].map((name,i)=>`<button type="button" data-weekday="${i ? i%7 : ''}" aria-pressed="${i===0}">${name}</button>`).join('')}
         </div>
-        <input type="search" data-material-query placeholder="캐릭터 이름 · 초성" aria-label="육성 대상 검색" maxlength="80" autocomplete="off">
+        <input type="search" data-material-query placeholder="캐릭터 · 초성 · 돌파 재료" aria-label="육성 대상 또는 돌파 재료 검색" maxlength="80" autocomplete="off">
+        <div data-material-suggestions role="group" aria-label="돌파 재료" hidden></div>
+        <p data-material-quantity-note role="status" hidden></p>
         <div data-material-options class="materials-options" role="group" aria-label="육성 대상 선택"></div>
+        <button data-material-add-selected type="button" disabled hidden>추가할 캐릭터 선택</button>
         <p data-material-no-match hidden>검색 결과가 없습니다.</p>
         <p class="material-note" data-material-note></p>
         <div class="material-title" data-material-goal-title><h2>목표 <small data-goal-count></small></h2>

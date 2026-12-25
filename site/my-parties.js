@@ -22,11 +22,7 @@
   const undo = get('owned-undo');
   const clear = get('owned-reset');
   const withMember = get('find-with');
-  const strategy = get('find-strategy');
-  const role = get('find-role');
-  const strategies = [...strategy.options];
-  const roleMap = new Map(strategies.slice(1).map(el => [el.value, el.dataset.roles?.split(' ')]));
-  const inRole = tag => !role?.value || roleMap.get(tag)?.includes(role.value);
+  const facets = window.ArchivePartyCollection.partyFilters(root, 'find', teams);
   const addMember = get('add-member');
   const extras = get('extra-members');
   const transfer = get('pin-transfer');
@@ -48,7 +44,7 @@
       const data = JSON.parse(sessionStorage.getItem(returnStorage));
       if (data?.key === nonce && data.pick === config.get('try')) {
         resumed = data;
-        for (const key of ['member','with','role','strategy']) {
+        for (const key of ['member','with','structure','role','strategy','exclude']) {
           if (data.filters[key]) config.set(key,data.filters[key]);
         }
       }
@@ -80,9 +76,7 @@
   const linked = [...new Set([config.get('member'), ...(config.get('with') || '').split(',')])]
     .filter(id => people.has(id)).slice(0,teams[0].members.length);
   const [member, ...additional] = linked;
-  const tag = config.get('strategy');
-  if (role && [...role.options].some(o => o.value === config.get('role'))) role.value = config.get('role');
-  if (tag && inRole(tag) && teams.some(team => team.tag === tag)) strategy.value = tag;
+  facets.read(config);
   let pane = modes.some(b => b.dataset.finderMode === saved.pane) ? saved.pane : 'basic';
   if (config.get('compare') === '1') pane = 'compare';
   else if (config.get('mode') === 'slot') pane = 'slot';
@@ -113,7 +107,8 @@
     const url = new URL(location.href);
     const params = finderParams(url.searchParams, pane, picks, trial);
     params.delete('returnKey');
-    for (const [key, value] of [['member',withMember.value],['with',additional.filter(Boolean).join(',')],['role',role?.value],['strategy',strategy.value]]) {
+    facets.write(params);
+    for (const [key, value] of [['member',withMember.value],['with',additional.filter(Boolean).join(',')]]) {
       if (value) params.set(key, value);
       else params.delete(key);
     }
@@ -207,7 +202,16 @@
     const row = document.createElement('div');
     row.className = 'found-members';
     row.append(...team.members.map(id => portrait(id, team)));
-    card.append(head, row);
+    const labels = document.createElement('small');
+    labels.textContent = [team.structures[0], team.methods[0], team.note].filter(Boolean).join(' · ');
+    if (game === 'zzz') {
+      card.dataset.zzzSquadMembers = team.members.join(',');
+      const count = document.createElement('span');
+      count.dataset.zzzSquadCount = '';
+      labels.append(' ',count);
+      [...row.children].forEach((seat,i) => { seat.dataset.zzzSquadSeat = team.members[i]; });
+    }
+    card.append(head,labels,row);
     if (team.condition) {
       const note = document.createElement('small');
       note.textContent = team.condition;
@@ -238,7 +242,10 @@
         label.textContent = first.team.tag + ' · 다른 편성 ' + others.length + '개';
         moreRows.append(label);
         function loadVariants() {
-          if (moreRows.open && moreRows.childElementCount === 1) moreRows.append(...others.map(foundTeam));
+          if (moreRows.open && moreRows.childElementCount === 1) {
+            moreRows.append(...others.map(foundTeam));
+            if (game === 'zzz') document.dispatchEvent(new CustomEvent('zzz:squad-list-change'));
+          }
         }
         loadVariants();
         moreRows.addEventListener('toggle', () => {
@@ -254,6 +261,7 @@
     }
     if (!start) list.replaceChildren(buffer);
     else list.append(buffer);
+    if (game === 'zzz') document.dispatchEvent(new CustomEvent('zzz:squad-list-change'));
     more.hidden = groups.length <= limit;
     more.textContent = '더 보기 · ' + Math.min(limit, groups.length) + ' / ' + groups.length + (grouped ? '묶음' : '');
   }
@@ -294,7 +302,7 @@
     return combinations + '조합' + (tactics > combinations ? ' · ' + tactics + '운용' : '');
   }
   function strategyMatches(team) {
-    return inRole(team.tag) && (!strategy.value || strategy.value === team.tag);
+    return facets.test(team);
   }
   function filteredTeams() {
     return teams.filter(team => strategyMatches(team) && (!withMember.value || team.members.includes(withMember.value))
@@ -368,11 +376,7 @@
   }
 
   function memberFilters() {
-    if (role) {
-      const selected = strategy.value;
-      strategy.replaceChildren(...strategies.filter(o => !o.value || inRole(o.value)));
-      strategy.value = inRole(selected) ? selected : '';
-    }
+    facets.refresh();
     addMember.hidden = !withMember.value || additional.includes('') || additional.length >= teams[0].members.length - 1;
     unpin.hidden = !withMember.value;
     for (const option of withMember.options) option.disabled = !!option.value && additional.includes(option.value);
@@ -559,7 +563,7 @@
     redraw();
   });
   withMember.addEventListener('change', setMember);
-  for (const select of [role, strategy]) select?.addEventListener('change', () => {
+  for (const select of Object.values(facets.fields)) select.addEventListener('change', () => {
     mode = '';
     redraw();
   });

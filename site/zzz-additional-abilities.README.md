@@ -16,4 +16,8 @@
 
 결과는 `metCount`, `verifiedCount`, `occupiedCount`와 슬롯 순서의 `members`를 포함합니다. 상태값은 `met | unmet | unknown`이며, 유효한 동료가 조건을 충족하면 `matchedMembers`에 ID와 이름이 들어갑니다. `eligible`은 **편성 조건** 충족 여부이고 전투 상태는 반환하지 않습니다. 미출시나 출처 없는 멤버를 근거로 충족을 표시하지 않습니다.
 
-개별 검증은 `node --test tests/site.zzz-abilities.test.cjs`로 실행합니다.
+화면에서는 `squadPotential(배치순ID, 자료, 잠재력OFF인ID들)`을 공유합니다. 프로필·파티 목록·내 파티·보스·세 방 편성 모두 세 멤버의 잠재력 6단계를 기본으로 사용합니다. `switches`는 해당 멤버의 잠재력을 바꾸면 편성 조건 충족 여부가 달라지는 경우만 담습니다. 전투 효과만 바뀌는 에이전트는 본인 프로필의 잠재력 스위치로 비교합니다. 추가 능력 충족 수로 편성을 정렬하거나 제외하지 않습니다.
+
+프로필 주인의 OFF 상태는 기존 `as=off`를 유지합니다. 다른 에이전트는 `zzzBase=1101,1141`처럼 예외만 전달합니다. 예를 들어 클라렛·콜레다·로빈에서 콜레다를 끄면 클라렛 프로필은 `zzzBase=1101`, 콜레다 프로필은 `as=off`로 같은 2/3을 표시합니다. 목록에서 팀을 추가하거나 필터를 바꾸면 `zzz:squad-list-change`를 발생시켜 새로 보이는 행만 갱신하세요.
+
+개별 검증은 `node --test tests/site.zzz-abilities.test.cjs`, 빌드 후 프로필 왕복·키보드·터치 검증은 `node qa/zzz-squad-conditions.cjs`로 실행합니다.

@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,23 +299,24 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 <script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
-<script src="../../site/party-collection.js?v=3097952effbb" defer></script>
+<script src="../../site/party-collection.js?v=ba0c3a350550" defer></script>
 
 
-<script src="../../site/catalog-personal.js?v=c0a34904f343" defer></script>
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
-<script src="../../site/stat-difference.js?v=f4ae76b1f6af" defer></script>
+<script src="../../site/catalog-personal.js?v=88d87b6c0e6c" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
+<script src="../../site/stat-difference.js?v=56c9da18e123" defer></script>
 <script src="../../site/stat-saves.js?v=3003f0d62e18" defer></script>
-<script src="../../site/stat-compare.js?v=f9107e9cc45b" defer></script>
-<link rel="stylesheet" href="../../site/guide-loadouts.css?v=634472dd9e7b">
-    <link rel="stylesheet" href="../../site/party-upgrades.css?v=33941d1e1c8b">
-<script src="../../site/guide-loadouts.js?v=ff1054013a74" defer></script>
-<script src="../../site/guide-parties.js?v=0e40007b0a8a" defer></script>
+<script src="../../site/stat-compare.js?v=a615b335b0f0" defer></script>
+<link rel="stylesheet" href="../../site/guide-loadouts.css?v=27e1617734bf">
+    <link rel="stylesheet" href="../../site/party-upgrades.css?v=573fe00710e2">
+<script src="../../site/guide-loadouts.js?v=bee48042be51" defer></script>
+<script src="../../site/gear-recipients.js?v=73dc3fe1388e" defer></script>
+<script src="../../site/guide-parties.js?v=b33d5e0d914e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -526,7 +527,7 @@
 
           <div class="eidolon-list"><details><summary><span class="eidolon-number">1</span><span>틈새 표식 적 피해 취약 +15%·공격 시 에너지 +20pt</span><span class="recommend-tag">추천</span></summary><p>틈새를 메우는 실 상태의 적이 받는 피해가 15% 증가. 아글라이아 또는 의상공이 해당 목표를 공격하면 추가로 에너지를 20pt 회복</p></details><details><summary><span class="eidolon-number">2</span><span>본체·의상공 행동 후 방어력 14% 무시, 최대 3스택</span></summary><p>아글라이아 또는 의상공이 행동 시 아글라이아와 의상공이 가하는 피해가 목표의 방어력을 14% 무시한다. 해당 효과는 최대 3스택 중첩되며, 자신과 의상공을 제외한 임의의 유닛이 직접 스킬을 발동할 때까지 지속된다</p></details><div class="eidolon-static"><span class="eidolon-number">3</span><span>전투 스킬 +2 · 일반 공격 +1 · 기억 정령 특성 +1</span></div><details><summary><span class="eidolon-number">4</span><span>의상공 속도 중첩 상한 +1·본체 공격으로도 중첩</span></summary><p>기억 정령 특성의 속도 증가 효과 스택 수 상한이 1스택 증가. 아글라이아가 공격 발동 후에도 의상공이 기억 정령 특성의 속도 증가 효과를 획득할 수 있다</p></details><div class="eidolon-static"><span class="eidolon-number">5</span><span>필살기 +2 · 특성 +2 · 기억 정령 스킬 +1</span></div><details><summary><span class="eidolon-number">6</span><span>자태 중 번개 저항 관통 +20%·속도에 비례한 연계 피해</span></summary><p>아글라이아가 지고의 자태 상태일 시 자신과 의상공의 번개 속성 저항 관통이 20% 증가. 아글라이아 또는 의상공의 속도가 160/240/320pt를 초과할 시 가하는 연계 공격 피해가 10%/30%/60% 증가</p></details></div></section>
         <section class="visual-section" id="parties"><div class="guide-party-heading"><h2>추천 편성</h2><a class="text-link profile-finder" href="../../tools/hsr-parties/index.html?member=1402" data-finder-link>내 파티 찾기 →</a></div><p class="sr-only">이 캐릭터와 자리를 고정한 편성입니다.</p>
-      <div class="party-grid" data-guide-rows aria-label="메인 딜러 선택"><a class="party-tile" href="../../guides/hsr-aglaea-remembrance/index.html?member=1402" data-party="remembrance" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-aglaea-remembrance&quot;,&quot;pinned&quot;:&quot;1402&quot;,&quot;lead&quot;:&quot;1402&quot;,&quot;tag&quot;:&quot;기억&quot;,&quot;members&quot;:[&quot;1402&quot;,&quot;1313&quot;,&quot;1512&quot;,&quot;1217&quot;],&quot;variants&quot;:[[&quot;1402&quot;,&quot;1313&quot;,&quot;1512&quot;,&quot;1414&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;1415&quot;,&quot;1217&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;1403&quot;,&quot;1217&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;1309&quot;,&quot;1217&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;8008&quot;,&quot;1217&quot;]]}">
+      <div class="party-grid" data-guide-rows aria-label="추천 편성 선택"><a class="party-tile" href="../../guides/hsr-aglaea-remembrance/index.html?member=1402" data-party="remembrance" data-party-open data-guide-party="{&quot;id&quot;:&quot;hsr-aglaea-remembrance&quot;,&quot;pinned&quot;:&quot;1402&quot;,&quot;lead&quot;:&quot;1402&quot;,&quot;tag&quot;:&quot;기억&quot;,&quot;members&quot;:[&quot;1402&quot;,&quot;1313&quot;,&quot;1512&quot;,&quot;1217&quot;],&quot;variants&quot;:[[&quot;1402&quot;,&quot;1313&quot;,&quot;1512&quot;,&quot;1414&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;1415&quot;,&quot;1217&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;1403&quot;,&quot;1217&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;1309&quot;,&quot;1217&quot;],[&quot;1402&quot;,&quot;1313&quot;,&quot;8008&quot;,&quot;1217&quot;]],&quot;roles&quot;:[{&quot;1402&quot;:&quot;본체·의상공 연계 공격&quot;},{&quot;1313&quot;:&quot;본체·의상공 행동 당김&quot;},{&quot;1309&quot;:&quot;전원 행동·공격력&quot;,&quot;1403&quot;:&quot;저항 관통·광역 공격&quot;,&quot;1415&quot;:&quot;황금의 후예 지원&quot;,&quot;1512&quot;:&quot;공격력·에너지·행동 지원&quot;,&quot;8008&quot;:&quot;행동 당김·확정 피해&quot;},{&quot;1217&quot;:&quot;치유·에너지&quot;,&quot;1414&quot;:&quot;실드·용령&quot;}]}">
       <div class="party-faces"><img class="member-face" src="../../site/assets/hsr/characters/1402.png" alt="아글라이아" loading="lazy" width="256" height="256" srcset="../../site/previews/ba8ec98efdfb41d945e9.webp"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="선데이" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="로빈•서머레토" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="곽향" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"></div>
       <strong>아글라이아 의상공 연계 공격 파티</strong><span>기본 멤버</span>
       <span class="pinned-party-roster">아글라이아 · 선데이 · 로빈•서머레토 · 곽향</span><span>편성 보기 <span aria-hidden="true">→</span></span>
@@ -535,7 +536,7 @@
       <a class="text-link party-browse-link" href="../../games/hsr/index.html?view=party&amp;with=1402">아글라이아 파티 모아보기 →</a></section>
         <details class="article-sources profile-sources" id="profile-sources"><summary>기준과 출처 · 2026-12-12</summary><p>4.7 · 한국어 게임 데이터 및 Prydwen 육성 분석</p>
       <ul id="profile-source-list"><li id="profile-source-1"><a href="https://www.prydwen.gg/star-rail/characters/aglaea" target="_blank" rel="noopener noreferrer">Prydwen · 장비·스탯·편성 분석 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-2"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 캐릭터 성혼 데이터 ↗</a><small>캐릭터 가이드</small></li><li id="profile-source-3"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skill_trees.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 행적 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-4"><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes 4.7 · 스킬 ↗</a><small>캐릭터 가이드 · 스킬·운용</small></li><li id="profile-source-5"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=0&amp;range=A102:P105" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 세팅 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-6"><a href="https://docs.google.com/spreadsheets/d/1kRQjQrHsgIDqPdnyDCVXG59Ge8AaKm0dyJvj6Vp2AY4/edit#gid=1550788507&amp;range=A47:F50" target="_blank" rel="noopener noreferrer">붕스 세팅정리 · 종결 (2026-12-12 확인) ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-7"><a href="https://foreverhan.tistory.com/2208" target="_blank" rel="noopener noreferrer">영원한 주말 · 아글라이아 고속 세팅 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-8"><a href="https://riragamehub.com/gallery/hsr/character/aglaea/guide" target="_blank" rel="noopener noreferrer">RIRA · 아글라이아 종결 스탯 ↗</a><small>캐릭터 가이드 · 목표 스탯</small></li><li id="profile-source-9"><a href="https://www.ejk.gg/hsr/characters/aglaea" target="_blank" rel="noopener noreferrer">이잘키 · 스킬 목표 레벨 ↗</a><small>스킬·운용</small></li></ul></details>
-      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-aglaea/index.html","events":[]}</script></main>
+      </article></div><script type="application/json" data-catalog-context>{"game":"hsr","path":"guides/hsr-aglaea/index.html","events":[]}</script><script type="application/json" data-gear-peers data-prefix="../../">{"game":"hsr","people":{"hsr-jing-yuan":["경원","site/assets/hsr/characters/1204.png","guides/hsr-jing-yuan/index.html"],"hsr-topaz":["토파즈&복순이","site/assets/hsr/characters/1112.png","guides/hsr-topaz/index.html"],"hsr-evernight":["에버나이트","site/assets/hsr/characters/1413.png","guides/hsr-evernight/index.html"],"hsr-castorice":["카스토리스","site/assets/hsr/characters/1407.png","guides/hsr-castorice/index.html"],"hsr-trailblazer-remembrance":["개척자(기억)","site/assets/hsr/characters/8008.png","guides/hsr-trailblazer-remembrance/index.html"],"hsr-robin-summeretto":["로빈•서머레토","site/assets/hsr/characters/1512.png","guides/hsr-robin-summeretto/index.html"],"hsr-cyrene":["키레네","site/assets/hsr/characters/1415.png","guides/hsr-cyrene/index.html"]},"items":[{"id":"planar-318","name":"기묘한 나나 낙원","builds":["?build=sunday-fast#relics"],"faces":[["hsr-jing-yuan","?build=sheet-follow-up#relics"],["hsr-topaz","?build=topaz-pioneer#relics"]],"more":0},{"id":"cone-21052","name":"땀은 많이, 눈물은 적게","builds":["?cone=21052#cones"],"faces":[["hsr-evernight","?cone=21052#cones"],["hsr-castorice","?cone=21052#cones"]],"more":0},{"id":"planar-323","name":"영원의 땅 앰포리어스","builds":["?build=cyrene-low-speed#relics"],"faces":[["hsr-trailblazer-remembrance","?build=trailblazer-remembrance-general#relics"],["hsr-robin-summeretto","?build=atk-support#relics"],["hsr-cyrene","?build=fast-support#relics"]],"more":1}]}</script></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
       <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>

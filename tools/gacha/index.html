@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,15 +299,15 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
 
 <script src="../../site/preview-images.generated.js?v=bb249abb5f8c" defer></script>
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
     <link rel="stylesheet" href="../../site/limited-draws.css?v=4f4d14a05a7d">
-    <script src="../../site/limited-draws.js?v=a7aca3f39a55" defer></script>
+    <script src="../../site/limited-draws.js?v=65cd4eeee475" defer></script>
 
   </head>
   <body>
@@ -364,12 +364,13 @@
     <label class="draw-deadline">픽업 종료 기준
       <select data-pickup-cutoff>
         <option value="">진행 중인 보상</option>
-        <option value="hsr-47-phase-1-reruns" data-until="1796184000000">12/2 12:59 · 은랑 LV.999 · 스파키 · 효광 복각</option><option value="hsr-47-aha" data-until="1797922800000">12/22 15:59 · 에이언즈★아하 · 전용 광추 픽업</option><option value="hsr-47-phase-2-reruns" data-until="1797922800000">12/22 15:59 · 아케론 · 단항•음월 · 경원 복각</option><option value="hsr-47-phantasia-showstage" data-until="1797969600000">12/23 04:59 · 우주적 미학•환상의 쇼타임</option>
+        <option value="hsr-47-phase-1-reruns" data-until="1796184000000" data-goal="both">12/2 12:59 · 은랑 LV.999 · 스파키 · 효광 복각</option><option value="hsr-47-aha" data-until="1797922800000" data-goal="both">12/22 15:59 · 에이언즈★아하 · 전용 광추 픽업</option><option value="hsr-47-phase-2-reruns" data-until="1797922800000" data-goal="both">12/22 15:59 · 아케론 · 단항•음월 · 경원 복각</option>
         <option value="custom">직접 입력 (한국 시간)</option>
       </select>
       <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
     </label>
     <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <button type="button" class="reward-switch" data-pickup-goal hidden></button>
 
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list"><div data-reward-event="hsr-46-memory-of-chaos-survival" data-start="1793563200000" data-end="1797192000000" data-type="crystals" data-permanent="0" hidden>
@@ -675,12 +676,13 @@
     <label class="draw-deadline">픽업 종료 기준
       <select data-pickup-cutoff>
         <option value="">진행 중인 보상</option>
-        <option value="zzz-33-severian" data-until="1796108400000">12/1 15:59 · 세베리안 · 「금단의 감옥」 픽업</option><option value="zzz-33-norma" data-until="1796108400000">12/1 15:59 · 노르마 · 「수석 조수」 복각</option><option value="zzz-34-sunbringer" data-until="1799737200000">1/12 15:59 · 태양을 가져온 자 · 「밤을 태워 이룬 낮」</option><option value="zzz-34-robin-channel" data-until="1799737200000">1/12 15:59 · 로빈 · 「빛에 실린 맑은 선율」</option><option value="zzz-34-alice" data-until="1799737200000">1/12 15:59 · 앨리스 · 「고결한 백리향의 맹세」 복각</option><option value="zzz-34-kafka" data-until="1800514800000">1/21 15:59 · 카프카 · 「종막을 향한 야상곡」</option>
+        <option value="zzz-33-severian" data-until="1796108400000" data-goal="both">12/1 15:59 · 세베리안 · 「금단의 감옥」 픽업</option><option value="zzz-33-norma" data-until="1796108400000" data-goal="both">12/1 15:59 · 노르마 · 「수석 조수」 복각</option><option value="zzz-34-sunbringer" data-until="1799737200000" data-goal="both">1/12 15:59 · 태양을 가져온 자 · 「밤을 태워 이룬 낮」</option><option value="zzz-34-robin-channel" data-until="1799737200000" data-goal="both">1/12 15:59 · 로빈 · 「빛에 실린 맑은 선율」</option><option value="zzz-34-alice" data-until="1799737200000" data-goal="both">1/12 15:59 · 앨리스 · 「고결한 백리향의 맹세」 복각</option><option value="zzz-34-kafka" data-until="1800514800000" data-goal="both">1/21 15:59 · 카프카 · 「종막을 향한 야상곡」</option>
         <option value="custom">직접 입력 (한국 시간)</option>
       </select>
       <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
     </label>
     <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <button type="button" class="reward-switch" data-pickup-goal hidden></button>
 
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list"><div data-reward-event="zzz-34-deadly-assault-20261202" data-start="1796155200000" data-end="1797537600000" data-type="crystals" data-permanent="0" hidden>
@@ -960,12 +962,13 @@
     <label class="draw-deadline">픽업 종료 기준
       <select data-pickup-cutoff>
         <option value="">진행 중인 보상</option>
-        <option value="genshin-72-p2-zibai" data-until="1797318000000">12/15 15:59 · 자백 픽업 · 사직 의례</option><option value="genshin-72-p2-linnea" data-until="1797318000000">12/15 15:59 · 린네아 픽업 · 야호 박물지</option><option value="genshin-72-p2-weapons" data-until="1797318000000">12/15 15:59 · 신의 주조 · 신월의 달빛 / 서리 맺힌 금빛 가지</option><option value="genshin-72-p2-chronicled" data-until="1797318000000">12/15 15:59 · 묶음 기원 · 불꽃에 새긴 이름</option><option value="genshin-72-polyphonic-harmony-ode" data-until="1797318000000">12/15 15:59 · 별세계 보물 · 환상의 하모니 축원</option><option value="genshin-72-frosty-court-ode" data-until="1797318000000">12/15 15:59 · 별세계 보물 · 눈꽃 정원 축원</option><option value="genshin-73-p1-anastasya" data-until="1799143200000">1/5 18:59 · 아나스타샤 픽업 · 극야의 첫 여명</option><option value="genshin-73-p1-danica" data-until="1799143200000">1/5 18:59 · 다니카 픽업 · 별을 섬기는 자</option><option value="genshin-73-p1-weapons" data-until="1799143200000">1/5 18:59 · 신의 주조 · 은빛 백야 / 봄의 파도</option>
+        <option value="genshin-72-p2-zibai" data-until="1797318000000" data-goal="character">12/15 15:59 · 자백 픽업 · 사직 의례</option><option value="genshin-72-p2-linnea" data-until="1797318000000" data-goal="character">12/15 15:59 · 린네아 픽업 · 야호 박물지</option><option value="genshin-72-p2-weapons" data-until="1797318000000" data-goal="motive">12/15 15:59 · 신의 주조 · 신월의 달빛 / 서리 맺힌 금빛 가지</option><option value="genshin-73-p1-anastasya" data-until="1799143200000" data-goal="character">1/5 18:59 · 아나스타샤 픽업 · 극야의 첫 여명</option><option value="genshin-73-p1-danica" data-until="1799143200000" data-goal="character">1/5 18:59 · 다니카 픽업 · 별을 섬기는 자</option><option value="genshin-73-p1-weapons" data-until="1799143200000" data-goal="motive">1/5 18:59 · 신의 주조 · 은빛 백야 / 봄의 파도</option>
         <option value="custom">직접 입력 (한국 시간)</option>
       </select>
       <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
     </label>
     <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <button type="button" class="reward-switch" data-pickup-goal hidden></button>
 
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list"><div data-reward-event="genshin-72-stygian-onslaught" data-start="1794362400000" data-end="1797278400000" data-type="crystals" data-permanent="0" hidden>
@@ -1281,12 +1284,13 @@
     <label class="draw-deadline">픽업 종료 기준
       <select data-pickup-cutoff>
         <option value="">진행 중인 보상</option>
-        <option value="nte-15-elyms" data-until="1796162400000">12/2 06:59 · 「디지털 드림」 한정 보드 · 엘림</option><option value="nte-15-echo-arc" data-until="1796162400000">12/2 06:59 · 「에코 특간」 아크 연구 · 연결음이 흐르는 동안</option><option value="nte-15-shinku" data-until="1796162400000">12/2 06:59 · 「동틀 녘」 한정 보드 · 신쿠 복각</option><option value="nte-15-resolve-arc" data-until="1796162400000">12/2 06:59 · 「결의 특간」 아크 연구 · 홍염의 신기루 복각</option><option value="nte-15-exe" data-until="1797976800000">12/23 06:59 · 「오프라인 알고리즘」 한정 보드 · Exe</option><option value="nte-15-chaos" data-until="1797976800000">12/23 06:59 · 「돌아올 수 없는 길」 한정 보드 · 카오스 복각</option><option value="nte-15-cipher-arc" data-until="1797976800000">12/23 06:59 · 「암호키 특간」 아크 연구 · 점선 너머</option><option value="nte-15-hunter-arc" data-until="1797976800000">12/23 06:59 · 「사냥꾼 특간」 아크 연구 · 만인의 갈망 복각</option><option value="nte-15-road-boxes" data-until="1797976800000">12/23 06:59 · 「가는 길마다 탄탄대로」 블라인드 박스</option><option value="nte-16-nitsa" data-until="1799791200000">1/13 06:59 · 「다양체 이론」 한정 보드 · 니샤</option><option value="nte-16-iroi" data-until="1799791200000">1/13 06:59 · 「생명선」 한정 보드 · 일로이 복각</option><option value="nte-16-endgame-arc" data-until="1799791200000">1/13 06:59 · 「종반 특간」 아크 연구 · E8=Q#</option><option value="nte-16-dreamgate-arc" data-until="1799791200000">1/13 06:59 · 「꿈의 문 특간」 아크 연구 · 금기의 문 복각</option><option value="nte-16-ellie" data-until="1801605600000">2/3 06:59 · 「인형에 관한 역설」 한정 보드 · 앨리</option><option value="nte-16-zankou" data-until="1801605600000">2/3 06:59 · 「현혹의 그림자」 한정 보드 · 잔홍 복각</option><option value="nte-16-bouquet-arc" data-until="1801605600000">2/3 06:59 · 「꽃잎 특간」 아크 연구 · 꽃피움 극장</option><option value="nte-16-spellbound-arc" data-until="1801605600000">2/3 06:59 · 「미혹 특간」 아크 연구 · 심장을 좀먹는 칼 복각</option>
+        <option value="nte-15-elyms" data-until="1796162400000" data-goal="character">12/2 06:59 · 「디지털 드림」 한정 보드 · 엘림</option><option value="nte-15-echo-arc" data-until="1796162400000" data-goal="motive">12/2 06:59 · 「에코 특간」 아크 연구 · 연결음이 흐르는 동안</option><option value="nte-15-shinku" data-until="1796162400000" data-goal="character">12/2 06:59 · 「동틀 녘」 한정 보드 · 신쿠 복각</option><option value="nte-15-resolve-arc" data-until="1796162400000" data-goal="motive">12/2 06:59 · 「결의 특간」 아크 연구 · 홍염의 신기루 복각</option><option value="nte-15-exe" data-until="1797976800000" data-goal="character">12/23 06:59 · 「오프라인 알고리즘」 한정 보드 · Exe</option><option value="nte-15-chaos" data-until="1797976800000" data-goal="character">12/23 06:59 · 「돌아올 수 없는 길」 한정 보드 · 카오스 복각</option><option value="nte-15-cipher-arc" data-until="1797976800000" data-goal="motive">12/23 06:59 · 「암호키 특간」 아크 연구 · 점선 너머</option><option value="nte-15-hunter-arc" data-until="1797976800000" data-goal="motive">12/23 06:59 · 「사냥꾼 특간」 아크 연구 · 만인의 갈망 복각</option><option value="nte-16-nitsa" data-until="1799791200000" data-goal="character">1/13 06:59 · 「다양체 이론」 한정 보드 · 니샤</option><option value="nte-16-iroi" data-until="1799791200000" data-goal="character">1/13 06:59 · 「생명선」 한정 보드 · 일로이 복각</option><option value="nte-16-endgame-arc" data-until="1799791200000" data-goal="motive">1/13 06:59 · 「종반 특간」 아크 연구 · E8=Q#</option><option value="nte-16-dreamgate-arc" data-until="1799791200000" data-goal="motive">1/13 06:59 · 「꿈의 문 특간」 아크 연구 · 금기의 문 복각</option><option value="nte-16-ellie" data-until="1801605600000" data-goal="character">2/3 06:59 · 「인형에 관한 역설」 한정 보드 · 앨리</option><option value="nte-16-zankou" data-until="1801605600000" data-goal="character">2/3 06:59 · 「현혹의 그림자」 한정 보드 · 잔홍 복각</option><option value="nte-16-bouquet-arc" data-until="1801605600000" data-goal="motive">2/3 06:59 · 「꽃잎 특간」 아크 연구 · 꽃피움 극장</option><option value="nte-16-spellbound-arc" data-until="1801605600000" data-goal="motive">2/3 06:59 · 「미혹 특간」 아크 연구 · 심장을 좀먹는 칼 복각</option>
         <option value="custom">직접 입력 (한국 시간)</option>
       </select>
       <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
     </label>
     <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <button type="button" class="reward-switch" data-pickup-goal hidden></button>
 
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list"><div data-reward-event="nte-15-circle-gifts" data-start="1794322800000" data-end="1797976800000" data-type="charTickets" data-permanent="0" hidden>
@@ -1509,12 +1513,13 @@
     <label class="draw-deadline">픽업 종료 기준
       <select data-pickup-cutoff>
         <option value="">진행 중인 보상</option>
-        <option value="wuwa-38-p1-lily" data-until="1796263200000">12/3 10:59 · 릴리 픽업 · 지난날의 꿈터에 만개한 꽃</option><option value="wuwa-38-p1-lullaby" data-until="1796263200000">12/3 10:59 · 럴러바이 무기 픽업</option><option value="wuwa-38-p1-sigrika" data-until="1796263200000">12/3 10:59 · 시그리카 픽업</option><option value="wuwa-38-p1-solsworn-ciphers" data-until="1796263200000">12/3 10:59 · 시그리카 무기 픽업 · 솔스원의 해석</option><option value="wuwa-38-p1-qiuyuan" data-until="1796263200000">12/3 10:59 · 구원 픽업</option><option value="wuwa-38-p1-emerald-sentence" data-until="1796263200000">12/3 10:59 · 구원 무기 픽업 · 푸른 의지</option><option value="wuwa-38-p2-xuanling" data-until="1797825600000">12/21 12:59 · 양양·현령 픽업 · 깃털에 실은 만물의 소리</option><option value="wuwa-38-p2-azure-oath" data-until="1797825600000">12/21 12:59 · 양양·현령 무기 픽업 · 아득히 푸른 하늘</option><option value="wuwa-38-p2-suisui" data-until="1797825600000">12/21 12:59 · 수수 픽업 · 단비에서 전하는 연꽃 바람의 축복</option><option value="wuwa-38-p2-firstlights-herald" data-until="1797825600000">12/21 12:59 · 수수 무기 픽업 · 노을에 깃든 이슬</option><option value="wuwa-38-p2-hiyuki" data-until="1797825600000">12/21 12:59 · 히유키 픽업 · 눈 속에 비친 무수한 미래</option><option value="wuwa-38-p2-frostburn" data-until="1797825600000">12/21 12:59 · 히유키 무기 픽업 · 서린 불꽃</option><option value="wuwa-38-starpath-reverbs-ii" data-until="1797825600000">12/21 12:59 · 여정이 남긴 울림 Ⅱ · 공명자 선택 튜닝</option><option value="wuwa-38-tideforge-reverbs-ii" data-until="1797825600000">12/21 12:59 · 울림에 새겨진 추억 Ⅱ · 무기 선택 튜닝</option><option value="wuwa-40-collab-characters" data-until="1801454400000">2/1 12:59 · 엣지러너 캐릭터 튜닝 복각 · 루시 / 레베카</option><option value="wuwa-40-collab-weapons" data-until="1801454400000">2/1 12:59 · 엣지러너 무기 튜닝 복각 · 스펙트럴 트리거 / 스컬 스래셔</option>
+        <option value="wuwa-38-p1-lily" data-until="1796263200000" data-goal="character">12/3 10:59 · 릴리 픽업 · 지난날의 꿈터에 만개한 꽃</option><option value="wuwa-38-p1-lullaby" data-until="1796263200000" data-goal="motive">12/3 10:59 · 럴러바이 무기 픽업</option><option value="wuwa-38-p1-sigrika" data-until="1796263200000" data-goal="character">12/3 10:59 · 시그리카 픽업</option><option value="wuwa-38-p1-solsworn-ciphers" data-until="1796263200000" data-goal="motive">12/3 10:59 · 시그리카 무기 픽업 · 솔스원의 해석</option><option value="wuwa-38-p1-qiuyuan" data-until="1796263200000" data-goal="character">12/3 10:59 · 구원 픽업</option><option value="wuwa-38-p1-emerald-sentence" data-until="1796263200000" data-goal="motive">12/3 10:59 · 구원 무기 픽업 · 푸른 의지</option><option value="wuwa-38-p2-xuanling" data-until="1797825600000" data-goal="character">12/21 12:59 · 양양·현령 픽업 · 깃털에 실은 만물의 소리</option><option value="wuwa-38-p2-azure-oath" data-until="1797825600000" data-goal="motive">12/21 12:59 · 양양·현령 무기 픽업 · 아득히 푸른 하늘</option><option value="wuwa-38-p2-suisui" data-until="1797825600000" data-goal="character">12/21 12:59 · 수수 픽업 · 단비에서 전하는 연꽃 바람의 축복</option><option value="wuwa-38-p2-firstlights-herald" data-until="1797825600000" data-goal="motive">12/21 12:59 · 수수 무기 픽업 · 노을에 깃든 이슬</option><option value="wuwa-38-p2-hiyuki" data-until="1797825600000" data-goal="character">12/21 12:59 · 히유키 픽업 · 눈 속에 비친 무수한 미래</option><option value="wuwa-38-p2-frostburn" data-until="1797825600000" data-goal="motive">12/21 12:59 · 히유키 무기 픽업 · 서린 불꽃</option>
         <option value="custom">직접 입력 (한국 시간)</option>
       </select>
       <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
     </label>
     <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <button type="button" class="reward-switch" data-pickup-goal hidden></button>
 
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list"><div data-reward-event="wuwa-38-lollo-groundwork" data-start="1796263200000" data-end="1797451200000" data-type="crystals" data-permanent="0" hidden>
@@ -1787,6 +1792,7 @@
       <input hidden type="datetime-local" data-custom-cutoff aria-label="픽업 마지막 1분 (한국 시간)">
     </label>
     <p data-pickup-hint>받을 수량만 선택하세요. 보유량은 유지됩니다.</p>
+    <button type="button" class="reward-switch" data-pickup-goal hidden></button>
 
     <output class="reward-projection" data-reward-projection></output>
     <div class="reward-list"><div data-reward-event="silverpalace-opening-checkin" data-start="1797217200000" data-end="1800828000000" data-type="charTickets" data-permanent="0" hidden>

@@ -99,6 +99,29 @@
     return [...rows.values()].sort((a,b)=>b.targets.size - a.targets.size);
   }
 
+  // This index covers character ascension only. Use the same costs and
+  // shared-level keys as the calculator, never a sum of every alternate form.
+  function materialUsers(table) {
+    const forms = new Map();
+    for (const group of table.shared || []) for (const id of group) forms.set(id,group[0]);
+    const users = new Map();
+    for (const [id,rows] of Object.entries(table.characters)) {
+      if (forms.has(id) && forms.get(id) !== id) continue;
+      for (const [name,...cost] of rows) {
+        const qty = cost.slice(0,table.caps.length - 1).reduce(sum,0);
+        if (!qty) continue;
+        if (!users.has(name)) users.set(name,new Map());
+        const amounts = users.get(name);
+        amounts.set(id,(amounts.get(id) || 0) + qty);
+      }
+    }
+    return users;
+  }
+  function materialDirectory(tables) {
+    return Object.entries(tables).flatMap(([game,table]) =>
+      [...materialUsers(table)].map(([name,people]) => [game,name,people.size]));
+  }
+
   function targetAction(items,goals,key) {
     const item = items.get(key);
     const existing = item?.family && [...goals.keys()].find(id => items.get(id)?.family === item.family);
@@ -170,7 +193,7 @@
       order(a) - order(b) || a.offset - b.offset || a.domain.localeCompare(b.domain,'ko')) };
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { farmDay, farmPeriod, domainDays, stockValue, recipes, validGoals, targetAction, totals, partyPreview, weeklyPlan };
+    module.exports = { farmDay, farmPeriod, domainDays, stockValue, recipes, validGoals, targetAction, totals, partyPreview, weeklyPlan, materialUsers, materialDirectory };
     return;
   }
 
@@ -183,6 +206,9 @@
   const search = one('material-query'), short = one('material-short');
   const options = one('material-options'), list = one('material-goals'), result = one('material-results');
   const party = one('material-import'), apply = one('import-apply'), farming = one('material-farms');
+  const choices = one('material-suggestions'), addSelected = one('material-add-selected');
+  const selectedUsers = new Set();
+  let uses, ingredient;
   let game, data, items, goals, stock, storageKey, type, day, today, rows;
   let directKey, members = [], stored;
   const omitted = new Set(), ranges = new Map();
@@ -247,7 +273,7 @@
     tabState('weekday',day);
     one('material-note').textContent = scheduled ? '정규 요일로 검색 · 아시아 05시 초기화' :
       (data.shared ? '공유 레벨은 한 번만 계산 · ' : '') + '레벨 상한 돌파 기준 · 경험치 제외';
-    search.placeholder = type === 'weapon' ? '무기 이름 · 초성' : '캐릭터 이름 · 초성';
+    search.placeholder = type === 'weapon' ? '무기 이름 · 초성' : type === 'character' ? '캐릭터 · 초성 · 돌파 재료' : '캐릭터 이름 · 초성';
   }
   function filteredByDay(item) {
     return day !== '' && type !== 'character' && !item.cost.some(([name]) => data.days[name]?.days.includes(+day));
@@ -255,9 +281,33 @@
   function renderOptions() {
     const term = normalizeName(search.value);
     options.replaceChildren();
+    choices.replaceChildren();
+    selectedUsers.clear();
+    const possible = !directKey && type === 'character' && term.length >= 2
+      ? [...uses.keys()].filter(name => matchesQueryText(normalizeName(name),term)) : [];
+    ingredient = possible.find(name => normalizeName(name) === term);
+    if (!ingredient) for (const name of possible.slice(0,6)) {
+      const button = make('button',name + ' · ' + uses.get(name).size + '명');
+      button.dataset.materialSuggestion = name;
+      choices.append(button);
+    }
+    choices.hidden = !choices.childElementCount;
+    const hint = one('material-quantity-note');
+    hint.hidden = !ingredient;
+    if (ingredient) hint.textContent = '최대 레벨 상한까지 · ' + uses.get(ingredient).size + '명';
     for (const [key,item] of items) {
       if (directKey && key !== directKey) continue;
       if (item.type !== type || type === 'talent' && !key.startsWith('t0:')) continue;
+      if (ingredient) {
+        const qty = uses.get(ingredient).get(item.id);
+        if (qty) {
+          const button = make('button');
+          button.dataset.materialUser = item.id;
+          button.append(face(item,38),make('span',item.name),make('strong','× '+number(qty)),make('small','목표에 있음'));
+          options.append(button);
+        }
+        continue;
+      }
       if (!directKey && (filteredByDay(item) || !matchesQueryText(normalizeName([item.name,...(item.aliases||[])].join(' ')),term))) continue;
       const button = make('button');
       button.dataset.materialPick = key;
@@ -265,12 +315,25 @@
       if (directKey || item.shared) button.append(make('strong',null,'material-direct'));
       options.append(button);
     }
-    one('material-no-match').hidden = !!options.childElementCount;
+    one('material-no-match').hidden = !!(options.childElementCount || choices.childElementCount);
     options.hidden = !options.childElementCount;
     options.classList.toggle('direct',Boolean(directKey));
     reflectGoals();
   }
   function reflectGoals() {
+    let amount = 0;
+    for (const button of all('material-user')) {
+      const id = button.dataset.materialUser;
+      const existing = targetAction(items,goals,'c:'+id).existing;
+      if (existing) selectedUsers.delete(id);
+      button.disabled = Boolean(existing);
+      button.querySelector('small').hidden = !existing;
+      button.setAttribute('aria-pressed',String(selectedUsers.has(id)));
+      if (selectedUsers.has(id)) amount += uses.get(ingredient).get(id);
+    }
+    addSelected.hidden = !ingredient;
+    addSelected.disabled = !selectedUsers.size;
+    addSelected.textContent = selectedUsers.size ? selectedUsers.size+'명 목표에 추가 · × '+number(amount) : '추가할 캐릭터 선택';
     one('material-goal-title').hidden = !goals.size && Boolean(directKey || members.length);
     for (const button of all('material-pick')) {
       const key = button.dataset.materialPick;
@@ -314,8 +377,50 @@
     focusGoal(key);
   }
   options.addEventListener('click',e=>{
+    const user = e.target.closest('[data-material-user]')?.dataset.materialUser;
+    if (user) {
+      if (selectedUsers.has(user)) selectedUsers.delete(user);
+      else selectedUsers.add(user);
+      reflectGoals();
+      return;
+    }
     const button = e.target.closest('[data-material-pick]');
     if (button) choose(button.dataset.materialPick);
+  });
+  choices.addEventListener('click',e=>{
+    const name = e.target.closest('[data-material-suggestion]')?.dataset.materialSuggestion;
+    if (!uses.has(name)) return;
+    search.value = name;
+    renderOptions();
+    syncIngredient();
+    options.querySelector('button:enabled')?.focus();
+  });
+  function syncIngredient() {
+    const url = new URL(location.href);
+    if (!ingredient && !url.searchParams.has('material')) return;
+    if (ingredient) {
+      url.searchParams.delete('member');
+      url.searchParams.set('material',ingredient);
+    } else url.searchParams.delete('material');
+    try { history.replaceState(history.state,'',url); } catch { /* Local file */ }
+  }
+  addSelected.addEventListener('click',()=>{
+    if (!ingredient || !selectedUsers.size) return;
+    try {
+      if (stored !== undefined && localStorage.getItem(storageKey) !== stored) {
+        restore(read());
+        renderPlan();
+        one('material-status').textContent = '다른 탭의 변경을 반영했습니다. 추가할 목표를 확인해 주세요.';
+        return;
+      }
+    } catch { /* Nonpersistent sessions still support import. */ }
+    const { added } = partyPreview(items,goals,selectedUsers,stock);
+    if (!added.size) return;
+    for (const [key,range] of added) goals.set(key,range);
+    selectedUsers.clear();
+    save();
+    renderPlan();
+    focusGoal(added.keys().next().value);
   });
   function levelFields(item, range, onChange, preview = false) {
     const levels = make('div',null,'material-range');
@@ -621,7 +726,7 @@
   function switchGame(id, writeURL=false) {
     game = Object.hasOwn(games,id) ? id : Object.keys(games)[0];
     window.ArchiveToolGame?.(game);
-    data = games[game]; items = recipes(data);
+    data = games[game]; items = recipes(data); uses = materialUsers(data);
     type = 'character'; day = ''; search.value = ''; short.checked = false;
     storageKey = 'fluffy-materials-v1:'+game;
     one('material-status').textContent = '';
@@ -629,6 +734,7 @@
     const url = new URL(location.href);
     if (writeURL) {
       url.searchParams.set('game',game);
+      url.searchParams.delete('material');
       url.searchParams.delete('member');
       url.searchParams.delete('members');
       try { history.replaceState(history.state,'',url); } catch {}
@@ -643,6 +749,8 @@
     // An individual link narrows the list. A team link previews the delta.
     directKey = validGame && !members.length && Object.hasOwn(data.people,member) ? 'c:' + member : '';
     if (directKey) search.value = data.people[member].name;
+    const material = url.searchParams.get('material');
+    if (!directKey && validGame && uses.has(material)) search.value = material;
     refreshTabs(); renderOptions(); renderPlan();
   }
   all('material-game').forEach(button=>button.addEventListener('click',()=>{
@@ -650,7 +758,7 @@
   }));
   all('mat-type').forEach(button=>button.addEventListener('click',()=>{
     type = button.dataset.matType; day = ''; search.value = ''; directKey = '';
-    refreshTabs(); renderOptions();
+    refreshTabs(); renderOptions(); syncIngredient();
     if (!goals.size) renderPlan();
   }));
   all('weekday').forEach(button=>button.addEventListener('click',()=>{
@@ -661,6 +769,7 @@
   search.addEventListener('input',()=>{
     directKey = '';
     renderOptions();
+    syncIngredient();
   });
   short.addEventListener('change',refreshShortages);
   deadline.addEventListener('input',refreshShortages);

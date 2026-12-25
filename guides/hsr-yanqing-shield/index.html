@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hypercarry">← 하이퍼캐리 파티</a>
       <article class="visual-article" data-party-preview="hsr-yanqing-shield">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1209","name":"연경","role":"단일 치명타 딜러","guideId":"hsr-yanqing"},{"id":"1313","name":"선데이","role":"행동 당김·에너지","guideId":"hsr-sunday"},{"id":"1106","name":"페라","role":"방어력 감소","guideId":"hsr-pela"},{"id":"1304","name":"어벤츄린","role":"실드","guideId":"hsr-aventurine"}],"alternatives":[{"id":"1101","name":"브로냐","replaces":"1313","reason":"연경보다 느리게 세팅해 연경 턴 직후 행동을 당깁니다."},{"id":"1306","name":"스파클","replaces":"1313","reason":"고속 스파클로 당길 때 연경은 공격력 신발을 비교합니다."},{"id":"1309","name":"로빈","replaces":"1106","reason":"전체 행동과 공격력 지원이 필요하고 필살기 회전이 충분할 때."},{"id":"1104","name":"게파드","replaces":"1304","reason":"전투 스킬 대신 필살기로 실드를 갱신할 에너지를 확보합니다."}],"coreMemberIds":["1209"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1209","name":"연경","role":"단일 치명타 딜러","guideId":"hsr-yanqing"},{"id":"1313","name":"선데이","role":"행동 당김·에너지","guideId":"hsr-sunday"},{"id":"1106","name":"페라","role":"방어력 감소","guideId":"hsr-pela"},{"id":"1304","name":"어벤츄린","role":"실드","guideId":"hsr-aventurine"}],"alternatives":[{"id":"1101","name":"브로냐","replaces":"1313","reason":"연경보다 느리게 세팅해 연경 턴 직후 행동을 당깁니다.","role":"행동 당김·정화"},{"id":"1306","name":"스파클","replaces":"1313","reason":"고속 스파클로 당길 때 연경은 공격력 신발을 비교합니다.","role":"SP·행동 당김"},{"id":"1309","name":"로빈","replaces":"1106","reason":"전체 행동과 공격력 지원이 필요하고 필살기 회전이 충분할 때.","role":"전원 행동·공격력"},{"id":"1104","name":"게파드","replaces":"1304","reason":"전투 스킬 대신 필살기로 실드를 갱신할 에너지를 확보합니다.","role":"광역 실드"}],"coreMemberIds":["1209"]}</script>
         <header class="party-header"><h1>연경</h1><p data-base-summary>견고한 칩으로 신검합일을 지키면서 연경의 필살기를 집중합니다.</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,55 +342,61 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1313:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·에너지</span>
         <div class="portrait-options" role="group" aria-label="선데이 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="선데이 자리 교체 · 브로냐" aria-label="선데이 자리 교체 · 브로냐" data-party-option="1101" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"></button><button type="button" class="replacement-badge" title="선데이 자리 교체 · 스파클" aria-label="선데이 자리 교체 · 스파클" data-party-option="1306" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1101" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>선데이 대체</span></div><div class="roster-member" data-member-preview="1306" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1313:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>선데이 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·정화</span></div><div class="roster-member" data-member-preview="1306" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1313:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>SP·행동 당김</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">선데이 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">선데이 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1313" data-slot="1313" aria-pressed="true">선데이로 복원</button>
           <ul><li data-replaces="1313">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1313:candidate:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1101" data-slot="1313" aria-pressed="false" aria-label="선데이 자리 교체 · 브로냐">교체</button>
             </div>
+            <small>행동 당김·정화</small>
             <details><summary>교체 조건</summary><p>연경보다 느리게 세팅해 연경 턴 직후 행동을 당깁니다.</p></details>
           </li><li data-replaces="1313">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1313:candidate:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1306" data-slot="1313" aria-pressed="false" aria-label="선데이 자리 교체 · 스파클">교체</button>
             </div>
+            <small>SP·행동 당김</small>
             <details><summary>교체 조건</summary><p>고속 스파클로 당길 때 연경은 공격력 신발을 비교합니다.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1106"><div class="roster-member" data-member-preview="1106">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-pela/index.html" data-party-member="1106:roster:1106"><img class="member-face" src="../../site/assets/hsr/characters/1106.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/93f22143c0f3215b7fdd.webp"><strong>페라</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>방어력 감소</span>
         <div class="portrait-options" role="group" aria-label="페라 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="페라 자리 교체 · 로빈" aria-label="페라 자리 교체 · 로빈" data-party-option="1309" data-slot="1106" aria-pressed="false" data-replacement-badge="1106"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1309" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1106:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>페라 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1106:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>전원 행동·공격력</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">페라 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">페라 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1106" data-slot="1106" aria-pressed="true">페라로 복원</button>
           <ul><li data-replaces="1106">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1106:candidate:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1309" data-slot="1106" aria-pressed="false" aria-label="페라 자리 교체 · 로빈">교체</button>
             </div>
+            <small>전원 행동·공격력</small>
             <details><summary>교체 조건</summary><p>전체 행동과 공격력 지원이 필요하고 필살기 회전이 충분할 때.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1304"><div class="roster-member" data-member-preview="1304">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1304:roster:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드</span>
         <div class="portrait-options" role="group" aria-label="어벤츄린 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="어벤츄린 자리 교체 · 게파드" aria-label="어벤츄린 자리 교체 · 게파드" data-party-option="1104" data-slot="1304" aria-pressed="false" data-replacement-badge="1304"><img class="alternative-face" src="../../site/assets/hsr/characters/1104.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27c4e3b594bbf06772c4.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1104" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gepard/index.html" data-party-member="1304:roster:1104"><img class="member-face" src="../../site/assets/hsr/characters/1104.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27c4e3b594bbf06772c4.webp"><strong>게파드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>어벤츄린 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gepard/index.html" data-party-member="1304:roster:1104"><img class="member-face" src="../../site/assets/hsr/characters/1104.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27c4e3b594bbf06772c4.webp"><strong>게파드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 실드</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">어벤츄린 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">어벤츄린 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1304" data-slot="1304" aria-pressed="true">어벤츄린로 복원</button>
           <ul><li data-replaces="1304">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gepard/index.html" data-party-member="1304:candidate:1104"><img class="member-face" src="../../site/assets/hsr/characters/1104.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27c4e3b594bbf06772c4.webp"><strong>게파드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1104" data-slot="1304" aria-pressed="false" aria-label="어벤츄린 자리 교체 · 게파드">교체</button>
             </div>
+            <small>광역 실드</small>
             <details><summary>교체 조건</summary><p>전투 스킬 대신 필살기로 실드를 갱신할 에너지를 확보합니다.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>신검합일은 연경이 피해를 받으면 풀립니다. 실드가 끊기는 웨이브 전환에 주의하세요.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1101&quot;:0,&quot;1104&quot;:0,&quot;1106&quot;:0,&quot;1209&quot;:0,&quot;1304&quot;:1,&quot;1306&quot;:1,&quot;1309&quot;:0,&quot;1313&quot;:1}" data-party-goals="{&quot;1101&quot;:0,&quot;1104&quot;:0,&quot;1106&quot;:0,&quot;1209&quot;:0,&quot;1304&quot;:4,&quot;1306&quot;:4,&quot;1309&quot;:0,&quot;1313&quot;:4}"><h2>파티 코스트</h2>
@@ -400,7 +406,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>연경 0 + 선데이 4 + 페라 0 + 어벤츄린 4</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1209.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/ec469ecc2b305a673124.webp"><strong>연경 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>빙결이 통하는 적에게 연경의 추가 피해가 붙습니다. 2돌의 에너지 효과로 이어지는 선행 단계입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1209.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/ec469ecc2b305a673124.webp"><strong>연경 2돌</strong><small>+0코</small></summary>

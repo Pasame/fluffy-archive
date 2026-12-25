@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hp">← HP 소모 파티</a>
       <article class="visual-article" data-party-preview="hsr-arlan-team">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1008","name":"아를란","role":"HP 소모 스킬","guideId":"hsr-arlan"},{"id":"1104","name":"게파드","role":"파티 실드","guideId":"hsr-gepard"},{"id":"1202","name":"정운","role":"공격력·에너지","guideId":"hsr-tingyun"},{"id":"1009","name":"아스타","role":"속도·공격력","guideId":"hsr-asta"}],"alternatives":[{"id":"1001","name":"Mar. 7th","replaces":"1104","reason":"게파드 대신 실드를 아를란에게 집중. 광역 피해가 적은 전투에서 활용."},{"id":"1414","name":"단항•등황","replaces":"1104","reason":"등황의 중첩 실드·용령 정화. 아를란을 전우 지정."},{"id":"1304","name":"어벤츄린","replaces":"1104","reason":"어벤츄린의 파티 실드를 갱신하며 아를란의 낮은 HP 유지."},{"id":"1101","name":"브로냐","replaces":"1009","reason":"아스타 대신 아를란의 행동을 직접 한 번 당길 때."}],"coreMemberIds":["1008"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1008","name":"아를란","role":"HP 소모 스킬","guideId":"hsr-arlan"},{"id":"1104","name":"게파드","role":"파티 실드","guideId":"hsr-gepard"},{"id":"1202","name":"정운","role":"공격력·에너지","guideId":"hsr-tingyun"},{"id":"1009","name":"아스타","role":"속도·공격력","guideId":"hsr-asta"}],"alternatives":[{"id":"1001","name":"Mar. 7th","replaces":"1104","reason":"게파드 대신 실드를 아를란에게 집중. 광역 피해가 적은 전투에서 활용.","role":"단일 실드·반격"},{"id":"1414","name":"단항•등황","replaces":"1104","reason":"등황의 중첩 실드·용령 정화. 아를란을 전우 지정.","role":"실드·용령"},{"id":"1304","name":"어벤츄린","replaces":"1104","reason":"어벤츄린의 파티 실드를 갱신하며 아를란의 낮은 HP 유지.","role":"실드·추가 공격"},{"id":"1101","name":"브로냐","replaces":"1009","reason":"아스타 대신 아를란의 행동을 직접 한 번 당길 때.","role":"행동 당김·정화"}],"coreMemberIds":["1008"]}</script>
         <header class="party-header"><h1>아를란</h1><p data-base-summary>아를란 피격 전에 실드</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,29 +342,32 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gepard/index.html" data-party-member="1104:roster:1104"><img class="member-face" src="../../site/assets/hsr/characters/1104.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/27c4e3b594bbf06772c4.webp"><strong>게파드</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>파티 실드</span>
         <div class="portrait-options" role="group" aria-label="게파드 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="게파드 자리 교체 · Mar. 7th" aria-label="게파드 자리 교체 · Mar. 7th" data-party-option="1001" data-slot="1104" aria-pressed="false" data-replacement-badge="1104"><img class="alternative-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"></button><button type="button" class="replacement-badge" title="게파드 자리 교체 · 단항•등황" aria-label="게파드 자리 교체 · 단항•등황" data-party-option="1414" data-slot="1104" aria-pressed="false" data-replacement-badge="1104"><img class="alternative-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"></button><button type="button" class="replacement-badge" title="게파드 자리 교체 · 어벤츄린" aria-label="게파드 자리 교체 · 어벤츄린" data-party-option="1304" data-slot="1104" aria-pressed="false" data-replacement-badge="1104"><img class="alternative-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1001" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-march-7th/index.html" data-party-member="1104:roster:1001"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"><strong>Mar. 7th</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>게파드 대체</span></div><div class="roster-member" data-member-preview="1414" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1104:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>게파드 대체</span></div><div class="roster-member" data-member-preview="1304" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1104:roster:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>게파드 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-march-7th/index.html" data-party-member="1104:roster:1001"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"><strong>Mar. 7th</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>단일 실드·반격</span></div><div class="roster-member" data-member-preview="1414" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1104:roster:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·용령</span></div><div class="roster-member" data-member-preview="1304" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1104:roster:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>실드·추가 공격</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">게파드 </span>대체 후보 3명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">게파드 </span><span data-choice-count>대체 후보 3명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1104" data-slot="1104" aria-pressed="true">게파드로 복원</button>
           <ul><li data-replaces="1104">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-march-7th/index.html" data-party-member="1104:candidate:1001"><img class="member-face" src="../../site/assets/hsr/characters/1001.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/fa2c4f972c0b92d49a94.webp"><strong>Mar. 7th</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1001" data-slot="1104" aria-pressed="false" aria-label="게파드 자리 교체 · Mar. 7th">교체</button>
             </div>
+            <small>단일 실드·반격</small>
             <details><summary>교체 조건</summary><p>게파드 대신 실드를 아를란에게 집중. 광역 피해가 적은 전투에서 활용.</p></details>
           </li><li data-replaces="1104">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-dan-heng-permansor-terrae/index.html" data-party-member="1104:candidate:1414"><img class="member-face" src="../../site/assets/hsr/characters/1414.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c364d00f1f9ea770d5b7.webp"><strong>단항•등황</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1414" data-slot="1104" aria-pressed="false" aria-label="게파드 자리 교체 · 단항•등황">교체</button>
             </div>
+            <small>실드·용령</small>
             <details><summary>교체 조건</summary><p>등황의 중첩 실드·용령 정화. 아를란을 전우 지정.</p></details>
           </li><li data-replaces="1104">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-aventurine/index.html" data-party-member="1104:candidate:1304"><img class="member-face" src="../../site/assets/hsr/characters/1304.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/90a118faec7939cacc4c.webp"><strong>어벤츄린</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1304" data-slot="1104" aria-pressed="false" aria-label="게파드 자리 교체 · 어벤츄린">교체</button>
             </div>
+            <small>실드·추가 공격</small>
             <details><summary>교체 조건</summary><p>어벤츄린의 파티 실드를 갱신하며 아를란의 낮은 HP 유지.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1202"><div class="roster-member" data-member-preview="1202">
@@ -374,18 +377,21 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-asta/index.html" data-party-member="1009:roster:1009"><img class="member-face" src="../../site/assets/hsr/characters/1009.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b2cd367ba0c2426fe5f1.webp"><strong>아스타</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>속도·공격력</span>
         <div class="portrait-options" role="group" aria-label="아스타 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="아스타 자리 교체 · 브로냐" aria-label="아스타 자리 교체 · 브로냐" data-party-option="1101" data-slot="1009" aria-pressed="false" data-replacement-badge="1009"><img class="alternative-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1101" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1009:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>아스타 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1009:roster:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·정화</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">아스타 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">아스타 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1009" data-slot="1009" aria-pressed="true">아스타로 복원</button>
           <ul><li data-replaces="1009">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-bronya/index.html" data-party-member="1009:candidate:1101"><img class="member-face" src="../../site/assets/hsr/characters/1101.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/54dd7e36c0c15600b372.webp"><strong>브로냐</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1101" data-slot="1009" aria-pressed="false" aria-label="아스타 자리 교체 · 브로냐">교체</button>
             </div>
+            <small>행동 당김·정화</small>
             <details><summary>교체 조건</summary><p>아스타 대신 아를란의 행동을 직접 한 번 당길 때.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>아를란 회복보다 실드 갱신을 우선해 낮은 HP를 유지하는 편성.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1001&quot;:0,&quot;1008&quot;:0,&quot;1009&quot;:0,&quot;1101&quot;:0,&quot;1104&quot;:0,&quot;1202&quot;:0,&quot;1304&quot;:1,&quot;1414&quot;:1}" data-party-goals="{&quot;1001&quot;:0,&quot;1008&quot;:0,&quot;1009&quot;:0,&quot;1101&quot;:0,&quot;1104&quot;:0,&quot;1202&quot;:0,&quot;1304&quot;:4,&quot;1414&quot;:4}"><h2>파티 코스트</h2>
@@ -395,7 +401,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>아를란 0 + 게파드 0 + 정운 0 + 아스타 0</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/cones/23005.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/261ed2f1ea89405425eb.webp"><strong>게파드 전광</strong><small>+0코</small></summary>
         <div class="cost-reason"><strong>승리의 순간 · 1재</strong><p>게파드에게 공격을 유도하고 방어력을 높여 아를란이 낮은 HP를 유지할 때 파티를 지탱합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">0코</span><img class="" src="../../site/assets/hsr/characters/1008.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/70e86b1ce01a070fddf2.webp"><strong>아를란 1돌</strong><small>+0코</small></summary>
@@ -413,7 +419,6 @@
           <h2 data-operation-heading>이렇게 운영하세요</h2>
           <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
           <div data-base-operation><ol class="rotation-steps"><li>아를란 피격 전에 실드</li><li>스킬 HP 소모로 특성 피해 강화</li><li>정운 필살기로 아를란 필살기 지원</li></ol>
-          <details class="equipment-reason"><summary>편성과 운영 자세히</summary><h3>편성 조건</h3><p>아를란 회복보다 실드 갱신을 우선해 낮은 HP를 유지하는 편성.</p></details>
           </div>
         </section>
         <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>

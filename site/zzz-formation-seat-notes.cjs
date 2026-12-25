@@ -33,7 +33,7 @@ const rules = {
   },
   '1421': {
     direction: 'previous', trigger: '첩산진맥고 적중', effect: '빠른 지원 · 출전 시 활혈로 관입력 증가',
-    kit: koreanKit('1421'),
+    kit: koreanKit('1421'), guide: 'https://www.prydwen.gg/zenless/characters/pan-yinhu',
   },
   '1481': {
     direction: 'previous', trigger: '고객 배웅! 시전 후', effect: '빠른 지원',

@@ -221,6 +221,8 @@ async function verifySearch(page, testUrl, activate) {
 async function verifyArchiveUpdates(page, testUrl, activate) {
   await page.goto(testUrl('index.html'));
   const roundId = 'zzz-34-deadly-assault-20261202';
+  const filters = page.locator('.calendar-filters-toggle');
+  if (await filters.isVisible()) await activate(filters);
   await activate(page.locator('[data-calendar-type="endgame"]'));
   await activate(page.locator(`[data-calendar-event="${roundId}"]`));
   const battles = page.locator('[data-calendar-tooltip] a.calendar-battle-link');

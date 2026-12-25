@@ -21,7 +21,7 @@ const env = {
 vm.runInNewContext(read('site/app.js'), env);
 vm.runInNewContext(read('site/search-directory.generated.js'), env);
 const directory = structuredClone(env.window.ArchiveDirectory);
-const html = read('search/index.html');
+const html = require('./helpers/search-page.cjs').searchPage();
 const home = read('index.html');
 const events = JSON.parse(html.match(/data-search-events>(.*?)<\/script>/s)[1]);
 const schedule = JSON.parse(home.match(/id="game-calendar-data">(.*?)<\/script>/s)[1]);
@@ -48,10 +48,76 @@ test('게임 이름·약칭·초성·띄어쓰기를 함께 찾으며 충돌한 
   assert.equal(search('https://unknown.test/a?b=1').length, 0);
 });
 
+test('게임 초성에 가려진 별칭은 실제 안내·육성 재료·파티를 유지한다', () => {
+  const matches = search('ㅇㅎ 재료');
+  for (const [id,href] of [['hsr','tools/materials/index.html?game=hsr&member=1511'],['nte','tools/materials/index.html?game=nte']]) {
+    const hit = matches.find(row=>row.href===href);
+    assert.equal(hit?.gameImage,directory.games.find(g=>g.id===id).image);
+    assert.deepEqual(search('ㅇㅎ 재료',id).map(row=>row.href),[href]);
+  }
+  assert.equal(search('ㅇㅎ 전광')[0].href,'guides/hsr-aha/index.html#cones');
+  assert.equal(search('환척자')[0].href,'guides/hsr-trailblazer-elation/index.html');
+  assert.equal(search('삼칠이').filter(row=>row.game==='hsr' && row.kind==='character').length,2);
+  assert.equal(search('젠존제 환척자').length,0);
+  for (const [game,terms] of directory.parties) {
+    for (const alias of terms) {
+      const link = search(label(game)+' '+alias).find(row=>row.kind==='party');
+      assert.equal(link?.href,'games/'+game+'/index.html?view=party&pq='+encodeURIComponent(alias),alias);
+    }
+  }
+});
+
+test('고돌파 에코·돌파 단계·방부·재료는 실제로 선택 가능한 항목만 연다', () => {
+  for (const quick of [true,false]) {
+    const link = query => search(query,'','',quick)[0]?.href;
+    assert.equal(link('금희 44111'),'games/wuwa/characters/jinhsi/index.html?build=sonata-5-44111#equipment');
+    assert.equal(link('금희 에코 43311'),'games/wuwa/characters/jinhsi/index.html?build=sonata-5#equipment');
+    assert.equal(link('금희 42221'),'games/wuwa/characters/jinhsi/index.html');
+    assert.equal(link('아하 2돌'),'guides/hsr-aha/index.html?upgrade=2#eidolons');
+    assert.equal(link('아하 8돌'),'guides/hsr-aha/index.html');
+    assert.equal(link('레미엘 방부'),'games/zzz/agents/1581/index.html#recommended-teams');
+    assert.equal(link('휴대용 베어링'),'tools/materials/index.html?game=genshin&material='+encodeURIComponent('휴대용 베어링'));
+    assert.equal(link('젠존제 휴대용 베어링'),undefined);
+    for (const [stage,expected] of [['M2',['zzz']],['E2',['hsr']],['2돌',['hsr','zzz']]]) {
+      assert.deepEqual(search('카프카 '+stage,'','',quick).map(row=>row.game),expected);
+    }
+  }
+  assert.deepEqual(directory.materials,require('../site/materials.js').materialDirectory(require('../site/materials.json')));
+  for (const [game,name] of directory.materials) {
+    const href = 'tools/materials/index.html?game='+game+'&material='+encodeURIComponent(name);
+    assert.ok(search(name,game).some(hit=>hit.href===href),game+' · '+name);
+  }
+});
+
+test('리딤은 전체 코드가 맞아야 하며 교환 링크는 개시부터 마감 직전까지만 제공한다', () => {
+  for (const [game,code,start,end,date,url] of directory.codes) {
+    const query = finder.parse(code.toLowerCase(),game);
+    const hit = time => finder.find(query,true,time)[0];
+    const active = hit(start || (end ? end-1 : now));
+    assert.equal(active?.title,code);
+    assert.equal(active.timing.split(' · ')[0],date === '??/??' ? '기한 미공개' : '~'+date);
+    assert.equal(active.href,url || 'index.html?redeem='+game+'#redeem-codes');
+    if (start) {
+      assert.equal(hit(start-1).external,false);
+      assert.match(hit(start-1).timing,/시작 전$/);
+    }
+    if (end) {
+      assert.equal(hit(end).external,false);
+      assert.match(hit(end).timing,/종료$/);
+    }
+  }
+  assert.match(search('GENSHINGIFT')[0].info,/원신 · ~영구 · 공식 교환/);
+  assert.ok(search('Anastasya').some(hit=>hit.kind==='character' && hit.title==='아나스타샤'));
+  assert.match(search('STARRAILGIFT')[0].href,/^https:\/\/hsr\.hoyoverse\.com\/gift\?code=STARRAILGIFT$/);
+  for (const text of ['STARRAILGIF','STARRAILGIFT값','원신 STARRAILGIFT','STARRAIL-GIFT']) {
+    assert.ok(!search(text).some(hit=>hit.external),text);
+  }
+});
+
 test('캐릭터 검색과 세부 항목은 해당 게임의 실제 공략 목차로, 재료는 실제 인물로 연결한다', () => {
   const materials = JSON.parse(read('tools/materials/index.html').match(/data-material-data>(.*?)<\/script>/s)[1]);
   const seen = new Set();
-  for (const [game, kind, name, href, image, , layout, member] of directory.pages) {
+  for (const [game, kind, name, href, image, , layout, member, options = {}] of directory.pages) {
     if (kind !== 'character') continue;
     seen.add(game);
     const query = label(game) + ' ' + name;
@@ -62,6 +128,7 @@ test('캐릭터 검색과 세부 항목은 해당 게임의 실제 공략 목차
     assert.doesNotMatch(hero, /loading="lazy"/, href);
     const links = guideLinks(profile);
     assert.deepEqual(links.sections, directory.layouts[layout], href);
+    assert.deepEqual(links.options, options, href);
     assert.equal(links.member, member, href);
     if (member) {
       assert.ok(materials[game].people[member] && materials[game].characters[member], href);
@@ -78,9 +145,11 @@ test('캐릭터 검색과 세부 항목은 해당 게임의 실제 공략 목차
 });
 
 test('장비 이름은 같은 게임의 역검색으로 연결하며 추천 인원에서 미출시 정보를 구분한다', () => {
-  for (const [game, name, id, , , count, previews] of directory.gear) {
+  for (const [game, name, id, , , count, previews, pickupOnly] of directory.gear) {
     const link = 'tools/' + game + '-equipment/index.html?equipment=' + encodeURIComponent(id);
-    assert.ok(search(label(game) + ' ' + name).some(result => result.href === link), link);
+    const target = search(label(game) + ' ' + name).find(result => result.href === link);
+    assert.ok(target,link);
+    assert.equal(target.info.includes('픽업 정보만'),Boolean(pickupOnly),name);
     assert.ok(count >= 0 && previews >= 0);
   }
   const tokens = JSON.parse(html.match(/data-search-gear-tokens>(.*?)<\/script>/s)[1]);
@@ -224,6 +293,23 @@ test('홈과 통합 검색은 동일한 회차와 시각을 사용하고 종료�
   assert.equal(live[0].timing,'~12/21 04:59');
   assert.equal(api.find(query, true, cutoff).length,0);
   assert.equal(api.find(api.parse('젠존제 아하 픽업'),true,cutoff - 1).length,0);
+});
+
+test('마감 질의는 가장 이른 실제 픽업부터 보여 주고 체험이나 종료된 일정을 구별한다', () => {
+  const row = {game:'hsr',type:'gacha',start:'2026-12-15',title:'아하 워프',pickups:[{name:'에이언즈★아하'}]};
+  const api = finderFor(directory,normalize,matches,calendar,[
+    {...row,id:'second',title:'아하 복각',end:'2026-12-23T16:00:00+09:00'},
+    {...row,id:'trial',type:'event',title:'아하 체험',pickups:[],end:'2026-12-20T12:00:00+09:00'},
+    {...row,id:'first',end:'2026-12-21T05:00:00+09:00'},
+    {...row,id:'closed',end:'2026-12-20T05:00:00+09:00'},
+  ]);
+  for (const text of ['아하 마감','아하 픽업','아하 언제까지','아하 끝나는 날','붕스 아하 종료일']) {
+    const links = api.find(api.parse(text),true,now);
+    assert.deepEqual(links.map(hit=>hit.href),['first','second'].map(id=>'index.html?calendarEvent='+id+'#calendar-title'),text);
+    assert.equal(links[0].timing,'~12/21 04:59',text);
+    assert.match(links[1].title,/복각$/);
+  }
+  assert.equal(api.find(api.parse('아하 체험 마감'),true,now)[0].href,'index.html?calendarEvent=trial#calendar-title');
 });
 
 test('보상 전체의 동일한 조건만 한 번으로 합치며 개별 조건은 각 보상에 남긴다', () => {

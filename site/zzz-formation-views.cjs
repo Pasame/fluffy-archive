@@ -27,7 +27,7 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
     agent: agent.id,
     buddies:Object.fromEntries(buddies),
     ...(manual.length && { manualBangboo: manualBangbooData(prefix, [agent.id, ...manual.map(item => item.id)]) }),
-    roleIcons: Object.fromEntries(Object.entries({ damage: '강공', stun: '격파', support: '지원', anomaly: '이상', rupture: '명파', shatter: '단조' }).map(([key, name]) =>
+    roleIcons: Object.fromEntries(Object.entries({ damage: '강공', stun: '격파', support: '지원', defense: '방어', anomaly: '이상', rupture: '명파', shatter: '단조' }).map(([key, name]) =>
       [key, catalogAssetPath(catalogAssets, 'specialties', name)]).filter(([, file]) => file).map(([key, file]) => [key, prefix + file])),
     groups: groups.map(group => ({
       id: group.id, label: group.label, note: group.note, findBy: group.findBy,
@@ -36,7 +36,11 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
         id: entry.team.id, picks: entry.picks || [], flexible: !!entry.flexible,
         alternatePicks: entry.alternatePicks,
         transitions: entry.transitions?.map(({ fromTeamId, condition, sourceCondition, slots, changes }) => ({
-          fromTeamId, condition, sourceCondition: sourceCondition && { condition: sourceCondition.condition },
+          fromTeamId, condition, covered: condition === entry.team.reason || condition === entry.team.formationNote,
+          sourceCondition: sourceCondition && {
+            condition: sourceCondition.condition,
+            covered: sourceCondition.condition === entry.team.reason || sourceCondition.condition === entry.team.formationNote,
+          },
           slots, changes,
         })),
       })),
@@ -44,6 +48,7 @@ function renderFormationSelector(catalog, { agent, agents, prefix, escape, teamC
     teams: Object.fromEntries(entries.map(({team}) => [team.id, {
       name: team.name, members: team.members.map(({agentId}) => agentId),
       roleKinds: team.members.map(({roleKind}) => roleKind),
+      roles: team.members.map(({role}) => role),
       specialties: team.members.map(({specialty}) => specialty),
       recommended:recommendations.get(team.id),
       activeBuddies:[...buddies.keys()].filter(id=>gameMatch(id,team.members,{agents})),

@@ -75,34 +75,78 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
     : `<span class="eg-elements">${title}${names.map(name =>
       `<span>${image(icon(name), 20)}${esc(name)}</span>`).join('')}</span>`;
 
-  function portraits(ids, label, room) {
+  function portraits(ids, label, room, index) {
     if (!ids?.length || !ids.every(id => people.has(id))) return '';
     const cards = ids.map(id => {
       const p = people.get(id);
       return `<a href="${prefix}${esc(p.href)}" title="${esc(p.name)}">${image(p.image, 38)}<span>${esc(p.name)}</span></a>`;
     });
-    const exact = label === '편성 예시' && catalog?.teams.find(team => team.members.length === ids.length &&
+    const exact = room && catalog?.teams.find(team => team.members.length === ids.length &&
       team.members.every((m,i) => ids[i] === m.character.id));
     const roster = hsr && ids.map(id=>profiles.find(p=>p.id===id)?.characterId);
     const guide = roster && finder?.teams.find(t=>t.members.length===roster.length && roster.every((id,i)=>t.members[i]===id));
-    const href = room?.plan || guide?.href || (exact && people.get(ids[0]).href+'?formation='+exact.id+'#parties');
-    const detail = href ? `<a class="eg-party-more"${room?.plan ? ` data-room-plan="${esc(room.encounter)}"` : ''} href="${prefix}${esc(href)}">편성 보기 ↗</a>` : '';
-    return `<div class="eg-party"><div>${detail || label}</div><div class="eg-members">${cards.join('')}</div></div>`;
+    const same = !guide && roster && finder?.teams.find(t=>t.members.length===roster.length && roster.every(id=>t.members.includes(id)));
+    const href = room?.plan || guide?.href || same?.href || (exact && people.get(ids[0]).href+'?formation='+exact.id+'#parties');
+    const detail = href ? `<a class="eg-party-more"${room?.plan ? ` data-room-plan="${esc(room.encounter)}"` : ''} href="${prefix}${esc(href)}">${same ? '같은 멤버 공략' : '편성 보기'} ↗</a>` : '';
+    const pin = finder && !zzz && Number.isInteger(index) && (!hsr || index<3) ? `<button type="button" hidden data-eg-pin="${index}" aria-label="${esc(room.name)} 편성 고정">편성 고정</button>` : '';
+    return `<div class="eg-party"><div>${label}${detail ? ' · '+detail : ''}${pin}</div><div class="eg-members">${cards.join('')}</div></div>`;
   }
 
-  function battle(room) {
+  function battle(room,index) {
     if (room.art && (!room.art.startsWith(game.id + '-') || !art[room.art]?.path)) throw new Error('Unknown endgame image ' + room.art);
     const picture = room.image || art[room.art]?.path;
-    const title = `${image(picture, 58)}<span><small>${esc(room.name)}</small>${esc(room.boss)}</span>`;
+    const title = `${image(picture, 58)}<span><small>${esc([room.name,room.need,room.budget].filter(Boolean).join(' · '))}</small>${esc(room.boss)}</span>`;
     return `<article class="eg-room">
       <h4>${room.href ? `<a href="${prefix}${esc(room.href)}"${room.encounter ? ` data-room-boss="${esc(room.encounter)}"` : ''}>${title}<span aria-hidden="true">↗</span></a>` : title}</h4>
       ${zzz || room.weaknesses?.length || room.resists?.length ? `<div class="eg-affinity">${affinities('약점', room.weaknesses)}${affinities('저항', room.resists)}</div>` : ''}
       ${room.tip ? `<p>${esc(room.tip)}</p>` : ''}
-      ${portraits(room.party, '편성 예시',room)}
+      ${portraits(room.party,'회차 예시',room,index)}
+      ${portraits(room.leaders,'주력 후보')}
+      ${room.general ? `<details><summary>일반 편성 예시 · ${room.general.length}개</summary>${room.general.map((ids,i)=> portraits(ids,i?'대안':'기본',room)).join('')}</details>` : ''}
     </article>`;
   }
 
-  function cycle(c) {
+  function battleList(c) {
+    if (!c.sides) return `<div class="eg-rooms">${c.rooms.map(battle).join('')}</div>`;
+    const chambers = [...new Set(c.rooms.map(r=>r.chamber))];
+    const groups = chambers.map(chamber => c.sides.map(s=>c.rooms.find(r=>r.chamber===chamber && r.side===s.side)));
+    if (groups.some(pair=>pair.some(room=>!room)) || c.rooms.length!==chambers.length*c.sides.length)
+      throw new Error('Incomplete endgame chamber '+c.event);
+    return `<div class="eg-rooms eg-two-sides">${c.sides.map((side,i)=>`
+      <div data-eg-side="${esc(side.side)}">
+        <h4>${esc(side.name)}</h4><p>${esc(side.tip)}</p>
+        ${portraits(side.party,'회차 예시',side,i)}
+      </div>`).join('')}</div>
+      <div class="eg-rooms eg-two-sides" data-eg-chambers>${groups.map(pair=>pair.map(r=>battle(r)).join('')).join('')}</div>`;
+  }
+
+  function theater(c,m) {
+    if (!c.elements) return '';
+    const names = c.elements.map(id=>catalog.roster.find(p=>p.classification.element?.id===id)?.classification.element.label);
+    if (names.some(name=>!name)) throw new Error('Missing theater element '+c.event);
+    const payload={ elements:c.elements, opening:c.opening, guests:c.guests, difficulties:m.difficulties,
+      acts:c.rooms.map(room=>({number:room.act, need:room.need, boss:room.boss})) };
+    return `<div class="eg-theater" data-eg-theater>
+        ${affinities('지정 원소', names)}
+        <div class="eg-theater-rosters">${portraits(c.opening,'개막 · 체험 가능')}${portraits(c.guests,'특별 초청 · 보유 또는 지원')}</div>
+        <script type="application/json" data-theater-data>${JSON.stringify(payload).replace(/</g,'\\u003c')}</script>
+        <div data-theater-controls hidden></div>
+        <a class="eg-party-more" href="../index.html?view=party">일반 파티 전체 ↗</a>
+      </div>`;
+  }
+
+  function scores(c) {
+    if (!c.points) return '';
+    return `<details class="eg-points"><summary>보상까지 남은 점수</summary>${c.points.map(row=>`
+      <div class="eg-track-fields" data-eg-points="${row.score}" data-required="${row.required||0}" data-threshold="${row.threshold||0}">
+        <b>${esc(row.label)} · 목표 ${row.score.toLocaleString('ko-KR')}점</b>
+        <div class="eg-inputs">${Array.from({length:row.count}, (_,i)=>`<label>${row.count===1?'점수':row.threshold?(i+1)+'팀':(i+7)+'단계'}<input type="text" maxlength="7" inputmode="numeric" placeholder="—" autocomplete="off"></label>`).join('')}
+        ${row.threshold?'<label>나머지 팀 합계<input type="text" maxlength="7" inputmode="numeric" placeholder="—" autocomplete="off"></label>':''}</div>
+        <output aria-live="polite"></output>
+      </div>`).join('')}</details>`;
+  }
+
+  function cycle(c,m) {
     const rec = events.get(c.event);
     const versionCutoff = rec?.endUnknown && !rec.end && rec.endVersion && rec.endDisplay;
     if (!rec || !rec.start || !Number.isFinite(stamp(rec.start)) ||
@@ -118,8 +162,9 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
         ${rewards.length ? `<span class="eg-rewards">${rewards.map(r => `<span>${image(r.image, 22)}${esc(r.name)} ×${r.quantity.toLocaleString('ko-KR')}</span>`).join('')}</span>` : ''}</summary>
       <div class="eg-round-body">
         ${c.tip ? `<p>${esc(c.tip)}</p>` : ''}${c.extra ? `<p>${esc(c.extra)}</p>` : ''}
-        ${portraits(c.opening, '개막 캐릭터')}
-        ${c.rooms.length ? `<div class="eg-rooms">${c.rooms.map(battle).join('')}</div>` : !c.tip ? '<p>세부 전투 정보 미확인</p>' : ''}
+        ${theater(c,m)}${scores(c)}
+        ${c.approaches ? `<details class="eg-approaches"><summary>8~11역 대응</summary><ul>${c.approaches.map(line=>`<li>${esc(line)}</li>`).join('')}</ul></details>` : ''}
+        ${c.rooms.length ? battleList(c) : `<p class="eg-pending">${game.id==='genshin'?'보스 미확인':'세부 전투 정보 미확인'}</p>`}
       </div>
     </details>`;
   }
@@ -155,7 +200,8 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
         ${(m.breaks || []).map(p => `<small data-eg-break data-start="${stamp(p.start)}" data-end="${stamp(p.end)}" hidden>휴식기</small>`).join('')}
         ${m.preview ? '<small>출시 전 공개 정보</small>' : ''}
         ${zzz ? '<small data-eg-availability hidden>현재 회차 미등록</small>' : ''}
-        <a class="eg-action" href="${prefix}${link[0]}"${rooms ? ` data-eg-rooms="${rooms}"` : ''}>${link[1]} ↗</a>
+        ${m.id==='theater' ? '<button type="button" class="eg-action" data-theater-open hidden>조건별 편성 ↓</button>'
+          : `<a class="eg-action" href="${prefix}${link[0]}"${rooms ? ` data-eg-rooms="${rooms}"` : ''}>${link[1]} ↗</a>`}
         <p>${esc(m.goal)}</p>
       </div>
       <div class="eg-actions">
@@ -164,7 +210,7 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
           <ul>${m.how.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
       </div>
       ${finder ? plannerPanel(m.id, prefix, game.id) : ''}
-      ${cycles.length ? `<div class="eg-rounds">${cycles.map(cycle).join('')}
+      ${cycles.length ? `<div class="eg-rounds">${cycles.map(c=>cycle(c,m)).join('')}
         <details class="eg-archive" data-eg-history hidden><summary>지난 회차 <span></span></summary></details>
       </div>` : ''}
     </section>`;

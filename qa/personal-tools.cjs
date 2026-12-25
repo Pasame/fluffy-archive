@@ -316,7 +316,7 @@ async function visitCalendar({ page, visit, activate }) {
   await activate(page.locator('[data-draw-goal=motive]'));
   assert.equal(await page.locator('[data-reward-event][data-type=charTickets]:not([hidden])').count(), 0);
   await visit('tools/gacha/index.html?game=wuwa&event=wuwa-38-bygone-dreams#draw-rewards');
-  const changeGoal = page.locator('.reward-switch');
+  const changeGoal = page.locator('[data-reward-panel]:visible .reward-switch:not([data-pickup-goal])');
   assert.ok(await changeGoal.isVisible());
   assert.equal(await page.locator('[data-draw-goal=motive]').getAttribute('aria-pressed'), 'true');
   await activate(changeGoal);

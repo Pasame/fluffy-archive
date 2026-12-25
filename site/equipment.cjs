@@ -1,6 +1,7 @@
 const { coneDisplay } = require('./cone-labels.cjs');
 const { cones } = require('./cone-labels.json');
 const { characterRarityStars } = require('./character-catalog.cjs');
+const { pickupPreviews } = require('./calendar-gear.cjs');
 const categories = { cone: '광추', cavern: '동굴 유물', planar: '차원 장신구' };
 const aliases = {
   'cone-21018': ['댄댄댄', 'DDD'],
@@ -75,14 +76,15 @@ function equipmentIndex({ profiles, assets, docs, prefix }) {
   return { categories, characters, items };
 }
 
-function equipmentPage({ profiles, assets, docs, escape, prefix }) {
+function equipmentPage({ profiles, assets, docs, escape, prefix, calendar }) {
   const data = equipmentIndex({ profiles, assets, docs, prefix });
-  return renderEquipmentPage({ data, escape, gameHref: prefix + 'games/hsr/index.html', gameLabel: '스타레일 자료실',
+  return renderEquipmentPage({ game: 'hsr', prefix, calendar, data, escape, gameHref: prefix + 'games/hsr/index.html', gameLabel: '스타레일 자료실',
     description: '붕괴: 스타레일 장비를 골라 추천 캐릭터와 육성 세팅을 찾아보세요.' });
 }
 
-function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, resultLabel = '추천 캐릭터' }) {
+function renderEquipmentPage({ game, prefix, calendar, data, escape, gameHref, gameLabel, description, resultLabel = '추천 캐릭터' }) {
   const { categories } = data;
+  const previews = game ? pickupPreviews(game, data, { events: calendar?.events, prefix }) : [];
   const hasOwner = data.items.some(item => item.owner);
   const notices = new Map(data.items
     .filter(item => !item.matches.some(row => !data.characters[row.character].status))
@@ -92,8 +94,8 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
   const placeholder = ['장비명', data.items.some(item => item.aliases?.length) && '별칭', hasOwner && '주인'].filter(Boolean).join(' · ');
   const filterButtons = Object.entries(categories).map(([kind, label]) =>
     `<button type="button" data-equipment-filter="${escape(kind)}" aria-pressed="false">${escape(label)}</button>`).join('');
-  const options = data.items.map(item => `
-    <li><button type="button" data-equipment-item="${escape(item.id)}" aria-pressed="false">
+  const options = [...data.items, ...previews].map(item => `
+    <li${item.pickupOnly ? ' hidden' : ''}><button type="button" data-equipment-${item.pickupOnly ? 'preview' : 'item'}="${escape(item.id)}" aria-pressed="false">
       <img src="${escape(item.image)}" width="44" height="44" alt="" loading="lazy">
       <span>${escape(item.name)}<small>${item.rarity ? characterRarityStars(item.rarity) + ' ' : ''}${escape([categories[item.kind], item.detail].filter(Boolean).join(' · '))}</small>${item.owner ? '<small class="owner-tag" hidden>전용</small>' : ''}${notices.has(item.id) ? `<small class="effect-tag">${notices.get(item.id)}</small>` : ''}</span>
     </button></li>`).join('');
@@ -122,6 +124,10 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
           <button type="button" data-equipment-reset hidden>조건 지우기</button>
         </div>
         <p class="equipment-empty" data-equipment-empty hidden>장비를 찾지 못했어요. 이름을 짧게 입력하거나 분류를 바꿔 보세요.</p>
+        <div class="equipment-empty" data-equipment-excluded hidden>
+          <span role="status" data-equipment-reasons></span>
+          <button type="button" class="text-link" data-equipment-unlimit>추천 필터 해제</button>
+        </div>
         <ul class="equipment-options" data-equipment-options>${options}</ul>
       </section>
       <section class="equipment-results" data-equipment-results aria-labelledby="equipment-results-title">
@@ -147,7 +153,7 @@ function renderEquipmentPage({ data, escape, gameHref, gameLabel, description, r
         <details class="gear-extra" data-equipment-compatible hidden><summary></summary><ul class="gear-compatible-list"></ul></details>
       </section>
     </div>
-    <script type="application/json" data-equipment-data>${JSON.stringify({ ...data, ...(resultLabel !== '추천 캐릭터' && { resultLabel }) }).replace(/</g, '\\u003c')}</script>
+    <script type="application/json" data-equipment-data>${JSON.stringify({ ...data, ...(previews.length && { pickupPreviews: previews }), ...(resultLabel !== '추천 캐릭터' && { resultLabel }) }).replace(/</g, '\\u003c')}</script>
   </div>`;
 }
 

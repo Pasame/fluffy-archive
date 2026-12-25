@@ -113,8 +113,9 @@ test('여섯 게임의 모든 내 파티 링크가 실제 공략의 멤버 및 �
           else assert.ok(name.endsWith(labels[0]), href);
         }
         if (changes.length > 1) {
-          const { variants } = require('../site/party-costs.json').parties[documentId];
-          assert.ok(variants.some(v => base.map(p => v.replacements[p] || p).join() === members.join()), href);
+          const { variants = [] } = require('../site/party-costs.json').parties[documentId];
+          assert.ok(variants.some(v => base.map(p => v.replacements[p] || p).join() === members.join()) ||
+            party.lineups?.some(row => row.members.join() === members.join() && row.note && row.source), href);
         }
         assert.ok(members.filter(member => +member >= 8000).length <= 1);
         assert.deepEqual(url.searchParams.get('lineup')?.split(',') || base, members);

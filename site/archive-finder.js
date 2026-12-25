@@ -3,7 +3,7 @@
 // Used by the home search and the full results page. The query can only
 // select a destination from the built directory or a named calendar filter.
 function archiveFinder(directory, normalize, matches, calendarWindow, events = []) {
-  const { games, kinds, pages, gear, layouts, endgames } = directory;
+  const { games, kinds, pages, gear, layouts, endgames, materials = [], codes = [], parties = [] } = directory;
   const lookup = new Map(games.map(game => [game.id, game]));
   const compact = text => normalize(text).replace(/[:-]/g, '');
   const extra = { hsr: ['스타레일', '붕괴 스타레일'], zzz: ['젠레스', '젠존'] };
@@ -38,15 +38,17 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
   };
   const categoryFor = word => Object.keys(calendar).find(key => calendar[key].includes(word));
   const scheduleTerms = ['일정', '일정표', '게임일정', '달력', '캘린더', '이번주일정', '이번달일정'];
+  const deadlineSuffix = /(?:언제까지|끝나는(?:날|시간|일자)|종료(?:일자?|날짜|시각|시간)?|마감(?:일자?|날짜|시각|시간)?)$/;
   const endgameNames = { assault: ['강습전'], abyss: ['나선'], toa: ['역경탑'] };
-  const records = pages.map(([game, kind, name, href, image, other, layout, member]) => ({
-    game, kind, name, href, image, member, layout, other,
+  const records = pages.map(([game, kind, name, href, image, other, layout, member, options = {}]) => ({
+    game, kind, name, href, image, member, layout, other, options,
   }));
   function namesOf(row) {
     return row.names ??= [row.name, ...row.other].map(compact).filter(Boolean);
   }
   const characters = records.filter(item => item.kind === 'character');
-  let gearNames;
+  let gearNames, materialNames;
+  const knownCodes = new Set(codes.map(row => row[1].toUpperCase()));
   const equipmentTerms = new Map(games.map(g => [g.id, new Set()]));
   const eventNames = new Map();
   function eventTerms(row) {
@@ -67,7 +69,7 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
     for (const word of sections.materials) keys.set(word, { id: 'materials', label: '육성 재료' });
     return keys;
   });
-  for (const { game, layout } of characters) {
+  for (const { game, layout } of new Map(characters.map(row => [row.game + '/' + row.layout,row])).values()) {
     for (const [key, target] of links[layout]) {
       if (target.type === 'equipment' || target.type === 'weapons') equipmentTerms.get(game).add(key);
     }
@@ -79,8 +81,9 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
   function parse(input, selected = '', kind = '') {
     const raw = input.trim();
     const needle = compact(raw);
-    const first = aliases.find(([alias]) => needle.startsWith(alias));
-    let remaining = raw, game = selected;
+    // GENSHINGIFT and similar codes can themselves begin with a game alias.
+    const first = !knownCodes.has(raw.toUpperCase()) && aliases.find(([alias]) => needle.startsWith(alias));
+    let remaining = raw, game = selected, ambiguous = false;
     if (first) {
       let index = 0;
       while (index < raw.length && compact(raw.slice(0, index)) !== first[0]) index++;
@@ -94,17 +97,18 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
         game = last[1];
         remaining = words.slice(0, words.findIndex((_, i) => i > 0 && compact(words.slice(i).join('')) === last[0])).join(' ');
       } else if (words.length > 1 && /^[\u1100-\u1112]+$/.test(normalize(words[0]))) {
-        // A single ㅇㅎ can mean 아하. Treat initials as a game only
-        // when followed by another search term.
+        // "ㅇㅎ 재료" can mean 이환 or 아하. Retain both interpretations
+        // unless an explicit game filter settles it.
         const initials = [...shortNames].find(([name]) => matches(name, normalize(words[0])) &&
           name.length === normalize(words[0]).length);
-        if (initials) {
+        if (initials && (!selected || selected === initials[1])) {
           game = initials[1];
           remaining = words.slice(1).join(' ');
+          ambiguous = !selected;
         }
       }
     }
-    return { raw, game, remaining, selected, kind, conflict: !!selected && selected !== game };
+    return { raw, game, remaining, selected, kind, ambiguous, conflict: !!selected && selected !== game };
   }
 
   const labelFor = game => lookup.get(game)?.label || '';
@@ -117,6 +121,7 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
     const names = namesOf(row);
     if (names[0] === term) return 0;
     if (names.includes(term)) return 1;
+    if (/^[\u1100-\u1112]+$/.test(term) && names.some(name => name.length === term.length && matches(name, term))) return 1;
     if (names.some(name => name.startsWith(term))) return 2;
     if (names.some(name => matches(name, term))) return 3;
     return 4;
@@ -140,40 +145,92 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
     return best;
   }
 
+  // A numeric query may only select a real stage or a published echo build.
+  // On an unsupported stage we still offer the exact character's guide.
+  function guideDetail(record, request) {
+    const { name, pattern, upgrade, bangboo } = request;
+    const rank = nameRank(record,name);
+    if (rank === 4 || request.game && request.game !== record.game) return;
+    const row = { ...dest(record), rank };
+    const { steps = [], echoes = [] } = record.options;
+    if (pattern) {
+      if (record.game !== 'wuwa') return;
+      const echo = echoes.find(([id]) => id === pattern);
+      if (!echo) return row;
+      row.title += ' · ' + pattern + ' 에코';
+      row.href += '?build=' + encodeURIComponent(echo[1]) + '#equipment';
+    } else if (bangboo) {
+      if (record.game !== 'zzz') return;
+      if (!record.options.bangboo) return row;
+      row.title += ' · 추천 방부';
+      row.href += '#recommended-teams';
+    } else {
+      const section = layouts[record.layout].find(([id]) => ['eidolons','upgrades','mindscape'].includes(id));
+      const step = steps.find(text => !text.startsWith('선택 ') && text.match(/\d+/)?.[0] === upgrade);
+      if (!section || !step) return row;
+      row.title += ' · ' + (record.game === 'hsr' ? step + '돌' : step);
+      row.href += '?upgrade=' + upgrade + '#' + section[0];
+    }
+    return row;
+  }
+  function detailQuery(term) {
+    const echo = term.match(/^(.+?)(?:에코)?([1-4]{5})(?:에코)?$/);
+    if (echo) return { name:echo[1], pattern:echo[2] };
+    const upgrade = term.match(/^(.+?)(?:(\d+)(돌(?:파)?|체인|형상|성혼|각성|천성|단계|회)|(형상|성혼|천성|각성|공명체인|[mec])(\d+))$/);
+    if (upgrade) {
+      // 동명이인도 ‘카프카 2돌’은 함께, ‘카프카 M2’와 ‘카프카 E2’는 게임별로 찾습니다.
+      const gamesByStep = { e:'hsr', 성혼:'hsr', m:'zzz', 형상:'zzz', c:'genshin', 공명체인:'wuwa', 체인:'wuwa',
+        천성:'silverpalace', 각성:'nte' };
+      return { name:upgrade[1], upgrade:upgrade[2] || upgrade[5], game:gamesByStep[upgrade[3] || upgrade[4]] };
+    }
+    const bangboo = term.match(/^(.+?)(?:추천)?방부(?:추천)?$/);
+    if (bangboo) return { name:bangboo[1], bangboo:true };
+  }
+
   function schedules({ game, remaining, kind, conflict }, now = Date.now(), limit = Infinity) {
     if (conflict || !calendarWindow || kind && kind !== 'schedule') return [];
     // Extract the version before search normalisation removes the decimal point.
     const text = remaining.normalize('NFKC');
-    const version = text.match(/^(?:v\s*)?(\d+\.\d+)(?:\s*버전)?(?=\s|픽업|복각|배너|일정|이벤트|$)/i);
-    const term = compact(version ? text.slice(version[0].length) : text);
+    const version = text.match(/^(?:v\s*)?(\d+\.\d+)(?:\s*버전)?(?=\s|픽업|복각|배너|일정|이벤트|마감|종료|$)/i);
+    const phrase = compact(version ? text.slice(version[0].length) : text);
+    const deadline = deadlineSuffix.test(phrase);
+    const term = phrase.replace(deadlineSuffix, '');
     const all = kind === 'schedule';
-    const category = categoryFor(term);
+    const trial = /체험$/.test(term);
+    const category = trial ? 'event' : categoryFor(term);
     const banner = /픽업|복각|배너/.test(term);
-    const explicit = banner || /일정|이벤트/.test(term);
+    const explicit = banner || trial || deadline || /일정|이벤트/.test(term);
     if (!all && ['가이드', '공략', '캐릭터', '기초', '세팅'].includes(term)) return [];
-    const needle = category || scheduleTerms.includes(term) ? '' : term
+    const needle = trial ? term.slice(0,-2) : category || scheduleTerms.includes(term) ? '' : term
       .replace(/^(픽업|복각|배너|일정)(?=.)/, '').replace(/(픽업|복각|배너|일정|이벤트)(일정)?$/, '');
-    if (!version && !all && (!needle || !explicit && (needle.length < 3 ||
+    if (!version && !all && !deadline && (!needle || !explicit && (needle.length < 3 ||
         characters.some(row => (!game || game === row.game) && nameRank(row, term) < 4)))) return [];
     const range = calendarWindow.windowFor(now);
-    const hits = [];
+    const hits = [], banners = [];
     for (const row of calendarWindow.activeSchedules(events, range)) {
       if (version && version[1] !== row.version) continue;
       if (game && game !== row.game || banner && row.type !== 'gacha') continue;
       if (category && (category === 'pickup' ? 'gacha' : category) !== row.type) continue;
+      if (trial && !row.title.includes('체험')) continue;
       let target;
       if (needle) {
         const { name, targets } = eventTerms(row);
         target = targets.find(item => matches(item.term, needle));
         if (!target && !matches(name, needle) && row.version !== needle) continue;
       }
-      const title = target && row.type === 'gacha' ? target.name + ' 픽업' : row.title;
-      hits.push({ game: row.game, title, kind:'schedule', category:calendarWindow.TYPES[row.type],
-        image:target?.image || row.pickups?.[0]?.image || lookup.get(row.game).image, timing:calendarWindow.scheduleLabel(row, range),
-        href:'index.html?calendarEvent=' + encodeURIComponent(row.id) + '#calendar-title' });
-      if (hits.length >= limit) break;
+      const title = target && row.type === 'gacha' ? target.name + (/복각/.test(row.title) ? ' 복각' : ' 픽업') : row.title;
+      const item = { game: row.game, title, kind:'schedule', category:calendarWindow.TYPES[row.type],
+        image:target?.image || row.pickups?.[0]?.image || lookup.get(row.game).image,
+        timing:deadline && row.end && !row.endUnknown && !row.claimFor && !row.instant
+          ? '~' + calendarWindow.endText(row) : calendarWindow.scheduleLabel(row, range),
+        href:'index.html?calendarEvent=' + encodeURIComponent(row.id) + '#calendar-title' };
+      hits.push(item);
+      if (deadline && target && row.type === 'gacha') banners.push(item);
+      if (!deadline && hits.length >= limit) break;
     }
-    return hits;
+    // An agent's trial and daily login may have a similar title. A named
+    // pickup takes precedence for a deadline lookup in the quick results.
+    return (!all && banners.length ? banners : hits).slice(0,limit);
   }
 
   function find(query, quick = false, now = Date.now()) {
@@ -188,7 +245,7 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
     function add(result) {
       if (!result || found.has(result.href)) return;
       const info = [labelFor(result.game), result.timing || result.category || kinds[result.kind]].filter(Boolean).join(' · ');
-      found.set(result.href, { ...result, info });
+      found.set(result.href, { ...result, info, gameImage:query.ambiguous && result.game && lookup.get(result.game)?.image });
     }
     function action(title, href, type = 'tool', id = game) {
       if (accepts(type)) add({ title, href, game: id, image: lookup.get(id)?.image || 'site/favicon.svg', kind: type });
@@ -200,6 +257,25 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
     if (game && !term && accepts('character')) action('캐릭터 도감', 'games/' + game + '/index.html', 'character');
     if (!term) return [...found.values()];
 
+    if (accepts('tool')) {
+      for (const [id,code,start,end,date,url] of codes) {
+        if (!inGame(id) || code.toUpperCase() !== remaining.toUpperCase()) continue;
+        const expired = end && now >= end, upcoming = start && start > now;
+        const external = !expired && !upcoming && url && /^https:\/\//.test(url);
+        const state = expired ? '종료' : upcoming ? '시작 전' : external ? '공식 교환 ↗' : '게임 내 교환';
+        add({ game:id, kind:'tool', title:code, timing:(date === '??/??' ? '기한 미공개' : '~' + date) + ' · ' + state,
+          image:lookup.get(id).image, external:Boolean(external),
+          href:external ? url : 'index.html?redeem=' + id + '#redeem-codes' });
+      }
+      if (found.size) {
+        // Some event codes are also an agent's English name (ANASTASYA).
+        // The full page already lists character cards beneath its shortcuts.
+        if (quick && accepts('character')) for (const row of characters) {
+          if (inGame(row.game) && namesOf(row).includes(term)) add(dest(row,game));
+        }
+        return [...found.values()].slice(0,5);
+      }
+    }
     if (['리딤', '리딤코드', '코드', '쿠폰', '쿠폰코드', '교환코드'].includes(term)) {
       action('리딤코드', 'index.html' + (game ? '?redeem=' + game : '') + '#redeem-codes');
     }
@@ -238,16 +314,38 @@ function archiveFinder(directory, normalize, matches, calendarWindow, events = [
       const other = endgameNames[href.split('#')[1]] || [];
       if (inGame(id) && [compact(title), compact(short || ''), ...other].includes(term)) action(title, href, 'endgame', id);
     }
-    const endings = suffixes.filter(key => term.length > key.length && term.endsWith(key));
-    if (endings.length && (accepts('character') || accepts('party') && /파티|편성|조합/.test(term))) {
-      const targets = characters.filter(record => inGame(record.game))
-        .map(record => guideTarget(record, term, endings)).filter(Boolean).sort((a, b) => a.rank - b.rank);
+    if (quick && accepts('party')) for (const [id,terms] of parties) {
+      const alias = inGame(id) && terms.find(name => compact(name) === term);
+      if (alias) action(alias + ' · 추천 편성', 'games/' + id + '/index.html?view=party&pq=' + encodeURIComponent(alias), 'party',id);
+    }
+    for (const phrase of query.ambiguous ? [term,compact(raw)] : [term]) {
+      const endings = suffixes.filter(key => phrase.length > key.length && phrase.endsWith(key));
+      const detail = detailQuery(phrase);
+      if ((!endings.length && !detail) || !(accepts('character') || detail?.bangboo && accepts('bangboo') || accepts('party') && /파티|편성|조합/.test(phrase))) continue;
+      const targets = characters.filter(record => phrase !== term || inGame(record.game))
+        .map(record => {
+          const section = guideTarget(record, phrase, endings);
+          // Keep digits belonging to the character in “은랑 LV.999 성혼”.
+          if (!detail || section?.rank === 0) return section;
+          return guideDetail(record,detail) || section;
+        })
+        .filter(Boolean).sort((a, b) => a.rank - b.rank);
       for (const item of targets.filter(row => row.rank === targets[0].rank).slice(0, 4)) add(item);
+    }
+    if (!found.size && accepts('tool') && term.length >= 2 && !/[\u1100-\u1112]/.test(term)) {
+      materialNames ??= materials.map(([id,name,count]) => ({ id,name,count,key:compact(name) }));
+      const candidates = materialNames.filter(row => inGame(row.id) && (row.key === term ||
+        term.length >= 3 && row.key.includes(term)));
+      const exact = candidates.filter(row => row.key === term);
+      for (const {id,name,count} of (exact.length ? exact : candidates).slice(0,3)) {
+        add({ title:name, game:id, kind:'tool', category:'돌파 재료 · '+count+'명', image:lookup.get(id).image,
+          href:'tools/materials/index.html?game='+id+'&material='+encodeURIComponent(name) });
+      }
     }
     if (!found.size) for (const item of schedules(query, now, 3)) add(item);
     if (quick) {
-      gearNames ??= gear.map(([id, name, key, image, category]) => ({
-        id, name, names: [compact(name)], key, image, category,
+      gearNames ??= gear.map(([id, name, key, image, category, , , pickupOnly]) => ({
+        id, name, names: [compact(name)], key, image, category:pickupOnly ? category + ' · 픽업 정보만' : category,
       }));
       const ranked = [];
       for (const row of records) {
@@ -282,7 +380,9 @@ else window.ArchiveFinder = (directory, normalize, matches) => {
   const finder = archiveFinder(directory, normalize, matches, calendar, rows);
   finder.watch = refresh => {
     let ready = false;
-    calendar?.watchTimes(rows, () => { if (ready) refresh(); });
+    const codeTimes = (directory.codes || []).flatMap(([, , start, end]) =>
+      [start,end].filter(Number.isFinite).map(stamp => ({ start:new Date(stamp).toISOString() })));
+    calendar?.watchTimes([...rows,...codeTimes], () => { if (ready) refresh(); });
     ready = true;
   };
   return finder;

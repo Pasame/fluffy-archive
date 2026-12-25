@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hypercarry">← 하이퍼캐리 파티</a>
       <article class="visual-article" data-party-preview="hsr-imbibitor-lunae-skill-points">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1213","name":"단항·음월","role":"강화 일반 공격 딜러","guideId":"hsr-imbibitor-lunae"},{"id":"1306","name":"스파클","role":"포인트·행동 지원","guideId":"hsr-sparkle"},{"id":"1512","name":"로빈•서머레토","role":"팀 피해·행동·에너지 지원","guideId":"hsr-robin-summeretto"},{"id":"1217","name":"곽향","role":"치유·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1313","name":"선데이","replaces":"1512","reason":"음월의 에너지와 연속 행동을 보강하고, 전용 광추로 포인트 수급을 확보할 때."},{"id":"1215","name":"한아","replaces":"1512","reason":"부담을 공격해 포인트를 추가로 수급하고 음월의 공격력·속도를 지원합니다."},{"id":"1301","name":"갤러거","replaces":"1217","reason":"갤러거 일반 공격으로 포인트가 필요하거나 적에게 화염 약점이 있을 때."}],"coreMemberIds":["1213"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1213","name":"단항·음월","role":"강화 일반 공격 딜러","guideId":"hsr-imbibitor-lunae"},{"id":"1306","name":"스파클","role":"포인트·행동 지원","guideId":"hsr-sparkle"},{"id":"1512","name":"로빈•서머레토","role":"팀 피해·행동·에너지 지원","guideId":"hsr-robin-summeretto"},{"id":"1217","name":"곽향","role":"치유·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1313","name":"선데이","replaces":"1512","reason":"음월의 에너지와 연속 행동을 보강하고, 전용 광추로 포인트 수급을 확보할 때.","role":"행동 당김·에너지"},{"id":"1215","name":"한아","replaces":"1512","reason":"부담을 공격해 포인트를 추가로 수급하고 음월의 공격력·속도를 지원합니다.","role":"SP 수급·속도"},{"id":"1301","name":"갤러거","replaces":"1217","reason":"갤러거 일반 공격으로 포인트가 필요하거나 적에게 화염 약점이 있을 때.","role":"만취 치유·SP 수급"},{"id":"1202","name":"정운","replaces":"1512","reason":"나찰과 함께 편성해 음월에게 에너지와 공격력을 집중합니다.","lineupOnly":true,"role":"에너지·공격력 지원"},{"id":"1203","name":"나찰","replaces":"1217","reason":"정운 편성에서 자동 치유를 활용하고 일반 공격으로 SP를 확보합니다.","lineupOnly":true,"role":"자동 치유·SP 수급"}],"coreMemberIds":["1213"],"lineups":[{"members":["1213","1306","1202","1203"],"label":"정운·나찰 SP 순환","note":"음월에게 정운의 축복·필살기를 집중합니다. 나찰로 SP를 벌고 스파클로 음월을 당겨 3단 강화 일반 공격을 사용합니다."}]}</script>
         <header class="party-header"><h1>단항·음월</h1><p data-base-summary>스파클로 포인트를 확보하고 기연 성혼의 일반 공격형 추가 공격을 발동합니다.</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -345,50 +345,71 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>팀 피해·행동·에너지 지원</span>
         <div class="portrait-options" role="group" aria-label="로빈•서머레토 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 선데이" aria-label="로빈•서머레토 자리 교체 · 선데이" data-party-option="1313" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"></button><button type="button" class="replacement-badge" title="로빈•서머레토 자리 교체 · 한아" aria-label="로빈•서머레토 자리 교체 · 한아" data-party-option="1215" data-slot="1512" aria-pressed="false" data-replacement-badge="1512"><img class="alternative-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1313" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><div class="roster-member" data-member-preview="1215" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1512:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>로빈•서머레토 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 당김·에너지</span></div><div class="roster-member" data-member-preview="1215" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1512:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>SP 수급·속도</span></div><div class="roster-member" data-member-preview="1202" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1512:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>에너지·공격력 지원</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span><span data-choice-count>대체 후보 3명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1512" data-slot="1512" aria-pressed="true">로빈•서머레토로 복원</button>
           <ul><li data-replaces="1512">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:candidate:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1313" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 선데이">교체</button>
             </div>
+            <small>행동 당김·에너지</small>
             <details><summary>교체 조건</summary><p>음월의 에너지와 연속 행동을 보강하고, 전용 광추로 포인트 수급을 확보할 때.</p></details>
           </li><li data-replaces="1512">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1512:candidate:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1215" data-slot="1512" aria-pressed="false" aria-label="로빈•서머레토 자리 교체 · 한아">교체</button>
             </div>
+            <small>SP 수급·속도</small>
             <details><summary>교체 조건</summary><p>부담을 공격해 포인트를 추가로 수급하고 음월의 공격력·속도를 지원합니다.</p></details>
+          </li><li data-replaces="1512">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1512:candidate:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-preset-lineup="1213,1306,1202,1203" aria-pressed="false" aria-label="정운 포함 편성으로 함께 교체">함께 교체</button>
+            </div>
+            <small>에너지·공격력 지원</small>
+            <details><summary>교체 조건</summary><p>나찰과 함께 편성해 음월에게 에너지와 공격력을 집중합니다.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1217"><div class="roster-member" data-member-preview="1217">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·에너지</span>
         <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 자리 교체 · 갤러거" aria-label="곽향 자리 교체 · 갤러거" data-party-option="1301" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1301" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>만취 치유·SP 수급</span></div><div class="roster-member" data-member-preview="1203" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1217:roster:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>자동 치유·SP 수급</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">곽향 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">곽향 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1217" data-slot="1217" aria-pressed="true">곽향로 복원</button>
           <ul><li data-replaces="1217">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1301" data-slot="1217" aria-pressed="false" aria-label="곽향 자리 교체 · 갤러거">교체</button>
             </div>
+            <small>만취 치유·SP 수급</small>
             <details><summary>교체 조건</summary><p>갤러거 일반 공격으로 포인트가 필요하거나 적에게 화염 약점이 있을 때.</p></details>
+          </li><li data-replaces="1217">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-luocha/index.html" data-party-member="1217:candidate:1203"><img class="member-face" src="../../site/assets/hsr/characters/1203.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/d55816e6acc539f2d0a7.webp"><strong>나찰</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-preset-lineup="1213,1306,1202,1203" aria-pressed="false" aria-label="나찰 포함 편성으로 함께 교체">함께 교체</button>
+            </div>
+            <small>자동 치유·SP 수급</small>
+            <details><summary>교체 조건</summary><p>정운 편성에서 자동 치유를 활용하고 일반 공격으로 SP를 확보합니다.</p></details>
           </li></ul>
         </details></div></div>
+          <div class="cost-variant-choices"><ul><li><button type="button" data-preset-lineup="1213,1306,1202,1203" aria-pressed="false">함께 교체 · 정운 · 나찰</button></li></ul></div>
+
           <p class="party-note" data-base-note>음월 성혼 2에서는 필살기 후 즉시 행동하므로 필살기 전 강화 일반 공격과 스파클 버프 잔여 턴을 확인하세요.</p>
         </section>
-        <section class="visual-section party-cost" data-party-costs="{&quot;1213&quot;:1,&quot;1215&quot;:0,&quot;1217&quot;:0,&quot;1301&quot;:0,&quot;1306&quot;:1,&quot;1313&quot;:1,&quot;1512&quot;:1}" data-party-goals="{&quot;1213&quot;:4,&quot;1215&quot;:0,&quot;1217&quot;:0,&quot;1301&quot;:0,&quot;1306&quot;:4,&quot;1313&quot;:4,&quot;1512&quot;:4}"><h2>파티 코스트</h2>
+        <section class="visual-section party-cost" data-party-costs="{&quot;1202&quot;:0,&quot;1203&quot;:0,&quot;1213&quot;:1,&quot;1215&quot;:0,&quot;1217&quot;:0,&quot;1301&quot;:0,&quot;1306&quot;:1,&quot;1313&quot;:1,&quot;1512&quot;:1}" data-party-goals="{&quot;1202&quot;:0,&quot;1203&quot;:0,&quot;1213&quot;:4,&quot;1215&quot;:0,&quot;1217&quot;:0,&quot;1301&quot;:0,&quot;1306&quot;:4,&quot;1313&quot;:4,&quot;1512&quot;:4}"><h2>파티 코스트</h2>
       <p class="cost-base">선택 편성 명함 <strong data-cost-base>3</strong>코스트</p>
       <p class="cost-breakdown" data-cost-breakdown>단항·음월 1 + 스파클 1 + 로빈•서머레토 1 + 곽향 0</p>
       <details class="cost-goal"><summary>전원 2돌 · 전광 1재 <strong data-cost-goal>12</strong>코스트</summary>
         <p class="cost-breakdown" data-cost-goal-breakdown>단항·음월 4 + 스파클 4 + 로빈•서머레토 4 + 곽향 0</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">3코</span><img class="" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향 1돌</strong><small>+0코</small></summary>
         <div class="cost-reason"><p>양명을 더 오래 유지하면서 팀 속도와 치유량을 보완해 포인트 여유를 확보합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">4코</span><img class="" src="../../site/assets/hsr/characters/1213.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/9f146a7ba471244d5535.webp"><strong>단항·음월 1돌</strong></summary>
@@ -411,8 +432,8 @@
           <div data-base-operation><ol class="rotation-steps"><li>비술·필살기로 역린을 마련합니다.</li><li>스파클이 음월을 당기고 포인트를 보충합니다.</li><li>3단 강화 일반 공격과 동료 스킬 소모로 기연 성혼을 발동합니다.</li></ol>
           </div>
         </section>
-        <details class="article-sources"><summary>기준과 출처 · 2026-11-25</summary>
-      <p>4.7 · 각 캐릭터의 장비·편성 분석과 행동 조건을 대조한 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/imbibitor-lunae" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/sparkle" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/huohuo" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2095-L2101" target="_blank" rel="noopener noreferrer">곽향 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3252-L3258" target="_blank" rel="noopener noreferrer">단항·음월 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3263-L3269" target="_blank" rel="noopener noreferrer">단항·음월 2돌 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/imbibitor-lunae" target="_blank" rel="noopener noreferrer">단항·음월 2돌 · 단항·음월 전광 · 스파클 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L2838-L2844" target="_blank" rel="noopener noreferrer">단항·음월 전광 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2167-L2173" target="_blank" rel="noopener noreferrer">스파클 1돌 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/sparkle" target="_blank" rel="noopener noreferrer">스파클 1돌 · 스파클 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2178-L2184" target="_blank" rel="noopener noreferrer">스파클 2돌 ↗</a></li></ul></details>
+        <details class="article-sources"><summary>기준과 출처 · 2026-12-21</summary>
+      <p>4.7 · 각 캐릭터의 장비·편성 분석과 행동 조건을 대조한 예시</p><ul><li><a href="https://www.prydwen.gg/star-rail/characters/imbibitor-lunae" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/sparkle" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/huohuo" target="_blank" rel="noopener noreferrer">Prydwen · 캐릭터 시너지와 파티 분석 ↗</a></li><li><a href="https://hsr.keqingmains.com/sparkle/" target="_blank" rel="noopener noreferrer">KQM · 정운·나찰 SP 순환 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2095-L2101" target="_blank" rel="noopener noreferrer">곽향 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3252-L3258" target="_blank" rel="noopener noreferrer">단항·음월 1돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L3263-L3269" target="_blank" rel="noopener noreferrer">단항·음월 2돌 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/imbibitor-lunae" target="_blank" rel="noopener noreferrer">단항·음월 2돌 · 단항·음월 전광 · 스파클 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/light_cone_ranks.json#L2838-L2844" target="_blank" rel="noopener noreferrer">단항·음월 전광 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2167-L2173" target="_blank" rel="noopener noreferrer">스파클 1돌 ↗</a></li><li><a href="https://www.prydwen.gg/star-rail/characters/sparkle" target="_blank" rel="noopener noreferrer">스파클 1돌 · 스파클 2돌 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/03907e798b46f9eb109a1f882055cdf49ce3d374/index_new/kr/character_ranks.json#L2178-L2184" target="_blank" rel="noopener noreferrer">스파클 2돌 ↗</a></li></ul></details>
       </article></main>
     <footer class="site-footer">
       <a class="footer-brand" href="../../index.html">Fluffy Archive</a>

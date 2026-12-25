@@ -29,7 +29,7 @@
   const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
   // A visitor can open a link before deferred scripts insert comparison controls.
   // Keep saved disclosure indices tied to the static document across both loads.
-  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts'];
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
   const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
   const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
   const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
@@ -219,7 +219,7 @@
       ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
     if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
     if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
-    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
     if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
     const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
     // A click before the first pageshow is a departure, not a return to restore.
@@ -299,13 +299,13 @@
   });
 })();
     </script>
-    <link rel="stylesheet" href="../../site/styles.css?v=f729469b6243">
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
 
     <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
 
 
 
-    <script src="../../site/app.js?v=f5a2bddc87f2" defer></script>
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
 
   </head>
   <body>
@@ -330,7 +330,7 @@
     </header>
     <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hypercarry">← 하이퍼캐리 파티</a>
       <article class="visual-article" data-party-preview="hsr-argenti-ultimate">
-        <script type="application/json" data-preview-data>{"members":[{"id":"1302","name":"아젠티","role":"광역 필살기 딜러","guideId":"hsr-argenti"},{"id":"1313","name":"선데이","role":"행동·에너지","guideId":"hsr-sunday"},{"id":"1403","name":"트리비","role":"광역 추가 공격·저항 관통","guideId":"hsr-tribbie"},{"id":"1217","name":"곽향","role":"치유·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1202","name":"정운","replaces":"1313","reason":"정운 필살기로 에너지를 채워 180 에너지 필살기를 당길 때."},{"id":"1215","name":"한아","replaces":"1403","reason":"한아의 물리 광추와 포인트·속도 지원으로 빠르게 여러 스킬을 쓸 때."},{"id":"1309","name":"로빈","replaces":"1403","reason":"아젠티가 다시 스킬을 써야 하는 웨이브에 전체 행동을 당깁니다."},{"id":"1301","name":"갤러거","replaces":"1217","reason":"추가 에너지보다 일반 공격 포인트와 화염 격파가 필요한 전투."}],"coreMemberIds":["1302"]}</script>
+        <script type="application/json" data-preview-data>{"members":[{"id":"1302","name":"아젠티","role":"광역 필살기 딜러","guideId":"hsr-argenti"},{"id":"1313","name":"선데이","role":"행동·에너지","guideId":"hsr-sunday"},{"id":"1403","name":"트리비","role":"광역 추가 공격·저항 관통","guideId":"hsr-tribbie"},{"id":"1217","name":"곽향","role":"치유·에너지","guideId":"hsr-huohuo"}],"alternatives":[{"id":"1202","name":"정운","replaces":"1313","reason":"정운 필살기로 에너지를 채워 180 에너지 필살기를 당길 때.","role":"필살기 에너지"},{"id":"1215","name":"한아","replaces":"1403","reason":"한아의 물리 광추와 포인트·속도 지원으로 빠르게 여러 스킬을 쓸 때.","role":"SP 수급·속도"},{"id":"1309","name":"로빈","replaces":"1403","reason":"아젠티가 다시 스킬을 써야 하는 웨이브에 전체 행동을 당깁니다.","role":"전원 행동·공격력"},{"id":"1301","name":"갤러거","replaces":"1217","reason":"추가 에너지보다 일반 공격 포인트와 화염 격파가 필요한 전투.","role":"만취 치유·SP 수급"}],"coreMemberIds":["1302"]}</script>
         <header class="party-header"><h1>아젠티</h1><p data-base-summary>적 다수를 공격해 에너지를 모으고 다음 웨이브에 필살기를 이어갑니다.</p></header>
         <section class="visual-section">
           <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
@@ -342,55 +342,61 @@
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1313:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동·에너지</span>
         <div class="portrait-options" role="group" aria-label="선데이 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="선데이 자리 교체 · 정운" aria-label="선데이 자리 교체 · 정운" data-party-option="1202" data-slot="1313" aria-pressed="false" data-replacement-badge="1313"><img class="alternative-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1202" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1313:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>선데이 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1313:roster:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>필살기 에너지</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">선데이 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">선데이 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1313" data-slot="1313" aria-pressed="true">선데이로 복원</button>
           <ul><li data-replaces="1313">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tingyun/index.html" data-party-member="1313:candidate:1202"><img class="member-face" src="../../site/assets/hsr/characters/1202.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/e1af4d07dd507f76da4c.webp"><strong>정운</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1202" data-slot="1313" aria-pressed="false" aria-label="선데이 자리 교체 · 정운">교체</button>
             </div>
+            <small>필살기 에너지</small>
             <details><summary>교체 조건</summary><p>정운 필살기로 에너지를 채워 180 에너지 필살기를 당길 때.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1403"><div class="roster-member" data-member-preview="1403">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1403:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>광역 추가 공격·저항 관통</span>
         <div class="portrait-options" role="group" aria-label="트리비 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="트리비 자리 교체 · 한아" aria-label="트리비 자리 교체 · 한아" data-party-option="1215" data-slot="1403" aria-pressed="false" data-replacement-badge="1403"><img class="alternative-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"></button><button type="button" class="replacement-badge" title="트리비 자리 교체 · 로빈" aria-label="트리비 자리 교체 · 로빈" data-party-option="1309" data-slot="1403" aria-pressed="false" data-replacement-badge="1403"><img class="alternative-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1215" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1403:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>트리비 대체</span></div><div class="roster-member" data-member-preview="1309" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1403:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>트리비 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1403:roster:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>SP 수급·속도</span></div><div class="roster-member" data-member-preview="1309" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1403:roster:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>전원 행동·공격력</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">트리비 </span>대체 후보 2명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">트리비 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1403" data-slot="1403" aria-pressed="true">트리비로 복원</button>
           <ul><li data-replaces="1403">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hanya/index.html" data-party-member="1403:candidate:1215"><img class="member-face" src="../../site/assets/hsr/characters/1215.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c804f5872d2539ef4989.webp"><strong>한아</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1215" data-slot="1403" aria-pressed="false" aria-label="트리비 자리 교체 · 한아">교체</button>
             </div>
+            <small>SP 수급·속도</small>
             <details><summary>교체 조건</summary><p>한아의 물리 광추와 포인트·속도 지원으로 빠르게 여러 스킬을 쓸 때.</p></details>
           </li><li data-replaces="1403">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin/index.html" data-party-member="1403:candidate:1309"><img class="member-face" src="../../site/assets/hsr/characters/1309.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c0e785d8a96d058bbbeb.webp"><strong>로빈</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1309" data-slot="1403" aria-pressed="false" aria-label="트리비 자리 교체 · 로빈">교체</button>
             </div>
+            <small>전원 행동·공격력</small>
             <details><summary>교체 조건</summary><p>아젠티가 다시 스킬을 써야 하는 웨이브에 전체 행동을 당깁니다.</p></details>
           </li></ul>
         </details></div><div class="roster-slot" data-member-id="1217"><div class="roster-member" data-member-preview="1217">
         <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1217:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치유·에너지</span>
         <div class="portrait-options" role="group" aria-label="곽향 빠른 교체"><small aria-hidden="true">빠른 교체</small><button type="button" class="replacement-badge" title="곽향 자리 교체 · 갤러거" aria-label="곽향 자리 교체 · 갤러거" data-party-option="1301" data-slot="1217" aria-pressed="false" data-replacement-badge="1217"><img class="alternative-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"></button></div>
         </div><div class="roster-member" data-member-preview="1301" hidden>
-        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>곽향 대체</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:roster:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>만취 치유·SP 수급</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
         <details class="slot-alternatives" data-slot-alternatives>
-          <summary data-alternative-summary><span class="sr-only">곽향 </span>대체 후보 1명 <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <summary data-alternative-summary><span class="sr-only">곽향 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
           <button type="button" class="restore-member" data-party-option="1217" data-slot="1217" aria-pressed="true">곽향로 복원</button>
           <ul><li data-replaces="1217">
             <div class="replacement-actions">
               <a class="hsr-party-member-profile text-link" href="../../guides/hsr-gallagher/index.html" data-party-member="1217:candidate:1301"><img class="member-face" src="../../site/assets/hsr/characters/1301.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/848609ac0d1942835de9.webp"><strong>갤러거</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
               <button type="button" class="replacement-character" data-party-option="1301" data-slot="1217" aria-pressed="false" aria-label="곽향 자리 교체 · 갤러거">교체</button>
             </div>
+            <small>만취 치유·SP 수급</small>
             <details><summary>교체 조건</summary><p>추가 에너지보다 일반 공격 포인트와 화염 격파가 필요한 전투.</p></details>
           </li></ul>
         </details></div></div>
+
+
           <p class="party-note" data-base-note>허구 이야기에서는 새 적이 등장한 뒤 광역 공격을 사용할수록 특성 에너지를 얻기 쉽습니다.</p>
         </section>
         <section class="visual-section party-cost" data-party-costs="{&quot;1202&quot;:0,&quot;1215&quot;:0,&quot;1217&quot;:0,&quot;1301&quot;:0,&quot;1302&quot;:0,&quot;1309&quot;:0,&quot;1313&quot;:1,&quot;1403&quot;:1}" data-party-goals="{&quot;1202&quot;:0,&quot;1215&quot;:0,&quot;1217&quot;:0,&quot;1301&quot;:0,&quot;1302&quot;:0,&quot;1309&quot;:0,&quot;1313&quot;:4,&quot;1403&quot;:4}"><h2>파티 코스트</h2>
@@ -400,7 +406,7 @@
         <p class="cost-breakdown" data-cost-goal-breakdown>아젠티 0 + 선데이 4 + 트리비 4 + 곽향 0</p>
         <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
 
-      <p class="party-note" data-cost-variant hidden>이 편성은 명함·전원 2돌 목표 코스트만 표시합니다.</p>
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
       <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
         <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/cones/23018.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/c61bc566bc259a5d06d1.webp"><strong>아젠티 전광</strong><small>+0코</small></summary>
         <div class="cost-reason"><strong>눈에 담긴 순간 · 1재</strong><p>에너지 최대치에 따라 필살기 피해가 올라 아젠티의 큰 에너지 상한을 활용합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">2코</span><img class="" src="../../site/assets/hsr/characters/1302.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37606e053576ea55c630.webp"><strong>아젠티 1돌</strong><small>+0코</small></summary>
