@@ -41,6 +41,7 @@ node -p "require('./site/game-catalogs/wuwa.json').characters.find(c => c.id ===
 - 종료는 `end`, `instant: true`, `endUnknown: true` 중 하나를 사용합니다. **확정된 마지막 유효 시각과 다음 순간**을 구분하세요. 참여·구매·웹 구매·수령 마감을 합치지 않습니다.
 - `type: "gacha"`에서 **5성은 숫자 `5`, S급은 문자열 `"S"`**로 기록합니다. 등급을 확인한 대상이 있을 때만 `calendar-pickups.json`에 일정 ID를 키로 추가합니다. 대상이 없는 경품형 뽑기는 `rewards`만 두세요. [게임별 초상 연결](../site/calendar.README.md#픽업과-회차-연결)을 확인합니다. 4성·A급 확률업은 제목과 픽업 목록에서 제외하되 도감·가챠 환급 풀·일반 보상에는 유지합니다.
 - 버전이 바뀌면 같은 파일의 `versionTimeline[게임ID]`도 시작순으로 확인합니다. 엔드 콘텐츠는 [회차 원본](../site/endgame.json)과 동일한 일정 ID를 사용합니다. 젠레스는 [보스 회차와 지점](../site/zzz-boss-teams.README.md)도 확인합니다.
+- 스타레일 공략이 추천하는 속성은 `rooms[].recommendedTypes`, 실제 적 약점은 `rooms[].weaknesses`입니다. 개방 전 편성은 회차 설명에 명시하고, 개방 후 실전 자료와 대조합니다. [회차 화면 검사](../qa/endgame-journeys.cjs)에서 달력 → 회차 → 보스·편성 연결과 교체 시각 양쪽을 확인합니다.
 - 같은 기한의 여러 공지는 ID별로 남깁니다. 묶기와 마감순 정렬은 화면이 담당합니다. 기한이 지났다는 이유로 원본을 일괄 삭제하지 마세요. 과거 기간 검증·공유 링크·달력 UID·백업에서 참조합니다.
 
 ### 같은 공지의 마감 입력 예시

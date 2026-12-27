@@ -185,9 +185,10 @@ test('계산기·일정·리딤·엔드 콘텐츠는 게임 문맥과 실제 목
 });
 
 test('일정만 검색하면 6주 내 모든 개별 항목이 마감순이며 게임과 종류를 교차 적용한다', () => {
-  const all = (q = '', game = '') => finder.schedules(finder.parse(q, game, 'schedule'), now);
+  const reviewed = calendar.stamp(schedule.checkedAt);
+  const all = (q = '', game = '') => finder.schedules(finder.parse(q, game, 'schedule'), reviewed);
   const ids = hits => hits.map(item => new URL(item.href, 'https://test.invalid').searchParams.get('calendarEvent'));
-  const rows = calendar.activeSchedules(schedule.events, calendar.windowFor(now));
+  const rows = calendar.activeSchedules(schedule.events, calendar.windowFor(reviewed));
   assert.deepEqual(ids(all()), rows.map(row => row.id));
   for (const {id} of directory.games) {
     assert.deepEqual(ids(all('', id)), rows.filter(row => row.game === id).map(row => row.id));
@@ -198,12 +199,16 @@ test('일정만 검색하면 6주 내 모든 개별 항목이 마감순이며 �
   assert.ok(current.length);
   for (const q of ['붕스 4.8 픽업', '스타레일 V4.8버전 픽업', 'HSR ４.８픽업']) {
     assert.deepEqual(ids(all(q)), current, q);
-    assert.equal(search(q)[0].href, all(q)[0].href);
+    assert.equal(finder.find(finder.parse(q), true, reviewed)[0].href, all(q)[0].href);
   }
   assert.equal(all('붕스 4.80 픽업').length, 0);
   assert.equal(all('엘렌', 'hsr')[0].href,'index.html?calendarEvent=hsr-48-ellen#calendar-title');
-  assert.match(all('무명의 공훈')[0].timing,/12\/21/);
-  assert.match(all('Discord', 'hsr').find(e => e.href.includes('discord-quest')).timing, /수령 12\/21/);
+  assert.match(all('무명의 공훈')[0].timing,/2\/1 04:59/);
+  assert.ok(!all('Discord', 'hsr').some(e => e.href.includes('hsr-47-discord-quest')));
+  const prior = finderFor(directory, normalize, matches, calendar, searchEvents(schedule.events, '2026-12-20'));
+  const onDec20 = q => prior.schedules(prior.parse(q, 'hsr', 'schedule'), now);
+  assert.match(onDec20('무명의 공훈')[0].timing,/12\/21/);
+  assert.match(onDec20('Discord').find(e => e.href.includes('discord-quest')).timing, /수령 12\/21/);
 });
 
 test('작은 이미지가 원본과 같은 카드를 가리키며 하위·오프라인 경로가 유효하다', () => {

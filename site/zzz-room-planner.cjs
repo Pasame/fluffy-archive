@@ -1,5 +1,6 @@
 const { bangbooPath, bangbooEntries, recommendBangboo } = require('./zzz-bangboo.cjs');
 const { agentProfilePath } = require('./zzz-agent-profile.cjs');
+const { lastPlayableMinute } = require('./zzz-boss-teams.cjs');
 
 const modeKeys = { 'shiyu-defense': 'shiyu', 'deadly-assault': 'trial' };
 const evidenceLabels = { clear: '실전 기록', guide: '전투 공략', interaction: '효과·스킬 대조' };
@@ -86,7 +87,7 @@ function buildRoomPlannerData({ recommendations, agents = [], prefix = '', encou
     const adversity = mode === 'trial' && rotation.encounters.find(encounter =>
       encounter.difficulty === '절망' && encounter.position === 1);
     return [{ id: rotation.id, mode, start, end, label: `${rotation.version} · ${rotation.label}`,
-      period: `${local(rotation.start)} ~ ${local(rotation.end)} KST`, rooms,
+      period: `${local(rotation.start)} ~ ${local(lastPlayableMinute(rotation.end))} KST`, rooms,
       ...(adversity && { despair: packRoom(adversity, 1, '절망 편성', false) }) }];
   });
 

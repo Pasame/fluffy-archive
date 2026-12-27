@@ -935,8 +935,9 @@ test('현재 회차는 KST 경계에서 교체되며 정확한 팀·교체 링�
   const phase2 = 'zzz-34-deadly-assault-20261218';
   assert.deepEqual([...activeRotations(intervals, switchTime).ids], ['zzz-34-shiyu-defense-20261211', phase2]);
   const afterShiyu = Date.parse('2026-12-25T05:00:00+09:00');
-  assert.deepEqual([...activeRotations(intervals, afterShiyu).ids], [phase2]);
-  const oldIntervals = intervals.filter(([id]) => id !== phase2);
+  const shiyu2 = 'zzz-34-shiyu-defense-20261225';
+  assert.deepEqual([...activeRotations(intervals, afterShiyu).ids], [phase2, shiyu2]);
+  const oldIntervals = intervals.filter(([id]) => id !== phase2 && id !== shiyu2);
   assert.deepEqual([...activeRotations(oldIntervals, switchTime).ids], ['zzz-34-shiyu-defense-20261211']);
   assert.equal(activeRotations(oldIntervals, afterShiyu).ids.size, 0);
   const agent = roster.agents.find(row => row.id === '1631');

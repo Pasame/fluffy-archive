@@ -2,6 +2,13 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 const vm = require('node:vm');
+const { lastPlayableMinute } = require('../site/zzz-boss-teams.cjs');
+
+test('회차의 종료 경계와 마지막 플레이 가능 분을 구분하고 자정에 전날로 넘긴다', () => {
+  assert.equal(lastPlayableMinute('2027-01-08T05:00:00+09:00'), '2027-01-08T04:59:00+09:00');
+  assert.equal(lastPlayableMinute('2027-01-01T00:00:00+09:00'), '2026-12-31T23:59:00+09:00');
+  assert.equal(lastPlayableMinute('2027-01-01'), '2026-12-31');
+});
 const { agents } = require('../site/zzz-agents.json');
 const { bossAtlasPage, bossDetailPage, bossEncounterPath } = require('../site/zzz-boss-atlas.cjs');
 const { buildRoomPlannerData } = require('../site/zzz-room-planner.cjs');
@@ -153,7 +160,12 @@ test('KST 개방을 포함하고 종료를 제외하며 최신 시유·시련을
   assert.equal(new Set(picks.map(pick => pick.bangboo.id)).size, 3);
   assert.ok(picks.every(pick => pick.team.direct && pick.team.evidence === '실전 기록'));
   assert.equal(activeRotation(data.rotations, 'shiyu', next.end - 1), next);
-  assert.equal(activeRotation(data.rotations, 'shiyu', next.end), undefined);
+  const season64 = activeRotation(data.rotations, 'shiyu', next.end);
+  assert.equal(season64.id, 'zzz-34-shiyu-defense-20261225');
+  const updated = solveRotation(season64).picks;
+  assert.equal(new Set(updated.flatMap(pick => pick.team.members)).size, 9);
+  assert.equal(new Set(updated.map(pick => pick.bangboo.id)).size, 3);
+  assert.equal(activeRotation(data.rotations, 'shiyu', season64.end), undefined);
   const following = activeRotation(data.rotations, 'trial', trial.end);
   assert.equal(following.id, 'zzz-34-deadly-assault-20261218');
   const withoutNextTrial = data.rotations.filter(r => r.mode !== 'trial' || r.start < trial.end);
@@ -162,7 +174,8 @@ test('KST 개방을 포함하고 종료를 제외하며 최신 시유·시련을
   assert.equal(nextBoundary(data.rotations, shiyu.end), trial.end);
   assert.equal(nextBoundary(data.rotations, trial.end), next.end);
   assert.equal(nextBoundary(data.rotations, next.end), following.end);
-  assert.equal(nextBoundary(withoutNextTrial, next.end), Infinity);
+  assert.equal(nextBoundary(withoutNextTrial, next.end), season64.end);
+  assert.equal(nextBoundary(withoutNextTrial, season64.end), Infinity);
   const collision = { ...trial, id: 'newer', start: trial.start + 1, end: trial.end - 1 };
   assert.equal(activeRotation([...data.rotations, collision], 'trial', now).id, 'newer');
   assert.equal(activeRotation([...data.rotations, collision], 'trial', collision.end).id, trial.id);
@@ -330,7 +343,7 @@ test('열어 둔 시유 편성은 12월 11일 05시부터 이전 고정을 해�
   assert.equal(ui.controls('select-1').value, '');
   assert.deepEqual([1, 2, 3].map(ui.roomTeam), ['sunbringer-rina-robin', 'phoenix-triple', 'severian-roxy']);
   assert.equal(ui.body.hidden, false);
-  assert.match(ui.period.textContent, /2026-12-11 05:00 ~ 2026-12-25 05:00 KST/);
+  assert.match(ui.period.textContent, /2026-12-11 05:00 ~ 2026-12-25 04:59 KST/);
 });
 
 test('현재 모드, 고정·해제, 초점, 시련과 절망의 독립 및 열린 화면의 회차 종료를 확인한다', () => {
@@ -348,7 +361,7 @@ test('현재 모드, 고정·해제, 초점, 시련과 절망의 독립 및 열�
   trialMode.trigger('click');
   assert.ok(!despair.hidden && !title.hidden);
   assert.equal(rooms.children.length, 3);
-  assert.match(period.textContent, /3\.4 · 제1기 · 2026-12-02 05:00 ~ 2026-12-18 05:00 KST/);
+  assert.match(period.textContent, /3\.4 · 제1기 · 2026-12-02 05:00 ~ 2026-12-18 04:59 KST/);
   assert.equal(roomTeam(1), 'claret-norma');
   assert.notDeepEqual(sourceUrls(), shiyuSources);
   const chooseDespair = controls('select-despair');
@@ -387,7 +400,7 @@ test('현재 모드, 고정·해제, 초점, 시련과 절망의 독립 및 열�
   ui.markTime(trial.end);
   const nextTrial = activeRotation(data.rotations, 'trial', trial.end);
   assert.equal(root.dataset.zzzRoomResult, 'ready');
-  assert.match(period.textContent, /3\.4 · 제2기 · 2026-12-18 05:00 ~ 2027-01-01 05:00 KST/);
+  assert.match(period.textContent, /3\.4 · 제2기 · 2026-12-18 05:00 ~ 2027-01-01 04:59 KST/);
   assert.equal(rooms.children.length, 3);
   assert.equal(roomTeam(3), 'phoenix-triple', '제1기의 고정은 새 회차에 적용하지 않는다');
   assert.equal(controls('boss-despair').href, nextTrial.despair.href);

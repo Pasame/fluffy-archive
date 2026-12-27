@@ -4,6 +4,7 @@ const { renderFormationSelector } = require('./zzz-formation-views.cjs');
 const { formationSeatNotes } = require('./zzz-formation-seat-notes.cjs');
 const { renderBangbooTeamCard } = require('./zzz-bangboo.cjs');
 const { battleReplacementTeams } = require('./zzz-recommendation-data.cjs');
+const { lastPlayableMinute } = require('./zzz-boss-teams.cjs');
 
 const bossPath = 'games/zzz/bosses/index.html';
 
@@ -238,15 +239,17 @@ function agentRecommendationContent({ agent, recommendations, agents, prefix, es
 
 const modeLabels = { 'deadly-assault': '위험한 강습전', 'shiyu-defense': '시유 방어전' };
 
-function dateLabel(value, escape) {
-  const local = value.replace('T', ' ').replace('+09:00', '').replace(/(\d{2}:\d{2}):00$/, '$1');
+function dateLabel(value, escape, exclusiveEnd = false) {
+  // 기계 판독용 datetime은 회차 경계를 유지하고 화면만 마지막 플레이 가능 분으로 표시한다.
+  const display = exclusiveEnd ? lastPlayableMinute(value) : value;
+  const local = display.replace('T', ' ').replace('+09:00', '').replace(/(\d{2}:\d{2}):00$/, '$1');
   return `<time datetime="${escape(value)}">${escape(local)}</time>`;
 }
 
 function periodLabel(start, end, escape) {
-  if (start && end) return `${dateLabel(start, escape)} ~ ${dateLabel(end, escape)} KST`;
+  if (start && end) return `${dateLabel(start, escape)} ~ ${dateLabel(end, escape, true)} KST`;
   if (start) return `${dateLabel(start, escape)} KST 시작`;
-  if (end) return `${dateLabel(end, escape)} KST 종료`;
+  if (end) return `${dateLabel(end, escape, true)} KST까지`;
   return '';
 }
 

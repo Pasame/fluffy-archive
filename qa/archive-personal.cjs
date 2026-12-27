@@ -26,12 +26,21 @@ async function verifyPersonal(browser, base, width) {
     return fs.readFileSync(await file.path(),'utf8');
   };
   try {
-    await p.clock.setFixedTime(stamp);
+    // 이환 크리스마스 코드의 마지막 유효 초와 종료 직후의 빈 목록을 모두 확인한다.
+    await p.clock.setFixedTime(new Date('2027-02-01T00:59:59+09:00'));
     await go('index.html?redeem=nte#redeem-codes');
     assert.match(await $('[data-code-caption]').textContent(), /이환/);
+    const gift = $('.home-codes li').filter({hasText:'WINTERGIFTNTE'});
+    assert.ok(await gift.isVisible());
+    assert.equal(await gift.locator('.code-deadline').innerText(),'~02/01 00:59');
+    await p.clock.setFixedTime(new Date('2027-02-01T01:00:00+09:00'));
+    await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await gift.waitFor({state:'hidden'});
     assert.equal(await $('.home-codes summary small').innerText(),'현재 없음');
     assert.ok(await $('.home-codes [data-empty]').isVisible());
     assert.match(await $('.home-codes [data-empty]').innerText(),/현재 안내할 코드가 없습니다/);
+    await p.clock.setFixedTime(stamp);
+    await p.reload();
     await click($('[data-code-filter="hsr"]'));
     const rows = $('.home-codes li:visible');
     const n = await rows.count();

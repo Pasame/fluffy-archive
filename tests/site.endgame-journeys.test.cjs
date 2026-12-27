@@ -14,6 +14,18 @@ const dec=theater.cycles.find(c=>c.event==='genshin-72-imaginarium-dec');
 const jan=theater.cycles.find(c=>c.event==='genshin-imaginarium-2027-01');
 const {teams,people}=readIndex('genshin');
 
+test('스타레일 4.8 중재의 추천 속성, 나이트 중복 제한과 종말 개방 전 편성을 구분한다',()=>{
+  const cycle=id=>modes.hsr.flatMap(m=>m.cycles).find(c=>c.event===id);
+  const arbitration=cycle('hsr-48-anomaly-arbitration');
+  const shadow=cycle('hsr-48-apocalyptic-shadow');
+  assert.equal(arbitration.rooms.length,5);
+  assert.ok(arbitration.rooms.every(room=>room.recommendedTypes?.length && !room.weaknesses));
+  assert.equal(new Set(arbitration.rooms.slice(0,3).flatMap(room=>room.party)).size,12);
+  assert.equal(shadow.rooms.length,3);
+  assert.ok(shadow.rooms.every(room=>room.weaknesses?.length && room.art && !room.recommendedTypes));
+  assert.equal(new Set(shadow.rooms.flatMap(room=>room.party)).size,12);
+});
+
 test('자료실 진행 중의 제목과 회차·모드가 일치하고 경계·탭 복귀 때 함께 갱신된다',()=>{
   const script=read('site/catalog-personal.js');
   const events=[

@@ -139,8 +139,11 @@ async function verifyFieldGuide(browser, qaContext, testUrl) {
       const secondAssault = ['newborn-chain', 'enemy-30042', 'enemy-40006', 'enemy-40014'];
       assert.deepEqual(await ids(current), [...nextShiyu, ...secondAssault]);
       await clock.fastForward(now('2026-12-25T05:00:00').getTime() - now('2026-12-18T05:00:00').getTime());
-      assert.deepEqual(await ids(current), secondAssault);
+      const shiyu2 = ['enemy-30015', 'enemy-30056', 'miasmic-thracian'];
+      assert.deepEqual(await ids(current), [...shiyu2, ...secondAssault]);
       await clock.fastForward(now('2027-01-01T05:00:00').getTime() - now('2026-12-25T05:00:00').getTime());
+      assert.deepEqual(await ids(current), shiyu2);
+      await clock.fastForward(now('2027-01-08T05:00:00').getTime() - now('2027-01-01T05:00:00').getTime());
       assert.equal(await history.count(), listed.length);
       assert.equal(await current.count(), 0);
       await verifyBangboo(page, testUrl, activate);
