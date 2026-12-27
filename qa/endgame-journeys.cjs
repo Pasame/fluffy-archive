@@ -135,6 +135,64 @@ async function verifyEndgameJourneys(browser, qaContext, testUrl) {
       await go('games/silverpalace/endgame/index.html');
       assert.equal(await find('[data-eg-chambers] .eg-room:visible img').count(),14);
       await fit();
+
+      // 일정을 직접 열었을 때 예정 회차를 현재 회차로 바꾸거나 다른 방으로 보내지 않는다.
+      await p.clock.setFixedTime(new Date('2026-12-27T12:00:00+09:00'));
+      const calendarLinks=async id=>{
+        await go('index.html?calendarEvent='+id+'#calendar-title');
+        const links=find('[data-calendar-member="'+id+'"] .calendar-battle-link');
+        await links.first().waitFor();
+        await fit();
+        return links;
+      };
+      const checkRound=async(id,state,rooms,end)=>{
+        const row=find('.eg-round[data-event="'+id+'"][open]');
+        await row.waitFor();
+        assert.equal(await row.getAttribute('data-state'),state);
+        assert.ok((await row.locator('.eg-period').innerText()).endsWith(end));
+        assert.equal(await row.locator('.eg-room').count(),rooms);
+        const images=row.locator('.eg-room h4 img');
+        assert.equal(await images.count(),rooms);
+        await images.evaluateAll(items=>Promise.all(items.map(img=>{img.loading='eager';return img.decode()})));
+        await fit();
+        return row;
+      };
+      for(const [mode,id,state,rooms,end] of [
+        ['arbitration','hsr-48-anomaly-arbitration','진행 중',5,'2/1 06:59'],
+        ['shadow','hsr-48-apocalyptic-shadow','예정',3,'2/8 04:59'],
+      ]){
+        await activate(await calendarLinks(id));
+        await p.waitForURL(url=>url.hash==='#'+mode && url.searchParams.get('round')===id);
+        const row=await checkRound(id,state,rooms,end);
+        if(mode==='arbitration'){
+          assert.equal(await row.locator('.eg-affinity').filter({hasText:'추천 속성'}).count(),5);
+        }else{
+          await p.clock.setFixedTime(new Date('2026-12-28T05:00:00+09:00'));
+          await p.reload();
+          await checkRound(id,'진행 중',rooms,end);
+          assert.equal(await find('[data-event="hsr-47-apocalyptic-shadow"]').getAttribute('data-state'),'종료');
+        }
+      }
+      const shiyu='zzz-34-shiyu-defense-20261225';
+      const links=await calendarLinks(shiyu);
+      assert.equal(await links.count(),3);
+      const roomIndex=[320,390,1280].indexOf(width);
+      const encounter='sd-20261225-5-'+(roomIndex+1);
+      await activate(links.nth(roomIndex));
+      await p.waitForURL(url=>url.hash==='#'+encounter);
+      await find(':target[id="'+encounter+'"]').waitFor();
+      assert.match(await find(':target .zzz-encounter-period').innerText(),/2027-01-08 04:59 KST/);
+      assert.equal(await find(':target .zzz-encounter-period time').last().getAttribute('datetime'),'2027-01-08T05:00:00+09:00');
+      await fit();
+      await go('games/zzz/endgame/index.html?round='+shiyu+'#shiyu');
+      const defense=await checkRound(shiyu,'진행 중',3,'1/8 04:59');
+      assert.equal(await defense.locator('[data-room-boss]').count(),3);
+      await activate(defense.locator('[data-room-plan="'+encounter+'"]'));
+      await p.waitForURL(url=>url.hash==='#zzz-room-planner' && url.searchParams.get('battle')===encounter);
+      await find('[data-zzz-room-mode="shiyu"][aria-pressed="true"]').waitFor();
+      assert.match(await find('[data-zzz-room-period]').innerText(),/2027-01-08 04:59 KST/);
+      assert.equal(await find('[data-zzz-planner-room]').count(),3);
+      await fit();
       assert.deepEqual(errors,[]);
     } finally { await context.close(); }
   }

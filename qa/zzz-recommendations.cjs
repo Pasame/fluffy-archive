@@ -186,18 +186,23 @@ async function verifyRotationBoundary(browser, pages) {
     await page.clock.fastForward(start.getTime() - before.getTime() - 500);
     assert.deepEqual(await ids(), ['sd-20261211-5-1', 'da-20261202-trial-1', 'da-20261202-trial-3', 'da-20261202-despair-1']);
     const nextAssault = ['da-20261218-trial-1', 'da-20261218-despair-1'];
+    const nextShiyu = ['sd-20261225-5-2', 'sd-20261225-1-back'];
     assert.deepEqual(await future.locator('[data-agent-boss]').evaluateAll(links =>
-      links.map(link => link.dataset.agentBoss)), nextAssault);
+      links.map(link => link.dataset.agentBoss)), [...nextShiyu, ...nextAssault]);
     const assaultEnd = new Date('2026-12-18T05:00:00+09:00');
     await page.clock.fastForward(assaultEnd.getTime() - start.getTime());
     assert.deepEqual(await ids(), ['sd-20261211-5-1', ...nextAssault]);
-    assert.ok(await future.isHidden());
+    assert.deepEqual(await future.locator('[data-agent-boss]').evaluateAll(links =>
+      links.map(link => link.dataset.agentBoss)), nextShiyu);
     assert.equal(await history.locator('[data-agent-boss^="da-20261202-"]').count(), 3);
     const end = new Date('2026-12-25T05:00:00+09:00');
     await page.clock.fastForward(end.getTime() - assaultEnd.getTime());
-    assert.deepEqual(await ids(), nextAssault);
+    assert.deepEqual(await ids(), [nextShiyu[0], ...nextAssault, nextShiyu[1]], '시유 5지점과 강습전 뒤에 일반 지점 표시');
+    assert.ok(await future.isHidden());
     assert.ok(await noCurrent.isHidden());
     await page.clock.fastForward(new Date('2027-01-01T05:00:00+09:00').getTime() - end.getTime());
+    assert.deepEqual(await ids(), nextShiyu);
+    await page.clock.fastForward(7 * 86400000);
     assert.ok(await current.isHidden());
     assert.ok(await noCurrent.isVisible());
     assert.ok(await history.isVisible());
@@ -311,7 +316,7 @@ async function verifyZzzRecommendations(browser) {
       await page.waitForFunction(() => document.activeElement?.closest('[data-zzz-team]')?.dataset.zzzTeam === 'severian-roxy');
       assert.equal(await matchup.locator('[data-zzz-team="severian-roxy"]').count(), 1);
       assert.equal(await matchup.locator('[data-zzz-team="severian-roxy"] .zzz-team-reason').innerText(), matchupReason);
-      assert.match(await matchup.locator('.zzz-encounter-period').innerText(), /2026-11-20 05:00 ~ 2026-12-02 05:00 KST/);
+      assert.match(await matchup.locator('.zzz-encounter-period').innerText(), /2026-11-20 05:00 ~ 2026-12-02 04:59 KST/);
       assert.equal(await matchup.locator('time').last().getAttribute('datetime'), rotation.end);
       const boss = data.bosses.find(item => item.id === trial.bossId);
       assert.ok((await subject.textContent()).includes(boss.counter));

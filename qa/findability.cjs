@@ -284,7 +284,7 @@ async function journeys(page, width, scheme) {
   }
   await go('index.html');
   await input.fill('붕스 엘렌 픽업');
-  assert.match(await options.first().innerText(), /12\/23.*종료 미공개/);
+  assert.match(await options.first().innerText(), /12\/23 시작/);
   if (width===1280) await page.addInitScript(()=>{
     if (new URLSearchParams(location.search).get('calendarEvent')!=='hsr-48-ellen') return;
     // A stationary desktop pointer can enter a different row before pageshow.
@@ -301,7 +301,8 @@ async function journeys(page, width, scheme) {
   const member = id => find(`[data-calendar-tooltip] [data-calendar-member="${id}"]`);
   const ellen = member('hsr-48-ellen');
   assert.equal(await ellen.getAttribute('data-highlighted'),'');
-  assert.equal(await ellen.locator('[data-draw-for]').count(),0,'미확정 기한은 계산하지 않는다');
+  assert.match(await ellen.innerText(), /2\/1 04:59/);
+  assert.equal(await ellen.locator('[data-draw-for]').count(),1,'공식 마감이 확인된 워프는 계산할 수 있다');
   await visit(ellen.locator('[href*="equipment=cone-23066"]'), /hsr-equipment\/index.html\?equipment=cone-23066/);
   assert.match(await find('[data-equipment-result-count]').innerText(), /픽업 정보만/);
   assert.equal(await find('[data-equipment-matches] .equipment-character').count(),0);
@@ -324,11 +325,15 @@ async function journeys(page, width, scheme) {
   assert.equal(await find('[data-draw-goal="motive"]').getAttribute('aria-pressed'),'true');
   assert.equal(await goal.isVisible(),false);
   await fit('일정 → 픽업 종료 기준');
-  await go('guides/hsr-aha/index.html');
+  const reviewed = new Date('2026-12-26T12:00:00+09:00');
+  const phaseEnds = new Date('2027-01-13T13:00:00+09:00');
+  await page.clock.setFixedTime(reviewed);
+  await go('guides/hsr-robin-summeretto/index.html');
   assert.ok(await find('.profile-header img').evaluateAll(images =>
     images.length > 0 && images.every(img => img.loading !== 'lazy' && img.complete && img.naturalWidth > 0)));
   const pickup = find('.profile-pickup');
-  assert.match(await pickup.innerText(), /12\/22/);
+  assert.match(await pickup.innerText(), /1\/13 12:59/);
+  assert.match(await pickup.getAttribute('href'), /calendarEvent=hsr-48-robin-summer/);
   const heading = await find('.profile-header').evaluate(top => {
     const box = name => top.querySelector(name).getBoundingClientRect();
     return [box('h1').top < box('.profile-owner').top, box('h1').top < box('.profile-portrait').bottom,
@@ -336,7 +341,7 @@ async function journeys(page, width, scheme) {
   });
   assert.deepEqual(heading, [true,true,true]);
   await shot('profile');
-  await page.clock.setFixedTime(new Date('2026-12-22T16:00:00+09:00'));
+  await page.clock.setFixedTime(phaseEnds);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   assert.ok(await pickup.isHidden());
   await page.clock.setFixedTime(new Date(date));
@@ -365,6 +370,7 @@ async function journeys(page, width, scheme) {
   await fit('파티 초상');
   console.log('PASS', width, '파티 목록과 공략의 실제 편성에 원본과 같은 초상 적용');
 
+  await page.clock.setFixedTime(reviewed);
   await go('search/index.html?kind=schedule');
   const schedules = find('.schedule-hit');
   assert.equal(await schedules.count(), 20);
@@ -378,32 +384,33 @@ async function journeys(page, width, scheme) {
   await page.waitForFunction(href => document.activeElement?.getAttribute('href') === href, selected);
   assert.equal(await schedules.count(), 40);
   await query.fill('무명의 공훈');
-  assert.ok(await schedules.count() >= 2);
+  assert.equal(await schedules.count(), 1);
+  assert.match(await schedules.first().getAttribute('href'), /hsr-48-nameless-honor/);
   await query.fill('엘렌');
   await find('[data-game-filter]').selectOption('hsr');
-  assert.match(await schedules.first().innerText(), /12\/23.*종료 미공개/);
+  assert.match(await schedules.first().innerText(), /~2\/1 04:59/);
   await query.fill('픽업');
   await fit('일정만 검색');
   await shot('schedules');
   await query.fill('4.8 픽업');
   assert.ok(await schedules.count());
   assert.equal(await schedules.evaluateAll(rows => rows.every(row => row.href.includes('calendarEvent=hsr-48-'))), true);
-  await query.fill('아하 픽업');
+  await query.fill('서머레토 픽업');
   assert.ok(await schedules.count());
-  assert.match(await schedules.first().locator('img').first().getAttribute('src'), /1511\.png$/);
+  assert.match(await schedules.first().locator('img').first().getAttribute('src'), /1512\.png$/);
   const portrait = schedules.first().locator('img').first();
   await portrait.scrollIntoViewIfNeeded();
   await page.waitForFunction(img => img.complete && img.naturalWidth > 0, await portrait.elementHandle());
   assert.match(await portrait.evaluate(img => img.currentSrc), /\/site\/previews\//);
-  await page.clock.setFixedTime(new Date('2026-12-22T16:00:00+09:00'));
+  await page.clock.setFixedTime(phaseEnds);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   assert.equal(await schedules.count(), 0);
-  await page.clock.setFixedTime(new Date(date));
+  await page.clock.setFixedTime(reviewed);
   await go('index.html');
-  await input.fill('아하 픽업');
+  await input.fill('서머레토 픽업');
   await options.first().waitFor();
   await input.press('ArrowDown');
-  await page.clock.setFixedTime(new Date('2026-12-22T16:00:00+09:00'));
+  await page.clock.setFixedTime(phaseEnds);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   assert.equal(await options.count(), 0);
   assert.equal(await input.getAttribute('aria-expanded'), 'false');

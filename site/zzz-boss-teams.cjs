@@ -1,3 +1,11 @@
+const { stamp, kstDate } = require('./calendar-window.js')
+
+// 회차 전환은 원본 end에 일어난다. 기간에는 달력과 같은 마지막 유효 분을 쓴다.
+function lastPlayableMinute(end) {
+  const last = kstDate(stamp(end) - 1).toISOString()
+  return end.length === 10 ? last.slice(0, 10) : last.slice(0, 16) + ':00+09:00'
+}
+
 // Both guides resolve IDs against the same published trios.
 function activeRotations(data, at) {
   const time = new Date(at).getTime()
@@ -47,4 +55,4 @@ function battleGuide(data, rotationId, battleId) {
   }
 }
 
-module.exports = { activeRotations, generalTeam, teamsForAgent, alternativesForTeam, changedTeamSlots, battleGuide }
+module.exports = { activeRotations, generalTeam, teamsForAgent, alternativesForTeam, changedTeamSlots, battleGuide, lastPlayableMinute }

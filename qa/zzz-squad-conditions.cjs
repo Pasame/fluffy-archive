@@ -243,7 +243,7 @@ async function checkRooms(page, address, touch) {
   await body.waitFor();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
   await activate(planner.getByRole('button', { name: '위험한 강습전', exact: true }));
-  assert.match(await body.locator('[data-zzz-room-period]').innerText(), /3\.4 · 제1기 · 2026-12-02 05:00 ~ 2026-12-18 05:00 KST/);
+  assert.match(await body.locator('[data-zzz-room-period]').innerText(), /3\.4 · 제1기 · 2026-12-02 05:00 ~ 2026-12-18 04:59 KST/);
   const trial = planner.locator('[data-zzz-planner-room]');
   const despair = planner.locator('[data-zzz-planner-despair]');
   assert.deepEqual(await idsFrom(planner, '[data-zzz-planner-room]', 'zzzPlannerRoom'), ['1', '2', '3']);

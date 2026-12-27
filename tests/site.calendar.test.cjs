@@ -853,9 +853,25 @@ delete globalThis.document;
   const source = JSON.parse(calendarSection(data, games, String, 'test').match(/id="game-calendar-data">(.*?)<\/script>/s)[1]).events;
   const byId = id => source.find(row => row.id === id);
   const compactLabel = row => renderRow(row,w,games).match(/class="calendar-bar-cutoff">([^<]*)</)[1];
-  assert.equal(compactLabel(byId('hsr-48-ellen')), '12/23 → 종료 미공개');
+  assert.equal(compactLabel(byId('hsr-48-ellen')), '12/23 → 2/1 04:59');
+  assert.equal(compactLabel({...byId('hsr-48-ellen'), end:null, endUnknown:true}), '12/23 → 종료 미공개');
   assert.equal(compactLabel(byId('wuwa-endstate-matrix-nightmares-end-1')), '12/29 05:00 → 4.1 점검 전');
   assert.equal(compactLabel(byId('zzz-34-kafka')), '1/1 → 1/21 15:59');
+  const shiyu = byId('zzz-34-shiyu-defense-20261225');
+  assert.equal(compactLabel(shiyu), '12/25 → 1/8 04:59');
+  assert.equal(period(shiyu), '12/25 05:00 → 1/8 04:59');
+  assert.equal(compactLabel(byId('wuwa-40-main-quest-reward')), '12/22 → 2/1 12:59');
+  assert.equal(compactLabel(byId('wuwa-40-return-invitation')), '12/22 → 2/2 00:59');
+  const cinderella = byId('silverpalace-cinderella');
+  assert.equal(compactLabel(cinderella), '1/4 12:59');
+  assert.equal(period(cinderella), '12/14 12:00 → 1/4 12:59');
+  const { drawDeadline } = require('../site/calendar.js');
+  for (const [id,kind] of [['silverpalace-cinderella','character'],['silverpalace-motive','motive']]) {
+    assert.equal(byId(id).drawBanner,kind);
+    assert.equal(drawDeadline(byId(id)),stamp('2027-01-04T13:00:00+09:00'));
+  }
+  for (const id of ['wuwa-40-collab-characters','wuwa-40-collab-weapons']) assert.equal(drawDeadline(byId(id)),null);
+  assert.equal(byId('hsr-48-robin-summer').end, byId('hsr-48-aventurine-wave').start);
   assert.equal(compactLabel(byId('hsr-fate-ubw-collaboration-warps')), '종료 미공개 · 12/12 확인');
   const discount = byId('wuwa-38-hiyuki-lune-noire-discount');
   const maintenance = stamp(byId('wuwa-40-embers-of-the-everbright').start);

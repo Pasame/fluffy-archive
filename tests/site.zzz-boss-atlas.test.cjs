@@ -155,7 +155,31 @@ test('3.4 시유 11전의 전후반, 방별 효과와 실제 보스 상성은 �
   const at = time => activeAppearances(rows, time).filter(row => row.kind === 'shiyu').map(row => row.encounterId);
   assert.deepEqual(at(Date.parse(current.start) - 1), ['sd-20261127-5-1', 'sd-20261127-5-2', 'sd-20261127-5-3']);
   assert.deepEqual(at(Date.parse(current.start)), ['sd-20261211-5-1', 'sd-20261211-5-2', 'sd-20261211-5-3']);
-  assert.deepEqual(at(Date.parse(current.end)), []);
+  assert.deepEqual(at(Date.parse(current.end)), ['sd-20261225-5-1', 'sd-20261225-5-2', 'sd-20261225-5-3']);
+});
+
+test('시유 시즌 64는 11전과 방별 고정 효과를 연결하고 감전 조건을 약점과 구분한다', () => {
+  const recommendations = load();
+  const season = recommendations.rotations.find(row => row.id === 'zzz-34-shiyu-defense-20261225');
+  assert.deepEqual(season.encounters.map(row => row.id), [
+    ...[1,2,3,4].flatMap(n => ['front','back'].map(side => 'sd-20261225-' + n + '-' + side)),
+    'sd-20261225-5-1','sd-20261225-5-2','sd-20261225-5-3'
+  ]);
+  assert.deepEqual(season.encounters.map(row => row.effects.map(effect => effect.name).join('/')),
+    [...Array(8).fill('극염의 지옥'), '혼란의 뇌전', '극염의 지옥', '괴멸과 숨결']);
+  assert.deepEqual(season.encounters.slice(6).map(row => [row.bossId, row.bossAffinity.weaknesses, row.bossAffinity.resistances]), [
+    ['enemy-30050', ['바람','전기'], ['얼음']], ['enemy-30035', ['물리','전기'], ['에테르']],
+    ['enemy-30015', ['물리','에테르'], ['불']], ['enemy-30056', ['불','전기'], ['얼음']],
+    ['miasmic-thracian', ['에테르','바람'], ['전기']]
+  ]);
+  assert.match(season.encounters[8].effects[0].description, /감전/);
+  assert.ok(season.encounters.slice(0, 8).every(row => row.recommendations.length && row.recommendations.every(rec => rec.evidence === 'interaction')));
+  for (const room of season.encounters.slice(8)) {
+    assert.equal(room.recommendations[0].evidence, 'clear');
+    assert.ok(room.recommendations[0].sources.some(src => src.url.includes('guildmeta.com/zenless-zone-zero/endgame/shiyu-defense')));
+  }
+  const expired = activeAppearances(bossAtlasAppearances(recommendations), Date.parse(season.end));
+  assert.ok(!expired.some(row => row.encounterId.startsWith('sd-20261225-')));
 });
 
 test('시유는 최신 회차의 지점부터 보여 주고 이전 보스·전투 북마크를 보존한다', () => {

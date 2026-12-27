@@ -95,10 +95,12 @@ function endgamePage({ game, calendar, finder, escape: esc, profiles, assets, ca
   function battle(room,index) {
     if (room.art && (!room.art.startsWith(game.id + '-') || !art[room.art]?.path)) throw new Error('Unknown endgame image ' + room.art);
     const picture = room.image || art[room.art]?.path;
+    const elements = (room.recommendedTypes?.length ? affinities('추천 속성', room.recommendedTypes) : '') +
+      affinities('약점', room.weaknesses) + affinities('저항', room.resists);
     const title = `${image(picture, 58)}<span><small>${esc([room.name,room.need,room.budget].filter(Boolean).join(' · '))}</small>${esc(room.boss)}</span>`;
     return `<article class="eg-room">
       <h4>${room.href ? `<a href="${prefix}${esc(room.href)}"${room.encounter ? ` data-room-boss="${esc(room.encounter)}"` : ''}>${title}<span aria-hidden="true">↗</span></a>` : title}</h4>
-      ${zzz || room.weaknesses?.length || room.resists?.length ? `<div class="eg-affinity">${affinities('약점', room.weaknesses)}${affinities('저항', room.resists)}</div>` : ''}
+      ${elements ? `<div class="eg-affinity">${elements}</div>` : ''}
       ${room.tip ? `<p>${esc(room.tip)}</p>` : ''}
       ${portraits(room.party,'회차 예시',room,index)}
       ${portraits(room.leaders,'주력 후보')}
