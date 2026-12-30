@@ -185,7 +185,7 @@ assert.deepEqual(parties.panels.map(panel => panel.hidden), [true, true, false, 
 partyPage.navigate('?party=unknown');
 assert.deepEqual(parties.panels.map(panel => panel.hidden), [false, true, true, true]);
 
-console.log('PASS 94 release dates, four character sort options, intersecting filters, and party choice URL behavior');
+console.log('PASS release dates, four character sort options, intersecting filters, and party choice URL behavior');
 
 const buildButtons = ['slow', 'fast', 'slow', 'fast'].map(buildChoice => control({ buildChoice }));
 const buildPanels = ['slow', 'fast', 'slow', 'fast'].map(buildPanel => ({ dataset: { buildPanel } }));
@@ -345,7 +345,12 @@ for (const { party } of require('../site/content.json').filter(doc => doc.party?
     assert.deepEqual(locked.selected(), initial);
     for (const option of party.alternatives.filter(item => item.lineupOnly && row.members.includes(item.id))) {
       const fromGuide = previewFixture(party);
-      runPage({ query:'?member=' + option.id + '&slot=' + option.replaces, previews:[fromGuide] });
+      const pin = '?member=' + option.id + '&slot=' + option.replaces;
+      const first = party.lineups.find(preset => preset.members[initial.indexOf(option.replaces)] === option.id);
+      const implicit = previewFixture(party);
+      runPage({ query:pin, previews:[implicit] });
+      assert.deepEqual(implicit.selected(), first.members, 'a member with several published teams defaults to its first complete lineup');
+      runPage({ query:pin + '&lineup=' + row.members.join(','), previews:[fromGuide] });
       assert.deepEqual(fromGuide.selected(), row.members, 'never pin a paired member as a solo recommendation');
       fromGuide.pick(option.replaces, option.replaces);
       assert.deepEqual(fromGuide.selected(), row.members);

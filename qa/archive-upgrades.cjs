@@ -21,7 +21,7 @@ async function checkSearch(p, go) {
   await go('games/hsr/index.html?view=party');
   const dot = p.locator('[data-hsr-category=dot]');
   assert.equal(await p.locator('[data-hsr-category][aria-pressed=true]').count(),0);
-  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 285편성');
+  assert.equal(await p.locator('[data-squad-count]').innerText(),'44묶음 · 288편성');
   await dot.click();
   assert.equal(await dot.getAttribute('aria-pressed'),'true');
   await dot.click();
@@ -35,7 +35,7 @@ async function checkSearch(p, go) {
   await p.locator('[data-squad-person="1217"]').click();
   assert.equal(await p.locator('[data-squad-count]').innerText(),'1묶음 · 2편성 · 3명 고정');
   await p.locator('[data-squad-clear]').click();
-  assert.equal(await p.locator('[data-squad-count]').innerText(),'43묶음 · 285편성');
+  assert.equal(await p.locator('[data-squad-count]').innerText(),'44묶음 · 288편성');
 }
 
 async function checkDraw(p, go) {
@@ -416,6 +416,20 @@ async function checkMaterials(p,go,fit) {
   await fit();
 }
 async function checkLaunch(p,go,fit) {
+  await go('games/wuwa/characters/anna/index.html');
+  for (const build of ['sonata-24','sonata-39']) {
+    await p.locator('#equipment [data-build-choice="' + build + '"]').click();
+    assert.equal(await p.locator('#targets [aria-pressed=true][data-build-choice]').getAttribute('data-build-choice'), build);
+    const echoes = p.locator('.echo-slots:visible > .changed-gear');
+    assert.equal(await echoes.count(), 5);
+    assert.ok(await echoes.evaluateAll(slots => slots.every(slot => {
+      const title = slot.querySelector('.profile-gear-slot-label');
+      const stat = slot.querySelector('strong').getBoundingClientRect();
+      return getComputedStyle(title, '::after').content.includes('변경') &&
+        title.getBoundingClientRect().bottom <= stat.top && stat.bottom <= slot.getBoundingClientRect().bottom;
+    })), '에코 변경 표시와 주옵션이 각 슬롯의 별도 줄에 있어야 함');
+    await fit();
+  }
   await go('games/silverpalace/characters/cinderella/index.html');
   assert.ok(await p.locator('[data-owner-game=silverpalace]').isVisible());
   await p.locator('.element-tip a').click();

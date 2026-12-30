@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>엘렌 강화 일반 공격 · Fluffy Archive</title>
+    <meta name="description" content="턱 힘 6pt → 아스트라 필살기 → 제로 커넥트">
+    <meta property="og:site_name" content="Fluffy Archive">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="엘렌 강화 일반 공격 · Fluffy Archive">
+    <meta property="og:description" content="턱 힘 6pt → 아스트라 필살기 → 제로 커넥트">
+    <meta property="og:url" content="https://pasame.github.io/fluffy-archive/guides/hsr-ellen-team/index.html">
+    <meta property="og:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1514.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="엘렌 강화 일반 공격 · Fluffy Archive">
+    <meta name="twitter:description" content="턱 힘 6pt → 아스트라 필살기 → 제로 커넥트">
+    <meta name="twitter:image" content="https://pasame.github.io/fluffy-archive/site/assets/hsr/characters/1514.png">
+    <link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+    <script>try{const t=localStorage.getItem('fluffy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch{}</script>
+    <script data-archive-base="../../" data-catalog-game="hsr">
+(() => {
+  const script = document.currentScript;
+  const base = new URL(script.dataset.archiveBase, document.baseURI);
+  const game = script.dataset.catalogGame;
+  const path = url => url.pathname.replace(/\/index\.html$/, '/');
+  const address = url => path(url) + url.search + url.hash;
+  const here = new URL(location.href);
+  const returnSelector = '[data-catalog-return], [data-zzz-catalog-return], [data-party-return]';
+  // A visitor can open a link before deferred scripts insert comparison controls.
+  // Keep saved disclosure indices tied to the static document across both loads.
+  const addedPanels = ['stat-compare', 'guide-loadouts', 'verified-catalysts', 'zzz-formation-transition', 'gear-extra', 'gear-parts', 'gear-peers'];
+  const staticDisclosures = () => document.querySelectorAll('details:not(' + addedPanels.map(name => '.' + name).join(', ') + ')');
+  const teamScopeSelector = '[data-party-preview], [data-zzz-team], [data-registered-team], [data-guide-card]';
+  const scrollSelector = '[data-character-filter-row], .many-alternatives, .zzz-team-many-choices, [data-zzz-current-strip], .squad-members, [data-party-types], [data-equipment-options], .finder-grid';
+
+  function route(url) {
+    if (!url || url.protocol !== base.protocol || url.origin !== base.origin || !path(url).startsWith(base.pathname)) return '';
+    const relative = path(url).slice(base.pathname.length);
+    if (relative === '' && ['#calendar-title','#redeem-codes'].includes(url.hash)) return { game:'home', page:'home' };
+    if (relative === 'tools/') return { game: 'tools', page: 'tools' };
+    if (relative === 'search/') return { game: 'search', page: 'search' };
+    if (relative === 'tools/materials/') return { game: 'all', page: 'materials' };
+    if (relative === 'tools/gacha/') return { game: 'all', page: 'draws' };
+    if (relative === 'tools/aha/' || relative === 'tools/hsr-teams/') return { game: 'hsr', page: 'calculator' };
+    const finder = /^tools\/([a-z0-9]+)-parties\/$/.exec(relative);
+    if (finder) return { game: finder[1], page: 'finder' };
+    const equipment = /^tools\/([a-z0-9]+)-equipment\/$/.exec(relative);
+    if (equipment) return { game: equipment[1], page: 'equipment' };
+    const hub = /^games\/([a-z0-9-]+)\/$/.exec(relative);
+    if (hub) return { game: hub[1], page: 'catalog' };
+    const endgame = /^games\/([a-z0-9-]+)\/endgame\/$/.exec(relative);
+    if (endgame) return { game: endgame[1], page: 'endgame' };
+    if (relative === 'games/zzz/bosses/') return { game: 'zzz', page: 'boss-list' };
+    if (/^games\/zzz\/bosses\/[a-z0-9-]+\/$/.test(relative)) return { game: 'zzz', page: 'boss' };
+    if (relative === 'games/zzz/bangboo/') return { game: 'zzz', page: 'bangboo-list' };
+    if (/^games\/zzz\/bangboo\/\d+\/$/.test(relative)) return { game: 'zzz', page: 'bangboo' };
+    const profile = /^games\/([a-z0-9-]+)\/(?:agents|characters)\/[a-z0-9-]+\/$/.exec(relative);
+    if (profile) return { game: profile[1], page: 'agent' };
+    const guide = /^guides\/([a-z0-9]+)-[a-z0-9-]+\/$/.exec(relative);
+    return guide && { game: guide[1], page: 'guide' };
+  }
+  const section = url => route(url)?.page || '';
+  const current = section(here);
+  if (!current) return;
+
+  function parseURL(value) {
+    try { return new URL(value); } catch { return null; }
+  }
+
+  function writeState(values) {
+    try { history.replaceState({ ...history.state, ...values }, ''); }
+    catch { /* Static files can restrict history APIs. */ }
+  }
+
+  const returnKey = game + 'Return';
+  const fromKey = game + 'From';
+  const transferKey = 'fluffy-archive:' + game + ':next-page';
+  const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+  let savedOnLoad = navigationType === 'reload' ? null : history.state?.[returnKey];
+  if (savedOnLoad && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function previousDocument() {
+    const navigation = window.navigation;
+    if (!navigation?.currentEntry) return null;
+    const entries = navigation.entries();
+    for (let i = navigation.currentEntry.index - 1; i >= 0; i--) {
+      const url = parseURL(entries[i]?.url);
+      if (!url) return null;
+      if (path(url) === path(here) && url.origin === here.origin) continue;
+      return { url, key: entries[i].key };
+    }
+    return null;
+  }
+
+  // Only an unmodified internal click can hand off a source. New tabs and copied
+  // profile URLs retain the static catalog link, even when a referrer is present.
+  let source = history.state?.[fromKey];
+  try {
+    const transfer = JSON.parse(sessionStorage.getItem(transferKey) || 'null');
+    sessionStorage.removeItem(transferKey);
+    const previous = previousDocument();
+    if (transfer?.to === address(here) && section(parseURL(transfer.href))
+        && (!transfer.key || previous?.key === transfer.key)) {
+      const { href, key, kind, atlasHref, hubLabel } = transfer;
+      source = { href, key, kind, atlasHref, hubLabel };
+      // A fresh party-list click should land below the lineup choices. At pageshow
+      // the deferred selectors have replaced any static default team.
+      if (!transfer.profile && (kind === 'finder' || kind === 'squad') && (current === 'agent' || current === 'guide')) {
+        // The initial #section scroll may still be animating when images
+        // finish loading. A queued frame can move the new heading offscreen.
+        const style = document.documentElement.style;
+        const previousScroll = style.scrollBehavior;
+        if (here.hash) style.scrollBehavior = 'auto';
+        window.addEventListener('pageshow', () => {
+          if (here.hash) style.scrollBehavior = previousScroll;
+          if (document.activeElement !== document.body && !document.activeElement?.matches(':target')) return;
+          const team = [...document.querySelectorAll(teamScopeSelector)].find(visible);
+          const title = team?.querySelector('h1, h2, h3, h4');
+          if (!title) return;
+          // On short screens the Star Rail lead and summary can push the
+          // second row out of view. Keep the roster heading with the faces.
+          const last = team.querySelector('.roster-slot:last-child [data-member-preview]:not([hidden]) strong');
+          const fits = !last || last.getBoundingClientRect().bottom - title.getBoundingClientRect().top < innerHeight - 32;
+          const heading = fits ? title : team.querySelector('.section-heading h2') || title;
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }, { once: true });
+      }
+    }
+  } catch { /* Private and offline browsing can disable storage. */ }
+  const from = parseURL(source?.href);
+  const fromSection = section(from);
+  if (fromSection) {
+    const label = fromSection === 'tools' ? (source.kind === 'saved' ? '← 저장한 스탯' : '← 도구 모음')
+      : fromSection === 'search' ? '← 검색 결과'
+      : source.kind === 'member' || source.kind === 'team-bangboo' ? '← 편성으로 돌아가기'
+      : source.kind === 'party' ? '← 캐릭터 육성'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'party' ? '← 파티 목록'
+      : fromSection === 'catalog' && from.searchParams.get('view') === 'guide' ? '← 입문 가이드'
+      : fromSection === 'catalog' && (source.hubLabel || from.searchParams.get('view') === 'tool') ? '← ' + (source.hubLabel || '게임') + ' 도구'
+      : fromSection === 'catalog' && (current === 'agent' || current === 'guide') ? '← 캐릭터 목록'
+      : { agent: game === 'zzz' ? '← 에이전트 상세' : '← 캐릭터 상세', guide: '← 이전 가이드',
+        endgame: '← 엔드 콘텐츠', 'boss-list': '← 보스 도감', boss: '← 보스 상세',
+        'bangboo-list': '← 방부 도감', bangboo: '← 방부 상세', equipment: '← 장비 역검색으로', finder: '← 내 파티 찾기' }[fromSection];
+    const setReturnLink = () => {
+      const back = document.querySelector(returnSelector);
+      if (!back) return;
+      writeState({ [fromKey]: source });
+      if (fromSection === 'search' && !back.hasAttribute('data-internal-return') &&
+          (current === 'guide' || current === 'agent' || current === 'boss' || current === 'bangboo')) {
+        const original = document.createElement('a');
+        original.className = 'back-link alternate-back';
+        original.textContent = back.textContent;
+        original.href = back.href;
+        back.after(original);
+      }
+      if (current === 'calculator' || fromSection === 'search' || fromSection === 'tools') back.setAttribute('data-internal-return', '');
+      back.href = from.href;
+      if (label) back.textContent = label;
+      if (current.startsWith('boss') || current.startsWith('bangboo')) {
+        const atlas = parseURL(source.atlasHref);
+        if (route(atlas)?.game === game && section(atlas) === 'catalog') {
+          const view = atlas.searchParams.get('view');
+          const key = ['party', 'guide', 'tool'].includes(view) ? view : 'agents';
+          const tab = document.querySelector('a[data-zzz-catalog-tab="' + key + '"]');
+          if (tab) tab.href = atlas.href;
+        }
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('readystatechange', setReturnLink, { once: true });
+    } else setReturnLink();
+  }
+
+  const scopeKey = element => element.dataset.partyPreview || element.dataset.zzzTeam || element.dataset.registeredTeam || element.dataset.guideCard;
+  const encounterId = element => element.closest('.zzz-encounter[id], .zzz-boss[id]')?.id || '';
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const dest = parseURL(link.href);
+    const next = section(dest);
+    if (!next) return;
+    if (fromSection && address(dest) === address(from) && (link.matches(returnSelector)
+        || link.matches('[data-zzz-catalog-tab]'))) {
+      const entry = previousDocument();
+      if (entry && entry.key === source.key && address(entry.url) === address(from)) {
+        event.preventDefault();
+        window.navigation.traverseTo(entry.key).finished.catch(() => location.assign(from.href));
+      } else if (!window.navigation?.currentEntry && history.length > 1) {
+        // Forward entries remain after returning from a nested visit, so
+        // history.length can grow without changing this entry's predecessor.
+        event.preventDefault();
+        history.back();
+      }
+      return;
+    }
+    if (path(dest) === path(here)) {
+      if (link.hash && dest.search === location.search && fromSection && !window.navigation?.currentEntry) {
+        // Avoid adding a separate Back entry for in-page navigation on older browsers.
+        event.preventDefault();
+        location.replace(dest.href);
+      }
+      return;
+    }
+
+    const member = link.dataset.partyMember;
+    const fromTeamBoo = next === 'bangboo' && link.closest('[data-zzz-bangboo-team]');
+    const kind = current === 'tools' && link.closest('[data-saved-guides]') ? 'saved'
+      : current === 'catalog' && (link.hasAttribute('data-squad-link') || link.hasAttribute('data-squad-flow')) && dest.searchParams.has('formation') ? 'squad'
+      : fromTeamBoo ? 'team-bangboo' : member ? 'member' : link.hasAttribute('data-party-open') && current === 'guide' ? 'party' : current;
+    if (current === 'search' && !link.matches('[data-entry], [data-search-link]')) return;
+    if (next === 'home' && current !== 'search') return;
+    if (current === 'tools' && kind !== 'saved' && !['equipment', 'finder', 'draws', 'materials', 'calculator', 'boss-list'].includes(next)) return;
+    const sharedTool = (current === 'catalog' && next === 'draws' ||
+      ['catalog','guide','agent'].includes(current) && next === 'materials') && dest.searchParams.get('game') === game;
+    if (!sharedTool && !['search', 'tools'].includes(current) && route(dest).game !== game) return;
+    if (next === 'calculator' && !['catalog', 'search', 'tools'].includes(current)) return;
+    if (current === 'catalog' && !link.matches('[data-character], [data-recent-link], [data-party], [data-squad-link], [data-squad-flow], [data-hub-tool], [data-finder-link], [data-endgame-link], [data-game-live], [data-zzz-catalog-tab], .doc-card')) return;
+    if (current === 'equipment' && !link.hasAttribute('data-equipment-link')) return;
+    const scope = (member || fromTeamBoo) && link.closest(teamScopeSelector);
+    // A click before the first pageshow is a departure, not a return to restore.
+    savedOnLoad = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    writeState({ ...(fromSection && { [fromKey]: source }), [returnKey]: {
+      href: link.href, index: [...document.links].indexOf(link), scroll: window.scrollY,
+      linkTop: link.getBoundingClientRect().top,
+      open: [...staticDisclosures()].map(detail => detail.open),
+      panels: addedPanels.map(name => [...document.querySelectorAll('details.' + name)].map(detail => detail.open)),
+      containerScroll: [...document.querySelectorAll(scrollSelector)].map(row => [row.scrollLeft, row.scrollTop]),
+      member, bossId: link.dataset.zzzBossLink, equipmentLink: link.dataset.equipmentLink,
+      scope: scope ? { id: scopeKey(scope), encounter: encounterId(scope) } : null,
+    } });
+    // Home has its own calendar history and no guide return link. Browser
+    // Back still needs the clicked result, including its original page size.
+    if (next === 'home') return;
+    try {
+      sessionStorage.setItem('fluffy-archive:' + route(dest).game + ':next-page', JSON.stringify({
+        to: address(dest), href: location.href, key: window.navigation?.currentEntry?.key, kind,
+        profile: link.hasAttribute('data-found-member'),
+        hubLabel: current === 'catalog' ? link.dataset.hubLabel : '',
+        atlasHref: current === 'catalog' ? location.href : source?.atlasHref,
+      }));
+    } catch { /* The browser's own Back action remains available. */ }
+  });
+
+  const visible = element => element?.getClientRects().length;
+  window.addEventListener('pageshow', event => {
+    const saved = event.persisted ? history.state?.[returnKey] : savedOnLoad;
+    savedOnLoad = null;
+    if (!saved) return;
+    // The same list entry can be revisited after Back → Forward → Back.
+    // Its departure target stays valid until the next link replaces it.
+    staticDisclosures().forEach((detail, i) => {
+      if (typeof saved.open?.[i] === 'boolean') detail.open = saved.open[i];
+    });
+    addedPanels.forEach((name, group) => {
+      const states = saved.panels?.[group];
+      if (states?.length) document.querySelectorAll('details.' + name).forEach((detail, i) => {
+        if (typeof states[i] === 'boolean') detail.open = states[i];
+      });
+    });
+    document.querySelectorAll(scrollSelector).forEach((row, i) => {
+      const [x, y] = saved.containerScroll?.[i] || [];
+      if (Number.isFinite(x)) row.scrollLeft = x;
+      if (Number.isFinite(y)) row.scrollTop = y;
+    });
+
+    const links = [...document.links];
+    const exact = links[saved.index]?.href === saved.href ? links[saved.index] : null;
+    const scope = saved.scope && [...document.querySelectorAll(teamScopeSelector)]
+      .find(item => scopeKey(item) === saved.scope.id && encounterId(item) === saved.scope.encounter);
+    const match = anchor => anchor.href === saved.href && (!saved.member || anchor.dataset.partyMember === saved.member) &&
+      (!saved.equipmentLink || anchor.dataset.equipmentLink === saved.equipmentLink) && visible(anchor);
+    const link = exact && match(exact) && (!scope || scope.contains(exact)) ? exact
+      : saved.member ? [...(scope?.querySelectorAll('a[href][data-party-member]') || [])].find(match) : links.find(match);
+    const archivedBoss = !link && saved.bossId && links.find(anchor =>
+      anchor.dataset.zzzBossLink === saved.bossId && visible(anchor));
+    const target = link || archivedBoss || (saved.member && [
+      scope?.querySelector('header h1, header h2, h4'),
+      document.getElementById(saved.scope?.encounter)?.querySelector('h3'),
+      document.querySelector('#recommended-teams h2, main h1'),
+    ].find(visible)) || (current === 'tools' && (
+      document.querySelector('[data-stat-library]:not([hidden]) summary') || document.querySelector('main h1')
+    ));
+    if (target) {
+      if (target !== link && target !== archivedBoss && target.tagName !== 'SUMMARY') target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+    // Late layout changes can move the link even when the old scroll offset is restored.
+    const top = link && Number.isFinite(saved.linkTop)
+      ? window.scrollY + link.getBoundingClientRect().top - saved.linkTop
+      : target ? window.scrollY + target.getBoundingClientRect().top - 20 : saved.scroll;
+    window.scrollTo({ top, behavior: 'instant' });
+    if ('scrollRestoration' in history) requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+  });
+})();
+    </script>
+    <link rel="stylesheet" href="../../site/styles.css?v=720b850edb8a">
+
+    <noscript><style>.character-guide :is(.build-choices, .weapon-grid) { display: none; }</style></noscript>
+
+
+
+    <script src="../../site/app.js?v=4136d934257e" defer></script>
+
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../../index.html" aria-label="Fluffy Archive 홈">
+          <img src="../../site/favicon.svg" width="40" height="40" alt=""><span>Fluffy <strong>Archive</strong></span>
+        </a>
+        <nav aria-label="주 메뉴">
+          <a href="../../index.html#games" aria-current="page">게임</a>
+          <a href="../../tools/index.html?game=hsr">도구</a>
+          <a class="nav-search" aria-label="검색" href="../../search/index.html">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6"></circle>
+              <path d="m15 15 5 5"></path>
+            </svg><span>검색</span>
+          </a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="화면 테마 변경 (현재: 시스템)">시스템</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><a class="back-link" data-party-return href="../../games/hsr/index.html?view=party&category=hypercarry">← 하이퍼캐리 파티</a>
+      <article class="visual-article" data-party-preview="hsr-ellen-team">
+        <script type="application/json" data-preview-data>{"members":[{"id":"1514","name":"엘렌","role":"강화 일반 공격","guideId":"hsr-ellen-joe"},{"id":"1515","name":"아스트라 야오","role":"제로 커넥트 · 결계","guideId":"hsr-astra-yao"},{"id":"1512","name":"로빈•서머레토","role":"행동 게이지 · 에너지","guideId":"hsr-robin-summeretto"},{"id":"1409","name":"히아킨","role":"회복 · 에너지","guideId":"hsr-hyacine"}],"alternatives":[{"id":"1403","name":"트리비","replaces":"1512","reason":"곽향과 함께 공격 횟수와 당김음 충전을 보완합니다.","lineupOnly":true,"role":"추가 공격"},{"id":"1217","name":"곽향","replaces":"1409","reason":"트리비 또는 스파클·선데이와 함께 회복과 에너지를 담당합니다.","lineupOnly":true,"role":"필살기 충전"},{"id":"1306","name":"스파클","replaces":"1515","reason":"아스트라가 없을 때 선데이·곽향과 함께 엘렌의 행동을 앞당깁니다.","lineupOnly":true,"role":"치명타 피해 · 행동 당김"},{"id":"1313","name":"선데이","replaces":"1512","reason":"스파클·곽향 편성에서 엘렌과 샤크부의 행동을 함께 당깁니다.","lineupOnly":true,"role":"샤크부 행동 당김"}],"coreMemberIds":["1514"],"lineups":[{"members":["1514","1515","1403","1217"],"label":"제로 커넥트 · 에너지 순환","note":"트리비의 추가 공격과 곽향의 에너지 회복으로 두 필살기를 순환합니다."},{"members":["1514","1306","1313","1217"],"label":"행동 당김","note":"스파클과 선데이로 엘렌의 행동을 앞당기고 곽향으로 필살기 에너지를 보충합니다."}]}</script>
+        <header class="party-header"><h1>엘렌</h1><p data-base-summary>턱 힘 6pt → 아스트라 필살기 → 제로 커넥트</p></header>
+        <section class="visual-section">
+          <div class="section-heading"><h2>추천 편성</h2><button type="button" data-party-reset hidden>기본 편성</button></div>
+          <p class="party-note" data-preview-status role="status">슬롯별 대체 후보를 펼쳐 교체 조건을 확인할 수 있습니다.</p>
+          <div class="roster-grid"><div class="roster-slot" data-member-id="1514"><div class="roster-member" data-member-preview="1514">
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-ellen-joe/index.html" data-party-member="1514:roster:1514"><img class="member-face" src="../../site/assets/hsr/characters/1514.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/77c7e2ab690a49e12351.webp"><strong>엘렌</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>강화 일반 공격</span>
+
+        <small>메인 고정</small></div><small data-guide-fixed hidden>캐릭터 고정</small></div><div class="roster-slot" data-member-id="1515"><div class="roster-member" data-member-preview="1515">
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-astra-yao/index.html" data-party-member="1515:roster:1515"><img class="member-face" src="../../site/assets/hsr/characters/1515.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b66f9291e447f7f61a37.webp"><strong>아스트라 야오</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>제로 커넥트 · 결계</span>
+
+        </div><div class="roster-member" data-member-preview="1306" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1515:roster:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>치명타 피해 · 행동 당김</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <details class="slot-alternatives" data-slot-alternatives>
+          <summary data-alternative-summary><span class="sr-only">아스트라 야오 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <button type="button" class="restore-member" data-party-option="1515" data-slot="1515" aria-pressed="true">아스트라 야오로 복원</button>
+          <ul><li data-replaces="1515">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sparkle/index.html" data-party-member="1515:candidate:1306"><img class="member-face" src="../../site/assets/hsr/characters/1306.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/37c0b1355436fbe0bc45.webp"><strong>스파클</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-preset-lineup="1514,1306,1313,1217" aria-pressed="false" aria-label="스파클 포함 편성으로 함께 교체">함께 교체</button>
+            </div>
+            <small>치명타 피해 · 행동 당김</small>
+            <details><summary>교체 조건</summary><p>아스트라가 없을 때 선데이·곽향과 함께 엘렌의 행동을 앞당깁니다.</p></details>
+          </li></ul>
+        </details></div><div class="roster-slot" data-member-id="1512"><div class="roster-member" data-member-preview="1512">
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-robin-summeretto/index.html" data-party-member="1512:roster:1512"><img class="member-face" src="../../site/assets/hsr/characters/1512.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/13ef11f629ee8eee2ade.webp"><strong>로빈•서머레토</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>행동 게이지 · 에너지</span>
+
+        </div><div class="roster-member" data-member-preview="1403" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1512:roster:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>추가 공격</span></div><div class="roster-member" data-member-preview="1313" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:roster:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>샤크부 행동 당김</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <details class="slot-alternatives" data-slot-alternatives>
+          <summary data-alternative-summary><span class="sr-only">로빈•서머레토 </span><span data-choice-count>대체 후보 2명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <button type="button" class="restore-member" data-party-option="1512" data-slot="1512" aria-pressed="true">로빈•서머레토로 복원</button>
+          <ul><li data-replaces="1512">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-tribbie/index.html" data-party-member="1512:candidate:1403"><img class="member-face" src="../../site/assets/hsr/characters/1403.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b428f0c803bd9d07d1e0.webp"><strong>트리비</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-preset-lineup="1514,1515,1403,1217" aria-pressed="false" aria-label="트리비 포함 편성으로 함께 교체">함께 교체</button>
+            </div>
+            <small>추가 공격</small>
+            <details><summary>교체 조건</summary><p>곽향과 함께 공격 횟수와 당김음 충전을 보완합니다.</p></details>
+          </li><li data-replaces="1512">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-sunday/index.html" data-party-member="1512:candidate:1313"><img class="member-face" src="../../site/assets/hsr/characters/1313.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/48c237dd04d15bf32d3e.webp"><strong>선데이</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-preset-lineup="1514,1306,1313,1217" aria-pressed="false" aria-label="선데이 포함 편성으로 함께 교체">함께 교체</button>
+            </div>
+            <small>샤크부 행동 당김</small>
+            <details><summary>교체 조건</summary><p>스파클·곽향 편성에서 엘렌과 샤크부의 행동을 함께 당깁니다.</p></details>
+          </li></ul>
+        </details></div><div class="roster-slot" data-member-id="1409"><div class="roster-member" data-member-preview="1409">
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-hyacine/index.html" data-party-member="1409:roster:1409"><img class="member-face" src="../../site/assets/hsr/characters/1409.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/6d806d538bba3cfc26f6.webp"><strong>히아킨</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>회복 · 에너지</span>
+
+        </div><div class="roster-member" data-member-preview="1217" hidden>
+        <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1409:roster:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span><small data-current-party-member hidden>현재 캐릭터</small></a><span>필살기 충전</span></div><small data-guide-fixed hidden>캐릭터 고정</small>
+        <details class="slot-alternatives" data-slot-alternatives>
+          <summary data-alternative-summary><span class="sr-only">히아킨 </span><span data-choice-count>대체 후보 1명</span> <span class="replacement-selection" data-selected-replacement hidden></span></summary>
+          <button type="button" class="restore-member" data-party-option="1409" data-slot="1409" aria-pressed="true">히아킨로 복원</button>
+          <ul><li data-replaces="1409">
+            <div class="replacement-actions">
+              <a class="hsr-party-member-profile text-link" href="../../guides/hsr-huohuo/index.html" data-party-member="1409:candidate:1217"><img class="member-face" src="../../site/assets/hsr/characters/1217.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/1f20224f7d7a7e979be1.webp"><strong>곽향</strong><span class="sr-only" data-formation-profile-action> 육성 보기</span></a>
+              <button type="button" class="replacement-character" data-preset-lineup="1514,1515,1403,1217" aria-pressed="false" aria-label="곽향 포함 편성으로 함께 교체">함께 교체</button>
+            </div>
+            <small>필살기 충전</small>
+            <details><summary>교체 조건</summary><p>트리비 또는 스파클·선데이와 함께 회복과 에너지를 담당합니다.</p></details>
+          </li></ul>
+        </details></div></div>
+          <div class="cost-variant-choices"><ul><li><button type="button" data-preset-lineup="1514,1515,1403,1217" aria-pressed="false">함께 교체 · 트리비 · 곽향</button></li><li><button type="button" data-preset-lineup="1514,1306,1313,1217" aria-pressed="false">함께 교체 · 스파클 · 선데이 · 곽향</button></li></ul></div>
+
+          <p class="party-note" data-base-note>아스트라와 함께할 때만 제로 커넥트가 발동합니다.</p>
+        </section>
+        <section class="visual-section party-cost" data-party-costs="{&quot;1217&quot;:0,&quot;1306&quot;:1,&quot;1313&quot;:1,&quot;1403&quot;:1,&quot;1409&quot;:1,&quot;1512&quot;:1,&quot;1514&quot;:1,&quot;1515&quot;:1}" data-party-goals="{&quot;1217&quot;:0,&quot;1306&quot;:4,&quot;1313&quot;:4,&quot;1403&quot;:4,&quot;1409&quot;:4,&quot;1512&quot;:4,&quot;1514&quot;:4,&quot;1515&quot;:4}"><h2>파티 코스트</h2>
+      <p class="cost-base">선택 편성 명함 <strong data-cost-base>4</strong>코스트</p>
+      <p class="cost-breakdown" data-cost-breakdown>엘렌 1 + 아스트라 야오 1 + 로빈•서머레토 1 + 히아킨 1</p>
+      <details class="cost-goal"><summary>전원 2돌 · 전광 1재 <strong data-cost-goal>16</strong>코스트</summary>
+        <p class="cost-breakdown" data-cost-goal-breakdown>엘렌 4 + 아스트라 야오 4 + 로빈•서머레토 4 + 히아킨 4</p>
+        <p class="cost-note">전용 5성 광추가 있는 캐릭터만 광추 비용을 합산합니다.</p></details>
+
+      <p class="party-note" data-cost-variant hidden>이 조합은 비용만 계산합니다.</p>
+      <div data-cost-plan><div data-cost-default><h3>추천 투자 순서</h3>
+        <ol class="cost-ladder" aria-label="기본 편성 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">5코</span><img class="" src="../../site/assets/hsr/characters/1514.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/77c7e2ab690a49e12351.webp"><strong>엘렌 1돌</strong></summary>
+        <div class="cost-reason"><p>턴 시작 턱 힘 4pt와 6pt 소모 시 행동 게이지 25%를 확보합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">6코</span><img class="" src="../../site/assets/hsr/cones/23066.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/0e23fea4571a75057e87.webp"><strong>엘렌 전광</strong></summary>
+        <div class="cost-reason"><strong>비 오는 날엔 근무 배정 금지 · 1재</strong><p>일반 공격 방어력 무시와 에너지 회복효율을 보완합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">7코</span><img class="" src="../../site/assets/hsr/characters/1514.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/77c7e2ab690a49e12351.webp"><strong>엘렌 2돌</strong></summary>
+        <div class="cost-reason"><p>샤크부 추가 공격으로 다음 빙해 잠영식을 강화합니다.</p></div></details></li></ol>
+        <details class="cost-more"><summary>이후 투자 3단계</summary><ol start="4" class="cost-ladder" aria-label="이후 누적 코스트"><li><details class="cost-step"><summary><span class="cost-total">8코</span><img class="" src="../../site/assets/hsr/characters/1515.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b66f9291e447f7f61a37.webp"><strong>아스트라 야오 1돌</strong></summary>
+        <div class="cost-reason"><p>결계에서 일반 공격 연계 확정 피해를 추가합니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">9코</span><img class="" src="../../site/assets/hsr/characters/1515.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/b66f9291e447f7f61a37.webp"><strong>아스트라 야오 2돌</strong></summary>
+        <div class="cost-reason"><p>당김음을 쌓아 팀 공격력과 치명타 피해를 높입니다.</p></div></details></li><li><details class="cost-step"><summary><span class="cost-total">10코</span><img class="" src="../../site/assets/hsr/cones/23067.png" alt="" loading="lazy" width="256" height="256" srcset="../../site/previews/94a6fc4efc9cb686315f.webp"><strong>아스트라 야오 전광</strong></summary>
+        <div class="cost-reason"><strong>밝게 빛나는 그녀처럼 · 1재</strong><p>행동 당김과 치명타 피해를 함께 확보합니다.</p></div></details></li></ol></details>
+        <p class="cost-note">엘렌의 턱 힘과 샤크부 연계 우선. 댄스! 댄스! 댄스! 5재 보유 시 아스트라 전광은 뒤로 미뤄도 됩니다.</p></div></div>
+      <details class="equipment-reason cost-rules"><summary>코스트 계산 기준</summary>
+        <p>한정 캐릭터 1코 · 돌파당 +1코 · 한정 전광 장당 +1코</p>
+        <p>4성·개척자·상시 5성·금빛 영혼 교환·픽뚫 선택 캐릭터는 모든 돌파 0코. 상점 교환 전광도 모든 재련 0코.</p>
+        <p>금빛 영혼 교환 · 히메코, 웰트, 브로냐, 게파드, 클라라, 연경, 백로, 나찰, 완•매, 토파즈&amp;복순이, 로빈, 곽향, 초구<br>별빛 인연의 초대 추가 캐릭터 · 제레, 블레이드, 부현, 운리, 아젠티, 은랑</p>
+        <p>4.7 기준 · 일회성 배포는 원래 획득처 기준 · 기연 성혼 별도</p>
+      </details></section>
+        <section class="visual-section">
+          <h2 data-operation-heading>이렇게 운영하세요</h2>
+          <div data-preview-operation hidden><p class="party-note" data-preview-scope></p><ul class="replacement-operation"></ul></div>
+          <div data-base-operation><ol class="rotation-steps"><li>엘렌을 첫 자리에 두고 아스트라의 전투 스킬로 공격력을 높입니다.</li><li>이빨 자국을 남기고 턱 힘이 6pt에 도달하면 아스트라의 필살기와 빙해 잠영식을 잇습니다.</li></ol>
+          </div>
+        </section>
+        <details class="article-sources"><summary>기준과 출처 · 2026-12-30</summary>
+      <p>4.8 엘렌 및 아스트라 야오 출시 공략</p><ul><li><a href="https://tlnd.cc/blog/ko/honkai-star-rail/ellen" target="_blank" rel="noopener noreferrer">엘렌 · 연계와 에너지 순환 ↗</a></li><li><a href="https://tlnd.cc/blog/ko/honkai-star-rail/astra-yao" target="_blank" rel="noopener noreferrer">아스트라 야오 · 지원과 결계 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/47227e0b17da0e97a112c2c0bced77173bac7af8/index_new/kr/character_skills.json" target="_blank" rel="noopener noreferrer">StarRailRes · 4.8 한국어 전투 스킬 ↗</a></li><li><a href="https://github.com/Mar-7th/StarRailRes/blob/47227e0b17da0e97a112c2c0bced77173bac7af8/index_new/kr/character_ranks.json" target="_blank" rel="noopener noreferrer">StarRailRes · 성혼 ↗</a></li></ul><p><a href="https://www.hoyolab.com/article/38073215">3.2 상점 ↗</a> · <a href="https://www.hoyolab.com/article/42166551">3.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/44742273">4.2 종합 ↗</a> · <a href="https://www.hoyolab.com/article/47394097?lang=ko-kr">4.7 상점 ↗</a> · <a href="https://www.hoyolab.com/article/38119901">3.2 픽뚫 ↗</a></p><ul data-cost-default-references><li><a href="https://tlnd.cc/blog/ko/honkai-star-rail/ellen" target="_blank" rel="noopener noreferrer">엘렌 1돌 · 엘렌 전광 · 엘렌 2돌 ↗</a></li><li><a href="https://tlnd.cc/blog/ko/honkai-star-rail/astra-yao" target="_blank" rel="noopener noreferrer">아스트라 야오 1돌 · 아스트라 야오 2돌 · 아스트라 야오 전광 ↗</a></li></ul></details>
+      </article></main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="../../index.html">Fluffy Archive</a>
+      <a class="footer-source" href="https://github.com/Pasame/fluffy-archive/blob/main/docs/sources.md" target="_blank" rel="noopener noreferrer">자료 출처 ↗</a>
+      <small>비공식 팬 자료실 · 게임 이미지와 명칭의 권리는 각 권리자에게 있습니다.</small>
+    </footer>
+  </body>
+</html>
