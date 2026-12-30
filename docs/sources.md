@@ -14,6 +14,13 @@
 
 상시 배포는 `~영구`, 미공개 기한은 `~??/??`로 구분합니다. [원신 GENSHINGIFT 배포 이력](https://genshin-impact.fandom.com/wiki/Promotional_Code/History)에는 한도 소진으로 교환이 멈춘 사례가 있습니다. 코드 배포처를 대조해도 계정별 사용 이력과 서버 제한에 따라 교환이 달라질 수 있습니다.
 
+### 12월 30일 대조 자료
+
+- 출시와 장비는 [스타레일 4.8](https://hsr.hoyoverse.com/ko-kr/news/168353), [이환 1.6](https://nte.perfectworld.com/kr/article/news/gamenews/20261221/265738.html), [명조 4.0](https://wutheringwaves.kurogames.com/kr/main/news/detail/6066)에서 확인했습니다. 새 편성은 [공략 변경점](../site/guide-updates.json)에서 비교할 수 있습니다.
+- [젠레스 3.5 방송](https://zenless.hoyoverse.com/ko-kr/news/168478?catchSpider=1&lang=ko-kr&page=world), [이환 드롭스](https://game.naver.com/lounge/NTE/board/detail/8616135), [이환 출석](https://x.com/NTE_KO/status/2135676805600219220), [명조 출석](https://game.naver.com/lounge/WutheringWaves/board/detail/8616263)은 일정마다 참여 조건과 기한을 구분합니다. 이환 드롭스는 [시청 보상표](https://nte.global/nte-twitch-drops-discord-150-annulith-january-2027/)의 한 플랫폼만 계산합니다.
+- 원신 `PJ2KEBRAYSRM`은 [배포자 기한과 종료 기록](https://timesaver.gg/blog/genshin-impact-codes-october-2026)을 대조했습니다. 시간대는 명시되지 않아 마지막 날짜인 12월 29일만 기록했습니다.
+- 스타레일 종말의 환영, 원신 현실 속 환상극과 명조 종말 매트릭스의 회차별 자료는 [엔드 콘텐츠](../site/endgame.json)에 보존합니다.
+
 ### 12월 17~18일 대조 자료
 
 - [스타레일 개척자•종말](https://www.hoyolab.com/article/47767188?lang=ko-kr) · [젠레스 세베리안 편성](https://gaming.io.kr/zenless-zone-zero-severian-lowell-guide/) · [세베리안 운용](https://zzz.gg/characters/severian)

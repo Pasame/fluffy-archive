@@ -872,7 +872,20 @@ delete globalThis.document;
   }
   for (const id of ['wuwa-40-collab-characters','wuwa-40-collab-weapons']) assert.equal(drawDeadline(byId(id)),null);
   assert.equal(byId('hsr-48-robin-summer').end, byId('hsr-48-aventurine-wave').start);
-  assert.equal(compactLabel(byId('hsr-fate-ubw-collaboration-warps')), '종료 미공개 · 12/12 확인');
+  assert.equal(compactLabel(byId('hsr-fate-ubw-collaboration-warps')), '종료 미공개 · 12/30 확인');
+  for (const [id, lastMinute, quantity] of [
+    ['nte-16-stream-drops', '1/6 00:59', 50],
+    ['nte-16-discord-login', '1/24 00:59', 100],
+    ['nte-16-next-time', '1/13 06:59', 60],
+    ['wuwa-40-discord', '1/5', 100],
+  ]) {
+    const check = byId(id);
+    assert.equal(check.type, 'web');
+    assert.ok(period(check).endsWith(lastMinute), id);
+    assert.equal(check.rewards.filter(r => r.name === (check.game === 'nte' ? '환석' : '별의 소리'))
+      .reduce((sum, reward) => sum + reward.quantity, 0), quantity, id);
+    assert.deepEqual(rewardSummary([check], { now: stamp('2026-12-30') }).limited, [], id);
+  }
   const discount = byId('wuwa-38-hiyuki-lune-noire-discount');
   const maintenance = stamp(byId('wuwa-40-embers-of-the-everbright').start);
   assert.equal(stamp(discount.end), maintenance);
@@ -923,7 +936,7 @@ delete globalThis.document;
   const earlyType = { ...ongoing, type:'gacha', start:'2026-11-20' };
   assert.ok(compareRows(earlyType,ongoing) < 0, 'equal deadlines prioritize a later-starting pickup');
   assert.ok(compareRows(ongoing,{...ongoing,start:earlyType.start}) < 0, 'ties use the uncut start');
-  const alert = byId('hsr-fate-ubw-collaboration-warps');
+  const alert = { ...byId('hsr-fate-ubw-collaboration-warps'), ongoingAsOf: '2026-12-12' };
   assert.ok(needsReview(alert,w));
   assert.match(period(alert),/종료 미공개 · 12\/12 확인/);
   assert.equal(dDay(alert,w),'');

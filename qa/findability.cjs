@@ -304,8 +304,8 @@ async function journeys(page, width, scheme) {
   assert.match(await ellen.innerText(), /2\/1 04:59/);
   assert.equal(await ellen.locator('[data-draw-for]').count(),1,'공식 마감이 확인된 워프는 계산할 수 있다');
   await visit(ellen.locator('[href*="equipment=cone-23066"]'), /hsr-equipment\/index.html\?equipment=cone-23066/);
-  assert.match(await find('[data-equipment-result-count]').innerText(), /픽업 정보만/);
-  assert.equal(await find('[data-equipment-matches] .equipment-character').count(),0);
+  await visit(find('[data-equipment-matches] .equipment-character').first(), /hsr-ellen-joe\/index.html\?cone=23066#cones/);
+  await find('#cones').waitFor();
   await go('index.html?calendarEvent=hsr-47-aha#calendar-title');
   await visit(member('hsr-47-aha').locator('[href*="equipment=cone-23065"]'), /hsr-equipment\/index.html\?equipment=cone-23065/);
   await visit(find('[data-equipment-matches] .equipment-character').first(), /hsr-aha\/index.html\?cone=23065#cones/);

@@ -136,11 +136,11 @@ async function journey(browser,base,width,colorScheme) {
     await click(back);
     await p.waitForURL('**/search/index.html*');
     assert.equal(await $('[data-query]').inputValue(),'실버 팰리스 신데렐라');
-    await go('guides/hsr-ellen-joe/index.html');
+    await go('guides/hsr-hearthlorn/index.html');
     assert.equal(await $('[data-owner-game]').count(),0);
     await click($('[data-favorite-guide]'));
     await go('games/hsr/index.html?sort=favorite');
-    assert.equal(await $('[data-character]:visible').first().getAttribute('href'),'../../guides/hsr-ellen-joe/index.html');
+    assert.equal(await $('[data-character]:visible').first().getAttribute('href'),'../../guides/hsr-hearthlorn/index.html');
     await go('games/wuwa/characters/lily/index.html');
     await click($('.guide-loadouts summary'));
     await click(settings.getByRole('button',{name:'A에 고정'}));

@@ -49,7 +49,7 @@
 | 43–46 | 주인공은 해금 안내로 연결합니다. 영입·한 자리 교체 모두 실제 인원 조합과 운용 수를 구별합니다. 후보가 많으면 운용과 딜러로 좁히고 계산기에서 돌아와 선택을 복원합니다. | [영입·공략](../tests/site.party-upgrades.test.cjs), [왕복](../qa/formation-journeys.cjs) |
 | 47–52 | 방부 미입력과 부족을 구분합니다. 지난 방은 당시 추천과 순서를 엽니다. 강습 시련과 절망을 분리하고, 스타라이즈의 필요 파티 수와 보유만·보유 우선의 차이를 확인합니다. | [회차](../tests/site.endgame-upgrades.test.cjs), [편성](../tests/site.planner-upgrades.test.cjs) |
 | 77–78 | 잠근 방을 유지하며 나머지만 다시 구합니다. 자유 편성에는 실제 슬롯 순서로 가져와 변경점을 먼저 보여 줍니다. | [엔드 편성](../qa/endgame-upgrades.cjs), [교체](../tests/site.planner-upgrades.test.cjs) |
-| 93–96 | 스타레일은 처음에 모든 유형을 보여 주고 같은 유형을 다시 누르면 해제합니다. 초성·동료·유형을 함께 사용합니다. 43묶음·281편성에 에바네시아 동시 교체 2개와 반디 1개를 포함합니다. | [파티](../tests/site.party-upgrades.test.cjs), [자료실](../tests/site.test.cjs) |
+| 93–96 | 스타레일은 처음에 모든 유형을 보여 주고 같은 유형을 다시 누르면 해제합니다. 초성·동료·유형을 함께 사용합니다. 44묶음·288편성에 엘렌의 동시 교체 2개를 포함합니다. 곽향처럼 여러 조합이 가능한 동료는 공유한 네 명을 함께 복원합니다. | [파티](../tests/site.party-upgrades.test.cjs), [자료실](../tests/site.test.cjs) |
 | 97–99 | 상세의 현재 캐릭터는 고정합니다. 얼굴은 캐릭터로, 공략은 파티 문서로 엽니다. 필수 동료·접힌 묶음·초점과 투자 순서·계산기 연결을 확인합니다. | [편성 왕복](../qa/formation-journeys.cjs), [파티 편집](../tests/site.team-planner.test.cjs) |
 | 100–102 | 젠레스 3.4 제2기 시련 세 방과 절망이 일정·보스·추천 편성에서 일치해야 합니다. 과거 시유의 교체를 보존합니다. 휴대폰은 시유 세 자리와 강습·절망 네 자리를 두 줄에, PC는 한 줄에 둡니다. | [보스 자료](../site/zzz-boss-teams.README.md), [보스 도감](../tests/site.zzz-boss-atlas.test.cjs) |
 

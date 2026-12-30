@@ -14,7 +14,7 @@ const dec=theater.cycles.find(c=>c.event==='genshin-72-imaginarium-dec');
 const jan=theater.cycles.find(c=>c.event==='genshin-imaginarium-2027-01');
 const {teams,people}=readIndex('genshin');
 
-test('스타레일 4.8 중재의 추천 속성, 나이트 중복 제한과 종말 개방 전 편성을 구분한다',()=>{
+test('스타레일 4.8 중재 추천 속성, 나이트 중복 제한과 개방된 종말의 약점을 구분한다',()=>{
   const cycle=id=>modes.hsr.flatMap(m=>m.cycles).find(c=>c.event===id);
   const arbitration=cycle('hsr-48-anomaly-arbitration');
   const shadow=cycle('hsr-48-apocalyptic-shadow');
@@ -22,6 +22,8 @@ test('스타레일 4.8 중재의 추천 속성, 나이트 중복 제한과 종�
   assert.ok(arbitration.rooms.every(room=>room.recommendedTypes?.length && !room.weaknesses));
   assert.equal(new Set(arbitration.rooms.slice(0,3).flatMap(room=>room.party)).size,12);
   assert.equal(shadow.rooms.length,3);
+  assert.doesNotMatch(shadow.tip,/개방 전/);
+  assert.ok(shadow.sources.some(source=>source.includes('timesaver.gg')));
   assert.ok(shadow.rooms.every(room=>room.weaknesses?.length && room.art && !room.recommendedTypes));
   assert.equal(new Set(shadow.rooms.flatMap(room=>room.party)).size,12);
 });

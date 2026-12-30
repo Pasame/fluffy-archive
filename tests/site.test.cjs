@@ -343,7 +343,10 @@ for (const doc of parties) {
     assert.ok(slot?.includes(`data-replaces="${alternative.replaces}"`), `${alternative.name} sits under their replacement target`);
     const escapedName = alternative.name.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
     assert.ok(slot.includes(escapedName), `${doc.id}: ${alternative.name} is displayed in its replacement slot`);
-    assert.ok(slot.includes(`data-replacement-badge="${alternative.replaces}"`), 'replacement portraits accompany the correct main portrait');
+    const hasSingle = doc.party.alternatives.some(alt => alt.replaces === alternative.replaces && !alt.lineupOnly);
+    assert.equal(slot.includes(`data-replacement-badge="${alternative.replaces}"`), hasSingle,
+      'only independently selectable replacements receive portrait buttons');
+    if (alternative.lineupOnly) assert.ok(!slot.includes(`data-party-option="${alternative.id}"`));
   }
   for (const alias of doc.aliases || []) {
     assert.ok(!known.has(alias), 'merged parties are not searchable duplicate guides');
@@ -358,7 +361,9 @@ const starRailFamilies = [...hsr.matchAll(/data-party-variants="([^"]+)"/g)].map
   JSON.parse(raw.replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&')));
 const publishedRows = starRailFamilies.flat();
 assert.equal(starRailFamilies.length,parties.length-partyGroups.reduce((n,g)=>n+g.variants.length-1,0));
-assert.equal(publishedRows.length,285);
+assert.equal(publishedRows.length,288);
+assert.deepEqual(new Set(publishedRows.filter(row=>row.members.includes('1514')).map(row=>row.id)),
+  new Set(['1514-1515-1512-1409','1514-1515-1403-1217','1514-1306-1313-1217']));
 assert.equal(new Set(publishedRows.map(row=>row.id)).size,publishedRows.length);
 assert.ok(publishedRows.every(row=>row.members.length===4 && row.members.includes(row.lead) &&
   row.id===row.members.join('-') && row.guide.startsWith('../../guides/')));
@@ -422,7 +427,7 @@ const preview50 = {
   'hsr-hearthlorn': ['실향객', 'physical', 'harmony', '미샤 이격'],
   'hsr-trailblazer-finality': ['개척자•종말', 'wind', 'finality', '종척자'],
 };
-assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), ['아스트라 야오', '엘렌', ...Object.values(preview50).map(row=>row[0])].sort());
+assert.deepEqual(previews.map(doc => doc.upcoming.name).sort(), Object.values(preview50).map(row=>row[0]).sort());
 for (const doc of previews) {
   const tile = characterTiles.get(doc.id);
   const portrait = assets.characters[doc.upcoming.characterId];
@@ -451,15 +456,19 @@ for (const doc of previews) {
     }
     continue;
   }
-  assert.equal(doc.upcoming.version, '4.8');
-  assert.equal(doc.upcoming.released, '2026-12-23');
-  assert.ok(page.includes(`<time datetime="${doc.upcoming.released}">`));
-  const cone = require('../site/hsr-upcoming-assets.json').cones[doc.upcoming.coneId];
-  assert.equal(cone.characterId, doc.upcoming.characterId);
-  assert.equal(assets.cones[doc.upcoming.coneId], undefined);
-  assert.ok(page.includes('id="preview-cone"') && page.includes(cone.path) && page.includes(cone.name));
-  for (const source of [cone.source, cone.identitySource]) assert.equal(new URL(source).protocol, 'https:');
-  assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, cone.path))).digest('hex'), cone.sha256);
+  assert.fail('unrecognized preview ' + doc.id);
+}
+for (const [id, characterId, coneId] of [['hsr-ellen-joe','1514','23066'], ['hsr-astra-yao','1515','23067']]) {
+  const profile = profiles.find(p => p.id === id);
+  const page = fs.readFileSync(path.join(root, `guides/${id}/index.html`), 'utf8');
+  const cone = assets.cones[coneId];
+  assert.equal(profile.characterId, characterId);
+  assert.equal(profile.cones[0].id, coneId);
+  assert.equal(coneLabels[coneId].owner, profile.name);
+  assert.equal(new URL(cone.source).protocol, 'https:');
+  assert.ok(!characterTiles.get(id).includes('data-upcoming'));
+  assert.ok(page.includes('<time datetime="2026-12-23">') && !page.includes('id="preview-cone"'));
+  assert.ok(page.includes(cone.path) && page.includes(cone.name) && page.includes('class="skill-priority"'));
 }
 const searchPage = require('./helpers/search-page.cjs').searchPage(root);
 const gallagherSearch = searchPage.match(/<a class="doc-card"[^>]+href="[^\"]*hsr-gallagher[^>]+>/)[0];

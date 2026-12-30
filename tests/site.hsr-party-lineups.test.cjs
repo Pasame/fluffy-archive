@@ -18,6 +18,7 @@ const parties = input.docs.filter(doc => doc.party);
 
 test('같은 운용의 추가 4인 공략은 정확한 편성만 노출하고 기본 투자표를 물려받지 않는다', () => {
   const expected = new Set([
+    '1514,1515,1403,1217', '1514,1306,1313,1217',
     '1220,1224,1101,1301', '1213,1306,1202,1203', '1102,1202,1306,1208', '1212,1205,1106,1110',
   ]);
   for (const doc of parties.filter(doc => doc.party.lineups)) {

@@ -112,7 +112,7 @@ test('substat comparison drops repeated deltas and compares exceptions against t
   assert.deepEqual(changes(b,a),[['부옵션','—','이상'],['5번 부옵션','치명 → 공격','공격 → 치명']]);
 });
 test('announced guide favorites have an independent whitelist, with no roster or wallet rights',()=>{
-  const pending = 'guides/hsr-ellen-joe/index.html';
+  const pending = 'guides/hsr-hearthlorn/index.html';
   const records = [
     ['fluffy-favorite-guides-v1:hsr',JSON.stringify([pending])],
     ['fluffy-favorite-guides-v1:zzz',JSON.stringify([pending])],

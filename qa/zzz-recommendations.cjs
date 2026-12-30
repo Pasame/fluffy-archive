@@ -408,7 +408,7 @@ async function verifyZzzRecommendations(browser) {
         const pairUrl = await pairLink.evaluate(link => link.href);
         await Promise.all([page.waitForURL(pairUrl), activate(pairLink)]);
         const chosen = page.locator('#da-20261202-trial-1 [data-zzz-team="sunbringer-roxy-robin"] [data-zzz-team-variant="sunbringer-anby-nicole"]');
-        assert.ok(await chosen.isVisible());
+        await chosen.waitFor({ state: 'visible' });
         assert.deepEqual(await chosen.locator('[data-zzz-team-alternative]').evaluateAll(rows => rows.map(row => row.dataset.zzzTeamAlternative)),
           ['1011', '1031']);
         await page.waitForFunction(() => document.activeElement?.dataset.zzzTeamVariant === 'sunbringer-anby-nicole');

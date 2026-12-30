@@ -132,7 +132,8 @@ assert.equal(selectReplacement(free, 0, 0, '8010', characters, 2), true, 'the th
 assert.deepEqual(findConflicts(free, 2), []);
 assert.equal(findConflicts(free, 3).length, 1, 'reenabling the third team recomputes conflicts while retaining its lineup');
 assert.equal(selectReplacement(free, 0, 2, '8002', characters, 2), false, 'one party cannot use two Trailblazer paths');
-assert.equal(selectReplacement(free, 0, 3, '1514', characters), false, 'unreleased characters cannot be placed');
+assert.ok(characters.has('1514') && characters.has('1515'), '4.8 collaboration characters are playable');
+assert.equal(selectReplacement(free, 0, 3, 'hearthlorn', characters), false, 'unreleased characters cannot be placed');
 assert.equal(selectReplacement(free, 0, 4, '1102', characters), false, 'editing is confined to the existing four slots');
 assert.equal(selectReplacement(free, 0, 0, '', characters), true, 'clearing the slot resolves the conflict');
 assert.deepEqual(findConflicts(free, 3), []);
